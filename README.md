@@ -119,3 +119,6 @@ Use `pnpm stripe:setup --local` for repeatable sandbox price/webhook setup,
 `pnpm acceptance:persistence` to verify local orders/credits after Worker restart.
 These commands require the owner's ignored local test configuration and are
 separate from deterministic CI regressions.
+
+See [phase-one acceptance](docs/PHASE-ONE-ACCEPTANCE.md) for actual sandbox
+results, regression evidence and the migration/external-service boundaries.

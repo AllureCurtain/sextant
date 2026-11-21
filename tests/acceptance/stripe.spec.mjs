@@ -165,6 +165,13 @@ async function snapshot(page, fixture, label) {
   });
 }
 async function advance(clockId, timestamp) {
+  // Attaching an existing customer initializes the clock asynchronously.
+  await expect
+    .poll(async () => (await stripe.testHelpers.testClocks.retrieve(clockId)).status, {
+      timeout: 120_000,
+      intervals: [1000, 2000, 3000],
+    })
+    .toBe("ready");
   await stripe.testHelpers.testClocks.advance(clockId, { frozen_time: timestamp });
   await expect
     .poll(async () => (await stripe.testHelpers.testClocks.retrieve(clockId)).status, {
@@ -259,6 +266,14 @@ test("real USD 19 subscription checkout, first invoice, test-clock renewal/failu
   await advance(clock.id, subscription.items.data[0].current_period_end + 3700);
   await expect.poll(async () => (await state(page)).credits, { timeout: 120_000 }).toBe(2009);
   await stripe.subscriptions.update(subscription.id, { cancel_at_period_end: true });
+  await expect
+    .poll(async () => {
+      const rows = await query(
+        `SELECT cancel_at_period_end FROM billing_subscription WHERE id='${subscription.id}'`,
+      );
+      return rows[0].results[0]?.cancel_at_period_end;
+    })
+    .toBe(1);
   await expect.poll(async () => (await state(page)).plan).toBe("pro");
   await stripe.subscriptions.update(subscription.id, { cancel_at_period_end: false });
   const method = await stripe.paymentMethods.attach("pm_card_chargeCustomerFail", {
@@ -305,6 +320,7 @@ test("real USD 19 subscription checkout, first invoice, test-clock renewal/failu
     renewalInvoiceId: renewed.latest_invoice,
     failedInvoiceIds: failed.data.map((item) => item.id),
     replayEventId: old.id,
+    scheduledCancellationObserved: true,
     clockId: clock.id,
     initialCredits: 10,
     firstGrant: 1000,

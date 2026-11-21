@@ -18,4 +18,4 @@ Index of open issues — one row each. Add a row when work starts; mark it done 
 | 12  | Dashboard/admin: hide Admin nav, dedupe KPI, /admin redirect (#8)           | done   |
 | 13  | Content overview page: fill the empty first screen (#9)                     | done   |
 | 14  | Independent staging and real Worker regression harness (#18)                | PR #20 |
-| 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19)      | doing  |
+| 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19)      | PR #21 |
