@@ -30,6 +30,7 @@ import {
   imageRequestSchema,
   summarizeRequestSchema,
   translateRequestSchema,
+  waitlistRequestSchema,
 } from "./api";
 import type { Env } from "./env";
 
@@ -46,6 +47,30 @@ import type { Env } from "./env";
 
 type Bindings = { Bindings: Env };
 const app = new Hono<Bindings>();
+
+app.use("*", async (c, next) => {
+  const requestId = crypto.randomUUID();
+  c.header("X-Request-Id", requestId);
+  if (getEnv().NO_INDEX === "true") c.header("X-Robots-Tag", "noindex, nofollow");
+  await next();
+  console.log(
+    JSON.stringify({
+      requestId,
+      path: c.req.path,
+      status: c.res.status,
+      revision: getEnv().APP_REVISION ?? "development",
+    }),
+  );
+});
+
+app.get("/api/health", (c) => {
+  const env = getEnv();
+  return c.json({
+    environment: env.APP_ENV ?? "development",
+    revision: env.APP_REVISION ?? "development",
+    bindings: { database: Boolean(env.DB), files: Boolean(env.BUCKET), cache: Boolean(env.KV) },
+  });
+});
 
 // ── Rate limiting ───────────────────────────────────────────────────────────
 // Abuse-prone endpoints get a per-IP cap. In production this also consults the
@@ -714,11 +739,12 @@ app.post("/api/newsletter/subscribe", async (c) => {
 
 app.post("/api/waitlist", async (c) => {
   const body = await c.req.json().catch(() => null);
-  const email = body?.email;
-  if (!email || typeof email !== "string" || !emailRegex.test(email)) {
+  const parsed = waitlistRequestSchema.safeParse(body);
+  if (!parsed.success) {
     return c.json({ error: "invalid email" }, 400);
   }
-  const source = typeof body?.source === "string" ? body.source.slice(0, 64) : null;
+  const { email } = parsed.data;
+  const source = parsed.data.source ?? null;
 
   const db = getDb();
   const existing = await db.query.waitlistEntry.findFirst({

@@ -1,6 +1,9 @@
 # Copy to .dev.vars and fill in your own values. Never commit .dev.vars.
 
 # Auth
+APP_ENV=development
+APP_REVISION=development
+NO_INDEX=false
 BETTER_AUTH_SECRET=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
@@ -28,6 +31,7 @@ PAYMENT_PROVIDER=
 # Provider for transactional email (optional, defaults to "resend"; also "cloudflare"
 # to send via the send_email binding — see wrangler.jsonc for the commented example)
 EMAIL_PROVIDER=
+EMAIL_FROM=
 RESEND_API_KEY=
 
 # Newsletter provider (optional, defaults to "local" = D1 only; also "resend", "beehiiv", "mailcheap")

@@ -1,4 +1,6 @@
 node_modules/
+.worktrees/
+.sextant.local/
 dist/
 .astro/
 .wrangler/

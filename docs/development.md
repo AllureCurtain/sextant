@@ -174,3 +174,54 @@ and `deploy` both pass; then record the two `*.workers.dev` URLs in
 ## Release
 
 Releases are GitHub releases cut from main. Before a release: full test suite green, both apps deployed and returning 200, `docs/BUILD-REPORT.md` updated if behavior changed.
+
+## Isolated acceptance environment
+
+The public preview resources are unchanged. Phase-one acceptance uses Workers
+`sextant-staging-content` and `sextant-staging-saas`, D1 `sextant-staging-saas`,
+R2 `sextant-staging-files`, and KV `sextant-staging-kv`.
+
+Maintain secrets only in the primary checkout's ignored `.env` (mode 0600).
+The local `.env.sync.mjs` can project that configuration into a repository-local
+worktree. Staging uses `STAGING_BETTER_AUTH_SECRET` independently of local auth,
+`STAGING_SAAS_SITE_URL`, `STAGING_CONTENT_SITE_URL`, and
+`STAGING_STRIPE_WEBHOOK_SECRET`. Stripe prices and the test API key use their
+ordinary `STRIPE_*` names. Never print secret values.
+
+```bash
+pnpm staging:setup     # find/create only the dedicated D1, R2 and KV resources
+pnpm staging:migrate   # apply migrations only to the dedicated staging D1
+pnpm staging:secrets   # map root configuration to the dedicated SaaS Worker
+pnpm staging:deploy    # build both apps for staging, deploy, verify identity
+pnpm staging:check     # check deployed revision, bindings and indexing policy
+pnpm db:migrate:local  # share persistent state with the local SaaS Vite Worker
+pnpm test:integration  # isolated real workerd/D1/R2/KV, HTTP routes and cookies
+pnpm test:e2e          # isolated Worker + both apps, complete Playwright suite
+```
+
+Setup writes non-secret resource manifests and generated Wrangler configurations
+to the primary checkout's `.sextant.local/staging/`. It is safe to run again.
+Set the two staging URLs before setup; use the account's workers.dev subdomain.
+Builds use `SEXTANT_WRANGLER_CONFIG` internally to select an explicit generated
+configuration. Deployment never selects the public-preview configuration.
+The health endpoint `/api/health` reports the source revision, environment and
+binding presence; request logs contain a correlation id and no credentials.
+Staging responses disable indexing. Content builds explicitly set their staging
+canonical/sitemap origin and the SaaS entry link.
+
+Durable manual state is under `.sextant.local/worker-state/` in the primary
+checkout, including when running in a worktree. Vite and `db:migrate:local` use
+the same path. `SEXTANT_STATE_DIR` can select an isolated directory. Test runs
+receive unique state/configuration/log directories in `.sextant.local/test-runs/`
+and never load the root Stripe key. Sandbox snapshots, screenshots and reports
+belong in `.sextant.local/acceptance/`. These paths are ignored by Git.
+
+`EMAIL_PROVIDER=test` writes a private R2 test mailbox only when `APP_ENV` is
+`test` or `staging`; it sends no external email and exposes no mailbox endpoint.
+Real Resend delivery and OAuth remain separate acceptance tasks. `EMAIL_FROM`
+sets the Resend sender when that provider is configured.
+
+CI runs unit tests, both builds, Worker integration tests, and all Playwright
+regressions on every PR. Browser binaries are installed explicitly. Failed test
+evidence uses only generated test accounts/configuration and is retained for
+seven days; it must never include the primary `.env` or staging secrets.
