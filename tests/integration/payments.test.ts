@@ -242,3 +242,26 @@ test("shared sandbox events from another environment cannot grant or poison loca
   expect((await emit("checkout.session.completed", order.sessionId)).status).toBe(200);
   expect((await balance(account)).credits).toBe(110);
 });
+
+test("both Stripe cancellation representations persist without removing paid credits or active Pro", async () => {
+  const account = await register(),
+    order = await checkout(account, "pro");
+  const payment = await provider(`complete/${order.sessionId}`, {});
+  const flag = async () =>
+    (
+      await sql(
+        `SELECT cancel_at_period_end FROM billing_subscription WHERE id='${payment.subscriptionId}'`,
+      )
+    )[0].cancel_at_period_end;
+  expect(await flag()).toBe(0);
+  for (const patch of [
+    { cancel_at_period_end: false, cancel_at: Math.floor(Date.now() / 1000) + 86400 },
+    { cancel_at_period_end: false, cancel_at: null },
+    { cancel_at_period_end: true, cancel_at: null },
+  ]) {
+    await provider(`subscription/${payment.subscriptionId}`, patch);
+    expect((await emit("customer.subscription.updated", payment.subscriptionId)).status).toBe(200);
+    expect(await flag()).toBe(Number(Boolean(patch.cancel_at_period_end || patch.cancel_at)));
+    expect(await balance(account)).toMatchObject({ credits: 1010, plan: "pro", status: "active" });
+  }
+});

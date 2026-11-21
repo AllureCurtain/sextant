@@ -267,7 +267,10 @@ test("real USD 19 subscription checkout, first invoice, test-clock renewal/failu
   const renewed = await stripe.subscriptions.retrieve(subscription.id);
   await advance(clock.id, subscription.items.data[0].current_period_end + 3700);
   await expect.poll(async () => (await state(page)).credits, { timeout: 120_000 }).toBe(2009);
-  await stripe.subscriptions.update(subscription.id, { cancel_at_period_end: true });
+  const current = await stripe.subscriptions.retrieve(subscription.id);
+  await stripe.subscriptions.update(subscription.id, {
+    cancel_at: current.items.data[0].current_period_end,
+  });
   await expect
     .poll(async () => {
       const rows = await query(
@@ -277,7 +280,7 @@ test("real USD 19 subscription checkout, first invoice, test-clock renewal/failu
     })
     .toBe(1);
   await expect.poll(async () => (await state(page)).plan).toBe("pro");
-  await stripe.subscriptions.update(subscription.id, { cancel_at_period_end: false });
+  await stripe.subscriptions.update(subscription.id, { cancel_at: "" });
   const method = await stripe.paymentMethods.attach("pm_card_chargeCustomerFail", {
     customer: session.customer,
   });
@@ -323,6 +326,7 @@ test("real USD 19 subscription checkout, first invoice, test-clock renewal/failu
     failedInvoiceIds: failed.data.map((item) => item.id),
     replayEventId: old.id,
     scheduledCancellationObserved: true,
+    scheduledCancellationMode: "timestamp",
     clockId: clock.id,
     initialCredits: 10,
     firstGrant: 1000,

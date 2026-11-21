@@ -25,7 +25,7 @@ public-preview resources.
 | ------------------------------ | --------- |
 | Format, lint, typecheck        | Passed    |
 | Vitest unit tests              | 22 passed |
-| Real Worker integration tests  | 11 passed |
+| Real Worker integration tests  | 12 passed |
 | Full Playwright regression     | 13 passed |
 | Content and SaaS builds        | Passed    |
 | Environment PR #20 CI          | Passed    |
@@ -47,16 +47,17 @@ forms remain disabled and use POST semantics.
 
 Portable local evidence paths, relative to the primary checkout:
 
-- `.sextant.local/test-runs/1795280409570-integration-cad285/`
-- `.sextant.local/test-runs/1795280470382-e2e-a17ac0/`
+- `.sextant.local/test-runs/1795281796167-integration-21c47f/`
+- `.sextant.local/test-runs/1795281848321-e2e-38c5dc/`
 - `.sextant.local/commerce-*.log`
 
 ## Actual Stripe sandbox results
 
-The complete two-test hosted acceptance passed against application revision
+The initial complete two-test hosted acceptance passed against application revision
 `9c6f81014d68cf18fab06371593b5de1e6423613`. Evidence is in
 `.sextant.local/acceptance/stripe-1795280762107/`. Later reruns retain their own
-timestamped directories and recorded revision; Obsidian indexes the latest run.
+timestamped directories and recorded revision; Obsidian indexes the latest run,
+including verification after the cancellation-normalization fix below.
 
 | Flow                           | Observed result                                                                                              |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -74,7 +75,8 @@ timestamped directories and recorded revision; Obsidian indexes the latest run.
 
 The harness waits for existing-customer test-clock initialization before advancing
 time. It also verifies scheduled-cancellation persistence before resuming billing
-in the final run. The first incomplete run exposed current Checkout iframe
+in that run. Timestamp-based scheduling is verified after the normalization fix.
+The first incomplete run exposed current Checkout iframe
 selectors; the next exposed asynchronous clock initialization. Both diagnostic
 runs are retained separately and are not counted as successful full acceptance.
 
@@ -85,9 +87,11 @@ are disabled; sanitized logs replace hosted session/portal URLs. Never publish
 private fixtures or the root configuration.
 
 A portal UI follow-up used an earlier generated test account to schedule
-cancellation through Stripe's actual interface. Stripe and D1 both recorded
-`cancel_at_period_end`, Pro stayed active and its 1,009 paid/signup credits were
-preserved. The screenshot and reconciliation are in
+cancellation through Stripe's actual interface. Stripe returned a `cancel_at`
+timestamp equal to the period end while `cancel_at_period_end` stayed false. The
+initial D1 snapshot exposed this missing normalization. The provider now maps
+both representations to a scheduled-cancellation flag; Pro stays active and its
+1,009 paid/signup credits remain preserved. The screenshot and reconciliation are in
 `.sextant.local/acceptance/portal-ui-1795281320145/`. The harness now waits for
 the rendered product and cancellation link before taking the portal screenshot;
 reaching its URL alone is insufficient evidence of the usable interface.

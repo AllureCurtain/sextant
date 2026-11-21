@@ -107,7 +107,7 @@ export async function reconcilePaymentEvent(event: NormalizedPaymentEvent, reque
       row.userId,
       snapshot.customerId,
       snapshot.status,
-      Number(snapshot.cancelAtPeriodEnd),
+      Number(snapshot.cancelScheduled),
       event.created,
     );
     exec("UPDATE billing_order SET subscription_id=? WHERE id=?", snapshot.id, row.id);

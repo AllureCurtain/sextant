@@ -302,7 +302,8 @@ export const billingSubscription = sqliteTable("billing_subscription", {
   userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
   customerId: text("customer_id").notNull(),
   status: text("status").notNull(),
-  cancelAtPeriodEnd: integer("cancel_at_period_end", { mode: "boolean" }).default(false).notNull(),
+  /** Existing SQL name; covers both boolean and timestamp-based scheduled cancellation. */
+  cancelScheduled: integer("cancel_at_period_end", { mode: "boolean" }).default(false).notNull(),
   eventCreated: integer("event_created").notNull(),
 });
 

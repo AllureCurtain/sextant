@@ -121,3 +121,13 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
   evidence. Email delivery and real OAuth remain outside this phase's claims.
 - Disable credential form submission until hydration and use native POST form
   semantics, preventing premature SSR submission from placing passwords in URLs.
+
+## 2026-11-21 — Scheduled cancellation normalization
+
+- A real customer-portal cancellation on a flexible-billing test subscription
+  returned `cancel_at` equal to the period end with `cancel_at_period_end=false`.
+  Normalize both representations into `cancelScheduled`; retain the deployed
+  SQL column name `cancel_at_period_end` to avoid a destructive schema change.
+- Scheduled cancellation retains active Pro and paid credits. Only canonical
+  provider terminal state removes the plan. Cover both representations in real
+  Worker tests and the timestamp form in actual Stripe sandbox acceptance.

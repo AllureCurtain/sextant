@@ -17,7 +17,7 @@ export interface SubscriptionSnapshot {
   status: string;
   priceId: string;
   quantity: number;
-  cancelAtPeriodEnd: boolean;
+  cancelScheduled: boolean;
 }
 export interface Settlement {
   id: string;

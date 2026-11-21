@@ -47,7 +47,8 @@ async function subscriptionSnapshot(id: string): Promise<SubscriptionSnapshot | 
     status: subscription.status,
     priceId: item?.price.id ?? "",
     quantity: item?.quantity ?? 0,
-    cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    // Flexible-billing portal cancellation can set cancel_at alone.
+    cancelScheduled: Boolean(subscription.cancel_at_period_end || subscription.cancel_at),
   };
 }
 

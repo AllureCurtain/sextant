@@ -131,6 +131,7 @@ export async function startStripeDouble(webhookUrl, directory) {
         customer: session.customer,
         metadata: session.metadata,
         cancel_at_period_end: false,
+        cancel_at: null,
         items: { data: [{ price: prices[session.priceId], quantity: 1 }], has_more: false },
       });
       session.invoice = identifier("in");

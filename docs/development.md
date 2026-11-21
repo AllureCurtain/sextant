@@ -310,3 +310,9 @@ foreign origins are acknowledged without applying effects, so local and staging
 can share a sandbox account. Unmarked older objects still reconcile against owned
 orders; unknown customers/orders are ignored, while missing orders for known
 customers retry. Request ids join checkout/order and webhook/event log records.
+
+Scheduled cancellation normalizes both Stripe's `cancel_at_period_end` flag and
+a non-null `cancel_at` timestamp (observed from the flexible-billing portal).
+The existing D1 `cancel_at_period_end` column stores this normalized flag; its
+SQL name is retained for compatibility. An active subscription keeps Pro and
+paid credits until the provider actually cancels it.
