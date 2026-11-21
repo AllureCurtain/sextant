@@ -37,6 +37,8 @@ export interface Env {
   /** Set to "true" to require email verification before sign-in (default off). */
   REQUIRE_EMAIL_VERIFICATION?: string;
   STRIPE_SECRET_KEY: string;
+  /** Loopback-only Stripe double; rejected unless APP_ENV=test. */
+  STRIPE_API_BASE_URL?: string;
   STRIPE_WEBHOOK_SECRET: string;
   STRIPE_PRICE_ID: string;
   /** One-time price id for the credit pack (must be a non-recurring price). */

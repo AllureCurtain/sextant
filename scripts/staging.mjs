@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -116,6 +117,11 @@ if (command === "secrets") {
   console.log("Staging Worker secrets synchronized (values omitted).");
 }
 if (command === "deploy") {
+  const dirty = execFileSync("git", ["status", "--porcelain"], { cwd: checkout, encoding: "utf8" })
+    .split("\n")
+    .filter((line) => line && !line.endsWith(" apps/saas/src/data/commits.json"));
+  if (dirty.length)
+    throw new Error("Commit source changes before deploying an identifiable acceptance revision");
   const buildEnv = { ...process.env, SEXTANT_WRANGLER_CONFIG: saasConfig };
   run(["build:saas"], { env: buildEnv });
   wrangler(["deploy", "--config", resolve(saas, "dist/server/wrangler.json")]);

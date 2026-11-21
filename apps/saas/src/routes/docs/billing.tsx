@@ -71,35 +71,41 @@ function DocsBilling() {
 
       <section className="mt-14">
         <SectionHeading id="webhook-to-entitlement">
-          checkout.session.completed → entitlement
+          Orders, settled payments and credit ledger
         </SectionHeading>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          The webhook handler verifies the Stripe signature, deduplicates by event id via the{" "}
-          <code className="font-mono text-xs">stripe_event</code> table, and normalizes the event
-          into one entitlement change.
+          Checkout accepts a server-owned product code and a UUID Idempotency-Key header. The order
+          stores its owner, product snapshot and Checkout Session. The dashboard polls the current
+          user’s current order until the signed payment notification arrives.
         </p>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
           <li>
-            <code className="font-mono text-xs">checkout.session.completed</code> carries{" "}
-            <code className="font-mono text-xs">metadata.userId</code> (set at session creation)
-            plus the new customer and subscription ids.
+            One-time credit packs grant 100 credits only after the payment intent is settled for USD
+            9.
           </li>
           <li>
-            The handler retrieves the subscription to read its price id, maps it to the plan name (
-            <code className="font-mono text-xs">planNameForPrice</code> →{" "}
-            <code className="font-mono text-xs">"pro"</code>), and records customer/subscription
-            ids, plan, status, and the period's credits on the{" "}
-            <code className="font-mono text-xs">entitlement</code> row.
+            The first paid Pro invoice and each paid renewal grant 1,000 credits for USD 19.
+            Checkout completion and subscription state events never grant subscription credits.
           </li>
           <li>
-            <code className="font-mono text-xs">customer.subscription.updated</code> keeps plan and
-            status in sync; <code className="font-mono text-xs">customer.subscription.deleted</code>{" "}
-            clears the plan; <code className="font-mono text-xs">invoice.payment_succeeded</code>{" "}
-            tops up credits each billing cycle.
+            Signatures are checked against the original body. Current Stripe resources establish
+            ownership, price and settlement. Event ids, payment intents and invoice ids provide
+            separate deduplication boundaries.
+          </li>
+          <li>
+            D1 batches commit payment records, ledger changes and event markers together. Ledger
+            triggers update balances and usage atomically. A failed batch is safe to retry.
+          </li>
+          <li>
+            Subscription state is reconciled from the current provider resource. Cancellation
+            preserves paid credits; stale events cannot revive a canceled subscription.
           </li>
         </ol>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          Credits are integers in minor units — the sample plan grants 100 credits per period.
+          Partial refunds reverse the cumulative proportional credit grant, rounded down. A full
+          refund reverses all credits from that payment. Spent credits become recorded debt and
+          later grants repay that debt first. Available credits never go below zero. The dashboard
+          shows orders, refund status and credit ledger entries.
         </p>
       </section>
 

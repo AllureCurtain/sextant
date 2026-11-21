@@ -217,7 +217,7 @@ and never load the root Stripe key. Sandbox snapshots, screenshots and reports
 belong in `.sextant.local/acceptance/`. These paths are ignored by Git.
 
 `EMAIL_PROVIDER=test` writes a private R2 test mailbox only when `APP_ENV` is
-`test` or `staging`; it sends no external email and exposes no mailbox endpoint.
+`test` or `staging` (also `development` on a loopback origin); it sends no external email and exposes no mailbox endpoint.
 Real Resend delivery and OAuth remain separate acceptance tasks. `EMAIL_FROM`
 sets the Resend sender when that provider is configured.
 
@@ -225,3 +225,78 @@ CI runs unit tests, both builds, Worker integration tests, and all Playwright
 regressions on every PR. Browser binaries are installed explicitly. Failed test
 evidence uses only generated test accounts/configuration and is retained for
 seven days; it must never include the primary `.env` or staging secrets.
+
+## Billing contracts, migrations and sandbox acceptance
+
+`GET /api/products` exposes configured product availability. `POST /api/checkout`
+requires JSON `{ "productCode": "credit-pack" }` or `{ "productCode": "pro" }`
+and a UUID `Idempotency-Key` header. Keep the same key after a network/provider
+failure; use a fresh key for a new purchase. The response contains `url` and
+`orderId`. Client price ids, amounts and modes are rejected. Existing Pro users
+manage their subscription in the billing portal.
+
+`GET /api/orders`, `GET /api/orders/:id`, and `GET /api/credits/ledger` require a
+session and scope records to that user. An order return URL is not proof of
+payment. The dashboard polls its current order while waiting for the webhook.
+Order/ledger history is bounded to the latest 50/100 entries in this phase.
+`POST /api/credits/consume` optionally accepts a UUID `Idempotency-Key` to retry
+the same action without charging twice.
+
+Migration `0005_commerce_ledger.sql` captures existing balances as opening
+entries, adds server-owned catalogue/order/payment/subscription records, and
+installs D1 ledger triggers. Do not update balances directly. The ledger insert
+and its balance/usage changes are atomic; payment effects and the processed-event
+marker share one D1 batch. Amounts and credits are integers. Partial refunds
+reverse `floor(granted credits * cumulative refunded cents / settled cents)`;
+full refunds reverse the whole grant. Spent credits become debt and future
+grants repay debt before increasing available credits. Cancellation retains
+paid credits. Subscription states reconcile current Stripe resources with
+monotonic event guards; a canceled subscription cannot be resurrected by old
+events. Account deletion retains anonymized order/payment records and late
+notifications cannot recreate the account.
+
+```bash
+pnpm stripe:setup --local       # validate/create USD 9 price + dedicated webhook; save CLI secret
+pnpm staging:migrate
+pnpm staging:secrets
+pnpm staging:deploy
+pnpm test:acceptance            # actual hosted Stripe test-mode Checkout + lifecycle
+pnpm acceptance:persistence     # local real test Checkout order + debit, restart, compare
+```
+
+`stripe:setup` reads the saved test key and recurring/reference prices from the
+primary `.env`, rejects live-mode objects, and reuses matching resources. The
+staging webhook id/secret are saved as `STAGING_STRIPE_WEBHOOK_ID` and
+`STAGING_STRIPE_WEBHOOK_SECRET`. The local signing secret comes from Stripe CLI;
+it is separate from the deployed endpoint. Run the local `.env.sync.mjs` again
+after configuration changes. `.env.example` documents primary-checkout fields;
+`apps/saas/.dev.vars.example` documents Worker runtime fields.
+
+`STRIPE_API_BASE_URL` is a loopback-only controlled provider endpoint, rejected
+outside `APP_ENV=test`. It is used by isolated CI tests and is never mapped into
+staging. CI has no real Stripe key. The provider double emits actual HMAC-signed
+notifications and allows duplicate/out-of-order/error scenarios without adding
+any test HTTP endpoint to the application Worker.
+
+Real sandbox tests use dedicated generated accounts and Stripe's published
+sandbox card through hosted Checkout. They exercise signed deliveries, a paid
+renewal and failed renewal with a test clock, billing portal access, cancellation,
+replayed delivery, partial/full refunds and spent-credit debt. They require
+Stripe CLI for provider-origin event resend, and write sanitized reconciliations
+under `.sextant.local/acceptance/stripe-*/`. Raw diagnostic logs and test session
+fixtures are explicitly named `private-*`, mode 0600, ignored by Git, and never
+published as evidence. Real-service traces are disabled to avoid persisting
+provider session URLs in shared reports. Tests preserve provider ids so payments,
+webhook events, D1 rows and credit totals can be audited together. Test clocks
+and sandbox objects are retained for inspection and expire under Stripe's test
+retention policy; no production resource is used.
+
+For local persistence, stop an existing server on port 3000 first. The checker
+creates an unpaid test Checkout order, consumes one signup credit, stops and
+restarts the local Worker, then verifies the same signed session can retrieve the
+identical order, 9-credit balance and ledger from the common persistence path.
+It stops the server after verification and preserves the state/fixture locally.
+
+Provider references: [webhook delivery and signatures](https://docs.stripe.com/webhooks),
+[Billing lifecycle tests](https://docs.stripe.com/billing/testing),
+[test clock API and existing customers](https://docs.stripe.com/billing/testing/test-clocks/api-advanced-usage).

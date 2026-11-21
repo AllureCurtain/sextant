@@ -21,6 +21,7 @@ export const entitlementSchema = z.object({
   plan: z.string().nullable(),
   status: z.string(),
   credits: z.number().int(),
+  creditDebt: z.number().int().nonnegative(),
   stripeCustomerId: z.string().nullable(),
 });
 export type Entitlement = z.infer<typeof entitlementSchema>;
@@ -31,22 +32,57 @@ export const sessionPayloadSchema = z.object({
 });
 export type SessionPayload = z.infer<typeof sessionPayloadSchema>;
 
-export const checkoutRequestSchema = z.object({
-  priceId: z.string().min(1),
-  /**
-   * Checkout mode: "subscription" starts a recurring plan; "payment" is a
-   * one-time charge (e.g. a credit pack) and the price id must be a one-time
-   * price, not a recurring one. Optional — when omitted, the server infers
-   * the mode from the plan's interval in `src/config/pricing.ts`.
-   */
-  mode: z.enum(["subscription", "payment"]).optional(),
+export const checkoutRequestSchema = z.strictObject({
+  productCode: z.enum(["pro", "credit-pack"]),
 });
+export const idempotencyKeySchema = z.uuid();
 export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
 
 export const checkoutResponseSchema = z.object({
   url: z.string().url(),
+  orderId: z.string(),
 });
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
+
+export const productSchema = z.object({
+  code: z.enum(["pro", "credit-pack"]),
+  name: z.string(),
+  amountCents: z.number().int().positive(),
+  currency: z.string(),
+  mode: z.enum(["payment", "subscription"]),
+  credits: z.number().int().positive(),
+  available: z.boolean(),
+});
+export const orderSchema = z.object({
+  id: z.string(),
+  productCode: z.string(),
+  productName: z.string(),
+  amountCents: z.number().int(),
+  currency: z.string(),
+  credits: z.number().int(),
+  status: z.enum([
+    "creating",
+    "pending",
+    "paid",
+    "failed",
+    "expired",
+    "partially_refunded",
+    "refunded",
+  ]),
+  createdAt: z.number().int(),
+});
+export type BillingOrder = z.infer<typeof orderSchema>;
+export const ledgerEntrySchema = z.object({
+  id: z.string(),
+  amount: z.number().int(),
+  kind: z.string(),
+  orderId: z.string().nullable(),
+  action: z.string().nullable(),
+  balanceAfter: z.number().int(),
+  debtAfter: z.number().int(),
+  createdAt: z.number().int(),
+});
+export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
 
 export const createKeyRequestSchema = z.object({
   name: z.string().min(1).max(64),
@@ -180,6 +216,10 @@ export type EditImageRequest = z.infer<typeof editImageRequestSchema>;
 // raw-body POST. The routes below are the app's own JSON API.
 
 export const API_ROUTES = {
+  products: { method: "GET", path: "/api/products" },
+  orders: { method: "GET", path: "/api/orders" },
+  order: { method: "GET", path: "/api/orders/:id" },
+  ledger: { method: "GET", path: "/api/credits/ledger" },
   health: { method: "GET", path: "/api/health" },
   config: { method: "GET", path: "/api/config" },
   waitlist: { method: "POST", path: "/api/waitlist" },

@@ -1,0 +1,108 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function signup(page: Page) {
+  const email = `browser-${crypto.randomUUID()}@example.test`;
+  await page.goto(process.env.CONTENT_SITE_URL ?? "http://localhost:4322");
+  await page.getByRole("link", { name: "Open app", exact: true }).click();
+  await page.locator('a[href="/signup"]').first().click();
+  await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeEnabled();
+  await page.getByLabel("Name", { exact: true }).fill("Browser Acceptance");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.waitForURL(/\/dashboard/);
+  await expect(page.getByTestId("credit-balance")).toHaveText("10");
+  return email;
+}
+for (const item of [
+  { code: "credit-pack", button: "Buy credits", amount: "9.00", credits: 110 },
+  { code: "pro", button: "Subscribe", amount: "19.00", credits: 1010 },
+]) {
+  test(`${item.code}: content entry, registration, hosted checkout, waiting/current order, credits and usage`, async ({
+    page,
+  }) => {
+    await signup(page);
+    await page.goto("/pricing");
+    await page.getByRole("button", { name: item.button, exact: true }).click();
+    await page.waitForURL(/localhost:3400\/checkout\//);
+    await expect(page.getByText(`$${item.amount}`, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: `Pay $${item.amount}`, exact: true }).click();
+    await page.waitForURL(/\/dashboard\?order=/);
+    await expect(page.getByRole("status")).toHaveText("Waiting for payment confirmation");
+    await expect(page.getByRole("status")).toHaveText("Payment confirmed", { timeout: 15_000 });
+    await expect(page.getByTestId("credit-balance")).toHaveText(String(item.credits));
+    await page.getByRole("button", { name: "Run action", exact: true }).click();
+    await expect(page.getByTestId("credit-balance")).toHaveText(String(item.credits - 1));
+    await expect(
+      page
+        .getByRole("table", { name: "Credit ledger", exact: true })
+        .getByText("consume · paywalled-action"),
+    ).toBeVisible();
+    const orderId = new URL(page.url()).searchParams.get("order");
+    await page.reload();
+    await expect(page.getByRole("status")).toHaveText("Payment confirmed");
+    const response = await page.request.get(`/api/orders/${orderId}`);
+    expect((await response.json()).order.status).toBe("paid");
+    await page.getByRole("button", { name: "Manage billing", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Controlled billing portal" })).toBeVisible();
+  });
+}
+
+test("cancelled checkout, current-order isolation, login, files and non-admin navigation regressions", async ({
+  page,
+  browser,
+}) => {
+  const email = await signup(page);
+  await page.goto("/pricing");
+  await page.getByRole("button", { name: "Buy credits", exact: true }).click();
+  await page.waitForURL(/localhost:3400\/checkout\//);
+  await page.getByRole("link", { name: "Cancel checkout" }).click();
+  await page.waitForURL(/\/dashboard\?order=/);
+  await expect(page.getByRole("status")).toHaveText("Waiting for payment confirmation");
+  await expect(page.getByTestId("credit-balance")).toHaveText("10");
+  const orderUrl = page.url();
+  await expect(page.getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Log out", exact: true }).last().click();
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.waitForURL(/\/dashboard/);
+  await expect(page.getByTestId("credit-balance")).toHaveText("10");
+  const otherContext = await browser.newContext();
+  const other = await otherContext.newPage();
+  await signup(other);
+  await other.goto(orderUrl);
+  await expect(other.getByRole("alert")).toContainText("Could not load this order");
+  await otherContext.close();
+  await page.goto("/settings");
+  await page.getByRole("tab", { name: "Files", exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "browser.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("browser-file-fixture"),
+  });
+  await expect(page.getByText("browser.txt", { exact: true })).toBeVisible();
+  expect((await page.request.get("/api/files")).status()).toBe(200);
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Forbidden", exact: true })).toBeVisible();
+  expect((await page.request.get("/api/admin/users")).status()).toBe(403);
+});
+
+test("credential forms require hydration and cannot submit passwords through query strings", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const path of ["signup", "login"]) {
+    await page.goto(`${process.env.SAAS_SITE_URL}/` + path);
+    await expect(page.locator("form")).toHaveAttribute("method", "post");
+    await expect(
+      page.getByRole("button", {
+        name: path === "signup" ? "Create account" : "Log in",
+        exact: true,
+      }),
+    ).toBeDisabled();
+  }
+  await context.close();
+});

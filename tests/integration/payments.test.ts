@@ -1,0 +1,216 @@
+import { expect, test } from "vitest";
+import { api, balance, checkout, emit, entries, origin, provider, register, sql } from "./helpers";
+
+test("server-owned products, idempotent order, signed settlement, duplicate deliveries and user isolation", async () => {
+  const account = await register(),
+    other = await register();
+  const order = await checkout(account);
+  expect((await checkout(account, "credit-pack", order.key)).orderId).toBe(order.orderId);
+  expect(
+    (
+      await api(
+        account,
+        "checkout",
+        "POST",
+        { productCode: "pro" },
+        { "Idempotency-Key": order.key },
+      )
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await api(
+        account,
+        "checkout",
+        "POST",
+        { priceId: "arbitrary" },
+        { "Idempotency-Key": crypto.randomUUID() },
+      )
+    ).status,
+  ).toBe(400);
+  expect((await api(other, `orders/${order.orderId}`)).status).toBe(404);
+  expect((await api(other, "orders").then((r) => r.json())).orders).toHaveLength(0);
+  expect(
+    (await fetch(`${origin}/api/webhooks/stripe`, { method: "POST", body: "{}" })).status,
+  ).toBe(400);
+  expect((await emit("checkout.session.completed", order.sessionId)).status).toBe(200);
+  expect((await balance(account)).credits).toBe(10);
+  await provider(`complete/${order.sessionId}`, { deliver: false });
+  const deliveries = await Promise.all(
+    Array.from({ length: 8 }, () => emit("checkout.session.completed", order.sessionId)),
+  );
+  expect(deliveries.every((delivery) => delivery.status === 200)).toBe(true);
+  expect((await balance(account)).credits).toBe(110);
+  expect(
+    (await entries(account)).entries.filter((entry: { kind: string }) => entry.kind === "purchase"),
+  ).toHaveLength(1);
+  const paid = await api(account, `orders/${order.orderId}`).then((response) => response.json());
+  expect(paid.order).toMatchObject({
+    status: "paid",
+    amountCents: 900,
+    credits: 100,
+    productCode: "credit-pack",
+  });
+  const id = crypto.randomUUID();
+  await Promise.all(
+    Array.from({ length: 4 }, () =>
+      api(account, "credits/consume", "POST", undefined, { "Idempotency-Key": id }),
+    ),
+  );
+  expect((await balance(account)).credits).toBe(109);
+  expect((await balance(other)).credits).toBe(10);
+  expect((await api(account, "usage").then((r) => r.json())).events).toHaveLength(1);
+  const form = new FormData();
+  form.set("file", new Blob(["owner-only"]), "ownership.txt");
+  const headers = { Cookie: account.headers.Cookie, Origin: origin };
+  const file = await fetch(`${origin}/api/files/upload`, {
+    method: "POST",
+    headers,
+    body: form,
+  }).then((response) => response.json());
+  expect((await api(other, `files/${file.id}/download`)).status).toBe(404);
+  expect((await api(other, `files/${file.id}`, "DELETE")).status).toBe(404);
+  expect((await api(account, "admin/users")).status).toBe(403);
+});
+
+test("first paid invoice and renewal grant 1000 once; failure/cancellation/late events reconcile current subscription", async () => {
+  const account = await register(),
+    order = await checkout(account, "pro");
+  const payment = await provider(`complete/${order.sessionId}`, { deliver: false });
+  await emit("customer.subscription.created", payment.subscriptionId);
+  await emit("checkout.session.completed", order.sessionId);
+  expect(await balance(account)).toMatchObject({ credits: 10, plan: null });
+  expect((await emit("invoice.paid", payment.invoiceId)).status).toBe(200);
+  await Promise.all(
+    Array.from({ length: 6 }, () => emit("invoice.payment_succeeded", payment.invoiceId)),
+  );
+  expect(await balance(account)).toMatchObject({ credits: 1010, plan: "pro" });
+  expect(
+    (
+      await api(
+        account,
+        "checkout",
+        "POST",
+        { productCode: "pro" },
+        { "Idempotency-Key": crypto.randomUUID() },
+      )
+    ).status,
+  ).toBe(409);
+  const renewal = await provider(`renew/${payment.subscriptionId}`, {});
+  expect(renewal.receipt.status).toBe(200);
+  await emit("invoice.payment_succeeded", renewal.invoiceId);
+  expect((await balance(account)).credits).toBe(2010);
+  const failed = await provider(`renew/${payment.subscriptionId}`, { fail: true });
+  expect(failed.receipt.status).toBe(200);
+  expect(await balance(account)).toMatchObject({ credits: 2010, plan: null, status: "past_due" });
+  const now = Math.floor(Date.now() / 1000);
+  await provider(`subscription/${payment.subscriptionId}`, { status: "canceled" });
+  await emit("customer.subscription.deleted", payment.subscriptionId, { created: now + 20 });
+  await emit("customer.subscription.updated", payment.subscriptionId, { created: now - 20 });
+  await emit("invoice.paid", payment.invoiceId, { created: now - 40 });
+  expect(await balance(account)).toMatchObject({ credits: 2010, plan: null, status: "canceled" });
+  const ledger = (await entries(account)).entries;
+  expect(ledger.filter((entry: { amount: number }) => entry.amount === 1000)).toHaveLength(2);
+  expect((await api(account, `orders/${order.orderId}`).then((r) => r.json())).order.status).toBe(
+    "paid",
+  );
+});
+
+test("partial/full refunds, spent-credit debt and subsequent grants reconcile atomically", async () => {
+  const account = await register(),
+    order = await checkout(account);
+  const payment = await provider(`complete/${order.sessionId}`, {});
+  await sql(
+    `INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,action,created_at) VALUES ('spent-${order.orderId}','${account.userId}',-105,'consume','spent-${order.orderId}','refund-fixture',${Date.now()})`,
+  );
+  expect((await provider(`refund/${payment.chargeId}`, { amount: 450 })).status).toBe(200);
+  expect(await balance(account)).toMatchObject({ credits: 0, creditDebt: 45 });
+  await Promise.all(
+    Array.from({ length: 4 }, () => provider(`refund/${payment.chargeId}`, { amount: 450 })),
+  );
+  expect(await balance(account)).toMatchObject({ credits: 0, creditDebt: 45 });
+  await provider(`refund/${payment.chargeId}`, { amount: 900 });
+  expect(await balance(account)).toMatchObject({ credits: 0, creditDebt: 95 });
+  const next = await checkout(account);
+  await provider(`complete/${next.sessionId}`, {});
+  expect(await balance(account)).toMatchObject({ credits: 5, creditDebt: 0 });
+  expect((await api(account, `orders/${order.orderId}`).then((r) => r.json())).order.status).toBe(
+    "refunded",
+  );
+  const ledger = (await entries(account)).entries;
+  expect(ledger.reduce((sum: number, entry: { amount: number }) => sum + entry.amount, 0)).toBe(5);
+});
+
+test("failed batch leaves no payment, grant or event marker; provider retry succeeds exactly once", async () => {
+  const account = await register(),
+    order = await checkout(account);
+  await provider(`complete/${order.sessionId}`, { deliver: false });
+  await sql(
+    `CREATE TRIGGER test_fail_grant BEFORE INSERT ON credit_ledger WHEN NEW.order_id='${order.orderId}' AND NEW.kind='purchase' BEGIN SELECT RAISE(ABORT,'injected test failure'); END`,
+  );
+  const id = `evt_retry_${crypto.randomUUID()}`;
+  try {
+    expect((await emit("checkout.session.completed", order.sessionId, { id })).status).toBe(500);
+    expect((await balance(account)).credits).toBe(10);
+    expect(await sql(`SELECT * FROM stripe_event WHERE id='${id}'`)).toHaveLength(0);
+    expect(
+      await sql(`SELECT * FROM settled_payment WHERE order_id='${order.orderId}'`),
+    ).toHaveLength(0);
+  } finally {
+    await sql("DROP TRIGGER test_fail_grant");
+  }
+  expect((await emit("checkout.session.completed", order.sessionId, { id })).status).toBe(200);
+  expect(
+    (await emit("checkout.session.completed", order.sessionId, { id })).body.deduplicated,
+  ).toBe(true);
+  expect((await balance(account)).credits).toBe(110);
+});
+
+test("concurrent HTTP debits cannot overspend and each successful debit has one usage/ledger row", async () => {
+  const account = await register();
+  const responses = await Promise.all(
+    Array.from({ length: 25 }, () =>
+      api(account, "credits/consume", "POST", undefined, {
+        "CF-Connecting-IP": crypto.randomUUID(),
+      }),
+    ),
+  );
+  expect(responses.filter((response) => response.status === 200)).toHaveLength(10);
+  expect(responses.filter((response) => response.status === 402)).toHaveLength(15);
+  expect(await balance(account)).toMatchObject({ credits: 0, creditDebt: 0 });
+  expect(
+    (await entries(account)).entries.filter((entry: { kind: string }) => entry.kind === "consume"),
+  ).toHaveLength(10);
+  expect((await api(account, "usage").then((r) => r.json())).events).toHaveLength(10);
+});
+
+test("refund before settlement retries; canonical refund is applied with grant and deleted owners stay deleted", async () => {
+  const account = await register(),
+    order = await checkout(account);
+  const payment = await provider(`complete/${order.sessionId}`, { deliver: false });
+  const earlyRefund = await provider(`refund/${payment.chargeId}`, { amount: 900 });
+  expect(earlyRefund.status).toBe(500);
+  expect((await emit("checkout.session.completed", order.sessionId)).status).toBe(200);
+  expect(await balance(account)).toMatchObject({ credits: 10, creditDebt: 0 });
+  expect(
+    (await emit("charge.refunded", payment.chargeId, { id: earlyRefund.event.id })).status,
+  ).toBe(200);
+  const deleted = await register(),
+    abandoned = await checkout(deleted);
+  await provider(`complete/${abandoned.sessionId}`, { deliver: false });
+  await sql(`DELETE FROM user WHERE id='${deleted.userId}'`);
+  expect((await emit("checkout.session.completed", abandoned.sessionId)).status).toBe(200);
+  expect(await sql(`SELECT * FROM entitlement WHERE user_id='${deleted.userId}'`)).toHaveLength(0);
+});
+
+test("mismatched checkout ownership fails closed and the same event can retry after provider correction", async () => {
+  const account = await register(),
+    order = await checkout(account);
+  await provider(`complete/${order.sessionId}`, { deliver: false });
+  await provider(`patch-session/${order.sessionId}`, { quantity: 2 });
+  const id = `evt_mismatch_${crypto.randomUUID()}`;
+  expect((await emit("checkout.session.completed", order.sessionId, { id })).status).toBe(500);
+  expect((await balance(account)).credits).toBe(10);
+  await provider(`patch-session/${order.sessionId}`, { quantity: 1 });
+  expect((await emit("checkout.session.completed", order.sessionId, { id })).status).toBe(200);
+});

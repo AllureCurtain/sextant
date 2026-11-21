@@ -1,10 +1,11 @@
+import { PRODUCTS } from "./products";
+
 /**
- * Pricing configuration — the single source of truth for the marketing
- * pricing table and the client-side checkout calls.
+ * Marketing pricing copy. Monetary amounts and credit grants share PRODUCTS
+ * with the server catalogue; checkout sends only the stable product code.
  *
  * `stripePriceId` is resolved at runtime from `/api/config` (served from the
- * server env, so the client bundle needs no PUBLIC_* vars); the server side
- * maps the provider price id back to a plan in `src/server/payments/stripe.ts`.
+ * server env, so the client bundle needs no PUBLIC_* vars); the server owns the product/price mapping and validates it against Stripe.
  * When a plan has no `stripePriceId`, its CTA renders as a plain link.
  */
 
@@ -19,7 +20,7 @@ export interface Plan {
   /** Price in minor units (cents). Never floating point. */
   priceCents: number;
   interval: PlanInterval;
-  /** Provider price id sent to /api/checkout. Omit for free/signup-only plans. */
+  /** Provider price id used only to display availability. Omit for free/signup-only plans. */
   stripePriceId?: string;
   /** Bullet list rendered on the card. */
   features: string[];
@@ -68,7 +69,7 @@ const BASE_PLANS: Omit<Plan, "stripePriceId">[] = [
     id: "pro",
     name: "Pro",
     description: "Most popular",
-    priceCents: 1900,
+    priceCents: PRODUCTS.pro.amountCents,
     interval: "month",
     features: [
       "1,000 credits per month",
@@ -77,21 +78,21 @@ const BASE_PLANS: Omit<Plan, "stripePriceId">[] = [
       "All features",
       "Priority support",
     ],
-    limits: { credits: 1000, apiKeys: 10, fileStorageMb: 10_240 },
+    limits: { credits: PRODUCTS.pro.credits, apiKeys: 10, fileStorageMb: 10_240 },
     cta: { label: "Subscribe", to: "/signup" },
   },
   {
     id: "credit-pack",
     name: "Credit pack",
     description: "Top up without a subscription",
-    priceCents: 900,
+    priceCents: PRODUCTS["credit-pack"].amountCents,
     interval: "once",
     features: [
       "+100 credits on your current plan",
       "Never expires while your account is active",
       "Stacks with any plan",
     ],
-    limits: { credits: 100, apiKeys: 0, fileStorageMb: 0 },
+    limits: { credits: PRODUCTS["credit-pack"].credits, apiKeys: 0, fileStorageMb: 0 },
     cta: { label: "Buy credits", to: "/signup" },
   },
 ];

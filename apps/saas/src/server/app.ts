@@ -6,14 +6,22 @@ import { getDb } from "./db";
 import { sendReceiptEmail } from "./emails";
 import { getEnv } from "./env";
 import { getProvider, WebhookVerificationError } from "./payments";
-import type { NormalizedPaymentEvent } from "./payments";
 import { getNewsletterProvider } from "./newsletter";
 import { getAnalytics } from "./analytics";
 import { consumeCredits, getOrCreateEntitlement, grantCredits } from "./entitlements";
-import { buildPlans } from "../config/pricing";
+import { getCatalog } from "./payments/catalog";
+import {
+  CheckoutConflict,
+  createOrderCheckout,
+  listOrders,
+  ownedOrder,
+  publicOrder,
+} from "./payments/orders";
+import { reconcilePaymentEvent } from "./payments/reconcile";
 import { rateLimit } from "./rate-limit";
 import {
   apiKey,
+  creditLedger,
   entitlement,
   notification,
   stripeEvent,
@@ -25,6 +33,7 @@ import {
 import {
   chatRequestSchema,
   checkoutRequestSchema,
+  idempotencyKeySchema,
   createKeyRequestSchema,
   editImageRequestSchema,
   imageRequestSchema,
@@ -249,7 +258,7 @@ app.get("/api/session", async (c) => {
 app.get("/api/config", async (c) => {
   const env = getEnv();
   if (env.KV) {
-    const cached = await env.KV.get("config");
+    const cached = await env.KV.get(`config:${env.APP_REVISION ?? "dev"}`);
     if (cached) return c.json(JSON.parse(cached));
   }
   const config = {
@@ -259,16 +268,16 @@ app.get("/api/config", async (c) => {
     resend: Boolean(env.RESEND_API_KEY),
     // Public (not a secret): Crisp puts the website id in the page anyway.
     crisp: env.CRISP_WEBSITE_ID ?? null,
-    // Stripe price ids are public — they're sent to /api/checkout by the client
-    // and matched back to plans in `payments/stripe.ts`. Served from the server
-    // env so the client doesn't need PUBLIC_* vars baked into its bundle.
+    // Availability information for marketing; checkout accepts product codes only.
     prices: {
       pro: env.STRIPE_PRICE_ID ?? null,
       creditPack: env.STRIPE_CREDIT_PACK_PRICE_ID ?? null,
     },
   };
   if (env.KV) {
-    await env.KV.put("config", JSON.stringify(config), { expirationTtl: 60 });
+    await env.KV.put(`config:${env.APP_REVISION ?? "dev"}`, JSON.stringify(config), {
+      expirationTtl: 60,
+    });
   }
   return c.json(config);
 });
@@ -311,63 +320,78 @@ app.get("/api/entitlement", async (c) => {
     plan: row.plan,
     status: row.status,
     credits: row.credits,
+    creditDebt: row.creditDebt,
     stripeCustomerId: row.stripeCustomerId,
+  });
+});
+
+app.get("/api/products", async (c) => {
+  const products = (await getCatalog()).map((item) => ({
+    code: item.code,
+    name: item.name,
+    amountCents: item.amountCents,
+    currency: item.currency,
+    mode: item.mode,
+    credits: item.credits,
+    available: Boolean(item.stripePriceId && getEnv().STRIPE_SECRET_KEY),
+  }));
+  return c.json({ products });
+});
+
+app.get("/api/orders", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+  return c.json({ orders: (await listOrders(session.user.id)).map(publicOrder) });
+});
+
+app.get("/api/orders/:id", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+  const order = await ownedOrder(c.req.param("id"), session.user.id);
+  if (!order) return c.json({ error: "not found" }, 404);
+  return c.json({ order: publicOrder(order) });
+});
+
+app.get("/api/credits/ledger", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+  await getOrCreateEntitlement(session.user.id);
+  const entries = await getDb()
+    .select()
+    .from(creditLedger)
+    .where(eq(creditLedger.userId, session.user.id))
+    .orderBy(desc(creditLedger.createdAt))
+    .limit(100);
+  return c.json({
+    entries: entries.map(
+      ({ id, amount, kind, orderId, action, balanceAfter, debtAfter, createdAt }) => ({
+        id,
+        amount,
+        kind,
+        orderId,
+        action,
+        balanceAfter,
+        debtAfter,
+        createdAt,
+      }),
+    ),
   });
 });
 
 app.post("/api/checkout", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
-
-  const body = await c.req.json().catch(() => null);
-  const parsed = checkoutRequestSchema.safeParse(body);
-  if (!parsed.success) return c.json({ error: "invalid request" }, 400);
-
-  const env = getEnv();
-  const payments = getProvider();
-  const entitlementRow = await getOrCreateEntitlement(session.user.id);
-  const priceId = parsed.data.priceId ?? env.STRIPE_PRICE_ID;
-
-  // The request may set `mode` explicitly; otherwise infer it from the pricing
-  // config — a plan with interval "once" (the credit pack) runs a payment-mode
-  // checkout even if the client did not send `mode`.
-  let mode = parsed.data.mode;
-  if (!mode) {
-    const plans = buildPlans({
-      pro: env.STRIPE_PRICE_ID ?? null,
-      creditPack: env.STRIPE_CREDIT_PACK_PRICE_ID ?? null,
-    });
-    const plan = plans.find((p) => p.stripePriceId === priceId);
-    mode = plan?.interval === "once" ? "payment" : "subscription";
+  const parsed = checkoutRequestSchema.safeParse(await c.req.json().catch(() => null));
+  const key = idempotencyKeySchema.safeParse(c.req.header("Idempotency-Key"));
+  if (!parsed.success || !key.success)
+    return c.json({ error: "Product code and UUID Idempotency-Key required" }, 400);
+  try {
+    return c.json(await createOrderCheckout(session.user, parsed.data.productCode, key.data));
+  } catch (error) {
+    if (error instanceof CheckoutConflict) return c.json({ error: error.message }, 409);
+    console.error("Checkout creation failed; retry with the same idempotency key");
+    return c.json({ error: "Checkout unavailable; retry your request" }, 503);
   }
-
-  // Reuse the provider customer if we already created one for this user.
-  let customerId = entitlementRow.stripeCustomerId;
-  if (!customerId) {
-    const ref = await payments.createCustomer({
-      userId: session.user.id,
-      email: session.user.email,
-      name: session.user.name,
-    });
-    customerId = ref.customerId;
-    await getDb()
-      .update(entitlement)
-      .set({ stripeCustomerId: customerId })
-      .where(eq(entitlement.userId, session.user.id));
-  }
-
-  const checkout = await payments.createCheckout({
-    userId: session.user.id,
-    email: session.user.email,
-    name: session.user.name,
-    priceId,
-    mode,
-    customerId,
-    successUrl: `${env.PUBLIC_SITE_URL}/dashboard?checkout=success`,
-    cancelUrl: `${env.PUBLIC_SITE_URL}/pricing?checkout=cancelled`,
-  });
-
-  return c.json({ url: checkout.url });
 });
 
 app.post("/api/billing-portal", async (c) => {
@@ -396,14 +420,13 @@ app.post("/api/credits/consume", async (c) => {
   }
   if (!userId) return c.json({ error: "unauthorized" }, 401);
 
-  const result = await consumeCredits(userId, 1);
+  const key = c.req.header("Idempotency-Key");
+  if (key && !idempotencyKeySchema.safeParse(key).success)
+    return c.json({ error: "invalid idempotency key" }, 400);
+  const result = await consumeCredits(userId, 1, "paywalled-action", key);
   if (!result.ok) {
     return c.json({ error: "insufficient credits", credits: result.credits }, 402);
   }
-
-  await getDb()
-    .insert(usageEvent)
-    .values({ id: crypto.randomUUID(), userId, action: "paywalled-action", creditsUsed: 1 });
 
   track("credits.consume", {
     userId,
@@ -620,101 +643,33 @@ app.get("/api/admin/users", async (c) => {
 // any JSON parse. The provider normalizes the event; the handler translates it
 // into one entitlement change and dedups by provider event id.
 app.post("/api/webhooks/stripe", async (c) => {
-  const provider = getProvider();
-  const db = getDb();
-
-  let event;
   try {
-    event = await provider.handleWebhook(c.req.raw);
-  } catch (err) {
-    if (err instanceof WebhookVerificationError) {
-      return c.json({ error: "invalid signature" }, 400);
+    const event = await getProvider().handleWebhook(c.req.raw);
+    const seen = await getDb().query.stripeEvent.findFirst({ where: eq(stripeEvent.id, event.id) });
+    if (seen) return c.json({ received: true, deduplicated: true });
+    const applied = await reconcilePaymentEvent(event);
+    if (applied.grantApplied && applied.order?.userId) {
+      const owner = await getDb().query.user.findFirst({
+        where: eq(user.id, applied.order.userId),
+      });
+      if (owner)
+        sendReceiptEmail(owner.email, {
+          name: owner.name,
+          amountCents: applied.order.amountCents,
+          currency: applied.order.currency,
+          planName: applied.order.productName,
+        });
     }
-    throw err;
-  }
-
-  // Deduplicate by provider event id — providers retry webhooks.
-  const seen = await db.query.stripeEvent.findFirst({ where: eq(stripeEvent.id, event.id) });
-  if (seen) return c.json({ received: true, deduplicated: true });
-
-  try {
-    await handlePaymentEvent(event);
-    await db.insert(stripeEvent).values({ id: event.id, type: event.type });
-  } catch {
-    // Return 500 so the provider retries; the event row is only written on success.
-    console.error("payment webhook handling failed", { type: event.type, id: event.id });
+    return c.json({ received: true });
+  } catch (error) {
+    if (error instanceof WebhookVerificationError)
+      return c.json({ error: "invalid signature" }, 400);
+    console.error("Payment event processing failed; provider should retry", {
+      requestId: c.res.headers.get("X-Request-Id"),
+    });
     return c.json({ error: "handler failed" }, 500);
   }
-
-  return c.json({ received: true });
 });
-
-/**
- * Translate a normalized provider event into exactly one internal entitlement
- * change. Unhandled event types are a no-op but still recorded as processed.
- */
-async function handlePaymentEvent(event: NormalizedPaymentEvent) {
-  const userId = event.userId;
-  if (!userId) return;
-
-  if (event.type === "customer.subscription.deleted") {
-    await applyEntitlement(userId, { plan: null, status: event.status ?? "canceled" });
-    return;
-  }
-
-  if (
-    event.type === "checkout.session.completed" ||
-    event.type === "customer.subscription.updated" ||
-    event.type === "customer.subscription.created"
-  ) {
-    // One-time checkouts (mode "payment") carry no subscription/plan — they
-    // only grant credits below, and must not reset the user's plan.
-    const isOneTimePayment = event.type === "checkout.session.completed" && !event.subscriptionId;
-    if (isOneTimePayment) {
-      await applyEntitlement(userId, {
-        stripeCustomerId: event.customerId ?? null,
-      });
-    } else {
-      await applyEntitlement(userId, {
-        stripeCustomerId: event.customerId ?? null,
-        stripeSubscriptionId: event.subscriptionId ?? null,
-        plan: event.plan ?? null,
-        status: event.status ?? "free",
-      });
-    }
-  }
-
-  if (event.credits) {
-    await grantCredits(userId, event.credits);
-  }
-
-  if (event.receipt) {
-    const db = getDb();
-    const userRow = await db.query.user.findFirst({ where: eq(user.id, userId) });
-    if (userRow?.email) {
-      sendReceiptEmail(userRow.email, {
-        name: userRow.name,
-        amountCents: event.receipt.amountCents,
-        currency: event.receipt.currency,
-        planName: event.receipt.planName,
-      });
-    }
-  }
-}
-
-async function applyEntitlement(
-  userId: string,
-  patch: Partial<{
-    stripeCustomerId: string | null;
-    stripeSubscriptionId: string | null;
-    plan: string | null;
-    status: string;
-  }>,
-) {
-  const db = getDb();
-  await getOrCreateEntitlement(userId);
-  await db.update(entitlement).set(patch).where(eq(entitlement.userId, userId));
-}
 
 // ── Newsletter ─────────────────────────────────────────────────────────────
 
@@ -891,16 +846,13 @@ async function runAiEndpoint(
   const ai = aiBinding();
   if (!ai) return c.json({ error: "AI binding not configured" }, 503);
 
-  const charged = await consumeCredits(session.user.id, 1);
+  const charged = await consumeCredits(session.user.id, 1, action);
   if (!charged.ok) {
     return c.json({ error: "insufficient credits", credits: charged.credits }, 402);
   }
 
   try {
     const payload = await run(ai);
-    await getDb()
-      .insert(usageEvent)
-      .values({ id: crypto.randomUUID(), userId: session.user.id, action, creditsUsed: 1 });
     track("ai.call", { userId: session.user.id, props: { model, action } });
     if (charged.credits === 0) {
       notifyLater(
@@ -913,7 +865,7 @@ async function runAiEndpoint(
     return c.json(payload);
   } catch (err) {
     // Refund on model failure so users don't pay for errors.
-    await grantCredits(session.user.id, 1);
+    await grantCredits(session.user.id, 1, `compensate:${charged.ledgerId}`);
     console.error(`AI endpoint ${action} failed`, err);
     return c.json({ error: "AI request failed" }, 500);
   }
