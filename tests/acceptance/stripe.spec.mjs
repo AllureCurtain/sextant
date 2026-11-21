@@ -72,41 +72,65 @@ async function fillIfPresent(page, selector, value) {
 }
 async function pay(page, label, button, amount) {
   await page.goto("/pricing");
-  await page.getByRole("button", { name: button, exact: true }).click();
-  await page.waitForURL(/checkout\.stripe\.com/, { timeout: 60_000 });
+  await page.getByRole("button", { name: button, exact: true }).click({ noWaitAfter: true });
+  await page.waitForURL(/checkout\.stripe\.com/, {
+    timeout: 60_000,
+    waitUntil: "domcontentloaded",
+  });
   await page.waitForLoadState("domcontentloaded");
-  await expect(page.getByText(amount, { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByText(new RegExp(`(?:US)?\\${amount.replace(".", "\\.")}`)).first(),
+  ).toBeVisible();
+  await page.screenshot({ path: resolve(directory, `${label}-checkout.png`), fullPage: true });
   // Only Stripe's published sandbox card is entered, through hosted Checkout.
   await expect
     .poll(async () =>
       fillIfPresent(
         page,
-        'input[name="cardNumber"],input[autocomplete="cc-number"]',
+        'input[name="cardNumber"],input[name="number"],input[autocomplete="cc-number"]',
         "4242424242424242",
       ),
     )
     .toBe(true);
-  await fillIfPresent(page, 'input[name="cardExpiry"],input[autocomplete="cc-exp"]', "1230");
-  await fillIfPresent(page, 'input[name="cardCvc"],input[autocomplete="cc-csc"]', "123");
   await fillIfPresent(
     page,
-    'input[name="billingName"],input[autocomplete="cc-name"]',
+    'input[name="cardExpiry"],input[name="expiry"],input[autocomplete="cc-exp"]',
+    "1230",
+  );
+  await fillIfPresent(
+    page,
+    'input[name="cardCvc"],input[name="cvc"],input[autocomplete="cc-csc"]',
+    "123",
+  );
+  await fillIfPresent(
+    page,
+    'input[name="billingName"],input[name="name"],input[autocomplete="cc-name"]',
     "Sextant Acceptance",
   );
-  const country = page.locator('select[name="billingCountry"]');
-  if (await country.isVisible().catch(() => false)) await country.selectOption("US");
+  for (const frame of page.frames()) {
+    const linkOptIn = frame.locator('input[name="linkOptIn"]');
+    if (await linkOptIn.isVisible().catch(() => false)) await linkOptIn.setChecked(false);
+    const country = frame.locator('select[name="billingCountry"],select[name="country"]').first();
+    if (await country.isVisible().catch(() => false)) await country.selectOption("US");
+  }
   await fillIfPresent(page, 'input[name="billingAddressLine1"]', "123 Test Street");
   await fillIfPresent(page, 'input[name="billingLocality"]', "San Francisco");
   await fillIfPresent(
     page,
-    'input[name="billingPostalCode"],input[autocomplete="postal-code"]',
+    'input[name="billingPostalCode"],input[name="postalCode"],input[autocomplete="postal-code"]',
     "94107",
   );
-  await page
-    .getByRole("button", { name: /^(Pay|Subscribe)/ })
-    .last()
-    .click();
-  await page.waitForURL(/\/dashboard\?order=/, { timeout: 120_000 });
+  let submitted = false;
+  for (const frame of page.frames()) {
+    const submit = frame.getByRole("button", { name: /^(Pay|Subscribe)/ }).last();
+    if (await submit.isVisible().catch(() => false)) {
+      await submit.click({ noWaitAfter: true });
+      submitted = true;
+      break;
+    }
+  }
+  expect(submitted).toBe(true);
+  await page.waitForURL(/\/dashboard\?order=/, { timeout: 120_000, waitUntil: "domcontentloaded" });
   const orderId = new URL(page.url()).searchParams.get("order");
   await expect(page.getByRole("status")).toHaveText("Payment confirmed");
   const rows = await query(`SELECT checkout_session_id FROM billing_order WHERE id='${orderId}'`);

@@ -386,10 +386,23 @@ app.post("/api/checkout", async (c) => {
   if (!parsed.success || !key.success)
     return c.json({ error: "Product code and UUID Idempotency-Key required" }, 400);
   try {
-    return c.json(await createOrderCheckout(session.user, parsed.data.productCode, key.data));
+    return c.json(
+      await createOrderCheckout(
+        session.user,
+        parsed.data.productCode,
+        key.data,
+        c.res.headers.get("X-Request-Id")!,
+      ),
+    );
   } catch (error) {
     if (error instanceof CheckoutConflict) return c.json({ error: error.message }, 409);
-    console.error("Checkout creation failed; retry with the same idempotency key");
+    const details = error as { type?: string; code?: string; param?: string };
+    console.error("Checkout creation failed; retry with the same idempotency key", {
+      requestId: c.res.headers.get("X-Request-Id"),
+      type: details.type,
+      code: details.code,
+      param: details.param,
+    });
     return c.json({ error: "Checkout unavailable; retry your request" }, 503);
   }
 });
@@ -647,7 +660,7 @@ app.post("/api/webhooks/stripe", async (c) => {
     const event = await getProvider().handleWebhook(c.req.raw);
     const seen = await getDb().query.stripeEvent.findFirst({ where: eq(stripeEvent.id, event.id) });
     if (seen) return c.json({ received: true, deduplicated: true });
-    const applied = await reconcilePaymentEvent(event);
+    const applied = await reconcilePaymentEvent(event, c.res.headers.get("X-Request-Id")!);
     if (applied.grantApplied && applied.order?.userId) {
       const owner = await getDb().query.user.findFirst({
         where: eq(user.id, applied.order.userId),

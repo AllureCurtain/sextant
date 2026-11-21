@@ -36,6 +36,7 @@ export async function createOrderCheckout(
   user: { id: string; email: string; name: string },
   productCode: ProductCode,
   requestKey: string,
+  requestId: string,
 ) {
   const db = getDb();
   const env = getEnv();
@@ -78,6 +79,7 @@ export async function createOrderCheckout(
   });
   if (!order || order.productCode !== productCode)
     throw new CheckoutConflict("Idempotency key belongs to a different product");
+  console.log(JSON.stringify({ requestId, orderId: order.id, action: "checkout" }));
   if (order.checkoutUrl) return { url: order.checkoutUrl, orderId: order.id };
   if (order.mode !== "payment" && order.mode !== "subscription")
     throw new Error("Invalid catalogue mode");

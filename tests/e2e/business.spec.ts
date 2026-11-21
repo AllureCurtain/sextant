@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { sql } from "../integration/helpers";
 
 async function signup(page: Page) {
   const email = `browser-${crypto.randomUUID()}@example.test`;
@@ -105,4 +106,16 @@ test("credential forms require hydration and cannot submit passwords through que
     ).toBeDisabled();
   }
   await context.close();
+});
+
+test("database-seeded admin role opens the actual account and balance view", async ({ page }) => {
+  const email = await signup(page);
+  const session = await page.request.get("/api/session").then((response) => response.json());
+  await sql(`UPDATE user SET role='admin' WHERE id='${session.user.id}'`);
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Users", exact: true })).toBeVisible();
+  const row = page.getByRole("row").filter({ hasText: email });
+  await expect(row.getByRole("cell", { name: "admin", exact: true })).toBeVisible();
+  await expect(row.getByRole("cell", { name: "10", exact: true })).toBeVisible();
+  expect((await page.request.get("/api/admin/users")).status()).toBe(200);
 });

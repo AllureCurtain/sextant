@@ -171,6 +171,10 @@ and `deploy` both pass; then record the two `*.workers.dev` URLs in
 - Playwright smoke tests: pages return 200; sign-up, login, and a paywalled action consuming 1 credit (Stripe test mode).
 - Run the full suite before a release, not on every iteration.
 
+Every PR runs all unit, Worker integration and Playwright regression tests,
+format, lint, typecheck and both app builds. The external Stripe sandbox suite
+is a separate staging acceptance gate.
+
 ## Release
 
 Releases are GitHub releases cut from main. Before a release: full test suite green, both apps deployed and returning 200, `docs/BUILD-REPORT.md` updated if behavior changed.
@@ -300,3 +304,9 @@ It stops the server after verification and preserves the state/fixture locally.
 Provider references: [webhook delivery and signatures](https://docs.stripe.com/webhooks),
 [Billing lifecycle tests](https://docs.stripe.com/billing/testing),
 [test clock API and existing customers](https://docs.stripe.com/billing/testing/test-clocks/api-advanced-usage).
+
+Stripe customers and payments carry application/origin metadata. Explicitly
+foreign origins are acknowledged without applying effects, so local and staging
+can share a sandbox account. Unmarked older objects still reconcile against owned
+orders; unknown customers/orders are ignored, while missing orders for known
+customers retry. Request ids join checkout/order and webhook/event log records.

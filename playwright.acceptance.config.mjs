@@ -13,6 +13,9 @@ export default defineConfig({
   outputDir: resolve(process.env.SEXTANT_ACCEPTANCE_RUN, "browser"),
   use: {
     baseURL: env.STAGING_SAAS_SITE_URL,
+    locale: "en-US",
+    actionTimeout: 30_000,
+    navigationTimeout: 60_000,
     channel: process.env.PLAYWRIGHT_CHANNEL,
     viewport: { width: 1280, height: 900 },
     trace: "off",

@@ -214,3 +214,31 @@ test("mismatched checkout ownership fails closed and the same event can retry af
   await provider(`patch-session/${order.sessionId}`, { quantity: 1 });
   expect((await emit("checkout.session.completed", order.sessionId, { id })).status).toBe(200);
 });
+
+test("shared sandbox events from another environment cannot grant or poison local orders", async () => {
+  const account = await register(),
+    order = await checkout(account);
+  await provider(`complete/${order.sessionId}`, { deliver: false });
+  await provider(`patch-session/${order.sessionId}`, {
+    metadata: {
+      orderId: order.orderId,
+      userId: account.userId,
+      application: "sextant",
+      origin: "https://another-environment.example",
+    },
+  });
+  expect((await emit("checkout.session.completed", order.sessionId)).status).toBe(200);
+  expect((await balance(account)).credits).toBe(10);
+  await provider(`patch-session/${order.sessionId}`, {
+    customer: "cus_unrelated",
+    metadata: { orderId: crypto.randomUUID(), userId: "unrelated" },
+  });
+  expect((await emit("checkout.session.completed", order.sessionId)).status).toBe(200);
+  expect((await balance(account)).credits).toBe(10);
+  await provider(`patch-session/${order.sessionId}`, {
+    customer: (await balance(account)).stripeCustomerId,
+    metadata: { orderId: order.orderId, userId: account.userId, application: "sextant", origin },
+  });
+  expect((await emit("checkout.session.completed", order.sessionId)).status).toBe(200);
+  expect((await balance(account)).credits).toBe(110);
+});

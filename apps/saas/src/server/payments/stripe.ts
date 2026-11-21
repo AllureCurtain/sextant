@@ -26,10 +26,16 @@ const ref = (value: string | { id: string } | null | undefined) =>
 const testObject = (item: { livemode: boolean }) => {
   if (item.livemode) throw new Error("Live Stripe object rejected");
 };
+const foreignOrigin = (metadata: Stripe.Metadata | null | undefined) =>
+  Boolean(
+    (metadata?.application && metadata.application !== "sextant") ||
+    (metadata?.origin && metadata.origin !== getEnv().PUBLIC_SITE_URL),
+  );
 
-async function subscriptionSnapshot(id: string): Promise<SubscriptionSnapshot> {
+async function subscriptionSnapshot(id: string): Promise<SubscriptionSnapshot | null> {
   const subscription = await getStripe().subscriptions.retrieve(id);
   testObject(subscription);
+  if (foreignOrigin(subscription.metadata)) return null;
   const item = subscription.items.data[0];
   if (subscription.items.data.length !== 1 || subscription.items.has_more)
     throw new Error("Unsupported subscription items");
@@ -79,7 +85,11 @@ export const stripeProvider: PaymentProvider = {
   name: "stripe",
   async createCustomer({ userId, email, name }) {
     const customer = await getStripe().customers.create(
-      { email, name, metadata: { userId, application: "sextant" } },
+      {
+        email,
+        name,
+        metadata: { userId, application: "sextant", origin: getEnv().PUBLIC_SITE_URL },
+      },
       { idempotencyKey: `customer:${getEnv().PUBLIC_SITE_URL}:${userId}` },
     );
     testObject(customer);
@@ -98,10 +108,16 @@ export const stripeProvider: PaymentProvider = {
         : price.recurring !== null)
     )
       throw new Error("Stripe price does not match the server product");
-    const metadata = { orderId: params.orderId, userId: params.userId };
+    const metadata = {
+      orderId: params.orderId,
+      userId: params.userId,
+      application: "sextant",
+      origin: getEnv().PUBLIC_SITE_URL,
+    };
     const session = await stripe.checkout.sessions.create(
       {
         mode: params.mode,
+        locale: "en",
         customer: params.customerId,
         client_reference_id: params.orderId,
         line_items: [{ price: params.priceId, quantity: 1 }],
@@ -146,7 +162,8 @@ export const stripeProvider: PaymentProvider = {
     if (event.type.startsWith("checkout.session.")) {
       const session = await stripe.checkout.sessions.retrieve(objectId);
       testObject(session);
-      if (!session.metadata?.orderId) return { ...base, action: "ignore" };
+      if (foreignOrigin(session.metadata) || !session.metadata?.orderId)
+        return { ...base, action: "ignore" };
       const items = await stripe.checkout.sessions.listLineItems(session.id, { limit: 2 });
       if (items.data.length !== 1 || items.has_more) throw new Error("Unexpected checkout items");
       const paid = session.status === "complete" && session.payment_status === "paid";
@@ -185,6 +202,7 @@ export const stripeProvider: PaymentProvider = {
     }
     if (event.type.startsWith("customer.subscription.")) {
       const subscription = await subscriptionSnapshot(objectId);
+      if (!subscription) return { ...base, action: "ignore" };
       return { ...base, action: "subscription", subscription };
     }
     if (
@@ -195,7 +213,7 @@ export const stripeProvider: PaymentProvider = {
       const subscriptionId = ref(invoice.parent?.subscription_details?.subscription);
       if (!subscriptionId) return { ...base, action: "ignore" };
       const subscription = await subscriptionSnapshot(subscriptionId);
-      if (!subscription.orderId) return { ...base, action: "ignore" };
+      if (!subscription?.orderId) return { ...base, action: "ignore" };
       const paid =
         invoice.status === "paid" && invoice.amount_remaining === 0 && invoice.amount_paid > 0;
       const payments = paid
@@ -237,6 +255,7 @@ export const stripeProvider: PaymentProvider = {
     if (event.type === "charge.refunded") {
       const charge = await stripe.charges.retrieve(objectId);
       testObject(charge);
+      if (foreignOrigin(charge.metadata)) return { ...base, action: "ignore" };
       return {
         ...base,
         action: "refund",

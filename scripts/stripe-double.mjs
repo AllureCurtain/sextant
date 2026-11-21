@@ -184,7 +184,12 @@ export async function startStripeDouble(webhookUrl, directory) {
           payment_status: "unpaid",
           mode: data.mode,
           customer: data.customer,
-          metadata: { userId: data["metadata[userId]"], orderId: data["metadata[orderId]"] },
+          metadata: {
+            userId: data["metadata[userId]"],
+            orderId: data["metadata[orderId]"],
+            application: data["metadata[application]"],
+            origin: data["metadata[origin]"],
+          },
           priceId: data["line_items[0][price]"],
           success_url: data.success_url,
           cancel_url: data.cancel_url,

@@ -8,7 +8,7 @@ import type { NormalizedPaymentEvent, Settlement, SubscriptionSnapshot } from ".
 import type { OrderRow } from "./orders";
 
 /** All effects, including the processed-event marker, commit in one D1 transaction. */
-export async function reconcilePaymentEvent(event: NormalizedPaymentEvent) {
+export async function reconcilePaymentEvent(event: NormalizedPaymentEvent, requestId: string) {
   const db = getEnv().DB;
   const queries: D1PreparedStatement[] = [];
   const now = Date.now();
@@ -130,8 +130,16 @@ export async function reconcilePaymentEvent(event: NormalizedPaymentEvent) {
     const orderId = event.action === "subscription" ? event.subscription.orderId : event.orderId;
     if (orderId) {
       order = await getDb().query.billingOrder.findFirst({ where: eq(billingOrder.id, orderId) });
-      if (!order) throw new Error("Order not yet available; retry event");
-      if (order.userId) {
+      if (!order) {
+        const customerId =
+          event.action === "subscription" ? event.subscription.customerId : event.customerId;
+        const known = await db
+          .prepare("SELECT user_id FROM entitlement WHERE stripe_customer_id=?")
+          .bind(customerId)
+          .first();
+        if (known) throw new Error("Order not yet available; retry event");
+      }
+      if (order?.userId) {
         await getOrCreateEntitlement(order.userId);
         if (event.action === "checkout") {
           verifyOrder(order, event.userId, event.customerId, event.priceId, event.quantity);
@@ -210,6 +218,7 @@ export async function reconcilePaymentEvent(event: NormalizedPaymentEvent) {
   const results = await db.batch(queries);
   console.log(
     JSON.stringify({
+      requestId,
       eventId: event.id,
       eventType: event.type,
       orderId: order?.id ?? null,

@@ -22,6 +22,11 @@ if (
 )
   throw new Error("Unexpected test prices");
 const product = typeof reference.product === "string" ? reference.product : reference.product.id;
+const creditProduct = await stripe.products.retrieve(product);
+if (creditProduct.deleted || creditProduct.livemode || creditProduct.name !== "Sextant Credit Pack")
+  throw new Error("Expected the existing Sextant test credit product");
+if (creditProduct.description !== "100 credits, one-time")
+  await stripe.products.update(product, { description: "100 credits, one-time" });
 const prices = await stripe.prices.list({ product, active: true, limit: 100 });
 const price =
   prices.data.find(
