@@ -29,7 +29,7 @@ public-preview resources.
 | Full Playwright regression     | 13 passed |
 | Content and SaaS builds        | Passed    |
 | Environment PR #20 CI          | Passed    |
-| Payment PR #21 CI at `d42b3c5` | Passed    |
+| Payment PR #21 CI at `9c6f810` | Passed    |
 
 Integration runs use workerd, D1, R2, KV, real HTTP routes and Better Auth cookies
 with a controlled signed Stripe HTTP provider. They cover owned snapshots and
@@ -54,8 +54,8 @@ Portable local evidence paths, relative to the primary checkout:
 ## Actual Stripe sandbox results
 
 The complete two-test hosted acceptance passed against application revision
-`d42b3c5fc5f47dd26725518fe51a5b4b9ecb1b36`. Evidence is in
-`.sextant.local/acceptance/stripe-1795280023198/`. Later reruns retain their own
+`9c6f81014d68cf18fab06371593b5de1e6423613`. Evidence is in
+`.sextant.local/acceptance/stripe-1795280762107/`. Later reruns retain their own
 timestamped directories and recorded revision; Obsidian indexes the latest run.
 
 | Flow                           | Observed result                                                                                              |
@@ -74,7 +74,7 @@ timestamped directories and recorded revision; Obsidian indexes the latest run.
 
 The harness waits for existing-customer test-clock initialization before advancing
 time. It also verifies scheduled-cancellation persistence before resuming billing
-in subsequent runs. The first incomplete run exposed current Checkout iframe
+in the final run. The first incomplete run exposed current Checkout iframe
 selectors; the next exposed asynchronous clock initialization. Both diagnostic
 runs are retained separately and are not counted as successful full acceptance.
 
@@ -84,9 +84,17 @@ credentials/cookies are `private-*`, ignored and mode 0600. Real-service traces
 are disabled; sanitized logs replace hosted session/portal URLs. Never publish
 private fixtures or the root configuration.
 
+A portal UI follow-up used an earlier generated test account to schedule
+cancellation through Stripe's actual interface. Stripe and D1 both recorded
+`cancel_at_period_end`, Pro stayed active and its 1,009 paid/signup credits were
+preserved. The screenshot and reconciliation are in
+`.sextant.local/acceptance/portal-ui-1795281320145/`. The harness now waits for
+the rendered product and cancellation link before taking the portal screenshot;
+reaching its URL alone is insufficient evidence of the usable interface.
+
 ## Local persistence and scope
 
-`.sextant.local/acceptance/persistence-1795278888907/result.json` proves that the
+`.sextant.local/acceptance/persistence-1795280746385/result.json` proves that the
 same signed session retrieved the same unpaid real test Checkout order, 9-credit
 balance and ledger after stopping/restarting the local Worker. The durable state
 is `.sextant.local/worker-state/`; isolated automated runs never reuse it.

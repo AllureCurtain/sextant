@@ -248,6 +248,8 @@ test("real USD 19 subscription checkout, first invoice, test-clock renewal/failu
   await expect(page.getByTestId("credit-balance")).toHaveText("1009");
   await page.getByRole("button", { name: "Manage billing", exact: true }).click();
   await page.waitForURL(/billing\.stripe\.com/);
+  await expect(page.getByText("Sextant Pro", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Cancel subscription", exact: true })).toBeVisible();
   await page.screenshot({ path: resolve(directory, "pro-portal.png"), fullPage: true });
   await page.goto(`/dashboard?order=${orderId}`);
   let subscription = await stripe.subscriptions.retrieve(session.subscription);
