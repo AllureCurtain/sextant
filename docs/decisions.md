@@ -198,3 +198,13 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
   can include sensitive callback URLs even when application console logs are safe.
 - Bake the source revision into normal SaaS builds and mark the ordinary Worker
   configuration as production; explicit test/staging revisions retain precedence.
+
+## 2026-11-23 — User-scoped KV demo storage
+
+- Scope authenticated demo values under `user-cache:v1:<encoded-user-id>:<key>`.
+  Internal configuration retains a separate namespace. Never read or migrate
+  legacy unscoped values through the user API.
+- Validate logical keys and strict value bodies before KV operations. Limit keys
+  to 128 safe ASCII characters and values to 64 KiB of UTF-8 data.
+- Actual Worker regressions prove two-user isolation and internal configuration
+  integrity, including attempts to write a logical `config:<revision>` key.
