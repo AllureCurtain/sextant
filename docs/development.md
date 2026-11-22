@@ -226,9 +226,11 @@ Real Resend delivery and OAuth remain separate acceptance tasks. `EMAIL_FROM`
 sets the Resend sender when that provider is configured.
 
 CI runs unit tests, both builds, Worker integration tests, and all Playwright
-regressions on every PR. Browser binaries are installed explicitly. Failed test
-evidence uses only generated test accounts/configuration and is retained for
-seven days; it must never include the primary `.env` or staging secrets.
+regressions on every PR. Browser binaries are installed explicitly. On failure,
+CI uploads only the per-run `result.json` summaries for seven days. Databases,
+mailboxes, dotenv files, traces and raw logs are not part of the artifact.
+Application request logs record the registered route pattern, not the URL,
+because even a path segment can contain a password-reset token.
 
 ## Billing contracts, migrations and sandbox acceptance
 

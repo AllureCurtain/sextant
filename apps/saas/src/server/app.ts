@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { requestLogEntry } from "./request-log";
 import type { Context } from "hono";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getAuth } from "./auth";
@@ -63,12 +64,7 @@ app.use("*", async (c, next) => {
   if (getEnv().NO_INDEX === "true") c.header("X-Robots-Tag", "noindex, nofollow");
   await next();
   console.log(
-    JSON.stringify({
-      requestId,
-      path: c.req.path,
-      status: c.res.status,
-      revision: getEnv().APP_REVISION ?? "development",
-    }),
+    JSON.stringify(requestLogEntry(c, requestId, getEnv().APP_REVISION ?? "development")),
   );
 });
 
