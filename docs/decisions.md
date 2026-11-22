@@ -232,3 +232,14 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
   to 128 safe ASCII characters and values to 64 KiB of UTF-8 data.
 - Actual Worker regressions prove two-user isolation and internal configuration
   integrity, including attempts to write a logical `config:<revision>` key.
+
+## 2026-11-23 — Retained hosted authentication diagnostics
+
+- Persist application console logs for ordinary SaaS and generated staging
+  deployments at full sampling, allowing later request-id lookup after the
+  owner's hosted login test. Cloudflare controls retention and account limits.
+  Filtered local capture remains available for durable sanitized evidence.
+- Disable automatic invocation records and traces because URLs can contain
+  OAuth callback parameters or password-reset tokens in paths. Enable query-string
+  redaction as well. Retain the application's safe registered-route request
+  records and allowlisted authentication stages instead.

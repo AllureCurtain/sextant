@@ -12,6 +12,8 @@ Hosted Google acceptance uses a dedicated staging client and user consent.
 OAuth failures include a support reference and safe stage records. Follow
 [hosted OAuth diagnostics](docs/OAUTH-TROUBLESHOOTING.md) to validate Google
 login later with an existing account on your own Cloudflare deployment.
+SaaS configurations retain application records in Workers Logs for later lookup
+by that reference, subject to Cloudflare's retention and account limits.
 
 **Sextant** — the navigator's instrument — is a Cloudflare-native template for building outbound sites fast: one repo, two decoupled apps, shared plumbing.
 
