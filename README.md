@@ -5,6 +5,10 @@ verification and recovery have isolated Worker/browser acceptance via
 `pnpm test:auth:email`; real staging delivery requires a verified Resend sender
 and a designated inbox. See [authentication acceptance](docs/AUTH-ACCEPTANCE.md).
 
+`pnpm test:auth:google` checks OAuth consent, signed callbacks and logout against
+a local controlled provider. Canceled sign-in returns a retryable login message.
+Hosted Google acceptance uses a dedicated staging client and user consent.
+
 **Sextant** — the navigator's instrument — is a Cloudflare-native template for building outbound sites fast: one repo, two decoupled apps, shared plumbing.
 
 - `apps/content` — a content / GEO site (Astro). Hundreds of overview + Q&A pages generated from a keyword table, built for search engines and AI answers (SEO + GEO).

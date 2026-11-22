@@ -108,6 +108,15 @@ test("credential forms require hydration and cannot submit passwords through que
   await context.close();
 });
 
+test("unconfigured Google sign-in stays disabled on both credential pages", async ({ page }) => {
+  for (const path of ["/login", "/signup"]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("button", { name: "Continue with Google", exact: true }),
+    ).toBeDisabled();
+  }
+});
+
 test("database-seeded admin role opens the actual account and balance view", async ({ page }) => {
   const email = await signup(page);
   const session = await page.request.get("/api/session").then((response) => response.json());

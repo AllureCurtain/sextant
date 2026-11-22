@@ -7,6 +7,8 @@ NO_INDEX=false
 BETTER_AUTH_SECRET=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# Controlled loopback test provider only. Never map into staging or production.
+GOOGLE_OAUTH_TEST_BASE_URL=
 # GitHub OAuth app credentials (optional — enables "Continue with GitHub")
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=

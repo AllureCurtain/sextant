@@ -67,8 +67,20 @@ function Signup() {
   }
 
   async function signInWithGoogle() {
+    setError(null);
     setGoogleLoading(true);
-    await authClient.signIn.social({ provider: "google", callbackURL: "/dashboard" });
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/dashboard",
+        errorCallbackURL: "/login",
+      });
+      if (result.error) setError("Google sign-in could not be started. Please try again.");
+    } catch {
+      setError("Google sign-in could not be started. Please try again.");
+    } finally {
+      setGoogleLoading(false);
+    }
   }
 
   async function signInWithGithub() {
@@ -197,11 +209,7 @@ function Signup() {
                   className="w-full"
                   onClick={signInWithGoogle}
                   disabled={googleLoading || !googleEnabled}
-                  title={
-                    googleEnabled
-                      ? undefined
-                      : "Google OAuth is not configured — set GOOGLE_CLIENT_ID/SECRET in .dev.vars"
-                  }
+                  title={googleEnabled ? undefined : "Google sign-in is currently unavailable"}
                 >
                   {googleLoading ? "Redirecting…" : "Continue with Google"}
                 </Button>
@@ -211,19 +219,14 @@ function Signup() {
                   className="w-full"
                   onClick={signInWithGithub}
                   disabled={githubLoading || !githubEnabled}
-                  title={
-                    githubEnabled
-                      ? undefined
-                      : "GitHub OAuth is not configured — set GITHUB_CLIENT_ID/SECRET in .dev.vars"
-                  }
+                  title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
                 >
                   <Github className="h-4 w-4" />
                   {githubLoading ? "Redirecting…" : "Continue with GitHub"}
                 </Button>
                 {!googleEnabled && !githubEnabled && config && (
                   <p className="text-center text-xs text-ink-3">
-                    Social sign-in not configured — set <code>GOOGLE_CLIENT_ID/SECRET</code> and/or{" "}
-                    <code>GITHUB_CLIENT_ID/SECRET</code> in <code>.dev.vars</code>.
+                    Social sign-in is currently unavailable. Use email and password.
                   </p>
                 )}
               </CardFooter>

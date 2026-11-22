@@ -39,7 +39,7 @@ export async function mailbox(email: string, subject: string): Promise<Mail> {
   const directory = resolve(process.env.SEXTANT_TEST_RUN!, "state/v3/r2");
   for (let attempt = 0; attempt < 100; attempt++) {
     for (const file of readdirSync(directory, { recursive: true })) {
-      if (typeof file !== "string" || !file.includes("/blobs/")) continue;
+      if (typeof file !== "string" || !file.split(/[\\/]/).includes("blobs")) continue;
       try {
         const mail = JSON.parse(readFileSync(resolve(directory, file), "utf8"));
         if (mail.to === email && mail.subject === subject) return mail;

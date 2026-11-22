@@ -33,6 +33,8 @@ export interface Env {
   BETTER_AUTH_SECRET: string;
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
+  /** Local OIDC double; rejected outside a loopback APP_ENV=test deployment. */
+  GOOGLE_OAUTH_TEST_BASE_URL?: string;
   /** GitHub OAuth app credentials (optional — enables "Continue with GitHub"). */
   GITHUB_CLIENT_ID: string;
   GITHUB_CLIENT_SECRET: string;

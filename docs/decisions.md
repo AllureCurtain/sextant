@@ -145,3 +145,26 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Enable real staging delivery only through explicit `--email` configuration,
   a verified sender and an exact designated recipient. Default staging remains
   the private mailbox. Public-preview configuration is unaffected.
+
+## 2026-11-22 — Controlled Google identity provider
+
+- The installed Google code-exchange adapter decodes its identity token in
+  `getUserInfo` without invoking its signature verifier. Wrap that mapping with
+  Better Auth's exported `verifyProviderIdToken` in all environments. Reuse its
+  Google keys, issuer, audience, algorithms and expiry policy; do not implement
+  a separate verifier. Invalid callback identity tokens cannot create sessions.
+- CI redirects the Google adapter's authorization/token/key endpoints to a
+  loopback-only signed OIDC provider through Better Auth's plugin initialization.
+  Its Google profile mapping and Better Auth callback, state, PKCE and identity
+  token verification remain active. Test signature, audience, issuer and expiry
+  failures; do not bypass identity validation.
+- The override requires `APP_ENV=test` and loopback application/provider URLs.
+  Default and hosted deployments use the built-in Google provider. Never map
+  `GOOGLE_OAUTH_TEST_BASE_URL` into staging secrets.
+- Real Google acceptance has a separate explicit `--google` staging profile,
+  dedicated client, exact callback and owner-completed consent. Restore defaults
+  by clearing acceptance secrets and redeploying. Keep #23 open until hosted
+  consent, session and logout have been observed.
+- Better Auth diagnostics retain only component, level and a fixed event name.
+  Its raw callback failures can contain OAuth state or provider response bodies;
+  neither messages nor payloads enter application logs.

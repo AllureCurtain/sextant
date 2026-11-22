@@ -57,6 +57,18 @@ if (!existsSync(manifestPath)) throw new Error("Run pnpm staging:setup first");
 const resources = JSON.parse(readFileSync(manifestPath, "utf8"));
 const env = rootEnv();
 const emailAcceptance = process.argv.includes("--email") || command === "email-check";
+const googleAcceptance = process.argv.includes("--google") || command === "google-check";
+if (emailAcceptance && googleAcceptance)
+  throw new Error("Run email and Google acceptance separately");
+if (
+  googleAcceptance &&
+  (!env.STAGING_GOOGLE_CLIENT_ID?.endsWith(".apps.googleusercontent.com") ||
+    !env.STAGING_GOOGLE_CLIENT_SECRET)
+) {
+  throw new Error(
+    "Set STAGING_GOOGLE_CLIENT_ID and STAGING_GOOGLE_CLIENT_SECRET in the ignored primary .env",
+  );
+}
 if (
   emailAcceptance &&
   (!env.STAGING_RESEND_API_KEY ||
@@ -88,6 +100,22 @@ const saasUrl = env.STAGING_SAAS_SITE_URL;
 const contentUrl = env.STAGING_CONTENT_SITE_URL;
 if (!saasUrl || !contentUrl) {
   throw new Error("Set STAGING_SAAS_SITE_URL and STAGING_CONTENT_SITE_URL in the root .env");
+}
+if (
+  googleAcceptance &&
+  (env.STAGING_GOOGLE_CLIENT_ID === env.GOOGLE_CLIENT_ID ||
+    env.STAGING_GOOGLE_CLIENT_SECRET === env.GOOGLE_CLIENT_SECRET)
+) {
+  throw new Error("Use a dedicated staging Google OAuth client");
+}
+if (command === "google-check") {
+  console.log(
+    `Dedicated staging credentials configured. Register the exact redirect URI: ${saasUrl}/api/auth/callback/google`,
+  );
+  console.log(
+    "Provider acceptance and user consent must still be observed through hosted sign-in.",
+  );
+  process.exit(0);
 }
 const vars = {
   APP_ENV: "staging",
@@ -139,9 +167,33 @@ if (command === "secrets") {
   if (!Object.values(secrets).every(Boolean)) throw new Error("Staging secrets are incomplete");
   if (!/^(sk|rk)_test_/.test(secrets.STRIPE_SECRET_KEY))
     throw new Error("Staging requires Stripe test mode");
-  secrets.RESEND_API_KEY = emailAcceptance ? env.STAGING_RESEND_API_KEY : "";
-  secrets.EMAIL_FROM = emailAcceptance ? env.STAGING_EMAIL_FROM : "";
-  secrets.EMAIL_TEST_RECIPIENT = emailAcceptance ? env.STAGING_EMAIL_TEST_RECIPIENT : "";
+  if (emailAcceptance)
+    Object.assign(secrets, {
+      RESEND_API_KEY: env.STAGING_RESEND_API_KEY,
+      EMAIL_FROM: env.STAGING_EMAIL_FROM,
+      EMAIL_TEST_RECIPIENT: env.STAGING_EMAIL_TEST_RECIPIENT,
+    });
+  if (googleAcceptance)
+    Object.assign(secrets, {
+      GOOGLE_CLIENT_ID: env.STAGING_GOOGLE_CLIENT_ID,
+      GOOGLE_CLIENT_SECRET: env.STAGING_GOOGLE_CLIENT_SECRET,
+    });
+  const acceptanceKeys = [
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
+    "EMAIL_TEST_RECIPIENT",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+  ];
+  const existing = jsonCommand(["secret", "list", "--config", saasConfig]);
+  for (const item of existing) {
+    if (acceptanceKeys.includes(item.name) && !(item.name in secrets)) {
+      wrangler(["secret", "delete", item.name, "--config", saasConfig], {
+        input: "y\n",
+        stdio: ["pipe", "inherit", "inherit"],
+      });
+    }
+  }
   wrangler(["secret", "bulk", "--config", saasConfig], {
     input: JSON.stringify(secrets),
     stdio: ["pipe", "inherit", "inherit"],

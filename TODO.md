@@ -6,6 +6,8 @@ The #18 release review includes request-log redaction and a summary-only CI arti
 
 For #22, isolated email/recovery acceptance is implemented; hosted delivery
 still requires the designated inbox and staging Resend configuration.
+For #23, isolated signed Google callback acceptance is implemented; hosted
+consent still requires a dedicated staging client and a consenting test user.
 
 | #   | Task                                                                           | Status |
 | --- | ------------------------------------------------------------------------------ | ------ |
@@ -25,4 +27,4 @@ still requires the designated inbox and staging Resend configuration.
 | 14  | Independent staging and real Worker regression harness (#18, PR #20)           | done   |
 | 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19, PR #21) | done   |
 | 16  | Verify transactional email delivery and password recovery on staging (#22)     | hosted |
-| 17  | Verify Google sign-in and callbacks on staging (#23)                           | open   |
+| 17  | Verify Google sign-in and callbacks on staging (#23)                           | hosted |
