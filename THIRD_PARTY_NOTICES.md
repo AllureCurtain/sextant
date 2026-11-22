@@ -57,6 +57,8 @@ Versions below are the resolved versions recorded in `pnpm-lock.yaml`.
 | eslint-config-prettier    | ^10.1.8        | MIT               | Disables stylistic ESLint rules |
 | globals                   | ^16.5.0        | MIT               | Shared globals for ESLint       |
 | prettier                  | ^3.10.1        | MIT               | Formatting                      |
+| jsonc-parser              | 3.3.1          | MIT               | Structural Wrangler JSONC edits |
+| smol-toml                 | 1.9.1          | BSD-3-Clause      | Validate content Wrangler TOML  |
 | @types/node               | ^22.20.5       | MIT               | Node types                      |
 | @types/react              | ^19.3.0        | MIT               | React types                     |
 | @types/react-dom          | ^19.3.0        | MIT               | React DOM types                 |

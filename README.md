@@ -63,21 +63,34 @@ pnpm dev:saas      # SaaS app at http://localhost:3000
 
 Copy `apps/saas/.dev.vars.example` to `apps/saas/.dev.vars` and fill in your own keys. Never commit `.dev.vars`.
 
-Deploy:
+For a new deployment, authenticate Wrangler in your Cloudflare account and
+preview setup with your project name and workers.dev subdomain:
 
 ```bash
-pnpm deploy:content
-pnpm deploy:saas
+pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --dry-run
+pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --account-id YOUR_ACCOUNT_ID --yes
 ```
 
-Each app has its own Wrangler config — `apps/content` uses `wrangler.toml`, `apps/saas` uses `wrangler.jsonc` (it holds the D1 binding). See `docs/development.md` for the full deploy and environment-variable list.
+Setup replaces the template's existing resource bindings and Worker names with
+your project's D1, R2 and KV resources. It applies remote migrations, creates a
+missing auth signing secret without rotating an existing one, builds both sites
+with your origins, deploys and checks their URLs. `--setup-only` provisions and
+configures without deploying; `--dry-run` makes no provider calls or file writes.
+
+Each app has its own Wrangler config — `apps/content` uses `wrangler.toml`,
+`apps/saas` uses `wrangler.jsonc`. After setup, `pnpm deploy:content` and
+`pnpm deploy:saas` deploy their respective builds independently. See
+[development](docs/development.md#deploy) for flags, credentials and subsequent
+builds. Google/GitHub, Stripe and email credentials can be configured separately.
 
 ## Starting a new site from Sextant
 
 1. Fork this repo.
 2. Keep the app you need (`apps/content`, `apps/saas`, or both) and delete the other.
 3. Replace the keyword table in `apps/content/src/data/keywords.*` (content site) or the product/plan config in `apps/saas` (SaaS app).
-4. Set your domain in the app's Wrangler config (`apps/content/wrangler.toml` or `apps/saas/wrangler.jsonc`) and deploy.
+4. With both apps present, run `pnpm deploy:setup` with your project and account
+   settings. If you removed an app, configure and deploy the remaining app
+   independently as described in [development](docs/development.md#deploy).
 
 ## Rules
 

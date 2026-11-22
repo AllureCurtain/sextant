@@ -16,19 +16,19 @@ cp apps/saas/.dev.vars.example apps/saas/.dev.vars   # fill in your own values; 
 
 ## Commands
 
-| Command                                    | What it does                                                                                         |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `pnpm dev:content`                         | Content site at http://localhost:4321                                                                |
-| `pnpm dev:saas`                            | SaaS app at http://localhost:3000                                                                    |
-| `pnpm build`                               | Build both apps                                                                                      |
-| `pnpm build:content` / `pnpm build:saas`   | Build one app                                                                                        |
-| `pnpm typecheck`                           | Typecheck both apps                                                                                  |
-| `pnpm lint`                                | ESLint                                                                                               |
-| `pnpm format` / `pnpm format:check`        | Prettier write / check                                                                               |
-| `pnpm test`                                | Vitest unit tests                                                                                    |
-| `pnpm test:e2e`                            | Playwright smoke tests                                                                               |
-| `pnpm deploy:content` / `pnpm deploy:saas` | Deploy one app to Workers                                                                            |
-| `pnpm deploy:setup`                        | First-deploy CLI: provision D1/R2/KV, patch `wrangler.jsonc`, migrate, deploy (`--dry-run` previews) |
+| Command                                    | What it does                                                                                  |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `pnpm dev:content`                         | Content site at http://localhost:4321                                                         |
+| `pnpm dev:saas`                            | SaaS app at http://localhost:3000                                                             |
+| `pnpm build`                               | Build both apps                                                                               |
+| `pnpm build:content` / `pnpm build:saas`   | Build one app                                                                                 |
+| `pnpm typecheck`                           | Typecheck both apps                                                                           |
+| `pnpm lint`                                | ESLint                                                                                        |
+| `pnpm format` / `pnpm format:check`        | Prettier write / check                                                                        |
+| `pnpm test`                                | Vitest unit tests                                                                             |
+| `pnpm test:e2e`                            | Playwright smoke tests                                                                        |
+| `pnpm deploy:content` / `pnpm deploy:saas` | Deploy one app to Workers                                                                     |
+| `pnpm deploy:setup`                        | Configure both apps for a named project, provision/reuse D1/R2/KV, migrate, deploy and verify |
 
 SaaS database (run inside `apps/saas`):
 
@@ -109,22 +109,60 @@ The SaaS app ships with:
 Each app deploys independently at `<app>.<subdomain>.workers.dev` (or a custom
 domain). `apps/content` uses `wrangler.toml`; `apps/saas` uses `wrangler.jsonc`
 (it holds the D1 binding). CI deploys on push to main and then verifies each
-deployed URL returns 200. Preview deploys run for PRs.
+deployed URL returns 200. PRs run checks without deploying.
 
-Before the first SaaS deploy:
+### First deployment of both apps
 
-1. Create the D1 database: `wrangler d1 create sextant-saas` (run inside
-   `apps/saas`) and paste the printed `database_id` into `apps/saas/wrangler.jsonc`,
-   replacing the all-zeros placeholder. Wrangler does not reliably interpolate
-   env vars into `database_id`, so the real id lives in that file — it is not a
-   secret.
-2. Set `vars.PUBLIC_SITE_URL` in `apps/saas/wrangler.jsonc` to your deployed
-   URL, e.g. `https://sextant-saas.<subdomain>.workers.dev`.
-3. Apply migrations: `wrangler d1 migrations apply DB --remote`.
+The checked-in configurations describe the template's public preview. Run setup
+in your fork with both app directories present to replace those names, resource
+ids and origins. Authenticate with
+`pnpm --filter @sextant/saas exec wrangler login`, or provide
+`CLOUDFLARE_API_TOKEN` to the pnpm process. Select your own account explicitly
+with `--account-id` (or the tooling environment's `CLOUDFLARE_ACCOUNT_ID`).
+The subdomain is the account's existing workers.dev subdomain, without a URL.
 
-For the content site, set `PUBLIC_SITE_URL` in the environment before
-`pnpm build:content` / `pnpm deploy:content` so canonical URLs, the sitemap,
-and JSON-LD point at your deployed origin.
+```bash
+pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --dry-run
+pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --account-id YOUR_ACCOUNT_ID --setup-only --yes
+pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --account-id YOUR_ACCOUNT_ID --yes
+```
+
+| Flag                      | Behavior                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `--name <project>`        | Slug used for `<project>-saas`, `<project>-content`, `<project>-db`, `<project>-files` and `<project>-kv`         |
+| `--subdomain <subdomain>` | Destination workers.dev subdomain                                                                                 |
+| `--account-id <id>`       | Destination Cloudflare account; overrides `CLOUDFLARE_ACCOUNT_ID`                                                 |
+| `--yes`                   | Skip prompts; requires the destination subdomain                                                                  |
+| `--setup-only`            | Provision resources, update both configs and migrate locally; skip remote migrations, secrets, builds and deploys |
+| `--dry-run`               | Validate the source configs and show the plan; no provider calls or file writes                                   |
+| `--help`                  | Show usage                                                                                                        |
+
+Resources are reused only by their exact project names in the selected account.
+The CLI validates both configurations before provisioning and stops if provider
+lists cannot be parsed. It preserves unrelated configuration and named
+environments, removes stale preview binding ids and config revision overrides,
+and sets the ordinary SaaS environment to production. Account-level provisioning
+uses an ignored minimal config under `.sextant.local/deploy/`.
+
+Before an actual deploy, setup applies remote D1 migrations and checks Worker
+secrets. It creates `BETTER_AUTH_SECRET` only when missing, using a random value
+sent privately through stdin. Existing auth secrets are retained. Configure
+Google/GitHub, Stripe and email secrets separately when enabling those services.
+Both apps build and deploy using explicit configurations. The content build
+receives its new canonical origin and SaaS entry link. Setup finishes by checking
+both deployed URLs return 200. Running setup again is supported.
+
+After setup, review and commit the non-secret Wrangler configuration changes in
+your fork. Subsequent content builds must receive `PUBLIC_SITE_URL` and
+`PUBLIC_SAAS_SITE_URL`; CI uses its `CONTENT_SITE_URL` and `SAAS_SITE_URL`
+repository variables for those inputs. Build before `pnpm deploy:content` or
+`pnpm deploy:saas`. Apply new remote migrations before deploying SaaS changes.
+
+For a single app or a custom domain, configure the remaining app independently.
+Create its resources using workspace-scoped Wrangler, update its Worker name,
+bindings and public origin, and apply SaaS remote migrations before deployment.
+Resource ids are non-secret values stored in the config; Wrangler does not
+reliably interpolate environment variables into D1's `database_id`.
 
 ### CI deploy prerequisites
 
@@ -134,10 +172,10 @@ is missing the job fails loudly — the wrangler steps error on a missing/invali
 `CLOUDFLARE_API_TOKEN`, and `verify-url.mjs` exits non-zero on an empty URL —
 so a red deploy means something is unset, never a silent skip.
 
-1. **Create the D1 database and paste its id.** Inside `apps/saas`:
-   `wrangler d1 create sextant-saas`, then paste the printed `database_id` into
-   `apps/saas/wrangler.jsonc` (replacing the all-zeros placeholder). Not a
-   secret — it is committed.
+1. **Configure your fork's Workers and bindings.** Use the first-deploy CLI
+   above, then commit its non-secret Wrangler configs. For manual setup,
+   create the resources and replace the template's D1/R2/KV bindings with
+   your own account's ids and names.
 2. **Repo secrets** (GitHub → Settings → Secrets and variables → Actions →
    Secrets):
    - `CLOUDFLARE_API_TOKEN` — a **minimal-scope token** for this repo only (see
@@ -159,6 +197,8 @@ API Tokens → Create Token → "Custom token") scoped to this account with only
 That covers deploys and D1 migrations. If a deploy errors over a missing
 permission, add exactly that permission and retry — do not grant a broad token
 up front. Use a dedicated token for this repo; never reuse a full-access token.
+First-deploy resource provisioning additionally needs `Workers R2 Storage` and
+`Workers KV Storage` edit permissions for the selected account.
 
 **Verifying.** There is no "test secret" button — a green deploy _is_ the
 verification. Push to `main` (or re-run the failed job) and confirm `checks`

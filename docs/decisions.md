@@ -199,6 +199,30 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Bake the source revision into normal SaaS builds and mark the ordinary Worker
   configuration as production; explicit test/staging revisions retain precedence.
 
+## 2026-11-23 — First deployment from a configured template
+
+- Treat checked-in bindings as existing template data. Validate and update SaaS
+  JSONC structurally with MIT-licensed `jsonc-parser`, and validate content TOML
+  with BSD-3-Clause-licensed `smol-toml` before editing its root name/account.
+  Preserve unrelated configuration and named environments.
+- Use an ignored minimal provisioning config and propagate the chosen account
+  through the tooling environment because some account-level Wrangler commands
+  deliberately skip config loading. Resolve D1/R2/KV resources by exact project
+  names and reuse them on reruns. Disable Wrangler's automatic config edits.
+- Apply remote migrations before deployment and create the auth signing secret
+  only if absent. Keep the generated value private and retain existing secrets.
+  Recognize only Wrangler's exact missing-Worker response as an empty secret
+  list; permission and network failures stop setup. Secret creation can initialize
+  the new Worker before the app deploys.
+  Build and deploy both apps with explicit configs; pass content canonical and
+  SaaS origins into both first-deploy and CI content builds.
+- Keep dry runs free of commands and writes. Setup-only mode still provisions
+  resources and applies local migrations, while skipping hosted changes to
+  migrations, secrets and Worker deployments.
+- Invoke JavaScript pnpm entries with Node and native pnpm entries directly.
+  This supports the standalone CI installation and nested deployment/migration
+  commands on Windows without executing a command shim through a shell.
+
 ## 2026-11-23 — User-scoped KV demo storage
 
 - Scope authenticated demo values under `user-cache:v1:<encoded-user-id>:<key>`.

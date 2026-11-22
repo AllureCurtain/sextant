@@ -31,4 +31,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 17  | Owner-run Google sign-in and callbacks on Cloudflare (#23)                     | deferred |
 | 18  | Safe hosted OAuth diagnostics and manual verification runbook (#27)            | done     |
 | 19  | Isolate user KV demo values and internal configuration (#28)                   | done     |
-| 20  | First-deploy setup from an already-configured template (#29)                   | open     |
+| 20  | First-deploy setup from an already-configured template (#29)                   | done     |

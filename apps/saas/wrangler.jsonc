@@ -8,11 +8,9 @@
     {
       "binding": "DB",
       "database_name": "sextant-saas",
-      // SETUP REQUIRED: create the database with
-      //   wrangler d1 create sextant-saas
-      // then paste the printed "database_id" below, replacing the all-zeros
-      // placeholder. Wrangler does not reliably interpolate env vars into
-      // database_id, so the real id must live here (it is not a secret).
+      // This is the template's public-preview database. Run pnpm deploy:setup
+      // in your fork to provision/reuse your own project's DB, R2 and KV.
+      // Resource ids are non-secret values stored directly in this config.
       "database_id": "4ed5fb11-86f9-4113-8ce9-27ca4a6a3c2b",
       "migrations_dir": "drizzle",
     },
@@ -24,9 +22,8 @@
     },
   ],
   // Workers KV namespace for cache/demo endpoints. In dev wrangler serves a
-  // local namespace for any id. For production, create the real namespace with
-  //   wrangler kv namespace create sextant-kv
-  // and paste the printed id below (it is not a secret).
+  // local namespace for any id. First-deploy setup replaces the public-preview
+  // namespace below with the destination project's namespace.
   "kv_namespaces": [{ "binding": "KV", "id": "a2f229b641c544ff99860cf43090aacc" }],
   // Cloudflare Workers AI binding. In dev, wrangler provides a local stub that
   // returns canned responses; real model inference runs when deployed.
@@ -55,8 +52,8 @@
   "vars": {
     "APP_ENV": "production",
     // Public URL of this deployment, used for auth callbacks and email links.
-    // Replace YOUR-SUBDOMAIN with your Cloudflare account subdomain, or set a
-    // custom domain. For local dev, .dev.vars overrides this with localhost.
+    // First-deploy setup uses your requested project and account subdomain.
+    // For local dev, .dev.vars overrides this with localhost.
     "PUBLIC_SITE_URL": "https://sextant-saas.alluresocina.workers.dev",
   },
 }

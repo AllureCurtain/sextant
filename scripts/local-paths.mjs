@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseEnv } from "node:util";
+import { pnpmCommand } from "./pnpm-command.mjs";
 
 export const checkout = resolve(import.meta.dirname, "..");
 export const primary = dirname(
@@ -15,7 +16,8 @@ export const state = process.env.SEXTANT_STATE_DIR ?? resolve(local, "worker-sta
 export const saas = resolve(checkout, "apps/saas");
 
 export function run(args, options = {}) {
-  const result = spawnSync(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
+  const command = pnpmCommand(args);
+  const result = spawnSync(command.executable, command.args, {
     cwd: checkout,
     encoding: "utf8",
     stdio: "inherit",
