@@ -5,7 +5,8 @@ Index of open issues — one row each. Add a row when work starts; mark it done 
 The #18 release review includes request-log redaction and a summary-only CI artifact.
 
 For #22, isolated email/recovery acceptance is implemented; hosted delivery
-still requires the designated inbox and staging Resend configuration.
+can use a dedicated test Resend account/inbox with its default test sender, or
+a verified custom sender. Staging credentials and observed receipt are still required.
 For #23, isolated signed Google callback acceptance is implemented; hosted
 consent still requires a dedicated staging client and a consenting test user.
 

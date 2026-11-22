@@ -35,7 +35,8 @@ PAYMENT_PROVIDER=
 EMAIL_PROVIDER=
 EMAIL_FROM=
 RESEND_API_KEY=
-# Staging Resend acceptance sends only to this designated inbox.
+# Staging Resend acceptance sends only to this designated recipient.
+# With onboarding@resend.dev, use the dedicated test Resend account's own inbox.
 EMAIL_TEST_RECIPIENT=
 
 # Newsletter provider (optional, defaults to "local" = D1 only; also "resend", "beehiiv", "mailcheap")
