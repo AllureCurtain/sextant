@@ -21,6 +21,7 @@ export interface RunOptions {
   input?: string;
   private?: boolean;
   env?: Record<string, string>;
+  missingWorker?: string;
 }
 
 export interface SetupOptions {
@@ -68,6 +69,23 @@ export function parseConfig(text: string): JsonObject {
   const value: unknown = parse(text, errors, { allowTrailingComma: true });
   if (errors.length) throw new Error("Invalid SaaS Wrangler JSONC configuration");
   return object(value);
+}
+
+export function isMissingWorkerError(error: unknown, workerName: string): boolean {
+  if (!error || typeof error !== "object" || !("status" in error) || error.status !== 1)
+    return false;
+  if (!("stderr" in error)) return false;
+  const stderr = stripVTControlCharacters(
+    typeof error.stderr === "string"
+      ? error.stderr
+      : Buffer.isBuffer(error.stderr)
+        ? error.stderr.toString("utf8")
+        : "",
+  );
+  return (
+    stderr.includes(`Worker "${workerName}" not found.`) &&
+    stderr.includes("If this is a new Worker, run `wrangler deploy` first to create it.")
+  );
 }
 
 function bindingIndex(config: JsonObject, section: string, binding: string, required: boolean) {
@@ -140,7 +158,7 @@ export function configureContent(text: string, settings: ProjectSettings, accoun
 
 function jsonList(text: string): JsonObject[] {
   const clean = stripVTControlCharacters(text);
-  const start = clean.search(/^[\[{]/m);
+  const start = clean.search(/^(?:\[|{)/m);
   let value: unknown;
   try {
     value = JSON.parse(start < 0 ? clean : clean.slice(start));
@@ -256,7 +274,12 @@ export function runSetup(options: SetupOptions) {
     return;
   }
   wrangler(["d1", "migrations", "apply", "DB", "--remote"], saasConfig);
-  const secrets = jsonList(wrangler(["secret", "list"], saasConfig, { capture: true }));
+  const secrets = jsonList(
+    wrangler(["secret", "list"], saasConfig, {
+      capture: true,
+      missingWorker: settings.saasName,
+    }),
+  );
   if (!secrets.some((secret) => secret.name === "BETTER_AUTH_SECRET")) {
     wrangler(["secret", "put", "BETTER_AUTH_SECRET"], saasConfig, {
       input: randomBytes(32).toString("base64url") + "\n",

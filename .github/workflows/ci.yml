@@ -87,8 +87,14 @@ jobs:
       # Build before deploy — each job is a fresh runner, so the `checks` job's
       # dist/ output isn't present here and `wrangler deploy` would find no
       # entry-point/assets.
-      - name: Build both apps
-        run: pnpm build
+      - name: Build SaaS app
+        run: pnpm build:saas
+
+      - name: Build content site with deployed origins
+        run: pnpm build:content
+        env:
+          PUBLIC_SITE_URL: ${{ vars.CONTENT_SITE_URL }}
+          PUBLIC_SAAS_SITE_URL: ${{ vars.SAAS_SITE_URL }}
 
       - name: Apply SaaS D1 migrations (remote)
         run: pnpm --filter @sextant/saas exec wrangler d1 migrations apply DB --remote

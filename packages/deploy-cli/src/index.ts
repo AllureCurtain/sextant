@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { projectSettings, runSetup, type RunOptions } from "./setup.js";
+import { isMissingWorkerError, projectSettings, runSetup, type RunOptions } from "./setup.js";
 
 const root = resolve(import.meta.dirname, "../../..");
 const { values } = parseArgs({
@@ -54,14 +54,16 @@ function run(args: string[], options: RunOptions = {}) {
         encoding: "utf8",
         env: { ...process.env, ...options.env },
         input: options.input,
-        stdio: options.private
-          ? ["pipe", "pipe", "pipe"]
-          : options.capture
-            ? ["inherit", "pipe", "inherit"]
-            : "inherit",
+        stdio:
+          options.private || options.missingWorker
+            ? ["pipe", "pipe", "pipe"]
+            : options.capture
+              ? ["inherit", "pipe", "inherit"]
+              : "inherit",
       },
     );
-  } catch {
+  } catch (error) {
+    if (options.missingWorker && isMissingWorkerError(error, options.missingWorker)) return "[]";
     throw new Error(`Command failed: pnpm ${args.join(" ")} (provider values omitted)`);
   }
 }

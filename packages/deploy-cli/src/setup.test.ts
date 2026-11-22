@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import {
   configureContent,
   configureSaas,
+  isMissingWorkerError,
   parseConfig,
   projectSettings,
   runSetup,
@@ -165,6 +166,18 @@ test("rerunning setup reuses exact resource names and never rotates an existing 
   expect(commands.some((command) => command.includes("secret put"))).toBe(false);
 });
 
+test("setup-only provisions and migrates locally without hosted migrations, secrets or deployments", () => {
+  const item = fixture();
+  runSetup({ ...item.options, deploy: false });
+  const commands = item.calls.map(({ args }) => args.join(" "));
+  expect(commands.filter((command) => command.includes(" create "))).toHaveLength(3);
+  expect(commands).toContain("db:migrate:local");
+  expect(commands.some((command) => /--remote|secret|build:|wrangler deploy/.test(command))).toBe(
+    false,
+  );
+  expect(item.writes).toHaveLength(3);
+});
+
 test("invalid source configuration fails before provisioning or writing", () => {
   const item = fixture();
   item.files.set(resolve(item.options.root, "apps/saas/wrangler.jsonc"), "{ malformed");
@@ -186,4 +199,24 @@ test("project and account validation rejects invalid destinations", () => {
   expect(() => projectSettings("!!!", "test-account")).toThrow();
   expect(() => projectSettings("project", "https://other.example")).toThrow();
   expect(() => projectSettings("x".repeat(51), "test-account")).toThrow();
+});
+
+test("only Wrangler's exact missing-Worker secret-list error means a new Worker has no secrets", () => {
+  const missing = {
+    status: 1,
+    stderr:
+      `Worker "${settings.saasName}" not found.\n\n` +
+      "If this is a new Worker, run `wrangler deploy` first to create it.\n",
+  };
+  expect(isMissingWorkerError(missing, settings.saasName)).toBe(true);
+  expect(isMissingWorkerError(missing, "other-saas")).toBe(false);
+  expect(
+    isMissingWorkerError(
+      { status: 1, stderr: "Authentication error [code: 10000]" },
+      settings.saasName,
+    ),
+  ).toBe(false);
+  expect(isMissingWorkerError({ status: 1, stderr: "Network error" }, settings.saasName)).toBe(
+    false,
+  );
 });
