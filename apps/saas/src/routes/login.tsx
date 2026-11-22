@@ -19,7 +19,12 @@ import {
   CardTitle,
 } from "#/components/ui/card";
 
-export const Route = createFileRoute("/login")({ component: Login });
+export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { error?: string } => ({
+    error: typeof search.error === "string" ? search.error : undefined,
+  }),
+  component: Login,
+});
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -28,9 +33,16 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>;
 
 function Login() {
+  const search = Route.useSearch();
   const hydrated = useHydrated();
   const { data: config } = useAppConfig();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    search.error === "access_denied"
+      ? "Google sign-in was canceled. You can try again."
+      : search.error
+        ? "Sign-in could not be completed. Please try again."
+        : null,
+  );
   const [googleLoading, setGoogleLoading] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
   const {
@@ -57,8 +69,20 @@ function Login() {
   }
 
   async function signInWithGoogle() {
+    setError(null);
     setGoogleLoading(true);
-    await authClient.signIn.social({ provider: "google", callbackURL: "/dashboard" });
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/dashboard",
+        errorCallbackURL: "/login",
+      });
+      if (result.error) setError("Google sign-in could not be started. Please try again.");
+    } catch {
+      setError("Google sign-in could not be started. Please try again.");
+    } finally {
+      setGoogleLoading(false);
+    }
   }
 
   async function signInWithGithub() {
@@ -154,7 +178,11 @@ function Login() {
                 />
                 {errors.password && <p className="text-xs text-down">{errors.password.message}</p>}
               </div>
-              {error && <p className="text-sm text-down">{error}</p>}
+              {error && (
+                <p role="alert" className="text-sm text-down">
+                  {error}
+                </p>
+              )}
             </CardContent>
             <CardFooter className="flex-col gap-3">
               <Button type="submit" className="w-full" disabled={isSubmitting || !hydrated}>
@@ -171,11 +199,7 @@ function Login() {
                 className="w-full"
                 onClick={signInWithGoogle}
                 disabled={googleLoading || !googleEnabled}
-                title={
-                  googleEnabled
-                    ? undefined
-                    : "Google OAuth is not configured — set GOOGLE_CLIENT_ID/SECRET in .dev.vars"
-                }
+                title={googleEnabled ? undefined : "Google sign-in is currently unavailable"}
               >
                 {googleLoading ? "Redirecting…" : "Continue with Google"}
               </Button>
@@ -185,19 +209,14 @@ function Login() {
                 className="w-full"
                 onClick={signInWithGithub}
                 disabled={githubLoading || !githubEnabled}
-                title={
-                  githubEnabled
-                    ? undefined
-                    : "GitHub OAuth is not configured — set GITHUB_CLIENT_ID/SECRET in .dev.vars"
-                }
+                title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
               >
                 <Github className="h-4 w-4" />
                 {githubLoading ? "Redirecting…" : "Continue with GitHub"}
               </Button>
               {!googleEnabled && !githubEnabled && config && (
                 <p className="text-center text-xs text-ink-3">
-                  Social sign-in not configured — set <code>GOOGLE_CLIENT_ID/SECRET</code> and/or{" "}
-                  <code>GITHUB_CLIENT_ID/SECRET</code> in <code>.dev.vars</code>.
+                  Social sign-in is currently unavailable. Use email and password.
                 </p>
               )}
             </CardFooter>

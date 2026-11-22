@@ -257,6 +257,32 @@ Default deployment does not enable email verification on the public preview.
 See `docs/AUTH-ACCEPTANCE.md` for the receipt and link-completion evidence
 required before closing #22.
 
+### Google sign-in acceptance
+
+`pnpm test:auth:google` exercises a signed loopback provider and real Worker
+callbacks, then the rendered Google button, consent, dashboard and logout.
+CI runs it on every PR. `GOOGLE_OAUTH_TEST_BASE_URL` is test-only and rejected
+unless both provider/application origins are loopback and `APP_ENV=test`.
+
+For real staging consent, save `STAGING_GOOGLE_CLIENT_ID` and
+`STAGING_GOOGLE_CLIENT_SECRET` in the primary ignored `.env`. They must be a
+dedicated web OAuth client, separate from ordinary `GOOGLE_CLIENT_*` values.
+Register the exact callback
+`https://sextant-staging-saas.alluresocina.workers.dev/api/auth/callback/google`
+and add the designated consenting user to the provider's test-user list.
+
+```bash
+pnpm staging:google:check       # credentials/callback preflight; no consent
+pnpm staging:secrets --google  # dedicated staging client only
+pnpm staging:deploy --google   # private test mailbox, optional verification
+pnpm staging:secrets            # clear Google/email acceptance credentials
+pnpm staging:deploy             # restore defaults
+```
+
+Email and Google acceptance profiles are separate. Google credentials are
+cleared by default secret synchronization; public-preview credentials stay
+unchanged. Real Google consent must be completed by the designated user.
+
 ## Billing contracts, migrations and sandbox acceptance
 
 `GET /api/products` exposes configured product availability. `POST /api/checkout`

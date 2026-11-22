@@ -3,11 +3,17 @@ import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
 import { startStripeDouble, TEST_WEBHOOK_SECRET } from "./stripe-double.mjs";
+import {
+  startGoogleDouble,
+  GOOGLE_TEST_CLIENT_ID,
+  GOOGLE_TEST_CLIENT_SECRET,
+} from "./google-double.mjs";
 import { checkout, local, revision, run, saas, wrangler, writeJson } from "./local-paths.mjs";
 
 const mode = process.argv[2] ?? "integration";
 const authMode = mode.startsWith("auth-") ? mode.slice(5) : undefined;
-if (!["integration", "e2e", "auth-email"].includes(mode)) throw new Error("Unknown test mode");
+if (!["integration", "e2e", "auth-email", "auth-google"].includes(mode))
+  throw new Error("Unknown test mode");
 const runDirectory = resolve(
   local,
   "test-runs",
@@ -49,6 +55,13 @@ writeFileSync(
     'STRIPE_PRICE_ID="price_test_pro"',
     'STRIPE_CREDIT_PACK_PRICE_ID="price_test_pack"',
     'STRIPE_API_BASE_URL="http://127.0.0.1:3400"',
+    ...(authMode === "google"
+      ? [
+          `GOOGLE_CLIENT_ID="${GOOGLE_TEST_CLIENT_ID}"`,
+          `GOOGLE_CLIENT_SECRET="${GOOGLE_TEST_CLIENT_SECRET}"`,
+          'GOOGLE_OAUTH_TEST_BASE_URL="http://127.0.0.1:3401"',
+        ]
+      : []),
   ].join("\n") + "\n",
   { mode: 0o600 },
 );
@@ -94,6 +107,20 @@ const stripeDouble = await startStripeDouble(
   "http://localhost:3100/api/webhooks/stripe",
   runDirectory,
 );
+const googleDouble = authMode === "google" ? await startGoogleDouble() : undefined;
+function testCommand(args) {
+  return new Promise((done, reject) => {
+    const child = spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
+      cwd: checkout,
+      env,
+      stdio: "inherit",
+    });
+    child.once("error", reject);
+    child.once("exit", (code) =>
+      code === 0 ? done() : reject(new Error(`Regression command exited with ${code}`)),
+    );
+  });
+}
 try {
   wrangler([
     "d1",
@@ -119,29 +146,22 @@ try {
     );
     await ready("http://localhost:4322");
   }
-  await new Promise((done, reject) => {
-    const args = authMode
+  await testCommand(
+    authMode
       ? ["exec", "vitest", "run", "--config", "vitest.auth.config.ts"]
       : mode === "e2e"
         ? ["exec", "playwright", "test"]
-        : ["exec", "vitest", "run", "--config", "vitest.integration.config.ts"];
-    const test = spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
-      cwd: checkout,
-      env,
-      stdio: "inherit",
-    });
-    test.once("error", reject);
-    test.once("exit", (code) =>
-      code === 0 ? done() : reject(new Error(`Regression command exited with ${code}`)),
-    );
-  });
+        : ["exec", "vitest", "run", "--config", "vitest.integration.config.ts"],
+  );
   if (authMode) {
-    run(["exec", "playwright", "test", "--config", "playwright.auth.config.ts"], { env });
+    await testCommand(["exec", "playwright", "test", "--config", "playwright.auth.config.ts"]);
   }
   passed = true;
 } finally {
   stripeDouble.closeAllConnections();
   stripeDouble.close();
+  googleDouble?.closeAllConnections();
+  googleDouble?.close();
   if (mode === "e2e") {
     try {
       run(["--filter", "@sextant/content", "exec", "astro", "dev", "stop"], { env });

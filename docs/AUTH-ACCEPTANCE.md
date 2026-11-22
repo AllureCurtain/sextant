@@ -50,3 +50,51 @@ racing a cached anonymous session after email verification.
 Real Resend delivery has not been claimed: the required staging sender, key
 and designated inbox were not configured when this work began. Keep #22 open
 until provider delivery, inbox receipt and completed links are observed.
+
+## Google sign-in (#23)
+
+`pnpm test:auth:google` uses Google's profile mapping with local authorization,
+token and signing-key endpoints. A production callback wrapper invokes Better
+Auth's identity-token verifier before mapping the Google profile; the installed
+adapter previously decoded the code-exchange token without this check.
+The actual callback checks state, PKCE and RS256 identity tokens. HTTP tests cover login, verified identity,
+one signup grant across re-login, logout, replayed callback, denied consent,
+invalid state and invalid signature/audience/issuer/expiry. Browser tests cover
+the Google button, controlled consent, dashboard and logout, plus denied consent
+returning to a usable login form. Normal browser regressions check both
+unconfigured Google buttons remain disabled.
+
+The local provider cannot be enabled on a hosted or non-test Worker. It adds no
+application endpoint and uses only generated local credentials. It proves
+application callback behavior, not real Google client configuration or consent.
+
+### Hosted consent and rollback
+
+Create a dedicated Google web OAuth client for staging. Set the exact callback
+documented in `docs/development.md`, configure its consent screen and designate
+a consenting test user. Store credentials only as `STAGING_GOOGLE_CLIENT_ID`
+and `STAGING_GOOGLE_CLIENT_SECRET` in the primary ignored `.env`. Run the
+preflight, map secrets and deploy using the explicit `--google` profile.
+
+Open staging `/login`, select Google and let the designated user complete
+provider authentication and consent. Observe the dashboard, verified session
+and initial credit grant. Log out, confirm the protected dashboard denies
+access, then re-login and confirm the signup grant is not duplicated.
+Do not record passwords, authorization codes, token URLs, session cookies or
+identifying screenshots. Keep only environment/revision, timestamps and
+sanitized outcome booleans. No real Google success is claimed before this run.
+
+Clear acceptance secrets and deploy the default staging profile afterward.
+Verify `googleOAuth=false` and disabled buttons. The public preview is unchanged.
+The dedicated Google client credentials were absent when implementation began;
+keep #23 open until actual consent, session and logout have been observed.
+
+### Isolated Google evidence (2026-11-22)
+
+The combined implementation passed 38 unit tests, 12 existing Worker
+integration tests, 14 general browser regressions, 4 email HTTP tests and
+2 email browser tests, plus 7 Google HTTP tests and 2 Google browser tests.
+Formatting, lint, typecheck and both builds passed. This includes rejecting
+invalid identity-token signature, audience, issuer and expiry through the
+same verification wrapper used in hosted Google callbacks. Authentication
+diagnostics discard raw messages and provider payloads.

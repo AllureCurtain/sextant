@@ -9,6 +9,9 @@ import { getEnv } from "./env";
 import { getOrCreateEntitlement } from "./entitlements";
 import { getAnalytics } from "./analytics";
 import { notification, user as userTable } from "../db/schema";
+import { googleTestPlugins } from "./google-test-provider";
+import { googleVerificationPlugin } from "./google-provider";
+import { authLog } from "./auth-log";
 
 /**
  * Better Auth configuration.
@@ -24,6 +27,7 @@ import { notification, user as userTable } from "../db/schema";
 export function getAuth() {
   const env = getEnv();
   return betterAuth({
+    logger: { log: authLog },
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.PUBLIC_SITE_URL,
     // Accept requests from the configured public URL and from local dev origins
@@ -121,7 +125,12 @@ export function getAuth() {
         clientSecret: env.GITHUB_CLIENT_SECRET,
       },
     },
-    plugins: [admin(), tanstackStartCookies()],
+    plugins: [
+      admin(),
+      ...googleTestPlugins(env),
+      googleVerificationPlugin(),
+      tanstackStartCookies(),
+    ],
   });
 }
 
