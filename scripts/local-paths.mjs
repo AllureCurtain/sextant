@@ -15,12 +15,20 @@ export const state = process.env.SEXTANT_STATE_DIR ?? resolve(local, "worker-sta
 export const saas = resolve(checkout, "apps/saas");
 
 export function run(args, options = {}) {
-  const result = spawnSync(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
-    cwd: checkout,
-    encoding: "utf8",
-    stdio: "inherit",
-    ...options,
-  });
+  const pnpmScript = process.env.npm_execpath;
+  if (process.platform === "win32" && !pnpmScript) {
+    throw new Error("Run this command through its pnpm script on Windows");
+  }
+  const result = spawnSync(
+    pnpmScript ? process.execPath : "pnpm",
+    pnpmScript ? [pnpmScript, ...args] : args,
+    {
+      cwd: checkout,
+      encoding: "utf8",
+      stdio: "inherit",
+      ...options,
+    },
+  );
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`Command failed: pnpm ${args.join(" ")}`);
   return result.stdout;

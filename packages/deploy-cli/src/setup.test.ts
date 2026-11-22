@@ -1,0 +1,189 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { expect, test } from "vitest";
+import {
+  configureContent,
+  configureSaas,
+  parseConfig,
+  projectSettings,
+  runSetup,
+  type RunOptions,
+} from "./setup.js";
+
+const repository = resolve(import.meta.dirname, "../../..");
+const source = readFileSync(resolve(repository, "apps/saas/wrangler.jsonc"), "utf8");
+const content = readFileSync(resolve(repository, "apps/content/wrangler.toml"), "utf8");
+const settings = projectSettings("New Project", "test-account");
+const databaseId = "11111111-1111-4111-8111-111111111111";
+const kvId = "1".repeat(32);
+
+function fixture(reuse = false, existingSecret = false) {
+  const root = resolve(repository, ".sextant.local/fixture-only");
+  const files = new Map([
+    [resolve(root, "apps/saas/wrangler.jsonc"), source],
+    [resolve(root, "apps/content/wrangler.toml"), content],
+  ]);
+  const writes: string[] = [];
+  const calls: { args: string[]; options: RunOptions }[] = [];
+  const messages: string[] = [];
+  let databaseExists = reuse;
+  let namespaceExists = reuse;
+  return {
+    files,
+    writes,
+    calls,
+    messages,
+    options: {
+      root,
+      settings,
+      accountId: "a".repeat(32),
+      deploy: true,
+      dryRun: false,
+      read: (path: string) => files.get(path)!,
+      write: (path: string, text: string) => {
+        writes.push(path);
+        files.set(path, text);
+      },
+      log: (message: string) => messages.push(message),
+      run: (args: string[], options: RunOptions = {}) => {
+        calls.push({ args, options });
+        const command = args.slice(4);
+        if (command[0] === "d1" && command[1] === "create") databaseExists = true;
+        if (command[0] === "d1" && command[1] === "list")
+          return JSON.stringify(
+            databaseExists ? [{ name: settings.databaseName, uuid: databaseId }] : [],
+          );
+        if (command[0] === "r2" && command[1] === "bucket" && command[2] === "list")
+          return `Listing buckets...\nname: ${settings.bucketName}${reuse ? "" : "-backup"}\n`;
+        if (command[0] === "kv" && command[2] === "create") namespaceExists = true;
+        if (command[0] === "kv" && command[2] === "list")
+          return JSON.stringify(namespaceExists ? [{ title: settings.kvName, id: kvId }] : []);
+        if (command[0] === "secret" && command[1] === "list")
+          return JSON.stringify(existingSecret ? [{ name: "BETTER_AUTH_SECRET" }] : []);
+        return "";
+      },
+    },
+  };
+}
+
+test("already-configured template bindings and origins are replaced by structure, preserving unrelated options", () => {
+  const configured = parseConfig(
+    configureSaas(source, settings, { databaseId, kvId }, "a".repeat(32)),
+  );
+  expect(configured).toMatchObject({
+    name: settings.saasName,
+    account_id: "a".repeat(32),
+    d1_databases: [
+      {
+        binding: "DB",
+        database_name: settings.databaseName,
+        database_id: databaseId,
+        migrations_dir: "drizzle",
+      },
+    ],
+    r2_buckets: [{ binding: "BUCKET", bucket_name: settings.bucketName }],
+    kv_namespaces: [{ binding: "KV", id: kvId }],
+    vars: { PUBLIC_SITE_URL: settings.saasUrl, APP_ENV: "production" },
+    ai: { binding: "AI" },
+  });
+  const fresh = { ...parseConfig(source), kv_namespaces: undefined };
+  expect(
+    parseConfig(configureSaas(JSON.stringify(fresh), settings, { databaseId, kvId })).kv_namespaces,
+  ).toEqual([{ binding: "KV", id: kvId }]);
+});
+
+test("root content name/account change without altering named environments", () => {
+  const text = `name = 'old-content'\naccount_id = "${"b".repeat(32)}"\n[env.preview]\nname = "keep-preview"\n`;
+  const configured = configureContent(text, settings);
+  expect(configured).toContain(`name = "${settings.contentName}"`);
+  expect(configured).not.toContain("account_id");
+  expect(configured).toContain('name = "keep-preview"');
+  expect(() => configureContent('name = "old"\ninvalid = [', settings)).toThrow("Invalid content");
+});
+
+test("dry run makes no provider calls or filesystem writes", () => {
+  const item = fixture();
+  runSetup({ ...item.options, dryRun: true });
+  expect(item.calls).toEqual([]);
+  expect(item.writes).toEqual([]);
+});
+
+test("resource creation precedes correct configuration, remote migrations, secrets and explicit builds/deploys", () => {
+  const item = fixture();
+  runSetup(item.options);
+  const commands = item.calls.map(({ args }) => args.join(" "));
+  expect(commands.filter((command) => command.includes(" create "))).toHaveLength(3);
+  expect(
+    commands
+      .filter((command) => command.includes(" create "))
+      .every((command) => command.includes("--no-update-config")),
+  ).toBe(true);
+  expect(
+    item.calls
+      .filter(({ args }) => args.includes("wrangler"))
+      .every(({ options }) => options.env?.CLOUDFLARE_ACCOUNT_ID === "a".repeat(32)),
+  ).toBe(true);
+  const firstDeploy = commands.findIndex((command) => command.includes("wrangler deploy"));
+  expect(
+    commands.findIndex((command) => command.includes("migrations apply DB --remote")),
+  ).toBeLessThan(firstDeploy);
+  expect(
+    commands.findIndex((command) => command.includes("secret put BETTER_AUTH_SECRET")),
+  ).toBeLessThan(firstDeploy);
+  const put = item.calls.find(({ args }) => args.includes("put"))!;
+  expect(put.options.private).toBe(true);
+  expect(put.options.input!.trim().length).toBeGreaterThanOrEqual(43);
+  expect(item.messages.join("\n")).not.toContain(put.options.input!.trim());
+  const provision = JSON.parse(item.files.get(item.writes[0])!);
+  expect(provision).toEqual({
+    name: settings.saasName,
+    account_id: "a".repeat(32),
+    compatibility_date: "2025-09-02",
+  });
+  const build = item.calls.find(({ args }) => args[0] === "build:content")!;
+  expect(build.options.env).toMatchObject({
+    PUBLIC_SITE_URL: settings.contentUrl,
+    PUBLIC_SAAS_SITE_URL: settings.saasUrl,
+  });
+  expect(commands.some((command) => command.includes("apps/saas/dist/server/wrangler.json"))).toBe(
+    true,
+  );
+  expect(
+    commands.some((command) => command.includes("apps/content/dist/client/wrangler.json")),
+  ).toBe(true);
+  expect(item.calls.slice(-2).map(({ args }) => args.at(-1))).toEqual([
+    settings.saasUrl,
+    settings.contentUrl,
+  ]);
+});
+
+test("rerunning setup reuses exact resource names and never rotates an existing auth secret", () => {
+  const item = fixture(true, true);
+  runSetup(item.options);
+  const commands = item.calls.map(({ args }) => args.join(" "));
+  expect(commands.some((command) => command.includes(" create "))).toBe(false);
+  expect(commands.some((command) => command.includes("secret put"))).toBe(false);
+});
+
+test("invalid source configuration fails before provisioning or writing", () => {
+  const item = fixture();
+  item.files.set(resolve(item.options.root, "apps/saas/wrangler.jsonc"), "{ malformed");
+  expect(() => runSetup(item.options)).toThrow("Invalid SaaS");
+  expect(item.calls).toEqual([]);
+  expect(item.writes).toEqual([]);
+});
+
+test("unparseable provider output stops before source updates and deployment", () => {
+  const item = fixture();
+  expect(() => runSetup({ ...item.options, run: () => "not a resource list" })).toThrow(
+    "Could not parse Wrangler",
+  );
+  expect(item.writes).toHaveLength(1);
+  expect(item.writes[0]).toContain("-provision.json");
+});
+
+test("project and account validation rejects invalid destinations", () => {
+  expect(() => projectSettings("!!!", "test-account")).toThrow();
+  expect(() => projectSettings("project", "https://other.example")).toThrow();
+  expect(() => projectSettings("x".repeat(51), "test-account")).toThrow();
+});
