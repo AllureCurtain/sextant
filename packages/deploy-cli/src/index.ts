@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
+import { pnpmCommand } from "../../../scripts/pnpm-command.mjs";
 import { isMissingWorkerError, projectSettings, runSetup, type RunOptions } from "./setup.js";
 
 const root = resolve(import.meta.dirname, "../../..");
@@ -41,27 +42,20 @@ async function ask(question: string, fallback = "") {
 
 function run(args: string[], options: RunOptions = {}) {
   console.log(`$ pnpm ${args.join(" ")}`);
-  const pnpmScript = process.env.npm_execpath;
-  if (process.platform === "win32" && !pnpmScript) {
-    throw new Error("Run this CLI through pnpm deploy:setup on Windows");
-  }
+  const command = pnpmCommand(args);
   try {
-    return execFileSync(
-      pnpmScript ? process.execPath : "pnpm",
-      pnpmScript ? [pnpmScript, ...args] : args,
-      {
-        cwd: root,
-        encoding: "utf8",
-        env: { ...process.env, ...options.env },
-        input: options.input,
-        stdio:
-          options.private || options.missingWorker
-            ? ["pipe", "pipe", "pipe"]
-            : options.capture
-              ? ["inherit", "pipe", "inherit"]
-              : "inherit",
-      },
-    );
+    return execFileSync(command.executable, command.args, {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, ...options.env },
+      input: options.input,
+      stdio:
+        options.private || options.missingWorker
+          ? ["pipe", "pipe", "pipe"]
+          : options.capture
+            ? ["inherit", "pipe", "inherit"]
+            : "inherit",
+    });
   } catch (error) {
     if (options.missingWorker && isMissingWorkerError(error, options.missingWorker)) return "[]";
     throw new Error(`Command failed: pnpm ${args.join(" ")} (provider values omitted)`);

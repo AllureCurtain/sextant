@@ -219,9 +219,9 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Keep dry runs free of commands and writes. Setup-only mode still provisions
   resources and applies local migrations, while skipping hosted changes to
   migrations, secrets and Worker deployments.
-- Invoke pnpm through its current JavaScript entry point when running from a
-  pnpm script, allowing nested deployment and migration commands on Windows
-  without executing a command shim through a shell.
+- Invoke JavaScript pnpm entries with Node and native pnpm entries directly.
+  This supports the standalone CI installation and nested deployment/migration
+  commands on Windows without executing a command shim through a shell.
 
 ## 2026-11-23 — User-scoped KV demo storage
 
