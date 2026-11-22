@@ -2,6 +2,8 @@
 
 Index of open issues — one row each. Add a row when work starts; mark it done when the PR merges.
 
+The #18 release review includes request-log redaction and a summary-only CI artifact.
+
 | #   | Task                                                                        | Status  |
 | --- | --------------------------------------------------------------------------- | ------- |
 | 1   | Scaffold: monorepo skeleton, official starters, shared packages, CI         | done    |
