@@ -127,7 +127,12 @@ writeJson(saasConfig, {
   r2_buckets: [{ binding: "BUCKET", bucket_name: resources.bucket }],
   kv_namespaces: [{ binding: "KV", id: resources.kvId }],
   vars,
-  observability: { enabled: true },
+  observability: {
+    enabled: true,
+    redact_query_string: true,
+    logs: { enabled: true, persist: true, head_sampling_rate: 1, invocation_logs: false },
+    traces: { enabled: false },
+  },
 });
 writeJson(contentConfig, {
   name: `${prefix}-content`,

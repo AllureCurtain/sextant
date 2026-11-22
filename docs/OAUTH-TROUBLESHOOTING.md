@@ -42,10 +42,23 @@ when the server was reached; a network failure can have no server reference.
 The stream is live, not historical. Start it before the test. To save sanitized
 records, redirect it into `.sextant.local/oauth.jsonl`, then search that file for
 the displayed UUID. `--reference <UUID>` filters live records for a known request;
-it cannot retrieve an earlier attempt. For historical attempts, search Cloudflare
-Workers Logs by `requestId`. A fresh authorization attempt
-and its callback have distinct request ids: each id correlates the events within
-that HTTP request. OAuth state is never used as a log reference.
+it cannot retrieve an earlier attempt.
+
+Ordinary SaaS and generated staging configurations enable persisted application
+console logs at full sampling. They disable automatic invocation records and
+traces, and redact query strings to avoid retaining credential-bearing request
+URLs. Redeploy after changing these settings; they cannot recover older records.
+For a historical attempt, open the deployed SaaS Worker in Cloudflare, go to
+**Observability → Logs**, select the test's time range, and search the console
+message for its `requestId`. Match `component: auth`, the request UUID, environment
+and revision. Cloudflare's retention window and account limits still apply; keep
+the filtered local capture for durable evidence when needed.
+Cloudflare currently documents three days of retention on Workers Free and
+seven days on Workers Paid; see [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/).
+
+A fresh authorization attempt and its callback have distinct request ids: each
+id correlates the events within that HTTP request. OAuth state is never used as
+a log reference.
 
 Verify the dashboard, session and initial credit grant; log out and check that
 protected routes deny access. Re-login and verify that the signup credit grant

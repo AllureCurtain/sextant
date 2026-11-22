@@ -257,6 +257,10 @@ Builds use `SEXTANT_WRANGLER_CONFIG` internally to select an explicit generated
 configuration. Deployment never selects the public-preview configuration.
 The health endpoint `/api/health` reports the source revision, environment and
 binding presence; request logs contain a correlation id and no credentials.
+SaaS deployments retain application console logs for historical request-id
+lookup in Cloudflare Workers Logs, with automatic invocation records and traces
+disabled and query strings redacted. Retention and account limits are controlled
+by Cloudflare; filtered local capture remains available through `pnpm auth:logs`.
 Staging responses disable indexing. Content builds explicitly set their staging
 canonical/sitemap origin and the SaaS entry link.
 
