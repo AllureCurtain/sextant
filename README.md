@@ -91,3 +91,34 @@ D1 and R2. `pnpm test:e2e` starts both apps and runs the full browser suite.
 Manual state and per-run evidence are durable under the primary checkout's
 ignored `.sextant.local/`. See [development](docs/development.md) for commands,
 configuration, isolation and evidence handling.
+
+### Reconciled billing and credits
+
+The server owns the USD 9 / 100-credit pack and USD 19 monthly Pro product.
+Checkout requests contain a product code and a UUID `Idempotency-Key` header;
+amounts, modes and provider prices come from the server catalogue. Orders retain
+purchase snapshots and ownership. The dashboard shows the current order while
+waiting for payment confirmation, order history, available credits, refund debt,
+and an auditable credit ledger.
+
+Signed Stripe notifications are reconciled against current provider resources.
+One-time settled payments grant 100 credits. The first paid subscription invoice
+and each paid renewal grant 1,000 credits, once per invoice. Subscription state
+notifications do not grant credits. D1 transactions and ledger triggers keep
+balances, consumption history and payment-event markers consistent under retry
+and concurrency. Existing balances migrate into opening ledger entries.
+
+Partial refunds reverse cumulative proportional credits, rounded down; full
+refunds reverse the entire payment's grant. Already spent credits become debt,
+which future grants repay first. Spendable balances stay nonnegative.
+Cancellation preserves paid credits and removes Pro when the subscription is no
+longer active. Credential forms wait for hydration before allowing submission.
+
+Use `pnpm stripe:setup --local` for repeatable sandbox price/webhook setup,
+`pnpm test:acceptance` for real staging Checkout/lifecycle acceptance, and
+`pnpm acceptance:persistence` to verify local orders/credits after Worker restart.
+These commands require the owner's ignored local test configuration and are
+separate from deterministic CI regressions.
+
+See [phase-one acceptance](docs/PHASE-ONE-ACCEPTANCE.md) for actual sandbox
+results, regression evidence and the migration/external-service boundaries.

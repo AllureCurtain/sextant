@@ -4,17 +4,29 @@ import { useEffect, useState } from "react";
 import { Sparkles, CreditCard, KeyRound, FileUp, Settings, ArrowRight } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
 import { useEntitlement, useUsageEvents, useSessionQuery } from "#/lib/api";
+import { BillingHistory } from "#/components/billing-history";
 import { AppShell } from "#/components/app-shell";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 
-export const Route = createFileRoute("/dashboard")({ component: Dashboard });
+export const Route = createFileRoute("/dashboard")({
+  validateSearch: (search: Record<string, unknown>): { order?: string; cancelled?: boolean } => ({
+    order: typeof search.order === "string" ? search.order : undefined,
+    cancelled: search.cancelled === "1" || search.cancelled === true,
+  }),
+  component: Dashboard,
+});
 
 function KpiTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-xl border border-border bg-panel p-5 shadow-xs">
       <p className="text-xs font-medium tracking-wide text-ink-3 uppercase">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tracking-tight text-ink-1 tabular-nums">{value}</p>
+      <p
+        data-testid={label === "Credits" ? "credit-balance" : undefined}
+        className="mt-2 text-3xl font-semibold tracking-tight text-ink-1 tabular-nums"
+      >
+        {value}
+      </p>
       {hint && <p className="mt-1 text-xs text-ink-3">{hint}</p>}
     </div>
   );
@@ -61,6 +73,7 @@ function UsageSparkline({
 
 function Dashboard() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
   const { data: entitlement, refetch } = useEntitlement();
@@ -95,6 +108,7 @@ function Dashboard() {
         refetch();
         queryClient.invalidateQueries({ queryKey: ["entitlement"] });
         queryClient.invalidateQueries({ queryKey: ["usage-events"] });
+        queryClient.invalidateQueries({ queryKey: ["credit-ledger"] });
       }
     } finally {
       setBusy(null);
@@ -127,7 +141,15 @@ function Dashboard() {
   return (
     <AppShell active="dashboard" title="Dashboard" email={session.user.email} isAdmin={isAdmin}>
       <div className="grid gap-4 sm:grid-cols-4">
-        <KpiTile label="Credits" value={String(credits)} hint="Remaining this cycle" />
+        <KpiTile
+          label="Credits"
+          value={String(credits)}
+          hint={
+            entitlement?.creditDebt
+              ? `${entitlement.creditDebt} credits of refund debt`
+              : "Available credits"
+          }
+        />
         {/* Plan and status were two tiles saying the same thing — merged. */}
         <KpiTile
           label="Plan"
@@ -170,6 +192,8 @@ function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <BillingHistory currentOrder={search.order} cancelled={search.cancelled} />
 
       {/* ── Quick actions ───────────────────────────────────────── */}
       <Card className="mt-6">

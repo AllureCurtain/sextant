@@ -92,3 +92,42 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
   `prerenderEnvironment` option. The content build uses no Worker bindings;
   this avoids a reproducible workerd self-fetch failure on this local runtime.
   Deployed content still uses the Cloudflare adapter and dedicated Worker.
+
+## 2026-11-21 — Owned orders and atomic credit accounting
+
+- The server catalogue owns product code, USD minor-unit amount, mode, credit
+  grant and environment-specific Stripe price. Checkout accepts product code
+  only and snapshots the catalogue in an owned, idempotently created order.
+- Separate event deduplication from business settlement deduplication. A payment
+  intent grants one credit pack; the first paid Pro invoice and every paid
+  renewal invoice grant 1,000 credits once. Subscription status events never
+  grant credits. Verify signatures on the raw body and retrieve canonical test
+  resources before applying effects. Unsettled, mismatched and foreign payments
+  cannot grant credits.
+- Use D1 batches and SQLite ledger triggers rather than read/modify/write
+  balances. Opening balances, signup, purchases, subscription invoices, usage,
+  compensation and refunds all have source-linked ledger records. Consumption
+  and usage history commit together; payment effects and event markers commit
+  together. Injected failures must roll back the complete batch.
+- Refund policy is cumulative proportional reversal, rounded down, with the
+  entire grant reversed at full refund. Spent credits become debt; future grants
+  repay debt first. Available balances never become negative. Cancellation
+  preserves paid credits and only current active/trialing paid subscriptions
+  have Pro entitlement. Historical canceled subscriptions cannot clear a newer
+  active subscription. Anonymized financial records survive account deletion.
+- Keep real Stripe acceptance separate from deterministic CI provider doubles.
+  Prove actual hosted payments, signatures, D1 reconciliation and lifecycle
+  actions on staging. Keep credentials/private fixtures separate from sanitized
+  evidence. Email delivery and real OAuth remain outside this phase's claims.
+- Disable credential form submission until hydration and use native POST form
+  semantics, preventing premature SSR submission from placing passwords in URLs.
+
+## 2026-11-21 — Scheduled cancellation normalization
+
+- A real customer-portal cancellation on a flexible-billing test subscription
+  returned `cancel_at` equal to the period end with `cancel_at_period_end=false`.
+  Normalize both representations into `cancelScheduled`; retain the deployed
+  SQL column name `cancel_at_period_end` to avoid a destructive schema change.
+- Scheduled cancellation retains active Pro and paid credits. Only canonical
+  provider terminal state removes the plan. Cover both representations in real
+  Worker tests and the timestamp form in actual Stripe sandbox acceptance.

@@ -38,7 +38,13 @@ async function dispatch(input: MailInput) {
   const env = getEnv();
   const provider = env.EMAIL_PROVIDER ?? "resend";
 
-  if (provider === "test" && (env.APP_ENV === "test" || env.APP_ENV === "staging")) {
+  if (
+    provider === "test" &&
+    (env.APP_ENV === "test" ||
+      env.APP_ENV === "staging" ||
+      (env.APP_ENV === "development" &&
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.PUBLIC_SITE_URL)))
+  ) {
     // Isolated R2 mailbox; no delivery and no public mailbox endpoint.
     const key = `_test-mail/${Date.now()}-${crypto.randomUUID()}.json`;
     await env.BUCKET.put(key, JSON.stringify(input));

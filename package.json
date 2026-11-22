@@ -29,7 +29,10 @@
     "staging:check": "node scripts/staging.mjs check",
     "deploy:content": "pnpm --filter @sextant/content run deploy",
     "deploy:saas": "pnpm --filter @sextant/saas run deploy",
-    "deploy:setup": "pnpm --filter @sextant/deploy-cli build && node packages/deploy-cli/dist/index.js"
+    "deploy:setup": "pnpm --filter @sextant/deploy-cli build && node packages/deploy-cli/dist/index.js",
+    "stripe:setup": "node scripts/stripe-setup.mjs",
+    "test:acceptance": "node scripts/accept-stripe.mjs",
+    "acceptance:persistence": "node scripts/check-persistence.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

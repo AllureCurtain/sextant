@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 /**
  * Drizzle schema for the SaaS D1 database.
@@ -114,6 +114,7 @@ export const entitlement = sqliteTable("entitlement", {
   status: text("status").default("free").notNull(),
   /** Usage credits remaining. Integer minor units — 1 credit = 1 unit. */
   credits: integer("credits").default(0).notNull(),
+  creditDebt: integer("credit_debt").default(0).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .$onUpdate(() => new Date())
@@ -251,4 +252,89 @@ export const userFile = sqliteTable(
       .notNull(),
   },
   (table) => [index("user_file_userId_idx").on(table.userId)],
+);
+
+export const product = sqliteTable("product", {
+  code: text("code").primaryKey(),
+  name: text("name").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  currency: text("currency").notNull(),
+  mode: text("mode").notNull(),
+  credits: integer("credits").notNull(),
+  stripePriceId: text("stripe_price_id"),
+  active: integer("active", { mode: "boolean" }).default(true).notNull(),
+});
+
+/** Immutable product snapshot and owner; retained without identity after account deletion. */
+export const billingOrder = sqliteTable(
+  "billing_order",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    requestKey: text("request_key").notNull(),
+    productCode: text("product_code").notNull(),
+    productName: text("product_name").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull(),
+    mode: text("mode").notNull(),
+    credits: integer("credits").notNull(),
+    stripePriceId: text("stripe_price_id").notNull(),
+    status: text("status").default("creating").notNull(),
+    customerId: text("customer_id"),
+    checkoutSessionId: text("checkout_session_id").unique(),
+    checkoutUrl: text("checkout_url"),
+    subscriptionId: text("subscription_id"),
+    initialSettlementKey: text("initial_settlement_key"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    index("billing_order_user_idx").on(table.userId),
+    uniqueIndex("billing_order_user_request_unique").on(table.userId, table.requestKey),
+  ],
+);
+
+export const billingSubscription = sqliteTable("billing_subscription", {
+  id: text("id").primaryKey(),
+  orderId: text("order_id")
+    .notNull()
+    .references(() => billingOrder.id),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  customerId: text("customer_id").notNull(),
+  status: text("status").notNull(),
+  /** Existing SQL name; covers both boolean and timestamp-based scheduled cancellation. */
+  cancelScheduled: integer("cancel_at_period_end", { mode: "boolean" }).default(false).notNull(),
+  eventCreated: integer("event_created").notNull(),
+});
+
+/** One settled payment per intent or subscription invoice, independent of event ids. */
+export const settledPayment = sqliteTable("settled_payment", {
+  id: text("id").primaryKey(),
+  orderId: text("order_id")
+    .notNull()
+    .references(() => billingOrder.id),
+  paymentIntentId: text("payment_intent_id").unique(),
+  invoiceId: text("invoice_id").unique(),
+  amountCents: integer("amount_cents").notNull(),
+  credits: integer("credits").notNull(),
+  refundedCents: integer("refunded_cents").default(0).notNull(),
+  reversedCredits: integer("reversed_credits").default(0).notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const creditLedger = sqliteTable(
+  "credit_ledger",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    amount: integer("amount").notNull(),
+    kind: text("kind").notNull(),
+    sourceKey: text("source_key").notNull().unique(),
+    orderId: text("order_id").references(() => billingOrder.id),
+    action: text("action"),
+    balanceAfter: integer("balance_after").default(0).notNull(),
+    debtAfter: integer("debt_after").default(0).notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("credit_ledger_user_idx").on(table.userId, table.createdAt)],
 );

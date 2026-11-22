@@ -24,7 +24,7 @@ const PRICING_FAQ = [
   },
   {
     q: "Can I get a refund?",
-    a: "The template never charges a real card — Stripe runs in test mode, so there is nothing to refund. If you take it live, refunds are handled from your own Stripe dashboard; the billing portal link is already wired for customers to self-serve cancellations.",
+    a: "Stripe runs in test mode. Refunds reverse credits in proportion to the refunded amount. Spent credits become a credit debt, repaid by future purchases. Canceling a subscription keeps previously purchased credits.",
   },
   {
     q: "What payment methods do you accept?",
@@ -35,6 +35,12 @@ const PRICING_FAQ = [
     a: "Yes. Sextant is MIT licensed. Fork it, rename it, ship it as your own product — no attribution required, no licensing fees. Third-party dependencies keep their own permissive licenses; see THIRD_PARTY_NOTICES.md.",
   },
 ];
+
+function createCheckoutKey(productCode: string) {
+  const key = crypto.randomUUID();
+  sessionStorage.setItem(`checkout:${productCode}`, key);
+  return key;
+}
 
 function Pricing() {
   const { data: session } = authClient.useSession();
@@ -61,11 +67,16 @@ function Pricing() {
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ priceId: plan.stripePriceId }),
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key":
+            sessionStorage.getItem(`checkout:${plan.id}`) ?? createCheckoutKey(plan.id),
+        },
+        body: JSON.stringify({ productCode: plan.id }),
       });
       const data = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !data.url) throw new Error(data.error ?? "Checkout failed");
+      sessionStorage.removeItem(`checkout:${plan.id}`);
       window.location.href = data.url;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed");

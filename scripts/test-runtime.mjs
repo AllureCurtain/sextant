@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
+import { startStripeDouble, TEST_WEBHOOK_SECRET } from "./stripe-double.mjs";
 import { checkout, local, revision, run, saas, wrangler, writeJson } from "./local-paths.mjs";
 
 const mode = process.argv[2] ?? "integration";
@@ -38,7 +39,14 @@ writeJson(config, {
 });
 writeFileSync(
   resolve(runDirectory, ".dev.vars"),
-  'BETTER_AUTH_SECRET="test-only-signing-secret-never-for-deployment-123456"\n',
+  [
+    'BETTER_AUTH_SECRET="test-only-signing-secret-never-for-deployment-123456"',
+    'STRIPE_SECRET_KEY="sk_test_sextantlocalonly"',
+    `STRIPE_WEBHOOK_SECRET="${TEST_WEBHOOK_SECRET}"`,
+    'STRIPE_PRICE_ID="price_test_pro"',
+    'STRIPE_CREDIT_PACK_PRICE_ID="price_test_pack"',
+    'STRIPE_API_BASE_URL="http://127.0.0.1:3400"',
+  ].join("\n") + "\n",
   { mode: 0o600 },
 );
 const env = {
@@ -78,6 +86,10 @@ async function ready(url) {
   throw new Error(`Server did not become ready; inspect ${runDirectory}`);
 }
 let passed = false;
+const stripeDouble = await startStripeDouble(
+  "http://localhost:3100/api/webhooks/stripe",
+  runDirectory,
+);
 try {
   wrangler([
     "d1",
@@ -103,14 +115,25 @@ try {
     );
     await ready("http://localhost:4322");
   }
-  run(
-    mode === "e2e"
-      ? ["exec", "playwright", "test"]
-      : ["exec", "vitest", "run", "--config", "vitest.integration.config.ts"],
-    { env },
-  );
+  await new Promise((done, reject) => {
+    const args =
+      mode === "e2e"
+        ? ["exec", "playwright", "test"]
+        : ["exec", "vitest", "run", "--config", "vitest.integration.config.ts"];
+    const test = spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
+      cwd: checkout,
+      env,
+      stdio: "inherit",
+    });
+    test.once("error", reject);
+    test.once("exit", (code) =>
+      code === 0 ? done() : reject(new Error(`Regression command exited with ${code}`)),
+    );
+  });
   passed = true;
 } finally {
+  stripeDouble.closeAllConnections();
+  stripeDouble.close();
   if (mode === "e2e") {
     try {
       run(["--filter", "@sextant/content", "exec", "astro", "dev", "stop"], { env });

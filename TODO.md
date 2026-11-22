@@ -4,20 +4,22 @@ Index of open issues — one row each. Add a row when work starts; mark it done 
 
 The #18 release review includes request-log redaction and a summary-only CI artifact.
 
-| #   | Task                                                                        | Status  |
-| --- | --------------------------------------------------------------------------- | ------- |
-| 1   | Scaffold: monorepo skeleton, official starters, shared packages, CI         | done    |
-| 2   | Content app: keyword table → 100+ pages, sitemap/robots/llms, Pagefind      | done    |
-| 3   | SaaS app: auth, dashboard, credits, Stripe billing, admin                   | done    |
-| 4   | Deploy both apps to `*.workers.dev` + verify 200 (needs Cloudflare account) | done    |
-| 5   | Final verification pass + docs/BUILD-REPORT.md                              | done    |
-| 6   | Remove zh locale, restore English-only SaaS (#2)                            | done    |
-| 7   | Exercise Stripe test-mode flow + record evidence (#3)                       | done    |
-| 8   | Green CI deploy on main: secrets/vars/database_id + docs (#4)               | done    |
-| 9   | Regenerate THIRD_PARTY_NOTICES.md against lockfile (#5)                     | done    |
-| 10  | Doc drift: page count, wrangler names, content-collections note (#6)        | done    |
-| 11  | Landing: product visual, display font, bento, honest testimonials (#7)      | done    |
-| 12  | Dashboard/admin: hide Admin nav, dedupe KPI, /admin redirect (#8)           | done    |
-| 13  | Content overview page: fill the empty first screen (#9)                     | done    |
-| 14  | Independent staging and real Worker regression harness (#18)                | doing   |
-| 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19)      | pending |
+| #   | Task                                                                           | Status |
+| --- | ------------------------------------------------------------------------------ | ------ |
+| 1   | Scaffold: monorepo skeleton, official starters, shared packages, CI            | done   |
+| 2   | Content app: keyword table → 100+ pages, sitemap/robots/llms, Pagefind         | done   |
+| 3   | SaaS app: auth, dashboard, credits, Stripe billing, admin                      | done   |
+| 4   | Deploy both apps to `*.workers.dev` + verify 200 (needs Cloudflare account)    | done   |
+| 5   | Final verification pass + docs/BUILD-REPORT.md                                 | done   |
+| 6   | Remove zh locale, restore English-only SaaS (#2)                               | done   |
+| 7   | Exercise Stripe test-mode flow + record evidence (#3)                          | done   |
+| 8   | Green CI deploy on main: secrets/vars/database_id + docs (#4)                  | done   |
+| 9   | Regenerate THIRD_PARTY_NOTICES.md against lockfile (#5)                        | done   |
+| 10  | Doc drift: page count, wrangler names, content-collections note (#6)           | done   |
+| 11  | Landing: product visual, display font, bento, honest testimonials (#7)         | done   |
+| 12  | Dashboard/admin: hide Admin nav, dedupe KPI, /admin redirect (#8)              | done   |
+| 13  | Content overview page: fill the empty first screen (#9)                        | done   |
+| 14  | Independent staging and real Worker regression harness (#18, PR #20)           | done   |
+| 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19, PR #21) | done   |
+| 16  | Verify transactional email delivery and password recovery on staging (#22)     | open   |
+| 17  | Verify Google sign-in and callbacks on staging (#23)                           | open   |

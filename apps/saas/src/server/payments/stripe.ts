@@ -1,186 +1,272 @@
 import Stripe from "stripe";
 import { getEnv } from "../env";
-import type {
-  CheckoutParams,
-  CustomerRef,
-  NormalizedPaymentEvent,
-  PaymentProvider,
-  PortalParams,
-} from "./types";
+import type { PaymentProvider, Settlement, SubscriptionSnapshot } from "./types";
 import { WebhookVerificationError } from "./types";
 
-/**
- * Stripe implementation of `PaymentProvider`. Test mode by default — keys
- * come from `.dev.vars` / Worker secrets.
- *
- * The price-id → plan mapping and the per-plan credit amounts are the app's
- * own billing policy: they live here because the provider is the only place
- * that sees provider-side price ids.
- */
+/** SDK-bundled API version is used for all canonical resource retrievals. */
+export function getStripe(): Stripe {
+  const env = getEnv();
+  if (!/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY ?? ""))
+    throw new Error("Stripe test key required");
+  const options: Stripe.StripeConfig = { typescript: true, maxNetworkRetries: 2 };
+  if (env.STRIPE_API_BASE_URL) {
+    const url = new URL(env.STRIPE_API_BASE_URL);
+    if (
+      env.APP_ENV !== "test" ||
+      !["localhost", "127.0.0.1"].includes(url.hostname) ||
+      url.protocol !== "http:"
+    )
+      throw new Error("Provider test endpoint is restricted to loopback in test mode");
+    Object.assign(options, { host: url.hostname, port: Number(url.port), protocol: "http" });
+  }
+  return new Stripe(env.STRIPE_SECRET_KEY, options);
+}
+const ref = (value: string | { id: string } | null | undefined) =>
+  typeof value === "string" ? value : (value?.id ?? "");
+const testObject = (item: { livemode: boolean }) => {
+  if (item.livemode) throw new Error("Live Stripe object rejected");
+};
+const foreignOrigin = (metadata: Stripe.Metadata | null | undefined) =>
+  Boolean(
+    (metadata?.application && metadata.application !== "sextant") ||
+    (metadata?.origin && metadata.origin !== getEnv().PUBLIC_SITE_URL),
+  );
 
-/** The sample plan grants 100 credits per billing period. */
-const PLAN_CREDITS_PER_PERIOD = 100;
-/** Credits granted by the one-time credit pack (see `src/config/pricing.ts`). */
-const CREDIT_PACK_CREDITS = 100;
+async function subscriptionSnapshot(id: string): Promise<SubscriptionSnapshot | null> {
+  const subscription = await getStripe().subscriptions.retrieve(id);
+  testObject(subscription);
+  if (foreignOrigin(subscription.metadata)) return null;
+  const item = subscription.items.data[0];
+  if (subscription.items.data.length !== 1 || subscription.items.has_more)
+    throw new Error("Unsupported subscription items");
+  return {
+    id: subscription.id,
+    orderId: subscription.metadata.orderId,
+    userId: subscription.metadata.userId,
+    customerId: ref(subscription.customer),
+    status: subscription.status,
+    priceId: item?.price.id ?? "",
+    quantity: item?.quantity ?? 0,
+    // Flexible-billing portal cancellation can set cancel_at alone.
+    cancelScheduled: Boolean(subscription.cancel_at_period_end || subscription.cancel_at),
+  };
+}
 
-function getStripe(): Stripe {
-  return new Stripe(getEnv().STRIPE_SECRET_KEY, {
-    // Pinned to the SDK's bundled API version; upgrade with the SDK.
-    apiVersion: "2025-11-17.clover" as Stripe.LatestApiVersion,
-    typescript: true,
+async function settlement(
+  id: string,
+  paymentIntentId: string,
+  amountCents: number,
+  currency: string,
+  invoiceId?: string,
+): Promise<Settlement> {
+  if (!paymentIntentId)
+    throw new Error("Settled invoice payment intent missing; retry after provider finalization");
+  const intent = await getStripe().paymentIntents.retrieve(paymentIntentId, {
+    expand: ["latest_charge"],
   });
-}
-
-/** Map a Stripe price id to a plan name. Single sample plan in v1. */
-function planNameForPrice(priceId: string | null): string | null {
-  return priceId ? "pro" : null;
-}
-
-/**
- * Map a one-time purchase's price id to the credits it grants. Single credit
- * pack in v1 — any one-time payment tops up `CREDIT_PACK_CREDITS`.
- */
-function creditsForOneTimePrice(_priceId: string | null): number {
-  return CREDIT_PACK_CREDITS;
+  testObject(intent);
+  if (
+    intent.status !== "succeeded" ||
+    intent.amount_received !== amountCents ||
+    intent.currency !== currency
+  )
+    throw new Error("Payment is not settled for the expected amount");
+  const charge = typeof intent.latest_charge === "object" ? intent.latest_charge : null;
+  return {
+    id,
+    invoiceId,
+    paymentIntentId,
+    amountCents,
+    currency,
+    refundedCents: charge?.amount_refunded ?? 0,
+  };
 }
 
 export const stripeProvider: PaymentProvider = {
   name: "stripe",
-
-  async createCustomer({ userId, email, name }): Promise<CustomerRef> {
-    const customer = await getStripe().customers.create({
-      email,
-      name,
-      metadata: { userId },
-    });
+  async createCustomer({ userId, email, name }) {
+    const customer = await getStripe().customers.create(
+      {
+        email,
+        name,
+        metadata: { userId, application: "sextant", origin: getEnv().PUBLIC_SITE_URL },
+      },
+      { idempotencyKey: `customer:${getEnv().PUBLIC_SITE_URL}:${userId}` },
+    );
+    testObject(customer);
     return { customerId: customer.id };
   },
-
-  async createCheckout(params: CheckoutParams): Promise<{ url: string }> {
+  async createCheckout(params) {
     const stripe = getStripe();
-    const mode = params.mode ?? "subscription";
-    const session = await stripe.checkout.sessions.create({
-      mode,
-      customer: params.customerId ?? undefined,
-      line_items: [{ price: params.priceId, quantity: 1 }],
-      success_url: params.successUrl,
-      cancel_url: params.cancelUrl,
-      metadata: { userId: params.userId },
-      // `subscription_data` is only valid on subscription-mode sessions.
-      ...(mode === "subscription"
-        ? { subscription_data: { metadata: { userId: params.userId } } }
-        : { payment_intent_data: { metadata: { userId: params.userId } } }),
-    });
-    return { url: session.url ?? "" };
+    const price = await stripe.prices.retrieve(params.priceId);
+    testObject(price);
+    if (
+      !price.active ||
+      price.currency !== params.currency ||
+      price.unit_amount !== params.amountCents ||
+      (params.mode === "subscription"
+        ? price.recurring?.interval !== "month" || price.recurring.interval_count !== 1
+        : price.recurring !== null)
+    )
+      throw new Error("Stripe price does not match the server product");
+    const metadata = {
+      orderId: params.orderId,
+      userId: params.userId,
+      application: "sextant",
+      origin: getEnv().PUBLIC_SITE_URL,
+    };
+    const session = await stripe.checkout.sessions.create(
+      {
+        mode: params.mode,
+        locale: "en",
+        customer: params.customerId,
+        client_reference_id: params.orderId,
+        line_items: [{ price: params.priceId, quantity: 1 }],
+        success_url: params.successUrl,
+        cancel_url: params.cancelUrl,
+        allowed_payment_method_types: ["card"],
+        metadata,
+        ...(params.mode === "subscription"
+          ? { subscription_data: { metadata } }
+          : { payment_intent_data: { metadata } }),
+      },
+      { idempotencyKey: `checkout:${params.orderId}` },
+    );
+    testObject(session);
+    if (!session.url) throw new Error("Checkout URL missing");
+    return { url: session.url, sessionId: session.id };
   },
-
-  async createPortal(params: PortalParams): Promise<{ url: string }> {
+  async createPortal({ customerId, returnUrl }) {
     const portal = await getStripe().billingPortal.sessions.create({
-      customer: params.customerId,
-      return_url: params.returnUrl,
+      customer: customerId,
+      return_url: returnUrl,
     });
     return { url: portal.url };
   },
-
-  async handleWebhook(request: Request): Promise<NormalizedPaymentEvent> {
-    const env = getEnv();
+  async handleWebhook(request) {
     const stripe = getStripe();
     const signature = request.headers.get("stripe-signature");
-    if (!signature) throw new WebhookVerificationError("missing stripe-signature header");
-
-    const payload = await request.text();
+    if (!signature) throw new WebhookVerificationError();
     let event: Stripe.Event;
     try {
       event = await stripe.webhooks.constructEventAsync(
-        payload,
+        await request.text(),
         signature,
-        env.STRIPE_WEBHOOK_SECRET,
+        getEnv().STRIPE_WEBHOOK_SECRET,
       );
     } catch {
       throw new WebhookVerificationError();
     }
-
-    const out: NormalizedPaymentEvent = { id: event.id, type: event.type };
-
-    switch (event.type) {
-      case "checkout.session.completed": {
-        const session = event.data.object as Stripe.Checkout.Session;
-        const userId = session.metadata?.userId;
-        if (!userId) break;
-        out.userId = userId;
-        out.customerId = typeof session.customer === "string" ? session.customer : null;
-        out.subscriptionId = typeof session.subscription === "string" ? session.subscription : null;
-
-        if (session.mode === "payment") {
-          // One-time purchase (credit pack). No subscription or plan change —
-          // resolve the purchased price to learn how many credits to grant.
-          const lineItems = await stripe.checkout.sessions.listLineItems(session.id, {
-            limit: 1,
-          });
-          const priceId = lineItems.data[0]?.price?.id ?? null;
-          out.credits = creditsForOneTimePrice(priceId);
-          out.receipt = {
-            amountCents: session.amount_total ?? 0,
-            currency: session.currency ?? "usd",
-            planName: "Credit pack",
-          };
-          break;
-        }
-
-        // Subscription checkout: look up the subscription to learn the plan;
-        // grant the period's credits.
-        if (out.subscriptionId) {
-          const subscription = await stripe.subscriptions.retrieve(out.subscriptionId);
-          const priceId = subscription.items.data[0]?.price.id ?? null;
-          out.plan = planNameForPrice(priceId);
-          out.status = subscription.status;
-          out.credits = PLAN_CREDITS_PER_PERIOD;
-          const lineItem = subscription.items.data[0];
-          out.receipt = {
-            amountCents: lineItem?.price.unit_amount ?? session.amount_total ?? 0,
-            currency: lineItem?.price.currency ?? session.currency ?? "usd",
-            planName: out.plan ?? "pro",
-          };
-        }
-        break;
-      }
-      case "customer.subscription.updated":
-      case "customer.subscription.created": {
-        const subscription = event.data.object as Stripe.Subscription;
-        const userId = subscription.metadata?.userId;
-        if (!userId) break;
-        const priceId = subscription.items.data[0]?.price.id ?? null;
-        out.userId = userId;
-        out.subscriptionId = subscription.id;
-        out.customerId = typeof subscription.customer === "string" ? subscription.customer : null;
-        out.plan = subscription.status === "active" ? planNameForPrice(priceId) : null;
-        out.status = subscription.status;
-        break;
-      }
-      case "customer.subscription.deleted": {
-        const subscription = event.data.object as Stripe.Subscription;
-        const userId = subscription.metadata?.userId;
-        if (!userId) break;
-        out.userId = userId;
-        out.subscriptionId = subscription.id;
-        out.plan = null;
-        out.status = "canceled";
-        break;
-      }
-      case "invoice.payment_succeeded": {
-        // Recurring renewal — top up the period's credits for active subscribers.
-        const invoice = event.data.object as Stripe.Invoice;
-        const userId = invoice.parent?.subscription_details?.metadata?.userId;
-        if (userId && invoice.billing_reason === "subscription_cycle") {
-          out.userId = userId;
-          out.credits = PLAN_CREDITS_PER_PERIOD;
-        }
-        break;
-      }
-      default:
-        break; // unhandled event types are recorded but change nothing
+    testObject(event);
+    const base = { id: event.id, type: event.type, created: event.created };
+    const objectId = "id" in event.data.object ? String(event.data.object.id) : "";
+    if (event.type.startsWith("checkout.session.")) {
+      const session = await stripe.checkout.sessions.retrieve(objectId);
+      testObject(session);
+      if (foreignOrigin(session.metadata) || !session.metadata?.orderId)
+        return { ...base, action: "ignore" };
+      const items = await stripe.checkout.sessions.listLineItems(session.id, { limit: 2 });
+      if (items.data.length !== 1 || items.has_more) throw new Error("Unexpected checkout items");
+      const paid = session.status === "complete" && session.payment_status === "paid";
+      const paymentIntentId = ref(session.payment_intent);
+      return {
+        ...base,
+        action: "checkout",
+        orderId: session.metadata.orderId,
+        userId: session.metadata.userId,
+        customerId: ref(session.customer),
+        sessionId: session.id,
+        priceId: items.data[0].price?.id ?? "",
+        quantity: items.data[0].quantity ?? 0,
+        mode: session.mode,
+        amountCents: session.amount_total ?? 0,
+        currency: session.currency ?? "",
+        status: paid
+          ? "paid"
+          : session.status === "expired"
+            ? "expired"
+            : event.type === "checkout.session.async_payment_failed"
+              ? "failed"
+              : "pending",
+        subscriptionId: ref(session.subscription) || null,
+        ...(paid && session.mode === "payment"
+          ? {
+              settlement: await settlement(
+                `pi:${paymentIntentId}`,
+                paymentIntentId,
+                session.amount_total ?? 0,
+                session.currency ?? "",
+              ),
+            }
+          : {}),
+      };
     }
-
-    return out;
+    if (event.type.startsWith("customer.subscription.")) {
+      const subscription = await subscriptionSnapshot(objectId);
+      if (!subscription) return { ...base, action: "ignore" };
+      return { ...base, action: "subscription", subscription };
+    }
+    if (
+      ["invoice.paid", "invoice.payment_succeeded", "invoice.payment_failed"].includes(event.type)
+    ) {
+      const invoice = await stripe.invoices.retrieve(objectId);
+      testObject(invoice);
+      const subscriptionId = ref(invoice.parent?.subscription_details?.subscription);
+      if (!subscriptionId) return { ...base, action: "ignore" };
+      const subscription = await subscriptionSnapshot(subscriptionId);
+      if (!subscription?.orderId) return { ...base, action: "ignore" };
+      const paid =
+        invoice.status === "paid" && invoice.amount_remaining === 0 && invoice.amount_paid > 0;
+      const payments = paid
+        ? await stripe.invoicePayments.list({ invoice: invoice.id, limit: 2 })
+        : null;
+      const paymentIntentId = ref(
+        payments?.data.find((payment) => payment.status === "paid")?.payment.payment_intent,
+      );
+      const payment = paid
+        ? await settlement(
+            `invoice:${invoice.id}`,
+            paymentIntentId,
+            invoice.amount_paid,
+            invoice.currency,
+            invoice.id,
+          )
+        : {
+            id: `invoice:${invoice.id}`,
+            paymentIntentId: "",
+            invoiceId: invoice.id,
+            amountCents: invoice.amount_due,
+            currency: invoice.currency,
+            refundedCents: 0,
+          };
+      return {
+        ...base,
+        action: "invoice",
+        orderId: subscription.orderId,
+        userId: subscription.userId,
+        customerId: ref(invoice.customer),
+        subscription,
+        priceId: subscription.priceId,
+        quantity: subscription.quantity,
+        reason: invoice.billing_reason,
+        paid,
+        settlement: payment,
+      };
+    }
+    if (event.type === "charge.refunded") {
+      const charge = await stripe.charges.retrieve(objectId);
+      testObject(charge);
+      if (foreignOrigin(charge.metadata)) return { ...base, action: "ignore" };
+      return {
+        ...base,
+        action: "refund",
+        paymentIntentId: ref(charge.payment_intent),
+        customerId: ref(charge.customer),
+        amountCents: charge.amount,
+        currency: charge.currency,
+        refundedCents: charge.amount_refunded,
+      };
+    }
+    return { ...base, action: "ignore" };
   },
 };

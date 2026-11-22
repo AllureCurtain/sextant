@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useState } from "react";
 import { Github } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
+import { useHydrated } from "#/lib/use-hydrated";
 import { useAppConfig } from "#/lib/api";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -28,6 +29,7 @@ const signupSchema = z.object({
 type SignupValues = z.infer<typeof signupSchema>;
 
 function Signup() {
+  const hydrated = useHydrated();
   const navigate = useNavigate();
   const { data: config } = useAppConfig();
   const [error, setError] = useState<string | null>(null);
@@ -154,7 +156,7 @@ function Signup() {
               </p>
             </CardContent>
           ) : (
-            <form onSubmit={handleSubmit(onSubmit)}>
+            <form method="post" onSubmit={handleSubmit(onSubmit)}>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="name">Name</Label>
@@ -181,7 +183,7 @@ function Signup() {
                 {error && <p className="text-sm text-down">{error}</p>}
               </CardContent>
               <CardFooter className="flex-col gap-3">
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                <Button type="submit" className="w-full" disabled={isSubmitting || !hydrated}>
                   {isSubmitting ? "Creating account…" : "Create account"}
                 </Button>
                 <div className="flex w-full items-center gap-3">

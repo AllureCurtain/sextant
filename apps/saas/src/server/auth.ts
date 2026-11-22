@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "./db";
 import { sendPasswordResetEmail, sendVerificationEmail, sendWelcomeEmail } from "./emails";
 import { getEnv } from "./env";
+import { getOrCreateEntitlement } from "./entitlements";
 import { getAnalytics } from "./analytics";
 import { notification, user as userTable } from "../db/schema";
 
@@ -51,6 +52,7 @@ export function getAuth() {
           // Welcome email + in-app notification + analytics on every new
           // account (email+password and OAuth). All fire-and-forget.
           after: async (user) => {
+            await getOrCreateEntitlement(user.id);
             sendWelcomeEmail(user.email, user.name);
             void getDb()
               .insert(notification)
