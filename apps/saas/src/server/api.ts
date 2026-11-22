@@ -155,6 +155,19 @@ export const waitlistRequestSchema = z.object({
   source: z.string().max(64).optional(),
 });
 
+export const cacheKeySchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9_.:-]+$/);
+export const cachePutRequestSchema = z.strictObject({
+  value: z
+    .string()
+    .max(65_536)
+    .refine((value) => new TextEncoder().encode(value).byteLength <= 65_536),
+});
+export const cacheGetResponseSchema = z.object({ value: z.string().nullable() });
+
 // ── Notifications ─────────────────────────────────────────────────────────
 
 export const notificationRowSchema = z.object({

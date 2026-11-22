@@ -81,7 +81,7 @@ The SaaS app ships with:
 - **Usage history** — `usage_event` table, last 50 actions in settings
 - **File storage** — R2 bucket, upload/download/delete via `/api/files`
 - **Newsletter** — subscribe/unsubscribe endpoints, D1 table, `src/server/newsletter/` provider registry (`local` default, `resend`, `beehiiv`, `mailcheap` stubs)
-- **KV cache** — `KV` binding, `GET`/`PUT /api/cache/:key` demo, 60s cache on `/api/config`
+- **KV cache** — `KV` binding, user-scoped `GET`/`PUT /api/cache/:key` demo, 60s internal cache on `/api/config`
 - **Rate limiting** — Cloudflare `RATE_LIMITER` binding (prod) + in-memory sliding window (dev)
 - **Payment abstraction** — `src/server/payments/` provider registry, Stripe implemented
 - **Email** — provider switch via `EMAIL_PROVIDER`: Resend (default) or Cloudflare `send_email` binding; welcome, receipt, password-reset templates
@@ -174,6 +174,13 @@ and `deploy` both pass; then record the two `*.workers.dev` URLs in
 Every PR runs all unit, Worker integration and Playwright regression tests,
 format, lint, typecheck and both app builds. The external Stripe sandbox suite
 is a separate staging acceptance gate.
+
+The authenticated cache demo accepts keys of 1–128 ASCII letters, digits, dots,
+underscores, colons and hyphens. `PUT` requires exactly `{ "value": "<string>" }`
+with at most 64 KiB of UTF-8 data. Each user's demo keys have a private namespace,
+separate from internal application configuration. Legacy unscoped demo values
+are not read or automatically migrated. Worker integration tests cover two-user
+isolation, internal configuration integrity and invalid inputs.
 
 ## Release
 

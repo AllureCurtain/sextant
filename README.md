@@ -135,3 +135,8 @@ separate from deterministic CI regressions.
 
 See [phase-one acceptance](docs/PHASE-ONE-ACCEPTANCE.md) for actual sandbox
 results, regression evidence and the migration/external-service boundaries.
+
+The authenticated KV demo stores values separately for each user. Demo keys
+cannot access internal runtime configuration or legacy unscoped KV values.
+Keys are limited to 128 ASCII letters, digits, dots, underscores, colons and
+hyphens; values are limited to 64 KiB of UTF-8 data.
