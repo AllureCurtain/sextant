@@ -232,6 +232,31 @@ mailboxes, dotenv files, traces and raw logs are not part of the artifact.
 Application request logs record the registered route pattern, not the URL,
 because even a path segment can contain a password-reset token.
 
+### Authentication email acceptance
+
+`pnpm test:auth:email` starts an isolated Worker requiring verified email,
+runs the HTTP email suite, then exercises rendered signup/recovery forms with
+Playwright. CI runs this gate on every PR. No external emails are sent. Test
+traces, screenshots and video are disabled for authentication flows.
+
+Real delivery uses primary `.env` fields `STAGING_RESEND_API_KEY`,
+`STAGING_EMAIL_FROM`, and `STAGING_EMAIL_TEST_RECIPIENT`. Their generated Worker
+fields are `RESEND_API_KEY`, `EMAIL_FROM`, and `EMAIL_TEST_RECIPIENT`. Keep these
+in ignored files and secrets, including the recipient address.
+
+```bash
+pnpm staging:email:check       # read-only verified-sender preflight
+pnpm staging:secrets --email  # deliberate dedicated-staging credentials
+pnpm staging:deploy --email   # enable verification and Resend on staging
+pnpm staging:secrets          # clear acceptance credentials
+pnpm staging:deploy           # restore private mailbox and optional verification
+```
+
+Staging Resend refuses all recipients other than the designated inbox.
+Default deployment does not enable email verification on the public preview.
+See `docs/AUTH-ACCEPTANCE.md` for the receipt and link-completion evidence
+required before closing #22.
+
 ## Billing contracts, migrations and sandbox acceptance
 
 `GET /api/products` exposes configured product availability. `POST /api/checkout`

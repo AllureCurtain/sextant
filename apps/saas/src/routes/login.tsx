@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -29,7 +29,6 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 function Login() {
   const hydrated = useHydrated();
-  const navigate = useNavigate();
   const { data: config } = useAppConfig();
   const [error, setError] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -52,7 +51,9 @@ function Login() {
       setError(error.message ?? "Invalid email or password");
       return;
     }
-    navigate({ to: "/dashboard" });
+    // Start the protected document with the newly issued cookie; an anonymous
+    // useSession snapshot from the verification redirect can otherwise race it.
+    window.location.assign("/dashboard");
   }
 
   async function signInWithGoogle() {

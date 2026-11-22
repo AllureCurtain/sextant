@@ -131,3 +131,17 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Scheduled cancellation retains active Pro and paid credits. Only canonical
   provider terminal state removes the plan. Cover both representations in real
   Worker tests and the timestamp form in actual Stripe sandbox acceptance.
+
+## 2026-11-22 — Authentication email acceptance and recovery
+
+- Keep authentication email dispatch asynchronous to preserve the same reset
+  response for existing and unknown accounts. Treat Resend `{ error }` results
+  as failures, and log only a fixed failure message without provider payloads.
+- Revoke all existing sessions after password recovery. Reset tokens are
+  consumed by Better Auth; verification links remain idempotent after verification
+  and do not create sessions.
+- CI reads only its own private R2 mailbox, through local filesystem access.
+  No mailbox or test endpoint is exposed by the application.
+- Enable real staging delivery only through explicit `--email` configuration,
+  a verified sender and an exact designated recipient. Default staging remains
+  the private mailbox. Public-preview configuration is unaffected.

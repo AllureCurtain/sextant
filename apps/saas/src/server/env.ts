@@ -14,6 +14,8 @@ export interface Env {
   APP_REVISION?: string;
   NO_INDEX?: string;
   EMAIL_FROM?: string;
+  /** Resend on staging may send only to this designated acceptance inbox. */
+  EMAIL_TEST_RECIPIENT?: string;
   /** D1 database binding (configured in wrangler.jsonc). */
   DB: D1Database;
   /** R2 bucket for user file storage. */

@@ -11,6 +11,7 @@ export default defineConfig({
       "**/e2e/**",
       "**/tests/e2e/**",
       "**/tests/integration/**",
+      "**/tests/auth/**",
       "**/.worktrees/**",
       "**/.sextant.local/**",
       "**/*.gen.ts",

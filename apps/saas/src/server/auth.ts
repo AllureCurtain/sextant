@@ -98,6 +98,7 @@ export function getAuth() {
       // and sign-in is blocked until the email is verified. Off by default so
       // dev works without a mail provider.
       requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === "true",
+      revokeSessionsOnPasswordReset: true,
       // Password reset emails are sent via Resend through @sextant/email.
       sendResetPassword: async ({ user, url }) => {
         sendPasswordResetEmail(user.email, url, user.name);

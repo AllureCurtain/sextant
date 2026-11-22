@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useState } from "react";
 import { authClient } from "#/lib/auth-client";
+import { useHydrated } from "#/lib/use-hydrated";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -33,6 +34,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 function ResetPassword() {
+  const hydrated = useHydrated();
   const { token, error: linkError } = useSearch({ from: "/reset-password" });
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +94,7 @@ function ResetPassword() {
             </p>
           </CardContent>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form method="post" onSubmit={handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="password">New password</Label>
@@ -116,7 +118,7 @@ function ResetPassword() {
               {error && <p className="text-sm text-down">{error}</p>}
             </CardContent>
             <CardFooter>
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
+              <Button type="submit" className="w-full" disabled={isSubmitting || !hydrated}>
                 {isSubmitting ? "Saving…" : "Set password"}
               </Button>
             </CardFooter>
