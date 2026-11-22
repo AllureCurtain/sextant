@@ -21,6 +21,7 @@ import {
 } from "./payments/orders";
 import { reconcilePaymentEvent } from "./payments/reconcile";
 import { rateLimit } from "./rate-limit";
+import { userCacheKey } from "./cache";
 import {
   apiKey,
   creditLedger,
@@ -33,6 +34,8 @@ import {
   waitlistEntry,
 } from "../db/schema";
 import {
+  cacheKeySchema,
+  cachePutRequestSchema,
   chatRequestSchema,
   checkoutRequestSchema,
   idempotencyKeySchema,
@@ -299,26 +302,27 @@ app.get("/api/config", async (c) => {
 app.get("/api/cache/:key", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
+  const key = cacheKeySchema.safeParse(c.req.param("key"));
+  if (!key.success) return c.json({ error: "invalid cache key" }, 400);
 
   const kv = getEnv().KV;
   if (!kv) return c.json({ error: "KV binding not configured" }, 503);
 
-  const value = await kv.get(c.req.param("key"));
+  const value = await kv.get(userCacheKey(session.user.id, key.data));
   return c.json({ value });
 });
 
 app.put("/api/cache/:key", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
+  const key = cacheKeySchema.safeParse(c.req.param("key"));
+  const body = cachePutRequestSchema.safeParse(await c.req.json().catch(() => null));
+  if (!key.success || !body.success) return c.json({ error: "invalid cache request" }, 400);
 
   const kv = getEnv().KV;
   if (!kv) return c.json({ error: "KV binding not configured" }, 503);
 
-  const body = await c.req.json().catch(() => null);
-  const value = body?.value;
-  if (typeof value !== "string") return c.json({ error: "invalid request" }, 400);
-
-  await kv.put(c.req.param("key"), value);
+  await kv.put(userCacheKey(session.user.id, key.data), body.data.value);
   return c.json({ ok: true });
 });
 
