@@ -6,6 +6,8 @@ import { startStripeDouble, TEST_WEBHOOK_SECRET } from "./stripe-double.mjs";
 import { checkout, local, revision, run, saas, wrangler, writeJson } from "./local-paths.mjs";
 
 const mode = process.argv[2] ?? "integration";
+const authMode = mode.startsWith("auth-") ? mode.slice(5) : undefined;
+if (!["integration", "e2e", "auth-email"].includes(mode)) throw new Error("Unknown test mode");
 const runDirectory = resolve(
   local,
   "test-runs",
@@ -35,6 +37,7 @@ writeJson(config, {
     NO_INDEX: "true",
     PUBLIC_SITE_URL: "http://localhost:3100",
     EMAIL_PROVIDER: "test",
+    REQUIRE_EMAIL_VERIFICATION: authMode === "email" ? "true" : "false",
   },
 });
 writeFileSync(
@@ -59,6 +62,7 @@ const env = {
   PUBLIC_SITE_URL: "http://localhost:4322",
   PUBLIC_SAAS_SITE_URL: "http://localhost:3100",
   PUBLIC_NO_INDEX: "true",
+  SEXTANT_AUTH_TEST: authMode ?? "",
 };
 const children = [];
 function start(args, filename) {
@@ -116,8 +120,9 @@ try {
     await ready("http://localhost:4322");
   }
   await new Promise((done, reject) => {
-    const args =
-      mode === "e2e"
+    const args = authMode
+      ? ["exec", "vitest", "run", "--config", "vitest.auth.config.ts"]
+      : mode === "e2e"
         ? ["exec", "playwright", "test"]
         : ["exec", "vitest", "run", "--config", "vitest.integration.config.ts"];
     const test = spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
@@ -130,6 +135,9 @@ try {
       code === 0 ? done() : reject(new Error(`Regression command exited with ${code}`)),
     );
   });
+  if (authMode) {
+    run(["exec", "playwright", "test", "--config", "playwright.auth.config.ts"], { env });
+  }
   passed = true;
 } finally {
   stripeDouble.closeAllConnections();

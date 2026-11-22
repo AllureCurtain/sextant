@@ -1,5 +1,10 @@
 # Sextant
 
+Password recovery revokes existing sessions after a successful reset. Email
+verification and recovery have isolated Worker/browser acceptance via
+`pnpm test:auth:email`; real staging delivery requires a verified Resend sender
+and a designated inbox. See [authentication acceptance](docs/AUTH-ACCEPTANCE.md).
+
 **Sextant** — the navigator's instrument — is a Cloudflare-native template for building outbound sites fast: one repo, two decoupled apps, shared plumbing.
 
 - `apps/content` — a content / GEO site (Astro). Hundreds of overview + Q&A pages generated from a keyword table, built for search engines and AI answers (SEO + GEO).

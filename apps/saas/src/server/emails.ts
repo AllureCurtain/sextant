@@ -27,7 +27,7 @@ interface MailInput {
 
 function sendLater(mail: Promise<unknown>) {
   // Never let an email failure surface as a request failure.
-  waitUntil(mail.catch((err) => console.error("email send failed", err)));
+  waitUntil(mail.catch(() => console.error("Transactional email delivery failed")));
 }
 
 /**
@@ -38,17 +38,27 @@ async function dispatch(input: MailInput) {
   const env = getEnv();
   const provider = env.EMAIL_PROVIDER ?? "resend";
 
-  if (
-    provider === "test" &&
-    (env.APP_ENV === "test" ||
+  if (provider === "test") {
+    if (!(
+      env.APP_ENV === "test" ||
       env.APP_ENV === "staging" ||
       (env.APP_ENV === "development" &&
-        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.PUBLIC_SITE_URL)))
-  ) {
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.PUBLIC_SITE_URL))
+    )) {
+      throw new Error("Test mailbox is unavailable in this environment");
+    }
     // Isolated R2 mailbox; no delivery and no public mailbox endpoint.
     const key = `_test-mail/${Date.now()}-${crypto.randomUUID()}.json`;
     await env.BUCKET.put(key, JSON.stringify(input));
     return;
+  }
+
+  if (
+    env.APP_ENV === "staging" &&
+    provider === "resend" &&
+    (!env.EMAIL_TEST_RECIPIENT || input.to !== env.EMAIL_TEST_RECIPIENT)
+  ) {
+    throw new Error("Staging email requires the designated recipient");
   }
 
   if (provider === "cloudflare") {

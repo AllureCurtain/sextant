@@ -56,6 +56,34 @@ if (command === "setup") {
 if (!existsSync(manifestPath)) throw new Error("Run pnpm staging:setup first");
 const resources = JSON.parse(readFileSync(manifestPath, "utf8"));
 const env = rootEnv();
+const emailAcceptance = process.argv.includes("--email") || command === "email-check";
+if (
+  emailAcceptance &&
+  (!env.STAGING_RESEND_API_KEY ||
+    !env.STAGING_EMAIL_FROM ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.STAGING_EMAIL_TEST_RECIPIENT ?? ""))
+) {
+  throw new Error(
+    "Set STAGING_RESEND_API_KEY, STAGING_EMAIL_FROM and STAGING_EMAIL_TEST_RECIPIENT in the ignored primary .env",
+  );
+}
+if (command === "email-check") {
+  const response = await fetch("https://api.resend.com/domains", {
+    headers: { Authorization: `Bearer ${env.STAGING_RESEND_API_KEY}` },
+  });
+  if (!response.ok) throw new Error("Resend domain preflight failed; values omitted");
+  const result = await response.json();
+  const senderDomain = env.STAGING_EMAIL_FROM.match(/@([^>\s]+)/)?.[1]?.toLowerCase();
+  if (
+    !result.data?.some(
+      (domain) => domain.name.toLowerCase() === senderDomain && domain.status === "verified",
+    )
+  ) {
+    throw new Error("The staging sender domain must be verified in Resend");
+  }
+  console.log("Staging sender domain verified; designated inbox configured (values omitted).");
+  process.exit(0);
+}
 const saasUrl = env.STAGING_SAAS_SITE_URL;
 const contentUrl = env.STAGING_CONTENT_SITE_URL;
 if (!saasUrl || !contentUrl) {
@@ -66,7 +94,8 @@ const vars = {
   APP_REVISION: revision(),
   NO_INDEX: "true",
   PUBLIC_SITE_URL: saasUrl,
-  EMAIL_PROVIDER: "test",
+  EMAIL_PROVIDER: emailAcceptance ? "resend" : "test",
+  REQUIRE_EMAIL_VERIFICATION: emailAcceptance ? "true" : "false",
   PAYMENT_PROVIDER: "stripe",
 };
 writeJson(saasConfig, {
@@ -110,6 +139,9 @@ if (command === "secrets") {
   if (!Object.values(secrets).every(Boolean)) throw new Error("Staging secrets are incomplete");
   if (!/^(sk|rk)_test_/.test(secrets.STRIPE_SECRET_KEY))
     throw new Error("Staging requires Stripe test mode");
+  secrets.RESEND_API_KEY = emailAcceptance ? env.STAGING_RESEND_API_KEY : "";
+  secrets.EMAIL_FROM = emailAcceptance ? env.STAGING_EMAIL_FROM : "";
+  secrets.EMAIL_TEST_RECIPIENT = emailAcceptance ? env.STAGING_EMAIL_TEST_RECIPIENT : "";
   wrangler(["secret", "bulk", "--config", saasConfig], {
     input: JSON.stringify(secrets),
     stdio: ["pipe", "inherit", "inherit"],

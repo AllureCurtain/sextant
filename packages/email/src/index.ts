@@ -17,26 +17,27 @@ export interface SendMailInput {
   text?: string;
 }
 
-let client: Resend | undefined;
-
 function getClient(apiKey?: string): Resend {
   const key = apiKey ?? process.env.RESEND_API_KEY;
   if (!key) {
     throw new Error("RESEND_API_KEY is not set; cannot send email.");
   }
-  if (!client) client = new Resend(key);
-  return client;
+  return new Resend(key);
 }
 
 /** Send a raw email through Resend. */
 export async function send(input: SendMailInput, apiKey?: string) {
-  return getClient(apiKey).emails.send({
+  const result = await getClient(apiKey).emails.send({
     from: input.from,
     to: input.to,
     subject: input.subject,
     html: input.html,
     text: input.text,
   });
+  // Resend resolves API rejections as { error }; never report those as accepted.
+  // Provider error bodies can contain recipient addresses or message contents.
+  if (result.error || !result.data?.id) throw new Error("Email provider rejected the message");
+  return result.data;
 }
 
 // Re-export the bundled transactional templates so callers can use either
