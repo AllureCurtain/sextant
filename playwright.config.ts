@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { resolve } from "node:path";
 
 /**
  * Playwright smoke tests run against the already-running dev/preview servers.
@@ -7,9 +8,11 @@ import { defineConfig } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests/e2e",
+  outputDir: resolve(process.env.SEXTANT_TEST_RUN ?? "test-results", "playwright"),
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   use: {
+    channel: process.env.PLAYWRIGHT_CHANNEL,
     trace: "on-first-retry",
   },
   projects: [

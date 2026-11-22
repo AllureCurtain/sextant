@@ -38,6 +38,13 @@ async function dispatch(input: MailInput) {
   const env = getEnv();
   const provider = env.EMAIL_PROVIDER ?? "resend";
 
+  if (provider === "test" && (env.APP_ENV === "test" || env.APP_ENV === "staging")) {
+    // Isolated R2 mailbox; no delivery and no public mailbox endpoint.
+    const key = `_test-mail/${Date.now()}-${crypto.randomUUID()}.json`;
+    await env.BUCKET.put(key, JSON.stringify(input));
+    return;
+  }
+
   if (provider === "cloudflare") {
     const binding = env.SEND_EMAIL;
     if (!binding) {
@@ -59,7 +66,7 @@ async function dispatch(input: MailInput) {
   // Default: Resend via @sextant/email. Dynamic imports keep the SDK out of the
   // bundle when EMAIL_PROVIDER=cloudflare.
   const { send } = await import("@sextant/email");
-  await send(input, env.RESEND_API_KEY);
+  await send({ ...input, from: env.EMAIL_FROM ?? input.from }, env.RESEND_API_KEY);
 }
 
 export function sendWelcomeEmail(to: string, name?: string) {

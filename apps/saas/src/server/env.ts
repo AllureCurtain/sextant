@@ -10,6 +10,10 @@
 import { env } from "cloudflare:workers";
 
 export interface Env {
+  APP_ENV?: string;
+  APP_REVISION?: string;
+  NO_INDEX?: string;
+  EMAIL_FROM?: string;
   /** D1 database binding (configured in wrangler.jsonc). */
   DB: D1Database;
   /** R2 bucket for user file storage. */

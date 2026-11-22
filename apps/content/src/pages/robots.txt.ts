@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { canonical } from "../lib/geo";
 
 const body = `User-agent: *
-Allow: /
+${import.meta.env.PUBLIC_NO_INDEX === "true" ? "Disallow: /" : "Allow: /"}
 
 Sitemap: ${canonical("/sitemap.xml")}
 `;

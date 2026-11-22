@@ -76,3 +76,18 @@ Each app has its own Wrangler config — `apps/content` uses `wrangler.toml`, `a
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Acceptance environment and regression tests
+
+Phase-one acceptance has isolated content/SaaS Workers and independent D1, R2
+and KV resources. Run `pnpm staging:setup`, `pnpm staging:migrate`,
+`pnpm staging:secrets`, then `pnpm staging:deploy` after configuring the primary
+checkout's ignored `.env`. Staging is marked noindex and reports its revision
+at `/api/health`. The content site's **Open app** link follows its configured
+SaaS origin (`PUBLIC_SAAS_SITE_URL`).
+
+`pnpm test:integration` exercises actual Worker HTTP routes, Better Auth cookies,
+D1 and R2. `pnpm test:e2e` starts both apps and runs the full browser suite.
+Manual state and per-run evidence are durable under the primary checkout's
+ignored `.sextant.local/`. See [development](docs/development.md) for commands,
+configuration, isolation and evidence handling.

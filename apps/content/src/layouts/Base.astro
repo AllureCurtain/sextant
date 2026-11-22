@@ -28,6 +28,10 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="generator" content={Astro.generator} />
+    {import.meta.env.PUBLIC_NO_INDEX === "true" && (
+      <meta name="robots" content="noindex, nofollow" />
+    )}
+    <meta name="app-revision" content={import.meta.env.PUBLIC_APP_REVISION ?? "development"} />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -68,6 +72,12 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
           {SITE_NAME}
         </a>
         <nav class="flex items-center gap-5 text-sm text-ink-3">
+          <a
+            class="nav-link hover:text-ink"
+            href={import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000"}
+          >
+            Open app
+          </a>
           <a class="nav-link hover:text-ink" href="/keywords">
             {" "}
             Topics{" "}

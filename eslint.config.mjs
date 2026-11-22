@@ -6,6 +6,8 @@ import eslintConfigPrettier from "eslint-config-prettier";
 export default tseslint.config(
   {
     ignores: [
+      "**/.worktrees/**",
+      "**/.sextant.local/**",
       "**/node_modules/**",
       "**/dist/**",
       "**/.astro/**",

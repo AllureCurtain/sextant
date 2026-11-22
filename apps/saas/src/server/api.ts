@@ -99,6 +99,26 @@ export const apiErrorSchema = z.object({
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
+export const healthSchema = z.object({
+  environment: z.string(),
+  revision: z.string(),
+  bindings: z.object({ database: z.boolean(), files: z.boolean(), cache: z.boolean() }),
+});
+
+export const appConfigSchema = z.object({
+  googleOAuth: z.boolean(),
+  githubOAuth: z.boolean(),
+  stripe: z.boolean(),
+  resend: z.boolean(),
+  crisp: z.string().nullable(),
+  prices: z.object({ pro: z.string().nullable(), creditPack: z.string().nullable() }),
+});
+
+export const waitlistRequestSchema = z.object({
+  email: z.email(),
+  source: z.string().max(64).optional(),
+});
+
 // ── Notifications ─────────────────────────────────────────────────────────
 
 export const notificationRowSchema = z.object({
@@ -160,6 +180,9 @@ export type EditImageRequest = z.infer<typeof editImageRequestSchema>;
 // raw-body POST. The routes below are the app's own JSON API.
 
 export const API_ROUTES = {
+  health: { method: "GET", path: "/api/health" },
+  config: { method: "GET", path: "/api/config" },
+  waitlist: { method: "POST", path: "/api/waitlist" },
   session: { method: "GET", path: "/api/session" },
   entitlement: { method: "GET", path: "/api/entitlement" },
   checkout: { method: "POST", path: "/api/checkout" },

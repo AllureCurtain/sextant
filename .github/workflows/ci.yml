@@ -40,6 +40,24 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Worker integration tests
+        run: pnpm test:integration
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Full Playwright regression
+        run: pnpm test:e2e
+
+      - name: Preserve test summaries on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-evidence
+          path: .sextant.local/test-runs/*/result.json
+          include-hidden-files: true
+          retention-days: 7
+
   deploy:
     needs: checks
     runs-on: ubuntu-latest

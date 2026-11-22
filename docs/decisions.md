@@ -72,3 +72,23 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 
 - `docs/PLAN.md` §4 originally specified Astro content collections for the keyword pages. The shipped implementation emits them directly: `src/data/keywords.ts` is the single source of truth and `getStaticPaths` in the route files produces the overview, Q&A index, and per-question pages at build time (106 HTML pages). No content-collection schema is involved.
 - Functionally equivalent for this use case — the "collection" here is a typed TypeScript table, which is simpler to validate and review than markdown/MDX entries. Recorded as a deviation from the plan's wording.
+
+## 2026-11-21 — Isolated acceptance resources and real Worker tests
+
+- Keep public-preview resources unchanged. Generate explicit staging Wrangler
+  configurations from a local resource manifest; only dedicated staging names
+  may be provisioned or deployed by the staging commands.
+- Store durable manual state, isolated automated test runs and sanitized sandbox
+  evidence under the primary checkout's ignored `.sextant.local/`, shared with
+  repository-local worktrees through Git's common directory. Local migrations
+  and Vite use the same persistence path.
+- Exercise HTTP routes and Better Auth cookies in the actual workerd runtime,
+  with local D1/R2/KV bindings and controlled external services. Run integration
+  and full Playwright suites on every PR, in addition to all existing gates.
+- Use a private R2 mailbox for controlled test email in test/staging; real email
+  delivery and OAuth acceptance remain explicitly separate.
+
+- Static Astro pages prerender in Node using the adapter's supported
+  `prerenderEnvironment` option. The content build uses no Worker bindings;
+  this avoids a reproducible workerd self-fetch failure on this local runtime.
+  Deployed content still uses the Cloudflare adapter and dedicated Worker.
