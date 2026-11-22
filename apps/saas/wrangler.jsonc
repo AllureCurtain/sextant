@@ -53,6 +53,7 @@
   // binding instead of Resend (see src/server/emails.ts). Uncomment to enable:
   // "send_email": [{ "name": "SEND_EMAIL" }],
   "vars": {
+    "APP_ENV": "production",
     // Public URL of this deployment, used for auth callbacks and email links.
     // Replace YOUR-SUBDOMAIN with your Cloudflare account subdomain, or set a
     // custom domain. For local dev, .dev.vars overrides this with localhost.

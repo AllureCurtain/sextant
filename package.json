@@ -23,6 +23,7 @@
     "test:e2e": "node scripts/test-runtime.mjs e2e",
     "test:auth:email": "node scripts/test-runtime.mjs auth-email",
     "test:auth:google": "node scripts/test-runtime.mjs auth-google",
+    "auth:logs": "node scripts/auth-logs.mjs",
     "db:migrate:local": "node scripts/migrate-local.mjs",
     "staging:setup": "node scripts/staging.mjs setup",
     "staging:migrate": "node scripts/staging.mjs migrate",

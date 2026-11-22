@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useState } from "react";
 import { Github } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
+import { requestReference, startSocialSignIn } from "#/lib/social-sign-in";
 import { useHydrated } from "#/lib/use-hydrated";
 import { useAppConfig } from "#/lib/api";
 import { Button } from "#/components/ui/button";
@@ -20,8 +21,13 @@ import {
 } from "#/components/ui/card";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { error?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { error?: string; reference?: string; provider?: "google" | "github" } => ({
     error: typeof search.error === "string" ? search.error : undefined,
+    reference: requestReference(search.reference),
+    provider:
+      search.provider === "google" || search.provider === "github" ? search.provider : undefined,
   }),
   component: Login,
 });
@@ -38,11 +44,16 @@ function Login() {
   const { data: config } = useAppConfig();
   const [error, setError] = useState<string | null>(
     search.error === "access_denied"
-      ? "Google sign-in was canceled. You can try again."
+      ? search.provider === "github"
+        ? "GitHub sign-in was canceled. You can try again."
+        : search.provider === "google"
+          ? "Google sign-in was canceled. You can try again."
+          : "Sign-in was canceled. You can try again."
       : search.error
         ? "Sign-in could not be completed. Please try again."
         : null,
   );
+  const [errorReference, setErrorReference] = useState(search.reference);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
   const {
@@ -55,6 +66,7 @@ function Login() {
 
   async function onSubmit(values: LoginValues) {
     setError(null);
+    setErrorReference(undefined);
     const { error } = await authClient.signIn.email({
       email: values.email,
       password: values.password,
@@ -70,24 +82,26 @@ function Login() {
 
   async function signInWithGoogle() {
     setError(null);
+    setErrorReference(undefined);
     setGoogleLoading(true);
-    try {
-      const result = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: "/dashboard",
-        errorCallbackURL: "/login",
-      });
-      if (result.error) setError("Google sign-in could not be started. Please try again.");
-    } catch {
+    const result = await startSocialSignIn("google");
+    if (result.failed) {
       setError("Google sign-in could not be started. Please try again.");
-    } finally {
-      setGoogleLoading(false);
+      setErrorReference(result.reference);
     }
+    setGoogleLoading(false);
   }
 
   async function signInWithGithub() {
+    setError(null);
+    setErrorReference(undefined);
     setGithubLoading(true);
-    await authClient.signIn.social({ provider: "github", callbackURL: "/dashboard" });
+    const result = await startSocialSignIn("github");
+    if (result.failed) {
+      setError("GitHub sign-in could not be started. Please try again.");
+      setErrorReference(result.reference);
+    }
+    setGithubLoading(false);
   }
 
   return (
@@ -181,6 +195,9 @@ function Login() {
               {error && (
                 <p role="alert" className="text-sm text-down">
                   {error}
+                  {errorReference && (
+                    <span className="mt-1 block text-xs">Reference: {errorReference}</span>
+                  )}
                 </p>
               )}
             </CardContent>

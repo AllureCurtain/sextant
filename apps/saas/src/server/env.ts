@@ -9,6 +9,8 @@
 
 import { env } from "cloudflare:workers";
 
+declare const __SEXTANT_REVISION__: string;
+
 export interface Env {
   APP_ENV?: string;
   APP_REVISION?: string;
@@ -97,4 +99,12 @@ export interface Env {
  */
 export function getEnv(): Env {
   return env as unknown as Env;
+}
+
+/** Explicit test/staging revisions take precedence over the build's Git revision. */
+export function getRevision(): string {
+  return (
+    getEnv().APP_REVISION ??
+    (typeof __SEXTANT_REVISION__ === "string" ? __SEXTANT_REVISION__ : "development")
+  );
 }

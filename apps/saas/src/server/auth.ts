@@ -11,7 +11,8 @@ import { getAnalytics } from "./analytics";
 import { notification, user as userTable } from "../db/schema";
 import { googleTestPlugins } from "./google-test-provider";
 import { googleVerificationPlugin } from "./google-provider";
-import { authLog } from "./auth-log";
+import { authLogger } from "./auth-log";
+import { logAuthEvent, type AuthDiagnosticContext } from "./auth-diagnostics";
 
 /**
  * Better Auth configuration.
@@ -24,10 +25,11 @@ import { authLog } from "./auth-log";
  * @sextant/email; both are fire-and-forget via `ctx.waitUntil` so auth
  * responses never wait on Resend.
  */
-export function getAuth() {
+export function getAuth(diagnostics?: AuthDiagnosticContext) {
   const env = getEnv();
   return betterAuth({
-    logger: { log: authLog },
+    logger: { log: authLogger(diagnostics) },
+    onAPIError: { errorURL: `${env.PUBLIC_SITE_URL}/login` },
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.PUBLIC_SITE_URL,
     // Accept requests from the configured public URL and from local dev origins
@@ -80,6 +82,12 @@ export function getAuth() {
           // follows sign-up. Skip the latter by checking the user's age so
           // "user.login" isn't double-counted with "user.signup".
           after: async (session) => {
+            if (diagnostics)
+              logAuthEvent(diagnostics, {
+                event: "session_created",
+                stage: "session",
+                outcome: "success",
+              });
             void (async () => {
               const db = getDb();
               const u = await db.query.user.findFirst({
@@ -128,7 +136,7 @@ export function getAuth() {
     plugins: [
       admin(),
       ...googleTestPlugins(env),
-      googleVerificationPlugin(),
+      googleVerificationPlugin(diagnostics),
       tanstackStartCookies(),
     ],
   });
