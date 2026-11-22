@@ -244,15 +244,31 @@ Real delivery uses primary `.env` fields `STAGING_RESEND_API_KEY`,
 fields are `RESEND_API_KEY`, `EMAIL_FROM`, and `EMAIL_TEST_RECIPIENT`. Keep these
 in ignored files and secrets, including the recipient address.
 
+Use a dedicated test Resend account; a daily-use personal account is unnecessary.
+For inbox acceptance without a custom sender domain, set `STAGING_EMAIL_FROM`
+to `Sextant <onboarding@resend.dev>` and `STAGING_EMAIL_TEST_RECIPIENT` to the
+inbox associated with that test Resend account. Resend restricts its default test
+sender to the account's own address. The test-sender preflight checks configuration
+only, makes no provider request and does not verify the key or recipient ownership.
+For a custom sender, the same preflight still requires a verified Resend domain
+and a key with domain-list access.
+
+Resend's official `delivered@resend.dev`, `bounced@resend.dev`,
+`complained@resend.dev` and `suppressed@resend.dev` addresses simulate provider
+events. The first three support `+label` variants. They do not provide inbox
+receipt or completed authentication links, so they cannot close #22.
+See [Resend test events](https://resend.com/docs/dashboard/emails/send-test-emails)
+and [default sender restrictions](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain).
+
 ```bash
-pnpm staging:email:check       # read-only verified-sender preflight
+pnpm staging:email:check       # test-sender config or verified-domain preflight; no send
 pnpm staging:secrets --email  # deliberate dedicated-staging credentials
 pnpm staging:deploy --email   # enable verification and Resend on staging
 pnpm staging:secrets          # clear acceptance credentials
 pnpm staging:deploy           # restore private mailbox and optional verification
 ```
 
-Staging Resend refuses all recipients other than the designated inbox.
+Staging Resend refuses all recipients other than the designated recipient.
 Default deployment does not enable email verification on the public preview.
 See `docs/AUTH-ACCEPTANCE.md` for the receipt and link-completion evidence
 required before closing #22.

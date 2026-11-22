@@ -168,3 +168,17 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Better Auth diagnostics retain only component, level and a fixed event name.
   Its raw callback failures can contain OAuth state or provider response bodies;
   neither messages nor payloads enter application logs.
+
+## 2026-11-22 — Dedicated Resend test accounts for hosted acceptance
+
+- Allow the official `onboarding@resend.dev` test sender on the explicit staging
+  email profile, with the inbox associated with a dedicated test Resend account.
+  A custom domain and a personal daily-use account are unnecessary for this route.
+  Custom sender domains still require verified-domain preflight.
+- The default test-sender preflight validates configuration without sending or
+  claiming API-key validity and recipient ownership. Resend enforces its own
+  default-sender recipient restriction. Application dispatch retains its exact
+  designated-recipient guard in both sender modes.
+- Official Resend simulation recipients exercise provider events but cannot
+  satisfy observed inbox receipt or link completion. Keep #22 open until those
+  outcomes are observed with a dedicated inbox.

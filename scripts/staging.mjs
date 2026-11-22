@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { checkStagingEmail, stagingEmailProfile } from "./staging-email.mjs";
 import {
   checkout,
   local,
@@ -69,31 +70,15 @@ if (
     "Set STAGING_GOOGLE_CLIENT_ID and STAGING_GOOGLE_CLIENT_SECRET in the ignored primary .env",
   );
 }
-if (
-  emailAcceptance &&
-  (!env.STAGING_RESEND_API_KEY ||
-    !env.STAGING_EMAIL_FROM ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.STAGING_EMAIL_TEST_RECIPIENT ?? ""))
-) {
-  throw new Error(
-    "Set STAGING_RESEND_API_KEY, STAGING_EMAIL_FROM and STAGING_EMAIL_TEST_RECIPIENT in the ignored primary .env",
-  );
-}
+if (emailAcceptance) stagingEmailProfile(env);
 if (command === "email-check") {
-  const response = await fetch("https://api.resend.com/domains", {
-    headers: { Authorization: `Bearer ${env.STAGING_RESEND_API_KEY}` },
-  });
-  if (!response.ok) throw new Error("Resend domain preflight failed; values omitted");
-  const result = await response.json();
-  const senderDomain = env.STAGING_EMAIL_FROM.match(/@([^>\s]+)/)?.[1]?.toLowerCase();
-  if (
-    !result.data?.some(
-      (domain) => domain.name.toLowerCase() === senderDomain && domain.status === "verified",
-    )
-  ) {
-    throw new Error("The staging sender domain must be verified in Resend");
+  const result = await checkStagingEmail(env);
+  console.log(result.message);
+  if (result.simulatedRecipient) {
+    console.log(
+      "Official Resend event-simulation recipient selected; inbox receipt and link completion remain unproven.",
+    );
   }
-  console.log("Staging sender domain verified; designated inbox configured (values omitted).");
   process.exit(0);
 }
 const saasUrl = env.STAGING_SAAS_SITE_URL;

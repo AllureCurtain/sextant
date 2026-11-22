@@ -2,7 +2,8 @@
 
 Password recovery revokes existing sessions after a successful reset. Email
 verification and recovery have isolated Worker/browser acceptance via
-`pnpm test:auth:email`; real staging delivery requires a verified Resend sender
+`pnpm test:auth:email`; real staging delivery can use a dedicated test Resend
+account and its inbox with `onboarding@resend.dev`, or a verified custom sender
 and a designated inbox. See [authentication acceptance](docs/AUTH-ACCEPTANCE.md).
 
 `pnpm test:auth:google` checks OAuth consent, signed callbacks and logout against

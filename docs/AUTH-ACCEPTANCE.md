@@ -15,11 +15,23 @@ does not issue a session. Password-reset tokens are one-time.
 
 ### Hosted delivery prerequisites
 
-Use a dedicated Resend key, a verified sender domain and an inbox designated
-by the owner. Save `STAGING_RESEND_API_KEY`, `STAGING_EMAIL_FROM` and
+Use a dedicated test Resend account/key and a designated test inbox. A personal
+daily-use account is unnecessary. The sender can be either:
+
+- `Sextant <onboarding@resend.dev>` with the inbox associated with that dedicated
+  test Resend account. This default test sender requires no custom sender domain.
+- An address on a verified custom Resend domain with the designated test inbox.
+
+Save `STAGING_RESEND_API_KEY`, `STAGING_EMAIL_FROM` and
 `STAGING_EMAIL_TEST_RECIPIENT` in the primary ignored `.env` only.
-`pnpm staging:email:check` checks the domain without sending messages.
+`pnpm staging:email:check` sends no messages. It validates configuration only
+for the default test sender; key validity and recipient ownership remain
+unverified. For a custom sender it checks the verified domain through Resend.
 See `docs/development.md` for explicit activation and rollback commands.
+
+Official Resend event-simulation recipients, such as `delivered@resend.dev`,
+can check provider events but cannot prove inbox receipt or authentication-link
+completion. Keep #22 open after a simulator-only run.
 
 With the email profile deployed, register the designated address through
 staging `/signup`, observe the welcome and verification messages in that inbox,
