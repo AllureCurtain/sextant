@@ -182,3 +182,19 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Official Resend simulation recipients exercise provider events but cannot
   satisfy observed inbox receipt or link completion. Keep #22 open until those
   outcomes are observed with a dedicated inbox.
+
+## 2026-11-23 — Safe hosted OAuth diagnostics
+
+- Defer real Google consent to the owner's later Cloudflare deployment and
+  existing Google account. Keep isolated signed-provider tests active; do not
+  create an external account or claim real provider acceptance.
+- Correlate authentication stages with a server-generated request UUID,
+  environment and build revision. Preserve allowlisted failure categories,
+  token-exchange and identity-verification outcomes, and explicit session creation.
+  Never log provider messages, identities, codes, state, tokens or cookies.
+- Show the callback request reference on retryable login errors. Authorization
+  and callback requests have distinct ids; do not correlate them using OAuth state.
+- Filter Wrangler tail envelopes before emitting local evidence. The raw envelope
+  can include sensitive callback URLs even when application console logs are safe.
+- Bake the source revision into normal SaaS builds and mark the ordinary Worker
+  configuration as production; explicit test/staging revisions retain precedence.

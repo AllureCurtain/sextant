@@ -65,6 +65,12 @@ until provider delivery, inbox receipt and completed links are observed.
 
 ## Google sign-in (#23)
 
+Real Google consent is deferred at the owner's request. The owner will deploy
+the template to their Cloudflare account and use their existing Google account
+for manual verification. No account registration is part of the remaining work.
+See [hosted OAuth diagnostics](OAUTH-TROUBLESHOOTING.md) for safe support
+references, stage records and the filtered log command.
+
 `pnpm test:auth:google` uses Google's profile mapping with local authorization,
 token and signing-key endpoints. A production callback wrapper invokes Better
 Auth's identity-token verifier before mapping the Google profile; the installed

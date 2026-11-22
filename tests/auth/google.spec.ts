@@ -20,9 +20,12 @@ test("denied consent returns to a usable login form", async ({ page }) => {
   await page.waitForURL(/127\.0\.0\.1:3401\/authorize/);
   await page.getByRole("button", { name: "Deny test sign-in" }).click();
   await page.waitForURL(/localhost:3100\/login/);
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(page.getByRole("alert")).toContainText(
     "Google sign-in was canceled. You can try again.",
   );
+  const reference = new URL(page.url()).searchParams.get("reference");
+  expect(reference).toMatch(/^[0-9a-f-]{36}$/);
+  await expect(page.getByRole("alert")).toContainText(`Reference: ${reference}`);
   expect((await page.request.get("/api/session")).status()).toBe(401);
   await expect(
     page.getByRole("button", { name: "Continue with Google", exact: true }),

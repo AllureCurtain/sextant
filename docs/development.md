@@ -280,6 +280,14 @@ callbacks, then the rendered Google button, consent, dashboard and logout.
 CI runs it on every PR. `GOOGLE_OAUTH_TEST_BASE_URL` is test-only and rejected
 unless both provider/application origins are loopback and `APP_ENV=test`.
 
+The owner will complete real Google consent later on their deployed Cloudflare
+site with an existing account. No new external account is required now.
+Authentication failures have safe stage records and a support reference on the
+login page. `pnpm -s auth:logs` streams only sanitized authentication records;
+use `--staging`, `--config <path>` or `--reference <UUID>` as needed. Start it
+before a manual test. See [hosted OAuth diagnostics](OAUTH-TROUBLESHOOTING.md)
+for configuration, failure categories and evidence handling.
+
 For real staging consent, save `STAGING_GOOGLE_CLIENT_ID` and
 `STAGING_GOOGLE_CLIENT_SECRET` in the primary ignored `.env`. They must be a
 dedicated web OAuth client, separate from ordinary `GOOGLE_CLIENT_*` values.

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useState } from "react";
 import { Github } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
+import { startSocialSignIn } from "#/lib/social-sign-in";
 import { useHydrated } from "#/lib/use-hydrated";
 import { useAppConfig } from "#/lib/api";
 import { Button } from "#/components/ui/button";
@@ -33,6 +34,7 @@ function Signup() {
   const navigate = useNavigate();
   const { data: config } = useAppConfig();
   const [error, setError] = useState<string | null>(null);
+  const [errorReference, setErrorReference] = useState<string>();
   const [googleLoading, setGoogleLoading] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
   const [awaitingVerification, setAwaitingVerification] = useState(false);
@@ -46,6 +48,7 @@ function Signup() {
 
   async function onSubmit(values: SignupValues) {
     setError(null);
+    setErrorReference(undefined);
     const { data, error } = await authClient.signUp.email({
       name: values.name,
       email: values.email,
@@ -68,24 +71,26 @@ function Signup() {
 
   async function signInWithGoogle() {
     setError(null);
+    setErrorReference(undefined);
     setGoogleLoading(true);
-    try {
-      const result = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: "/dashboard",
-        errorCallbackURL: "/login",
-      });
-      if (result.error) setError("Google sign-in could not be started. Please try again.");
-    } catch {
+    const result = await startSocialSignIn("google");
+    if (result.failed) {
       setError("Google sign-in could not be started. Please try again.");
-    } finally {
-      setGoogleLoading(false);
+      setErrorReference(result.reference);
     }
+    setGoogleLoading(false);
   }
 
   async function signInWithGithub() {
+    setError(null);
+    setErrorReference(undefined);
     setGithubLoading(true);
-    await authClient.signIn.social({ provider: "github", callbackURL: "/dashboard" });
+    const result = await startSocialSignIn("github");
+    if (result.failed) {
+      setError("GitHub sign-in could not be started. Please try again.");
+      setErrorReference(result.reference);
+    }
+    setGithubLoading(false);
   }
 
   return (
@@ -192,7 +197,14 @@ function Signup() {
                     <p className="text-xs text-down">{errors.password.message}</p>
                   )}
                 </div>
-                {error && <p className="text-sm text-down">{error}</p>}
+                {error && (
+                  <p role="alert" className="text-sm text-down">
+                    {error}
+                    {errorReference && (
+                      <span className="mt-1 block text-xs">Reference: {errorReference}</span>
+                    )}
+                  </p>
+                )}
               </CardContent>
               <CardFooter className="flex-col gap-3">
                 <Button type="submit" className="w-full" disabled={isSubmitting || !hydrated}>

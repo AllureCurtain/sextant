@@ -5,7 +5,8 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { getAuth } from "./auth";
 import { getDb } from "./db";
 import { sendReceiptEmail } from "./emails";
-import { getEnv } from "./env";
+import { getEnv, getRevision } from "./env";
+import { handleAuthRequest } from "./auth-diagnostics";
 import { getProvider, WebhookVerificationError } from "./payments";
 import { getNewsletterProvider } from "./newsletter";
 import { getAnalytics } from "./analytics";
@@ -63,16 +64,14 @@ app.use("*", async (c, next) => {
   c.header("X-Request-Id", requestId);
   if (getEnv().NO_INDEX === "true") c.header("X-Robots-Tag", "noindex, nofollow");
   await next();
-  console.log(
-    JSON.stringify(requestLogEntry(c, requestId, getEnv().APP_REVISION ?? "development")),
-  );
+  console.log(JSON.stringify(requestLogEntry(c, requestId, getRevision())));
 });
 
 app.get("/api/health", (c) => {
   const env = getEnv();
   return c.json({
     environment: env.APP_ENV ?? "development",
-    revision: env.APP_REVISION ?? "development",
+    revision: getRevision(),
     bindings: { database: Boolean(env.DB), files: Boolean(env.BUCKET), cache: Boolean(env.KV) },
   });
 });
@@ -146,7 +145,22 @@ app.use("/api/*", async (c, next) => {
 // Better Auth owns every method under /api/auth/*. We mount it with `on` so
 // GET (session fetch, OAuth callbacks) and POST (sign-up, sign-in, sign-out)
 // all reach the same handler.
-app.on(["GET", "POST"], "/api/auth/*", (c) => getAuth().handler(c.req.raw));
+app.on(["GET", "POST"], "/api/auth/*", (c) => {
+  const env = getEnv();
+  return handleAuthRequest(
+    c.req.raw,
+    {
+      requestId: c.res.headers.get("X-Request-Id")!,
+      environment: env.APP_ENV ?? "development",
+      revision: getRevision(),
+    },
+    {
+      google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+      github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+    },
+    (diagnostics) => getAuth(diagnostics).handler(c.req.raw),
+  );
+});
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -254,7 +268,7 @@ app.get("/api/session", async (c) => {
 app.get("/api/config", async (c) => {
   const env = getEnv();
   if (env.KV) {
-    const cached = await env.KV.get(`config:${env.APP_REVISION ?? "dev"}`);
+    const cached = await env.KV.get(`config:${getRevision()}`);
     if (cached) return c.json(JSON.parse(cached));
   }
   const config = {
@@ -271,7 +285,7 @@ app.get("/api/config", async (c) => {
     },
   };
   if (env.KV) {
-    await env.KV.put(`config:${env.APP_REVISION ?? "dev"}`, JSON.stringify(config), {
+    await env.KV.put(`config:${getRevision()}`, JSON.stringify(config), {
       expirationTtl: 60,
     });
   }

@@ -8,24 +8,27 @@ For #22, isolated email/recovery acceptance is implemented; hosted delivery
 can use a dedicated test Resend account/inbox with its default test sender, or
 a verified custom sender. Staging credentials and observed receipt are still required.
 For #23, isolated signed Google callback acceptance is implemented; hosted
-consent still requires a dedicated staging client and a consenting test user.
+consent is deferred until the owner validates their deployed Cloudflare site.
 
-| #   | Task                                                                           | Status |
-| --- | ------------------------------------------------------------------------------ | ------ |
-| 1   | Scaffold: monorepo skeleton, official starters, shared packages, CI            | done   |
-| 2   | Content app: keyword table → 100+ pages, sitemap/robots/llms, Pagefind         | done   |
-| 3   | SaaS app: auth, dashboard, credits, Stripe billing, admin                      | done   |
-| 4   | Deploy both apps to `*.workers.dev` + verify 200 (needs Cloudflare account)    | done   |
-| 5   | Final verification pass + docs/BUILD-REPORT.md                                 | done   |
-| 6   | Remove zh locale, restore English-only SaaS (#2)                               | done   |
-| 7   | Exercise Stripe test-mode flow + record evidence (#3)                          | done   |
-| 8   | Green CI deploy on main: secrets/vars/database_id + docs (#4)                  | done   |
-| 9   | Regenerate THIRD_PARTY_NOTICES.md against lockfile (#5)                        | done   |
-| 10  | Doc drift: page count, wrangler names, content-collections note (#6)           | done   |
-| 11  | Landing: product visual, display font, bento, honest testimonials (#7)         | done   |
-| 12  | Dashboard/admin: hide Admin nav, dedupe KPI, /admin redirect (#8)              | done   |
-| 13  | Content overview page: fill the empty first screen (#9)                        | done   |
-| 14  | Independent staging and real Worker regression harness (#18, PR #20)           | done   |
-| 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19, PR #21) | done   |
-| 16  | Verify transactional email delivery and password recovery on staging (#22)     | hosted |
-| 17  | Verify Google sign-in and callbacks on staging (#23)                           | hosted |
+| #   | Task                                                                           | Status   |
+| --- | ------------------------------------------------------------------------------ | -------- |
+| 1   | Scaffold: monorepo skeleton, official starters, shared packages, CI            | done     |
+| 2   | Content app: keyword table → 100+ pages, sitemap/robots/llms, Pagefind         | done     |
+| 3   | SaaS app: auth, dashboard, credits, Stripe billing, admin                      | done     |
+| 4   | Deploy both apps to `*.workers.dev` + verify 200 (needs Cloudflare account)    | done     |
+| 5   | Final verification pass + docs/BUILD-REPORT.md                                 | done     |
+| 6   | Remove zh locale, restore English-only SaaS (#2)                               | done     |
+| 7   | Exercise Stripe test-mode flow + record evidence (#3)                          | done     |
+| 8   | Green CI deploy on main: secrets/vars/database_id + docs (#4)                  | done     |
+| 9   | Regenerate THIRD_PARTY_NOTICES.md against lockfile (#5)                        | done     |
+| 10  | Doc drift: page count, wrangler names, content-collections note (#6)           | done     |
+| 11  | Landing: product visual, display font, bento, honest testimonials (#7)         | done     |
+| 12  | Dashboard/admin: hide Admin nav, dedupe KPI, /admin redirect (#8)              | done     |
+| 13  | Content overview page: fill the empty first screen (#9)                        | done     |
+| 14  | Independent staging and real Worker regression harness (#18, PR #20)           | done     |
+| 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19, PR #21) | done     |
+| 16  | Verify transactional email delivery and password recovery on staging (#22)     | hosted   |
+| 17  | Owner-run Google sign-in and callbacks on Cloudflare (#23)                     | deferred |
+| 18  | Safe hosted OAuth diagnostics and manual verification runbook (#27)            | done     |
+| 19  | Isolate user KV demo values and internal configuration (#28)                   | open     |
+| 20  | First-deploy setup from an already-configured template (#29)                   | open     |

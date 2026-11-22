@@ -9,6 +9,9 @@ and a designated inbox. See [authentication acceptance](docs/AUTH-ACCEPTANCE.md)
 `pnpm test:auth:google` checks OAuth consent, signed callbacks and logout against
 a local controlled provider. Canceled sign-in returns a retryable login message.
 Hosted Google acceptance uses a dedicated staging client and user consent.
+OAuth failures include a support reference and safe stage records. Follow
+[hosted OAuth diagnostics](docs/OAUTH-TROUBLESHOOTING.md) to validate Google
+login later with an existing account on your own Cloudflare deployment.
 
 **Sextant** — the navigator's instrument — is a Cloudflare-native template for building outbound sites fast: one repo, two decoupled apps, shared plumbing.
 

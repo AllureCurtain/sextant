@@ -3,9 +3,10 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
-import { state } from "../../scripts/local-paths.mjs";
+import { revision, state } from "../../scripts/local-paths.mjs";
 
 const config = defineConfig({
+  define: { __SEXTANT_REVISION__: JSON.stringify(revision()) },
   resolve: { tsconfigPaths: true },
   plugins: [
     cloudflare({

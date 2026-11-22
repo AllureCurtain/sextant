@@ -1,4 +1,6 @@
 import { expect, test } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { sql } from "../integration/helpers";
 import { cookies, origin, post } from "./helpers";
 
@@ -30,6 +32,26 @@ async function session(cookie: string) {
   return fetch(`${origin}/api/session`, { headers: { Cookie: cookie } });
 }
 
+async function diagnostics(response: Response) {
+  const reference = response.headers.get("X-Request-Id");
+  expect(reference).toMatch(/^[0-9a-f-]{36}$/);
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const records = readFileSync(resolve(process.env.SEXTANT_TEST_RUN!, "worker.log"), "utf8")
+      .split("\n")
+      .flatMap((line) => {
+        const json = line.match(/\{"component":"auth".*\}/)?.[0];
+        return json ? [JSON.parse(json)] : [];
+      })
+      .filter((entry) => entry.requestId === reference);
+    if (records.some((entry) => entry.event === "request" && entry.status)) {
+      expect(records.every((entry) => entry.environment === "test" && entry.revision)).toBe(true);
+      return records;
+    }
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error("Expected correlated authentication records were not written");
+}
+
 test("signed Google callback creates an owned verified session; logout and re-login keep one signup grant", async () => {
   const config = await fetch(`${origin}/api/config`).then((response) => response.json());
   expect(config.googleOAuth).toBe(true);
@@ -38,6 +60,14 @@ test("signed Google callback creates an owned verified session; logout and re-lo
   const result = await callback(url, flow.cookie);
   expect(result.status).toBe(302);
   expect(new URL(result.headers.get("location")!).pathname).toBe("/dashboard");
+  const records = await diagnostics(result);
+  expect(records).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ event: "token_exchange", outcome: "success" }),
+      expect.objectContaining({ event: "identity_verification", outcome: "success" }),
+      expect.objectContaining({ event: "session_created", outcome: "success" }),
+    ]),
+  );
   const cookie = cookies(result);
   const authenticated = await session(cookie);
   expect(authenticated.status).toBe(200);
@@ -71,13 +101,23 @@ test("signed Google callback creates an owned verified session; logout and re-lo
 test("denied consent and invalid callback state never issue sessions", async () => {
   const denied = await begin();
   const response = await callback(await approve(denied, "deny"), denied.cookie);
-  expect(new URL(response.headers.get("location")!).searchParams.has("error")).toBe(true);
+  const destination = new URL(response.headers.get("location")!);
+  expect(destination.pathname).toBe("/login");
+  expect(destination.searchParams.get("reference")).toBe(response.headers.get("X-Request-Id"));
+  expect(await diagnostics(response)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ outcome: "failure", code: "access_denied" }),
+    ]),
+  );
   expect((await session(cookies(response))).status).toBe(401);
   const flow = await begin();
   const url = await approve(flow);
   url.searchParams.set("state", "invalid-state");
   const invalid = await callback(url, flow.cookie);
   expect((await session(cookies(invalid))).status).toBe(401);
+  expect(await diagnostics(invalid)).toEqual(
+    expect.arrayContaining([expect.objectContaining({ stage: "state", outcome: "failure" })]),
+  );
 });
 
 test.each(["signature", "audience", "issuer", "expired"])(
@@ -87,6 +127,15 @@ test.each(["signature", "audience", "issuer", "expired"])(
     const response = await callback(await approve(flow, "allow", fault), flow.cookie);
     expect(new URL(response.headers.get("location")!).searchParams.has("error")).toBe(true);
     expect((await session(cookies(response))).status).toBe(401);
+    expect(await diagnostics(response)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          event: "identity_verification",
+          outcome: "failure",
+          code: "invalid_identity_token",
+        }),
+      ]),
+    );
   },
 );
 
