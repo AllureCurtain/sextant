@@ -1,4 +1,6 @@
 import { jobsConfig } from "../../../scripts/jobs-config.mjs";
+
+import { rateLimitBindings } from "../../../scripts/rate-limit-config.mjs";
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -152,6 +154,11 @@ export function configureSaas(
   const crons = triggers.crons ?? [];
   if (!Array.isArray(crons)) throw new Error("Invalid cron configuration");
   set(["triggers", "crons"], [...new Set([...crons, "*/5 * * * *"])]);
+
+  set(
+    ["ratelimits"],
+    rateLimitBindings(settings.saasName, config.ratelimits as unknown[] | undefined),
+  );
   set(["name"], settings.saasName);
   set(["account_id"], accountId);
   if (postgres) {

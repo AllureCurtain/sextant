@@ -3,10 +3,9 @@
 Index of open issues — one row each. Add a row when work starts; mark it done when the PR merges.
 
 The #18 release review includes request-log redaction and a summary-only CI artifact.
-Database adapter and deployment implementation is under review in #35–#37.
+Database adapter and deployment implementation is merged (#35–#37, PRs #38–#40).
 Hosted Supabase/Hyperdrive acceptance passed on dedicated test resources for #37;
-see `docs/DATABASE-ACCEPTANCE.md`. The database work remains under review in
-stacked PRs #38–#40 and is not merged into main.
+see `docs/DATABASE-ACCEPTANCE.md`. The database work is now available on main.
 
 For #22, isolated email/recovery acceptance is implemented; hosted delivery
 can use a dedicated test Resend account/inbox with its default test sender, or
@@ -37,8 +36,11 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 19  | Isolate user KV demo values and internal configuration (#28)                   | done     |
 | 20  | First-deploy setup from an already-configured template (#29)                   | done     |
 | 21  | Retain safe OAuth diagnostics for hosted-test investigation (#33)              | done     |
-| 22  | Extract typed application data access (#35)                                    | review   |
-| 23  | PostgreSQL backend with shared business acceptance (#36)                       | review   |
-| 24  | Provider-aware database setup, deployment and CI (#37)                         | review   |
-
-| 27 | Durable email jobs and scheduled maintenance (#43) | active |
+| 22  | Extract typed application data access (#35)                                    | done     |
+| 23  | PostgreSQL backend with shared business acceptance (#36)                       | done     |
+| 24  | Provider-aware database setup, deployment and CI (#37)                         | done     |
+| 25  | Hosted rate limiting and abuse controls (#41)                                  | done     |
+| 26  | Atomic file quotas and R2 recovery (#42)                                       | done     |
+| 27  | Durable email jobs and scheduled maintenance (#43)                             | active   |
+| 28  | Readiness checks and recovery drills (#44)                                     | planned  |
+| 29  | Owned product and realistic user acceptance (#45)                              | planned  |

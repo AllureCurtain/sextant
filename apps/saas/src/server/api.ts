@@ -171,6 +171,39 @@ export const cachePutRequestSchema = z.strictObject({
 });
 export const cacheGetResponseSchema = z.object({ value: z.string().nullable() });
 
+// Multipart upload contract: exactly one file, 10 MiB maximum, bounded metadata.
+export const uploadMetadataSchema = z.strictObject({
+  name: z
+    .string()
+    .min(1)
+    .max(255)
+    .refine((value) =>
+      [...value].every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127),
+    ),
+  contentType: z
+    .string()
+    .max(127)
+    .regex(/^[a-zA-Z0-9!#$&^_.+-]+\/[a-zA-Z0-9!#$&^_.+-]+$/),
+  sizeBytes: z
+    .number()
+    .int()
+    .min(0)
+    .max(10 * 1024 * 1024),
+});
+export const fileCleanupRequestSchema = z.strictObject({ cursor: z.string().max(2048).optional() });
+export const fileCleanupResponseSchema = z.object({
+  removed: z.number().int(),
+  failed: z.number().int(),
+  cursor: z.string().nullable(),
+});
+export const uploadResponseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  sizeBytes: z.number().int(),
+});
+// Upload: 400 invalid multipart, 413 oversized body/file, 409 quota exhausted,
+// 503 recoverable storage failure. Only ready files appear in lists/downloads.
+
 // ── Notifications ─────────────────────────────────────────────────────────
 
 export const notificationRowSchema = z.object({
@@ -258,6 +291,7 @@ export const API_ROUTES = {
   newsletterUnsubscribe: { method: "POST", path: "/api/newsletter/unsubscribe" },
   cacheGet: { method: "GET", path: "/api/cache/:key" },
   cachePut: { method: "PUT", path: "/api/cache/:key" },
+  cleanupFiles: { method: "POST", path: "/api/admin/storage/cleanup" },
   uploadFile: { method: "POST", path: "/api/files/upload" },
   listFiles: { method: "GET", path: "/api/files" },
   downloadFile: { method: "GET", path: "/api/files/:id/download" },

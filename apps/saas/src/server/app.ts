@@ -1,4 +1,6 @@
 import { retryJob } from "./jobs";
+
+import { cleanupFiles, deleteFile, FileError, fileQuota, readUpload, uploadFile } from "./files";
 import { deferDataWork } from "./data/context";
 import { Hono } from "hono";
 import { requestLogEntry } from "./request-log";
@@ -21,10 +23,11 @@ import {
   publicOrder,
 } from "./payments/orders";
 import { reconcilePaymentEvent } from "./payments/reconcile";
-import { rateLimit } from "./rate-limit";
+import { clientIp, rateLimit } from "./rate-limit";
 import { userCacheKey } from "./cache";
 import {
   retryJobRequestSchema,
+  fileCleanupRequestSchema,
   cacheKeySchema,
   cachePutRequestSchema,
   chatRequestSchema,
@@ -79,62 +82,67 @@ app.get("/api/health", (c) => {
 // Cloudflare Rate Limiting binding; in dev an in-memory sliding window
 // enforces the same policy (see src/server/rate-limit.ts).
 
-function clientIp(request: Request): string {
-  return (
-    request.headers.get("cf-connecting-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "local"
+async function limitOrReply(c: Context, key: string, limit: number) {
+  const result = await rateLimit(key, limit);
+  if (result === null) return null;
+  return c.json(
+    { error: result.status === 429 ? "rate limit exceeded" : "service temporarily unavailable" },
+    result.status,
+    { "Retry-After": String(result.retryAfter) },
   );
 }
 
-async function limitOrReply(c: Context, key: string, limit: number, windowMs: number) {
-  const retryAfter = await rateLimit(key, limit, windowMs);
-  if (retryAfter === null) return null;
-  return c.json({ error: "rate limit exceeded" }, 429, { "Retry-After": String(retryAfter) });
-}
-
-/**
- * Per-endpoint policies: first match wins. Limits are keyed by client IP —
- * auth endpoints have no session yet, and for the rest IP is the cheapest
- * abuse dimension (per-user limits on top would defeat the point for free
- * accounts sharing an IP is rare enough to accept).
- */
-const RATE_LIMIT_RULES: Array<{
-  match: (path: string) => boolean;
-  key: string;
-  limit: number;
-  windowMs: number;
-}> = [
-  { match: (p) => p.startsWith("/api/auth/"), key: "auth", limit: 30, windowMs: 60_000 },
+const RATE_LIMIT_RULES = [
+  { match: (p: string) => p.startsWith("/api/admin/"), key: "admin", limit: 10, user: true },
+  { match: (p: string) => p.startsWith("/api/auth/"), key: "auth", limit: 30, user: false },
   {
-    match: (p) => p === "/api/keys" || p.startsWith("/api/keys/"),
+    match: (p: string) => p === "/api/keys" || p.startsWith("/api/keys/"),
     key: "keys",
     limit: 20,
-    windowMs: 60_000,
+    user: true,
   },
-  { match: (p) => p === "/api/credits/consume", key: "credits", limit: 10, windowMs: 60_000 },
-  { match: (p) => p.startsWith("/api/ai/"), key: "ai", limit: 20, windowMs: 60_000 },
-  { match: (p) => p === "/api/waitlist", key: "waitlist", limit: 10, windowMs: 60_000 },
-  { match: (p) => p.startsWith("/api/cache/"), key: "cache", limit: 30, windowMs: 60_000 },
+  { match: (p: string) => p === "/api/credits/consume", key: "credits", limit: 10, user: true },
+  { match: (p: string) => p.startsWith("/api/ai/"), key: "ai", limit: 20, user: true },
   {
-    match: (p) => p === "/api/notifications" || p.startsWith("/api/notifications/"),
+    match: (p: string) => p === "/api/waitlist" || p.startsWith("/api/newsletter/"),
+    key: "email-capture",
+    limit: 10,
+    user: false,
+  },
+  { match: (p: string) => p.startsWith("/api/cache/"), key: "cache", limit: 30, user: true },
+  {
+    match: (p: string) => p.startsWith("/api/notifications"),
     key: "notifications",
     limit: 30,
-    windowMs: 60_000,
+    user: true,
+  },
+  { match: (p: string) => p.startsWith("/api/files"), key: "files", limit: 30, user: true },
+  {
+    match: (p: string) => p === "/api/checkout" || p === "/api/billing-portal",
+    key: "checkout",
+    limit: 10,
+    user: true,
   },
 ];
 
 app.use("/api/*", async (c, next) => {
-  const path = new URL(c.req.raw.url).pathname;
-  const rule = RATE_LIMIT_RULES.find((r) => r.match(path));
+  const rule = RATE_LIMIT_RULES.find((r) => r.match(new URL(c.req.raw.url).pathname));
   if (rule) {
-    const res = await limitOrReply(
+    const response = await limitOrReply(
       c,
-      `${rule.key}:${clientIp(c.req.raw)}`,
-      rule.limit,
-      rule.windowMs,
+      `ip:${rule.key}:${clientIp(c.req.raw)}`,
+      rule.user ? 120 : rule.limit,
     );
-    if (res) return res;
+    if (response) return response;
+    if (rule.user) {
+      const userId =
+        (rule.key === "credits" ? await verifyApiKey(c.req.raw) : null) ??
+        (await requireUser(c.req.raw))?.user.id;
+      if (userId) {
+        const response = await limitOrReply(c, `user:${rule.key}:${userId}`, rule.limit);
+        if (response) return response;
+      }
+    }
   }
   await next();
 });
@@ -704,30 +712,21 @@ app.post("/api/files/upload", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const form = await c.req.formData();
-  const file = form.get("file") as File | null;
-  if (!file) return c.json({ error: "no file" }, 400);
-  if (file.size > 10 * 1024 * 1024) return c.json({ error: "file too large (10 MB max)" }, 400);
-
-  const env = getEnv();
-  const key = `${session.user.id}/${crypto.randomUUID()}/${file.name}`;
-  await env.BUCKET.put(key, file.stream(), {
-    httpMetadata: { contentType: file.type },
-  });
-
-  const id = crypto.randomUUID();
-  await getStore().files.create({
-    id,
-    userId: session.user.id,
-    name: file.name,
-    key,
-    contentType: file.type,
-    sizeBytes: file.size,
-  });
-
-  track("file.upload", { userId: session.user.id, props: { contentType: file.type } });
-
-  return c.json({ id, name: file.name, sizeBytes: file.size }, 201);
+  try {
+    const file = await readUpload(c.req.raw);
+    const result = await uploadFile(
+      getStore().files,
+      getEnv().BUCKET,
+      session.user.id,
+      file,
+      fileQuota(getEnv()),
+    );
+    track("file.upload", { userId: session.user.id, props: { contentType: file.type } });
+    return c.json(result, 201);
+  } catch (error) {
+    if (error instanceof FileError) return c.json({ error: error.message }, error.status);
+    throw error;
+  }
 });
 
 app.get("/api/files", async (c) => {
@@ -752,7 +751,7 @@ app.get("/api/files/:id/download", async (c) => {
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
   const row = await getStore().files.findOwned(c.req.param("id"), session.user.id);
-  if (!row) return c.json({ error: "not found" }, 404);
+  if (!row || row.status !== "ready") return c.json({ error: "not found" }, 404);
 
   const env = getEnv();
   const object = await env.BUCKET.get(row.key);
@@ -769,13 +768,27 @@ app.delete("/api/files/:id", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const row = await getStore().files.findOwned(c.req.param("id"), session.user.id);
-  if (!row) return c.json({ error: "not found" }, 404);
+  try {
+    if (!(await deleteFile(getStore().files, getEnv().BUCKET, c.req.param("id"), session.user.id)))
+      return c.json({ error: "not found" }, 404);
+    return c.json({ ok: true });
+  } catch (error) {
+    if (error instanceof FileError) return c.json({ error: error.message }, error.status);
+    throw error;
+  }
+});
 
-  const env = getEnv();
-  await env.BUCKET.delete(row.key);
-  await getStore().files.delete(row.id, session.user.id);
-  return c.json({ ok: true });
+app.post("/api/admin/storage/cleanup", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+  if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
+  const body = fileCleanupRequestSchema.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request" }, 400);
+  try {
+    return c.json(await cleanupFiles(getStore().files, getEnv().BUCKET, body.data.cursor));
+  } catch {
+    return c.json({ error: "maintenance temporarily unavailable" }, 503);
+  }
 });
 
 app.post("/api/admin/jobs/:id/retry", async (c) => {

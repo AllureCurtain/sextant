@@ -623,6 +623,7 @@ The `JOBS` producer sends only a version and UUID. Rendered messages and recipie
 addresses live in private R2 `_jobs/v1/` records. Auth hooks await that write before
 returning; queue publishing failures preserve the pending record. A five-minute
 Cron scans at most 50 records per invocation, persisting its cursor in internal KV.
+The same Cron runs bounded file cleanup, with an independent cursor.
 R2 conditional writes acquire two-minute processing leases. Six failed delivery
 attempts stop automatic sending; the queue routes exhausted deliveries to its
 DLQ. Failure records and Cron backlog counts contain no recipients or mail text.
@@ -648,3 +649,49 @@ Email has no equivalent guarantee in this wrapper and may duplicate a delivery
 when success is ambiguous. Neither provider acceptance nor the private mailbox
 proves real inbox receipt; hosted email acceptance remains #22. The outbox write
 is not transactionally coupled to account creation or payment settlement.
+
+## Hosted abuse controls
+
+`deploy:setup` and `staging:setup` generate four `ratelimits` bindings:
+`RATE_LIMIT_10`, `RATE_LIMIT_20`, `RATE_LIMIT_30`, and `RATE_LIMIT_120`, each
+with a 60-second period. Namespace IDs are positive integers derived from the
+Worker name and policy; no separate namespace creation command is required.
+Keep Worker names unique within an account. Named Wrangler environments need
+these non-inherited bindings too. Setup preserves unrelated rate limit bindings.
+
+Auth uses 30 requests/minute/IP, public email capture uses 10/minute/IP.
+Authenticated operations have a 120/minute/IP ceiling and a verified-user
+policy: credits and checkout 10, keys and AI 20, files/cache/notifications 30.
+Stripe webhooks and health checks are excluded. Hosted requests trust only
+Cloudflare's connecting-IP header; client-provided forwarded headers cannot
+select a fresh counter. Missing or failing hosted bindings return a sanitized
+503 with `Retry-After`; blocked requests return 429. Investigate the fixed
+`rate_limiter_unavailable` event in Workers Logs.
+
+Cloudflare limits are approximate and scoped to each Cloudflare location. They
+are abuse controls, not a global quota, concurrency lock or billing mechanism.
+Credit accounting stays transactional. Loopback `APP_ENV=development|test`
+uses a bounded in-memory window; it does not simulate distributed accuracy.
+See Cloudflare's official Workers Rate Limiting binding documentation.
+
+## File quotas and recovery
+
+Uploads accept one multipart `File`, up to 10 MiB, with a bounded 64 KiB multipart
+overhead. Invalid metadata/form fields return 400; excessive bodies return 413.
+`FILE_QUOTA_BYTES` defaults to 104857600 (100 MiB) and `FILE_QUOTA_COUNT` to 100.
+Both must be positive safe integers. Limits include ready files, upload
+reservations and pending deletions. Exceeding either returns 409.
+
+Both adapters reserve quota atomically before R2 writes. Only `ready` rows are
+listed/downloaded. Failed uploads transition to `deleting`; quota is released
+only after R2 deletion succeeds and metadata is removed. Failed deletions return
+503 and can be retried. Existing file rows migrate as ready without rewriting
+objects; new objects use the reserved `files/v1/` prefix.
+
+An admin can POST `{}` to `/api/admin/storage/cleanup` with their normal session.
+It processes at most 50 stale reservations/deletions (one-hour grace) and one
+50-object R2 page. Pass the returned `cursor` in the next request until null.
+The orphan scan only touches `files/v1/` objects older than an hour with no
+metadata; it catches late writes and objects left after user deletion. It never
+scans private test mailboxes. Failures retain work for another attempt. Legacy
+objects outside this prefix require a separate inventory before any cleanup.

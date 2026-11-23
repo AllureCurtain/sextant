@@ -27,8 +27,15 @@ export interface Env {
   /** R2 bucket for user file storage. */
   BUCKET: R2Bucket;
   JOBS?: Queue<{ version: 1; id: string }>;
-  /** Cloudflare Rate Limiting binding (optional — see wrangler.jsonc). */
-  RATE_LIMITER?: RateLimit;
+
+  /** Required on hosted deployments; approximate per-location abuse controls. */
+  RATE_LIMIT_10?: RateLimit;
+  RATE_LIMIT_20?: RateLimit;
+  RATE_LIMIT_30?: RateLimit;
+  RATE_LIMIT_120?: RateLimit;
+
+  FILE_QUOTA_BYTES?: string;
+  FILE_QUOTA_COUNT?: string;
   /** Cloudflare Workers AI binding (optional — see wrangler.jsonc). */
   AI?: Ai;
   /** Workers KV namespace for cache/demo endpoints (optional — see wrangler.jsonc). */

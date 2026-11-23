@@ -337,3 +337,26 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Auth awaits persistence but keeps generic responses on failure; enqueue errors
   must alert operators. Real receipt and user-completed links remain separate
   hosted acceptance gates.
+
+## 2026-11-23 — Hosted abuse policies and verified-user limits
+
+- Generate per-project integer namespaces for separate 10/20/30/120 per-minute
+  Cloudflare policies. Hosted configuration is required; unavailable bindings
+  fail protected requests with 503 rather than silently using process memory.
+- Apply a broad IP ceiling before identity lookup and a verified-user counter
+  for protected operations. Public auth/email capture retain IP limits. Never
+  accept forwarded-IP headers outside the loopback development/test harness.
+- Cloudflare counts are approximate per location. Correct earlier documentation
+  that described a strict distributed ceiling or identical local behavior.
+  Financial and storage quotas require database transactions.
+
+## 2026-11-23 — Reserved file quotas and recoverable R2 writes
+
+- Reserve metadata before writing R2, using one conditional D1 insert or a
+  PostgreSQL transaction locked on the owning user. Sum and count include all
+  file states, so concurrent reservations cannot exceed configured quotas.
+- Keep uploading/ready/deleting states. Return only ready files; release quota
+  after confirmed object deletion. Compensation and bounded maintenance handle
+  partial failures without pretending a database/R2 distributed transaction exists.
+- Reserve a new object prefix for safe orphan reconciliation. Existing files
+  remain ready and keep their keys; never sweep arbitrary bucket contents.

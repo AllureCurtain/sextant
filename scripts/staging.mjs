@@ -1,5 +1,7 @@
 import { jobsConfig } from "./jobs-config.mjs";
 import { ensureJobQueues } from "./jobs-setup.mjs";
+
+import { rateLimitBindings } from "./rate-limit-config.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -177,6 +179,8 @@ writeJson(saasConfig, {
       : undefined,
   queues: jobsConfig(`${prefix}-saas`),
   triggers: { crons: ["*/5 * * * *"] },
+
+  ratelimits: rateLimitBindings(`${prefix}-saas`),
   r2_buckets: [{ binding: "BUCKET", bucket_name: resources.bucket }],
   kv_namespaces: [{ binding: "KV", id: resources.kvId }],
   vars,

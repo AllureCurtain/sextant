@@ -193,3 +193,14 @@ retry, a dead-letter queue and scheduled recovery of unpublished work. Setup
 provisions the queues. Successful delivery removes private payloads; provider
 acceptance and real inbox receipt remain separate checks. See the development
 guide for safe replay, expiry and delivery guarantees.
+
+Hosted abuse controls are configured by setup: public endpoints use IP policies
+and protected operations also use verified-user policies. Missing hosted rate
+limit bindings fail closed with 503. Cloudflare limits are approximate per
+location; transactional credit accounting remains the authority for spending.
+See `docs/development.md` for policies and troubleshooting.
+
+File uploads enforce configurable per-user byte and file-count quotas on both
+D1 and PostgreSQL. Incomplete uploads stay hidden, and failed storage operations
+retain recoverable metadata. Admin cleanup reconciles stale operations and
+orphaned objects under the application's managed prefix.

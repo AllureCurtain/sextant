@@ -1,0 +1,80 @@
+import { and, desc, eq, lt, ne, sql } from "drizzle-orm";
+import { userFile, user } from "../../../db/postgres-schema";
+import { getDb } from "./client";
+import type { AppStore } from "../contracts";
+
+export function fileStore(): AppStore["files"] {
+  const db = getDb();
+  return {
+    async reserve(input, quota) {
+      return db.transaction(async (tx) => {
+        // Serialize reservations per owner, including when no file rows exist yet.
+        await tx.select({ id: user.id }).from(user).where(eq(user.id, input.userId)).for("update");
+        const [usage] = await tx
+          .select({
+            bytes: sql<number>`coalesce(sum(${userFile.sizeBytes}),0)`,
+            files: sql<number>`count(*)`,
+          })
+          .from(userFile)
+          .where(eq(userFile.userId, input.userId));
+        if (
+          Number(usage.bytes) + input.sizeBytes > quota.bytes ||
+          Number(usage.files) >= quota.files
+        )
+          return false;
+        await tx.insert(userFile).values({ ...input, status: "uploading", updatedAt: Date.now() });
+        return true;
+      });
+    },
+    async ready(id, userId) {
+      const rows = await db
+        .update(userFile)
+        .set({ status: "ready", updatedAt: Date.now() })
+        .where(
+          and(eq(userFile.id, id), eq(userFile.userId, userId), eq(userFile.status, "uploading")),
+        )
+        .returning({ id: userFile.id });
+      return rows.length === 1;
+    },
+    async beginDelete(id, userId, uploadingOnly = false) {
+      const rows = await db
+        .update(userFile)
+        .set({ status: "deleting", updatedAt: Date.now() })
+        .where(
+          and(
+            eq(userFile.id, id),
+            eq(userFile.userId, userId),
+            uploadingOnly ? eq(userFile.status, "uploading") : undefined,
+          ),
+        )
+        .returning();
+      return rows[0];
+    },
+    stale: (before) =>
+      db
+        .select()
+        .from(userFile)
+        .where(and(ne(userFile.status, "ready"), lt(userFile.updatedAt, before)))
+        .orderBy(userFile.updatedAt)
+        .limit(50),
+    async hasKey(key) {
+      return Boolean(await db.query.userFile.findFirst({ where: eq(userFile.key, key) }));
+    },
+    list: (userId) =>
+      db
+        .select()
+        .from(userFile)
+        .where(and(eq(userFile.userId, userId), eq(userFile.status, "ready")))
+        .orderBy(desc(userFile.createdAt))
+        .limit(100),
+    findOwned: (id, userId) =>
+      db.query.userFile.findFirst({ where: and(eq(userFile.id, id), eq(userFile.userId, userId)) }),
+    async delete(id, userId) {
+      await db
+        .delete(userFile)
+        .where(
+          and(eq(userFile.id, id), eq(userFile.userId, userId), eq(userFile.status, "deleting")),
+        );
+    },
+  };
+}

@@ -1,3 +1,4 @@
+import { fileStore } from "./files";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import * as s from "../../../db/postgres-schema";
 import { getDb } from "./client";
@@ -99,27 +100,7 @@ export function createPostgresStore(): AppStore {
           .where(and(eq(s.notification.userId, userId), isNull(s.notification.readAt)));
       },
     },
-    files: {
-      async create(input) {
-        await db.insert(s.userFile).values(input);
-      },
-      list: (userId) =>
-        db
-          .select()
-          .from(s.userFile)
-          .where(eq(s.userFile.userId, userId))
-          .orderBy(desc(s.userFile.createdAt))
-          .limit(100),
-      findOwned: (id, userId) =>
-        db.query.userFile.findFirst({
-          where: and(eq(s.userFile.id, id), eq(s.userFile.userId, userId)),
-        }),
-      async delete(id, userId) {
-        await db
-          .delete(s.userFile)
-          .where(and(eq(s.userFile.id, id), eq(s.userFile.userId, userId)));
-      },
-    },
+    files: fileStore(),
     waitlist: {
       async join(email, source) {
         const created = await db
