@@ -1,3 +1,6 @@
+import { cleanupFiles } from "./server/files";
+import { getStore } from "./server/data";
+import { consumeJobs, maintainJobs } from "./server/jobs";
 import { withDataContext } from "./server/data/context";
 import { createServerEntry } from "@tanstack/react-start/server-entry";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
@@ -14,7 +17,7 @@ import { getEnv } from "./server/env";
 
 const startHandler = createStartHandler(defaultStreamHandler);
 
-export default createServerEntry({
+const entry = createServerEntry({
   fetch(request: Request) {
     return withDataContext(async () => {
       const url = new URL(request.url);
@@ -33,3 +36,27 @@ export default createServerEntry({
     });
   },
 });
+
+export default {
+  ...entry,
+  queue: consumeJobs,
+  async scheduled() {
+    const result = await Promise.allSettled([
+      maintainJobs(),
+      withDataContext(async () => {
+        const env = getEnv();
+        const cursor = (await env.KV?.get("maintenance:files:cursor")) ?? undefined;
+        const result = await cleanupFiles(getStore().files, env.BUCKET, cursor);
+        if (env.KV) {
+          if (result.cursor) await env.KV.put("maintenance:files:cursor", result.cursor);
+          else await env.KV.delete("maintenance:files:cursor");
+        }
+        if (result.failed) throw new Error("File maintenance incomplete");
+      }),
+    ]);
+    if (result.some((item) => item.status === "rejected")) {
+      console.error(JSON.stringify({ event: "scheduled_maintenance_failed" }));
+      throw new Error("Scheduled maintenance incomplete");
+    }
+  },
+};

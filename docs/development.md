@@ -610,6 +610,46 @@ deployed revision, observations and remaining limits. Repeat these checks for
 each new hosted configuration; local PostgreSQL or mocked setup tests alone do
 not prove its network path or provider behavior.
 
+## Durable email jobs and scheduled maintenance
+
+`pnpm jobs:setup` provisions/reuses the exact `<worker>-jobs` and
+`<worker>-jobs-dlq` queues for the selected Wrangler config. Pass `--config` for
+an explicit deployment. First-deploy setup, staging setup and CI deployment run
+this automatically. Queues permissions are required. Setup uses 24-hour retention
+for newly created queues; inspect retention on pre-existing queues separately.
+No external mail is sent by setup.
+
+The `JOBS` producer sends only a version and UUID. Rendered messages and recipient
+addresses live in private R2 `_jobs/v1/` records. Auth hooks await that write before
+returning; queue publishing failures preserve the pending record. A five-minute
+Cron scans at most 50 records per invocation, persisting its cursor in internal KV.
+The same Cron runs bounded file cleanup, with an independent cursor.
+R2 conditional writes acquire two-minute processing leases. Six failed delivery
+attempts stop automatic sending; the queue routes exhausted deliveries to its
+DLQ. Failure records and Cron backlog counts contain no recipients or mail text.
+
+Messages expire after 45 minutes by default, so delayed auth links are not sent
+indefinitely. Successful/expired jobs discard their message contents; Cron deletes
+remaining records one day after expiry. A private bucket is mandatory. Monitor
+`email_enqueue_failed`, `jobs_binding_unavailable`, `job_publish_failed`,
+`job_failed`, `job_backlog_attention`, queue backlog and DLQ messages. An R2 write
+failure cannot be recovered from the outbox: the operation is not durably accepted;
+auth keeps its generic response and the user must request another email.
+
+For operator replay, POST `{}` with an admin session to
+`/api/admin/jobs/<uuid>/retry`. Only failed, unexpired jobs can be replayed.
+It preserves the payload, provider, expiry and idempotency key. Expired auth
+messages require a fresh user request. Never print pending object bodies or
+queue envelopes to public logs. Switching providers does not silently reroute
+queued mail: restore the original provider or let those jobs expire.
+
+Resend receives a stable `sextant-email/<uuid>` idempotency key; the application
+caps job lifetime below its documented 24-hour deduplication window. Cloudflare
+Email has no equivalent guarantee in this wrapper and may duplicate a delivery
+when success is ambiguous. Neither provider acceptance nor the private mailbox
+proves real inbox receipt; hosted email acceptance remains #22. The outbox write
+is not transactionally coupled to account creation or payment settlement.
+
 ## Hosted abuse controls
 
 `deploy:setup` and `staging:setup` generate four `ratelimits` bindings:

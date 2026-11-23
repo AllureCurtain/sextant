@@ -1,3 +1,4 @@
+import { jobsConfig } from "./jobs-config.mjs";
 import { startTestPostgres } from "./postgres-test.mjs";
 import { spawn } from "node:child_process";
 import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
@@ -49,6 +50,8 @@ try {
             migrations_dir: resolve(saas, "drizzle"),
           },
         ],
+    queues: jobsConfig("sextant-test"),
+    triggers: { crons: ["*/5 * * * *"] },
     r2_buckets: [{ binding: "BUCKET", bucket_name: "sextant-test-files" }],
     kv_namespaces: [{ binding: "KV", id: "00000000000000000000000000000001" }],
     vars: {

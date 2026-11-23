@@ -39,7 +39,7 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 22  | Extract typed application data access (#35)                                    | done     |
 | 23  | PostgreSQL backend with shared business acceptance (#36)                       | done     |
 | 24  | Provider-aware database setup, deployment and CI (#37)                         | done     |
-| 25  | Hosted rate limiting and abuse controls (#41)                                  | review   |
+| 25  | Hosted rate limiting and abuse controls (#41)                                  | done     |
 | 26  | Atomic file quotas and R2 recovery (#42)                                       | done     |
 | 27  | Durable email jobs and scheduled maintenance (#43)                             | active   |
 | 28  | Readiness checks and recovery drills (#44)                                     | planned  |

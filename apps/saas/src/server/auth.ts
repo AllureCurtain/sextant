@@ -20,7 +20,7 @@ import { logAuthEvent, type AuthDiagnosticContext } from "./auth-diagnostics";
  * `admin()` adds the role field + `/admin/*` endpoints used by the admin console.
  *
  * Transactional emails (welcome, password reset) are sent through
- * @sextant/email; both are fire-and-forget via `ctx.waitUntil` so auth
+ * @sextant/email; both persist to a private outbox so auth
  * responses never wait on Resend.
  */
 export function getAuth(diagnostics?: AuthDiagnosticContext) {
@@ -54,10 +54,10 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
       user: {
         create: {
           // Welcome email + in-app notification + analytics on every new
-          // account (email+password and OAuth). All fire-and-forget.
+          // account (email+password and OAuth). Email waits for durable enqueue.
           after: async (user) => {
             await getOrCreateEntitlement(user.id);
-            sendWelcomeEmail(user.email, user.name);
+            await sendWelcomeEmail(user.email, user.name);
             deferDataWork(
               getStore()
                 .notifications.create({
@@ -111,14 +111,14 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
       revokeSessionsOnPasswordReset: true,
       // Password reset emails are sent via Resend through @sextant/email.
       sendResetPassword: async ({ user, url }) => {
-        sendPasswordResetEmail(user.email, url, user.name);
+        await sendPasswordResetEmail(user.email, url, user.name);
       },
     },
     emailVerification: {
       // Send the verification link on sign-up whenever verification is
       // required (and explicitly whenever sendOnSignUp is set).
       sendVerificationEmail: async ({ user, url }) => {
-        sendVerificationEmail(user.email, url, user.name);
+        await sendVerificationEmail(user.email, url, user.name);
       },
     },
     socialProviders: {

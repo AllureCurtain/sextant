@@ -151,6 +151,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DATABASE_MIGRATION_URL: ${{ secrets.DATABASE_MIGRATION_URL }}
 
+      - name: Provision deployment job queues
+        run: pnpm jobs:setup
+
       - name: Deploy content site
         run: pnpm deploy:content
 
