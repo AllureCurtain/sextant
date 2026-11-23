@@ -1,3 +1,4 @@
+import { deferDataWork } from "./data/context";
 import { betterAuth } from "better-auth";
 import { admin } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
@@ -57,15 +58,17 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
           after: async (user) => {
             await getOrCreateEntitlement(user.id);
             sendWelcomeEmail(user.email, user.name);
-            void getStore()
-              .notifications.create({
-                id: crypto.randomUUID(),
-                userId: user.id,
-                type: "info",
-                title: "Welcome to Sextant",
-                body: "Your account is ready — grab your API keys and try the playground.",
-              })
-              .catch((err) => console.error("welcome notification failed", err));
+            deferDataWork(
+              getStore()
+                .notifications.create({
+                  id: crypto.randomUUID(),
+                  userId: user.id,
+                  type: "info",
+                  title: "Welcome to Sextant",
+                  body: "Your account is ready — grab your API keys and try the playground.",
+                })
+                .catch(() => console.error("welcome notification failed")),
+            );
             void Promise.resolve(
               getAnalytics().trackEvent({ name: "user.signup", userId: user.id }),
             ).catch((err) => console.error("[analytics] trackEvent failed", err));
@@ -84,15 +87,17 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
                 stage: "session",
                 outcome: "success",
               });
-            void (async () => {
-              const u = await getStore().users.find(session.userId);
-              const age = u ? Date.now() - new Date(u.createdAt).getTime() : Infinity;
-              if (age > 60_000) {
-                await Promise.resolve(
-                  getAnalytics().trackEvent({ name: "user.login", userId: session.userId }),
-                );
-              }
-            })().catch((err) => console.error("[analytics] login track failed", err));
+            deferDataWork(
+              (async () => {
+                const u = await getStore().users.find(session.userId);
+                const age = u ? Date.now() - new Date(u.createdAt).getTime() : Infinity;
+                if (age > 60_000) {
+                  await Promise.resolve(
+                    getAnalytics().trackEvent({ name: "user.login", userId: session.userId }),
+                  );
+                }
+              })().catch(() => console.error("[analytics] login track failed")),
+            );
           },
         },
       },

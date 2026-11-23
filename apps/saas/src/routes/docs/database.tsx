@@ -15,7 +15,7 @@ const TABLES: { name: string; purpose: string }[] = [
   { name: "api_key", purpose: "User API keys; only the SHA-256 hash is stored" },
   { name: "usage_event", purpose: "Audit trail of credit-consuming actions" },
   { name: "user_file", purpose: "Metadata for user-uploaded files in R2" },
-  { name: "newsletter_subscriber", purpose: "Newsletter opt-ins stored in D1" },
+  { name: "newsletter_subscriber", purpose: "Newsletter opt-ins in the selected database" },
   { name: "waitlist_entry", purpose: "Waitlist signups with optional source" },
 ];
 
@@ -25,9 +25,28 @@ function DocsDatabase() {
       <DocsPageIntro
         kicker="Docs"
         title="Database"
-        blurb="Cloudflare D1 + Drizzle ORM — schema layout, adding tables, and local vs remote migrations."
+        blurb="D1 or PostgreSQL with Drizzle — typed repositories and independent migrations."
       />
 
+      <section className="mt-14">
+        <SectionHeading id="database-provider">Choose a database</SectionHeading>
+        <p className="mt-3 text-sm leading-relaxed text-ink-2">
+          D1 is the default. Set DATABASE_PROVIDER to postgres to use PostgreSQL, targeting
+          Supabase. Local development uses a loopback DATABASE_URL; hosted Workers require a
+          HYPERDRIVE binding with query caching disabled. Better Auth and R2 remain in use. Changing
+          this setting does not migrate data.
+        </p>
+        <div className="mt-4">
+          <Code>{`pnpm --filter @sextant/saas db:generate:postgres
+pnpm db:migrate:postgres   # uses DATABASE_MIGRATION_URL
+pnpm test:postgres        # disposable local database`}</Code>
+        </div>
+        <p className="mt-3 text-sm leading-relaxed text-ink-2">
+          PostgreSQL definitions live in src/db/postgres-schema.ts and migrations in
+          drizzle-postgres. The following D1 commands retain their SQLite history. Hosted Supabase
+          acceptance is separate from local PostgreSQL tests.
+        </p>
+      </section>
       <section className="mt-14">
         <SectionHeading id="schema-overview">Schema overview</SectionHeading>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">

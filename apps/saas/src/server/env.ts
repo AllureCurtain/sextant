@@ -19,7 +19,11 @@ export interface Env {
   /** Resend on staging may send only to this designated acceptance inbox. */
   EMAIL_TEST_RECIPIENT?: string;
   /** D1 database binding (configured in wrangler.jsonc). */
-  DB: D1Database;
+  DB?: D1Database;
+  DATABASE_PROVIDER?: "d1" | "postgres";
+  /** Local development only. Hosted PostgreSQL uses Hyperdrive. */
+  DATABASE_URL?: string;
+  HYPERDRIVE?: Hyperdrive;
   /** R2 bucket for user file storage. */
   BUCKET: R2Bucket;
   /** Cloudflare Rate Limiting binding (optional — see wrangler.jsonc). */

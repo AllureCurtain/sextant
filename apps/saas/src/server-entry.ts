@@ -1,3 +1,4 @@
+import { withDataContext } from "./server/data/context";
 import { createServerEntry } from "@tanstack/react-start/server-entry";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import apiApp from "./server/app";
@@ -14,19 +15,21 @@ import { getEnv } from "./server/env";
 const startHandler = createStartHandler(defaultStreamHandler);
 
 export default createServerEntry({
-  async fetch(request: Request) {
-    const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) {
-      return apiApp.fetch(request);
-    }
-    const response = await startHandler(request);
-    if (getEnv().NO_INDEX !== "true") return response;
-    const headers = new Headers(response.headers);
-    headers.set("X-Robots-Tag", "noindex, nofollow");
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
+  fetch(request: Request) {
+    return withDataContext(async () => {
+      const url = new URL(request.url);
+      if (url.pathname.startsWith("/api/")) {
+        return apiApp.fetch(request);
+      }
+      const response = await startHandler(request);
+      if (getEnv().NO_INDEX !== "true") return response;
+      const headers = new Headers(response.headers);
+      headers.set("X-Robots-Tag", "noindex, nofollow");
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
     });
   },
 });

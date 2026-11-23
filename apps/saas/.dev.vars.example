@@ -1,5 +1,12 @@
 # Copy to .dev.vars and fill in your own values. Never commit .dev.vars.
 
+# Database (one backend per deployment; D1 remains the default)
+DATABASE_PROVIDER=d1
+# PostgreSQL local development only, e.g. postgresql://user:password@127.0.0.1:5432/app
+DATABASE_URL=
+# Migration tooling only; never upload this credential to Worker secrets.
+DATABASE_MIGRATION_URL=
+
 # Auth
 APP_ENV=development
 APP_REVISION=development

@@ -23,7 +23,8 @@ test("required verification blocks sessions, delivers both messages and verifies
   expect((await fetch(verify)).status).toBe(200);
   expect((await fetch(verify)).status).toBe(200);
   expect(
-    (await sql(`SELECT email_verified FROM user WHERE id='${account.user.id}'`))[0].email_verified,
+    (await sql(`SELECT email_verified FROM "user" WHERE id='${account.user.id}'`))[0]
+      .email_verified,
   ).toBe(1);
   const login = await post("sign-in/email", { email: account.email, password });
   expect(login.status).toBe(200);
@@ -50,7 +51,8 @@ test("tampered and expired verification links cannot verify an account", async (
   verify.searchParams.set("token", `${unsigned}.${signature}`);
   expect((await fetch(verify)).ok).toBe(false);
   expect(
-    (await sql(`SELECT email_verified FROM user WHERE id='${account.user.id}'`))[0].email_verified,
+    (await sql(`SELECT email_verified FROM "user" WHERE id='${account.user.id}'`))[0]
+      .email_verified,
   ).toBe(0);
 });
 
@@ -96,7 +98,9 @@ test("expired reset, account enumeration and foreign callback rejection", async 
   expect(await known.json()).toEqual(await unknown.json());
   const reset = new URL(link(await mailbox(account.email, "Reset your password")));
   const token = reset.pathname.split("/").at(-1)!;
-  await sql(`UPDATE verification SET expires_at=1 WHERE identifier='reset-password:${token}'`);
+  await sql(
+    `UPDATE verification SET expires_at=${process.env.SEXTANT_TEST_DATABASE === "postgres" ? "to_timestamp(0.001)" : "1"} WHERE identifier='reset-password:${token}'`,
+  );
   expect((await post("reset-password", { token, newPassword: replacement })).status).toBe(400);
   expect(
     (

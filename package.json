@@ -37,7 +37,12 @@
     "deploy:setup": "pnpm --filter @sextant/deploy-cli build && node packages/deploy-cli/dist/index.js",
     "stripe:setup": "node scripts/stripe-setup.mjs",
     "test:acceptance": "node scripts/accept-stripe.mjs",
-    "acceptance:persistence": "node scripts/check-persistence.mjs"
+    "acceptance:persistence": "node scripts/check-persistence.mjs",
+    "test:postgres": "node scripts/test-runtime.mjs integration --postgres",
+    "test:postgres:e2e": "node scripts/test-runtime.mjs e2e --postgres",
+    "test:postgres:email": "node scripts/test-runtime.mjs auth-email --postgres",
+    "test:postgres:google": "node scripts/test-runtime.mjs auth-google --postgres",
+    "db:migrate:postgres": "pnpm --filter @sextant/saas db:migrate:postgres"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

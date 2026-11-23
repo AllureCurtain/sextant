@@ -1,17 +1,29 @@
 import { getEnv } from "../env";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createD1Store } from "./d1";
-import { getDb } from "./d1/client";
+import { getDb as d1 } from "./d1/client";
+import { createPostgresStore } from "./postgres";
+import { getDb as postgres } from "./postgres/client";
+import * as postgresSchema from "../../db/postgres-schema";
+import { databaseProvider, postgresConnection } from "./config";
 import type { AppStore } from "./contracts";
 
-/** Resolve per request; database clients must never cross Worker request contexts. */
 export function getStore(): AppStore {
-  return createD1Store();
+  return databaseProvider(getEnv()) === "postgres" ? createPostgresStore() : createD1Store();
 }
 
-/** Better Auth owns authentication persistence through its official adapter. */
 export function getAuthDatabase() {
-  return drizzleAdapter(getDb(), { provider: "sqlite" });
+  return databaseProvider(getEnv()) === "postgres"
+    ? drizzleAdapter(postgres(), { provider: "pg", schema: postgresSchema })
+    : drizzleAdapter(d1(), { provider: "sqlite" });
 }
 
-export const databaseConfigured = () => Boolean(getEnv().DB);
+export function databaseConfigured() {
+  const env = getEnv();
+  if (databaseProvider(env) === "d1") return Boolean(env.DB);
+  try {
+    return Boolean(postgresConnection(env));
+  } catch {
+    return false;
+  }
+}

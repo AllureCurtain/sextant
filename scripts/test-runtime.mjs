@@ -1,3 +1,4 @@
+import { startTestPostgres } from "./postgres-test.mjs";
 import { spawn } from "node:child_process";
 import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,13 +12,15 @@ import {
 import { checkout, local, revision, run, saas, wrangler, writeJson } from "./local-paths.mjs";
 
 const mode = process.argv[2] ?? "integration";
+const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
+const postgres = databaseProvider === "postgres" ? await startTestPostgres() : undefined;
 const authMode = mode.startsWith("auth-") ? mode.slice(5) : undefined;
 if (!["integration", "e2e", "auth-email", "auth-google"].includes(mode))
   throw new Error("Unknown test mode");
 const runDirectory = resolve(
   local,
   "test-runs",
-  `${Date.now()}-${mode}-${randomBytes(3).toString("hex")}`,
+  `${Date.now()}-${databaseProvider}-${mode}-${randomBytes(3).toString("hex")}`,
 );
 mkdirSync(runDirectory, { recursive: true });
 const config = resolve(runDirectory, "wrangler.json");
@@ -27,18 +30,21 @@ writeJson(config, {
   main: resolve(saas, "src/server-entry.ts"),
   compatibility_date: "2025-09-02",
   compatibility_flags: ["nodejs_compat"],
-  d1_databases: [
-    {
-      binding: "DB",
-      database_name: "sextant-test",
-      database_id: "00000000-0000-4000-8000-000000000001",
-      migrations_dir: resolve(saas, "drizzle"),
-    },
-  ],
+  d1_databases: postgres
+    ? []
+    : [
+        {
+          binding: "DB",
+          database_name: "sextant-test",
+          database_id: "00000000-0000-4000-8000-000000000001",
+          migrations_dir: resolve(saas, "drizzle"),
+        },
+      ],
   r2_buckets: [{ binding: "BUCKET", bucket_name: "sextant-test-files" }],
   kv_namespaces: [{ binding: "KV", id: "00000000000000000000000000000001" }],
   vars: {
     APP_ENV: "test",
+    DATABASE_PROVIDER: databaseProvider,
     APP_REVISION: revision(),
     NO_INDEX: "true",
     PUBLIC_SITE_URL: "http://localhost:3100",
@@ -49,6 +55,7 @@ writeJson(config, {
 writeFileSync(
   resolve(runDirectory, ".dev.vars"),
   [
+    ...(postgres ? [`DATABASE_URL="${postgres.url}"`] : []),
     'BETTER_AUTH_SECRET="test-only-signing-secret-never-for-deployment-123456"',
     'STRIPE_SECRET_KEY="sk_test_sextantlocalonly"',
     `STRIPE_WEBHOOK_SECRET="${TEST_WEBHOOK_SECRET}"`,
@@ -70,6 +77,8 @@ const env = {
   SEXTANT_WRANGLER_CONFIG: config,
   SEXTANT_STATE_DIR: state,
   SEXTANT_TEST_RUN: runDirectory,
+  SEXTANT_TEST_DATABASE: databaseProvider,
+  SEXTANT_TEST_DATABASE_URL: postgres?.url ?? "",
   SAAS_SITE_URL: "http://localhost:3100",
   CONTENT_SITE_URL: "http://localhost:4322",
   PUBLIC_SITE_URL: "http://localhost:4322",
@@ -122,17 +131,18 @@ function testCommand(args) {
   });
 }
 try {
-  wrangler([
-    "d1",
-    "migrations",
-    "apply",
-    "DB",
-    "--local",
-    "--persist-to",
-    state,
-    "--config",
-    config,
-  ]);
+  if (!postgres)
+    wrangler([
+      "d1",
+      "migrations",
+      "apply",
+      "DB",
+      "--local",
+      "--persist-to",
+      state,
+      "--config",
+      config,
+    ]);
   start(
     ["--filter", "@sextant/saas", "exec", "vite", "dev", "--port", "3100", "--strictPort"],
     "worker.log",
@@ -176,7 +186,9 @@ try {
       /* Already stopped. */
     }
   }
+  await postgres?.close();
   writeJson(resolve(runDirectory, "result.json"), {
+    database: databaseProvider,
     mode,
     revision: revision(),
     passed,

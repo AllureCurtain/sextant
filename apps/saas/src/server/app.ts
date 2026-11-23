@@ -1,3 +1,4 @@
+import { deferDataWork } from "./data/context";
 import { Hono } from "hono";
 import { requestLogEntry } from "./request-log";
 import type { Context } from "hono";
@@ -198,8 +199,8 @@ function notifyLater(
   title: string,
   body?: string,
 ) {
-  void notify(userId, type, title, body).catch((err) =>
-    console.error("notification insert failed", err),
+  deferDataWork(
+    notify(userId, type, title, body).catch(() => console.error("notification insert failed")),
   );
 }
 

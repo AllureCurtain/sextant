@@ -73,7 +73,7 @@ test("signed Google callback creates an owned verified session; logout and re-lo
   expect(authenticated.status).toBe(200);
   const user = (await authenticated.json()).user;
   expect(
-    (await sql(`SELECT email_verified FROM user WHERE id='${user.id}'`))[0].email_verified,
+    (await sql(`SELECT email_verified FROM "user" WHERE id='${user.id}'`))[0].email_verified,
   ).toBe(1);
   const initial = await fetch(`${origin}/api/entitlement`, { headers: { Cookie: cookie } }).then(
     (response) => response.json(),
