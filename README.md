@@ -219,3 +219,9 @@ tool as the first proposed real use of Sextant, with a concrete MVP and customer
 acceptance journey. Product implementation and branding belong in a separate
 repository after foundation acceptance. The brief records hypotheses and launch
 gates; it does not claim completed product validation.
+
+Hosted backend validation now includes real Resend inbox receipt, email
+verification and password recovery with old-session revocation. See
+[authentication acceptance](docs/AUTH-ACCEPTANCE.md) and
+[hardening acceptance](docs/HARDENING-ACCEPTANCE.md) for tested revisions,
+observations and remaining external-service gates.

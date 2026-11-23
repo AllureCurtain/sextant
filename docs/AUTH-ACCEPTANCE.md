@@ -2,9 +2,9 @@
 
 ## Email and recovery (#22)
 
-The isolated `pnpm test:auth:email` gate uses actual Worker HTTP routes, D1
-and the private R2 mailbox. It checks required verification, no premature
-session, welcome/verification messages, invalid and expired verification,
+The isolated `pnpm test:auth:email` and `pnpm test:postgres:email` gates use
+actual Worker HTTP routes, D1 or PostgreSQL, and the private R2 mailbox. They check
+required verification, no premature session, welcome/verification messages, invalid and expired verification,
 reset enumeration behavior, foreign callback rejection, expired and one-time
 reset tokens, password replacement and old-session revocation. Browser checks
 cover signup, link completion, recovery, password confirmation and forms before
@@ -15,15 +15,17 @@ does not issue a session. Password-reset tokens are one-time.
 
 ### Hosted delivery prerequisites
 
-Use a dedicated test Resend account/key and a designated test inbox. A personal
-daily-use account is unnecessary. The sender can be either:
+Prefer a dedicated test Resend account and a designated inbox. An existing
+owner-authorized account can also use a dedicated sending-only key, isolated
+staging resources and an exact recipient allowlist. The sender can be either:
 
-- `Sextant <onboarding@resend.dev>` with the inbox associated with that dedicated
-  test Resend account. This default test sender requires no custom sender domain.
+- `Sextant <onboarding@resend.dev>` with the inbox associated with the selected
+  Resend account. This default test sender requires no custom sender domain.
 - An address on a verified custom Resend domain with the designated test inbox.
 
 Save `STAGING_RESEND_API_KEY`, `STAGING_EMAIL_FROM` and
-`STAGING_EMAIL_TEST_RECIPIENT` in the primary ignored `.env` only.
+`STAGING_EMAIL_TEST_RECIPIENT` in the primary ignored `.env` or a private
+environment profile. Never commit them.
 `pnpm staging:email:check` sends no messages. It validates configuration only
 for the default test sender; key validity and recipient ownership remain
 unverified. For a custom sender it checks the verified domain through Resend.
@@ -50,18 +52,53 @@ Restore default staging secrets and redeploy after the run. Confirm
 verification is optional again and the private mailbox is selected. No
 public-preview resource or credential is changed.
 
-### Current evidence boundary
+### Hosted acceptance completed (2026-11-23)
 
-Code and isolated tests can be delivered independently of hosted acceptance.
-On 2026-11-22 the email implementation passed 30 unit tests, the 12 existing
-Worker integration tests, 13 existing browser regressions, 4 email HTTP tests,
-2 email browser tests, formatting, lint, typecheck and both builds. Recovery
-login now opens the protected document with the newly issued cookie to avoid
-racing a cached anonymous session after email verification.
+Tested revision: `23b4ee8ea622352145a2064f06a1fd77a84acb5e`.
+Environment: dedicated PostgreSQL staging on Cloudflare Workers, Supabase and
+Hyperdrive, with private R2 storage and dedicated Cloudflare job queues.
+`REQUIRE_EMAIL_VERIFICATION=true` and the Resend provider were enabled only for
+this acceptance run. The public preview kept its existing configuration.
 
-Real Resend delivery has not been claimed: the required staging sender, key
-and designated inbox were not configured when this work began. Keep #22 open
-until provider delivery, inbox receipt and completed links are observed.
+The owner signed into their existing Resend account and designated 163 mailbox.
+A new sending-only API key was created for staging; existing keys and domain
+configuration were not changed. The sender used `onboarding@resend.dev`, and
+application delivery was restricted to that account's exact designated address.
+This was account-owner-authorized isolation, not a newly created Resend account.
+
+| Check               | Observed outcome                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| Welcome email       | Resend marked Delivered; the message appeared in the actual Inbox                                   |
+| Verification email  | Resend marked Delivered; the message appeared in the actual Inbox                                   |
+| Before verification | Password sign-in returned 403                                                                       |
+| Verification link   | Opened from the actual email; subsequent browser login reached a Verified dashboard with 10 credits |
+| Verified HTTP login | Returned 200                                                                                        |
+| Recovery request    | Requested through the browser; Resend marked the reset email Delivered                              |
+| Recovery receipt    | Reset message appeared in the actual Inbox at 23:03 Asia/Shanghai                                   |
+| Reset link/form     | Opened from the email and submitted a new password; returned to login                               |
+| New-password login  | Browser reached the Verified dashboard; independent HTTP login returned 200                         |
+| Old password        | Independent HTTP login returned 401                                                                 |
+| Old sessions        | Both the pre-reset browser session and a separately saved pre-reset session returned 401            |
+| Reset replay        | Reusing the consumed token returned 400                                                             |
+
+The final independent recovery checks completed at 23:16 Asia/Shanghai. Only
+status codes, outcome flags and timestamps are publishable. Recipient addresses,
+message identifiers, credentials, mailbox contents, links and tokens remain out
+of this report. Browser inspection was limited to this test's messages.
+
+Expiration, tampering, foreign callback rejection, account-enumeration behavior
+and provider failures remain isolated-test evidence, not hosted fault injection.
+The email-template escaping follow-up (#52) passed 112 unit tests, formatting,
+lint, typecheck and the SaaS build. Both database email gates passed four HTTP
+and two browser tests each. The HTML fix preserves the plaintext tokenized links
+used in this hosted run; hosted recovery was observed on the revision above.
+
+The dedicated staging profile is restored to the private mailbox and optional
+verification after acceptance. Re-enable Resend only with the explicit `--email`
+profile and the private recipient configuration. Production custom-domain
+reputation, bulk delivery, bounce handling and delivery latency under sustained
+load are outside this acceptance. A future product must repeat receipt and link
+checks using its own sender and deployment.
 
 ## Google sign-in (#23)
 

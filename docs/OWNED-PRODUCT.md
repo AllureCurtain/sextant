@@ -129,7 +129,7 @@ fault injection separate from ordinary visible user behavior.
 | Journey          | Required observation                                                                | Failure means                         |
 | ---------------- | ----------------------------------------------------------------------------------- | ------------------------------------- |
 | Discover         | Guide CTA reaches the right product and sample explains the outcome                 | Acquisition experience is unfinished  |
-| Register         | Real verification email arrives, link works once, login persists after refresh      | Provider/auth acceptance missing      |
+| Register         | Real verification email arrives, account verifies, login persists after refresh     | Provider/auth acceptance missing      |
 | First value      | Our real release notes produce one edited pack in under five minutes                | Product workflow needs simplification |
 | Quality          | Each claim is supported by a source item; owner can correct and save                | Generation is not ready for users     |
 | Persistence      | Logout/login on another session retains exact saved edits and export                | Storage/versioning defect             |
@@ -168,7 +168,11 @@ billing, demonstrate the chosen price covers model cost, storage, payment fees
 and refunds with measured usage and agreed margin. Do not infer this from free
 tier quotas.
 
-Remaining launch gates: observed real email delivery/recovery, owner Google
+Template email delivery/recovery passed on 2026-11-23; see
+[authentication acceptance](AUTH-ACCEPTANCE.md). The product must repeat it with
+its own deployment and sender.
+
+Remaining launch gates: product email delivery/recovery, owner Google
 consent if offered, selected model credentials and cost ceiling, external alert
 receipt, hosted database plus R2 recovery, actual business-load test, final brand
 and domain, product-specific privacy/retention/support policy and explicit live
