@@ -120,7 +120,7 @@ test("unconfigured Google sign-in stays disabled on both credential pages", asyn
 test("database-seeded admin role opens the actual account and balance view", async ({ page }) => {
   const email = await signup(page);
   const session = await page.request.get("/api/session").then((response) => response.json());
-  await sql(`UPDATE user SET role='admin' WHERE id='${session.user.id}'`);
+  await sql(`UPDATE "user" SET role='admin' WHERE id='${session.user.id}'`);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Users", exact: true })).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: email });

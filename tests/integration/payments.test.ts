@@ -145,9 +145,15 @@ test("failed batch leaves no payment, grant or event marker; provider retry succ
   const account = await register(),
     order = await checkout(account);
   await provider(`complete/${order.sessionId}`, { deliver: false });
-  await sql(
-    `CREATE TRIGGER test_fail_grant BEFORE INSERT ON credit_ledger WHEN NEW.order_id='${order.orderId}' AND NEW.kind='purchase' BEGIN SELECT RAISE(ABORT,'injected test failure'); END`,
-  );
+  const postgres = process.env.SEXTANT_TEST_DATABASE === "postgres";
+  if (postgres)
+    await sql(
+      `CREATE FUNCTION test_fail_grant_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.order_id='${order.orderId}' AND NEW.kind='purchase' THEN RAISE EXCEPTION 'injected test failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER test_fail_grant BEFORE INSERT ON credit_ledger FOR EACH ROW EXECUTE FUNCTION test_fail_grant_fn()`,
+    );
+  else
+    await sql(
+      `CREATE TRIGGER test_fail_grant BEFORE INSERT ON credit_ledger WHEN NEW.order_id='${order.orderId}' AND NEW.kind='purchase' BEGIN SELECT RAISE(ABORT,'injected test failure'); END`,
+    );
   const id = `evt_retry_${crypto.randomUUID()}`;
   try {
     expect((await emit("checkout.session.completed", order.sessionId, { id })).status).toBe(500);
@@ -157,7 +163,11 @@ test("failed batch leaves no payment, grant or event marker; provider retry succ
       await sql(`SELECT * FROM settled_payment WHERE order_id='${order.orderId}'`),
     ).toHaveLength(0);
   } finally {
-    await sql("DROP TRIGGER test_fail_grant");
+    await sql(
+      postgres
+        ? "DROP TRIGGER test_fail_grant ON credit_ledger; DROP FUNCTION test_fail_grant_fn()"
+        : "DROP TRIGGER test_fail_grant",
+    );
   }
   expect((await emit("checkout.session.completed", order.sessionId, { id })).status).toBe(200);
   expect(
@@ -198,7 +208,7 @@ test("refund before settlement retries; canonical refund is applied with grant a
   const deleted = await register(),
     abandoned = await checkout(deleted);
   await provider(`complete/${abandoned.sessionId}`, { deliver: false });
-  await sql(`DELETE FROM user WHERE id='${deleted.userId}'`);
+  await sql(`DELETE FROM "user" WHERE id='${deleted.userId}'`);
   expect((await emit("checkout.session.completed", abandoned.sessionId)).status).toBe(200);
   expect(await sql(`SELECT * FROM entitlement WHERE user_id='${deleted.userId}'`)).toHaveLength(0);
 });
@@ -248,11 +258,13 @@ test("both Stripe cancellation representations persist without removing paid cre
     order = await checkout(account, "pro");
   const payment = await provider(`complete/${order.sessionId}`, {});
   const flag = async () =>
-    (
-      await sql(
-        `SELECT cancel_at_period_end FROM billing_subscription WHERE id='${payment.subscriptionId}'`,
-      )
-    )[0].cancel_at_period_end;
+    Number(
+      (
+        await sql(
+          `SELECT cancel_at_period_end FROM billing_subscription WHERE id='${payment.subscriptionId}'`,
+        )
+      )[0].cancel_at_period_end,
+    );
   expect(await flag()).toBe(0);
   for (const patch of [
     { cancel_at_period_end: false, cancel_at: Math.floor(Date.now() / 1000) + 86400 },

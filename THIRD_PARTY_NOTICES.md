@@ -23,8 +23,10 @@ Versions below are the resolved versions recorded in `pnpm-lock.yaml`.
 | react-dom                | ^19.3.1  | MIT        | UI (SaaS app)                          |
 | hono                     | ^4.13.18 | MIT        | HTTP API for the SaaS app              |
 | better-auth              | ^1.7.23  | MIT        | Auth (email/password, OAuth, sessions) |
-| drizzle-orm              | ^0.45.4  | Apache-2.0 | Typed D1 ORM                           |
-| drizzle-kit              | ^0.31.11 | MIT        | D1 migration generation                |
+| drizzle-orm              | ^0.45.4  | Apache-2.0 | Typed database ORM                     |
+| drizzle-kit              | ^0.31.11 | MIT        | Database migration generation          |
+| pg                       | 8.23.1   | MIT        | PostgreSQL connections                 |
+| @types/pg                | 8.23.1   | MIT        | PostgreSQL driver types                |
 | stripe                   | ^23.1.0  | MIT        | Payments (test mode)                   |
 | resend                   | ^6.38.0  | MIT        | Transactional email                    |
 | zod                      | ^4.6.7   | MIT        | Validation everywhere                  |
@@ -74,3 +76,8 @@ Versions below are the resolved versions recorded in `pnpm-lock.yaml`.
   the LICENSE shipped in `node_modules/drizzle-orm`.
 - Stripe, Resend, and Cloudflare are service dependencies, not bundled code —
   only their SDKs/CLIs are dependencies (listed above).
+
+The PostgreSQL driver adds MIT-licensed `pg-cloudflare`, `pg-connection-string`,
+`pg-pool`, `pg-protocol`, `pg-types`, `pgpass`, `postgres-array`, `postgres-bytea`,
+`postgres-date`, `postgres-interval`, and `xtend`, plus ISC-licensed `pg-int8` and
+`split2`. Their installed packages retain the upstream license files.

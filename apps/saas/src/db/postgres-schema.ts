@@ -1,0 +1,346 @@
+import { sql } from "drizzle-orm";
+import { index, bigint, boolean, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+
+/**
+ * Drizzle schema for the SaaS PostgreSQL database.
+ *
+ * The `user`, `session`, `account`, and `verification` tables are the Better
+ * Auth core schema (including the admin plugin's extra columns), generated to
+ * match `better-auth/adapters/drizzle` with `provider: "pg"`. `stripeEvent`
+ * is app-specific: it deduplicates incoming Stripe webhooks by event id.
+ */
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").default(false).notNull(),
+  image: text("image"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+    .default(sql`now()`)
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+    .default(sql`now()`)
+    .$onUpdate(() => new Date())
+    .notNull(),
+  role: text("role"),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires", { withTimezone: true, mode: "date" }),
+}).enableRLS();
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .$onUpdate(() => new Date())
+      .notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    impersonatedBy: text("impersonated_by"),
+  },
+  (table) => [index("session_userId_idx").on(table.userId)],
+).enableRLS();
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", {
+      withTimezone: true,
+      mode: "date",
+    }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
+      withTimezone: true,
+      mode: "date",
+    }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("account_userId_idx").on(table.userId)],
+).enableRLS();
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("verification_identifier_idx").on(table.identifier)],
+).enableRLS();
+
+/**
+ * App tables below.
+ */
+
+/** One row per user holding the app's own billing/usage state. */
+export const entitlement = pgTable("entitlement", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Stripe customer id, once a checkout or subscription creates one. */
+  stripeCustomerId: text("stripe_customer_id"),
+  /** Active Stripe subscription id, if any. */
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  /** Plan key, e.g. "pro". Null when on the free plan. */
+  plan: text("plan"),
+  /** Subscription status string reported by Stripe (e.g. "active"). */
+  status: text("status").default("free").notNull(),
+  /** Usage credits remaining. Integer minor units — 1 credit = 1 unit. */
+  credits: bigint("credits", { mode: "number" }).default(0).notNull(),
+  creditDebt: bigint("credit_debt", { mode: "number" }).default(0).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+    .default(sql`now()`)
+    .$onUpdate(() => new Date())
+    .notNull(),
+}).enableRLS();
+
+/** Deduplication for Stripe webhooks — one row per processed event id. */
+export const stripeEvent = pgTable("stripe_event", {
+  /** Stripe event id (e.g. `evt_...`), used as the dedup key. */
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  processedAt: timestamp("processed_at", { withTimezone: true, mode: "date" })
+    .default(sql`now()`)
+    .notNull(),
+}).enableRLS();
+
+/**
+ * User-generated API keys for Bearer auth against the JSON API.
+ *
+ * Only the SHA-256 hash of the key is stored — the raw key is returned once at
+ * creation and never persisted. `prefix` holds the first 8 characters so the
+ * settings UI can label each key without exposing it.
+ */
+export const apiKey = pgTable(
+  "api_key",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Human label, e.g. "CI pipeline". */
+    name: text("name").notNull(),
+    /** SHA-256 hex digest of the raw key — never store the raw key itself. */
+    keyHash: text("key_hash").notNull().unique(),
+    /** First 8 characters of the raw key (e.g. `sk_live_`), display only. */
+    prefix: text("prefix").notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true, mode: "date" }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("api_key_userId_idx").on(table.userId)],
+).enableRLS();
+
+/** Audit trail of credit-consuming actions — one row per action. */
+export const usageEvent = pgTable(
+  "usage_event",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** What ran, e.g. "paywalled-action". */
+    action: text("action").notNull(),
+    /** Credits spent. Integer minor units — 1 credit = 1 unit. */
+    creditsUsed: bigint("credits_used", { mode: "number" }).notNull(),
+    /** JSON blob for extra context (request id, params, …). */
+    metadata: text("metadata"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (table) => [index("usage_event_userId_idx").on(table.userId)],
+).enableRLS();
+
+/** Newsletter subscribers — email + opt-in timestamp. */
+export const newsletterSubscriber = pgTable("newsletter_subscriber", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true, mode: "date" }),
+  unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true, mode: "date" }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+    .default(sql`now()`)
+    .notNull(),
+}).enableRLS();
+
+/** Waitlist signups — email + optional acquisition source. */
+export const waitlistEntry = pgTable("waitlist_entry", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  /** Where the signup came from, e.g. "homepage". Null when omitted. */
+  source: text("source"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+    .default(sql`now()`)
+    .notNull(),
+}).enableRLS();
+
+/**
+ * In-app notifications for the bell dropdown. `type` is a free-form label —
+ * "info" | "success" | "warning" | "billing" | "system" — that the UI maps to
+ * a left-border color. `readAt` doubles as the read flag (null = unread).
+ */
+export const notification = pgTable(
+  "notification",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Category label: "info" | "success" | "warning" | "billing" | "system". */
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    body: text("body"),
+    readAt: timestamp("read_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (table) => [index("notification_userId_idx").on(table.userId)],
+).enableRLS();
+
+/** User-uploaded files stored in R2. */
+export const userFile = pgTable(
+  "user_file",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Original filename. */
+    name: text("name").notNull(),
+    /** R2 object key. */
+    key: text("key").notNull().unique(),
+    /** MIME type. */
+    contentType: text("content_type").notNull(),
+    /** Size in bytes. */
+    sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (table) => [index("user_file_userId_idx").on(table.userId)],
+).enableRLS();
+
+export const product = pgTable("product", {
+  code: text("code").primaryKey(),
+  name: text("name").notNull(),
+  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+  currency: text("currency").notNull(),
+  mode: text("mode").notNull(),
+  credits: bigint("credits", { mode: "number" }).notNull(),
+  stripePriceId: text("stripe_price_id"),
+  active: boolean("active").default(true).notNull(),
+}).enableRLS();
+
+/** Immutable product snapshot and owner; retained without identity after account deletion. */
+export const billingOrder = pgTable(
+  "billing_order",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    requestKey: text("request_key").notNull(),
+    productCode: text("product_code").notNull(),
+    productName: text("product_name").notNull(),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    currency: text("currency").notNull(),
+    mode: text("mode").notNull(),
+    credits: bigint("credits", { mode: "number" }).notNull(),
+    stripePriceId: text("stripe_price_id").notNull(),
+    status: text("status").default("creating").notNull(),
+    customerId: text("customer_id"),
+    checkoutSessionId: text("checkout_session_id").unique(),
+    checkoutUrl: text("checkout_url"),
+    subscriptionId: text("subscription_id"),
+    initialSettlementKey: text("initial_settlement_key"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("billing_order_user_idx").on(table.userId),
+    uniqueIndex("billing_order_user_request_unique").on(table.userId, table.requestKey),
+  ],
+).enableRLS();
+
+export const billingSubscription = pgTable("billing_subscription", {
+  id: text("id").primaryKey(),
+  orderId: text("order_id")
+    .notNull()
+    .references(() => billingOrder.id),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  customerId: text("customer_id").notNull(),
+  status: text("status").notNull(),
+  /** Existing SQL name; covers both boolean and timestamp-based scheduled cancellation. */
+  cancelScheduled: boolean("cancel_at_period_end").default(false).notNull(),
+  eventCreated: bigint("event_created", { mode: "number" }).notNull(),
+}).enableRLS();
+
+/** One settled payment per intent or subscription invoice, independent of event ids. */
+export const settledPayment = pgTable("settled_payment", {
+  id: text("id").primaryKey(),
+  orderId: text("order_id")
+    .notNull()
+    .references(() => billingOrder.id),
+  paymentIntentId: text("payment_intent_id").unique(),
+  invoiceId: text("invoice_id").unique(),
+  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+  credits: bigint("credits", { mode: "number" }).notNull(),
+  refundedCents: bigint("refunded_cents", { mode: "number" }).default(0).notNull(),
+  reversedCredits: bigint("reversed_credits", { mode: "number" }).default(0).notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+}).enableRLS();
+
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    kind: text("kind").notNull(),
+    sourceKey: text("source_key").notNull().unique(),
+    orderId: text("order_id").references(() => billingOrder.id),
+    action: text("action"),
+    balanceAfter: bigint("balance_after", { mode: "number" }).default(0).notNull(),
+    debtAfter: bigint("debt_after", { mode: "number" }).default(0).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("credit_ledger_user_idx").on(table.userId, table.createdAt)],
+).enableRLS();

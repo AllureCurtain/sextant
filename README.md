@@ -155,3 +155,17 @@ The authenticated KV demo stores values separately for each user. Demo keys
 cannot access internal runtime configuration or legacy unscoped KV values.
 Keys are limited to 128 ASCII letters, digits, dots, underscores, colons and
 hyphens; values are limited to 64 KiB of UTF-8 data.
+
+### Database backends
+
+D1 remains the default. `DATABASE_PROVIDER=postgres` selects the PostgreSQL
+adapter, targeting Supabase PostgreSQL. Better Auth and R2 remain in use;
+Supabase Auth and browser-side database access are not required. Both adapters
+implement the same application repositories and atomic credit/payment behavior.
+
+`pnpm test:postgres`, `pnpm test:postgres:email`, `pnpm test:postgres:google`, and
+`pnpm test:postgres:e2e` run the existing real Worker suites on disposable local
+PostgreSQL databases (Docker required unless a dedicated loopback CI database
+is configured). See [database development](docs/development.md#postgresql-development).
+Hosted Supabase/Hyperdrive acceptance requires dedicated owner resources and
+has not been performed. First-deploy automation is tracked separately in #37.

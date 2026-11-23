@@ -261,3 +261,28 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Phase 1 extracts the D1 implementation (#35); PostgreSQL (#36) and deployment
   integration (#37) follow. Hosted Supabase acceptance requires dedicated owner
   resources and must not be claimed from local PostgreSQL evidence.
+
+## 2026-11-23 — PostgreSQL backend and shared settlement policy
+
+- Add `DATABASE_PROVIDER=postgres` alongside the default `d1`, with independent
+  Drizzle schemas and migration histories. PostgreSQL is first targeted at
+  Supabase; the application continues to own authentication with Better Auth.
+- Keep application records identical across drivers. PostgreSQL uses bigint
+  for integer units and epoch timestamps, timestamptz for Date values, and
+  boolean for flags. Safe-integer constraints protect money and balances.
+- Share payment ownership, amount and lifecycle validation above the adapters.
+  D1 accumulates its existing atomic batch; PostgreSQL executes the policy in
+  a transaction with account row locks and an event advisory lock. PostgreSQL
+  ledger validation/application triggers retain the same debit, debt, usage
+  and idempotency behavior as D1, including direct database maintenance writes.
+- Node-postgres pools belong to a single Worker request, with cleanup after
+  tracked background data work. Hosted PostgreSQL requires Hyperdrive; direct
+  URLs are allowed only for loopback test/development. Keep Hyperdrive query
+  caching disabled when provisioning it in the deployment phase.
+- Enable RLS with no client policies on application tables, preventing
+  Supabase's anonymous/authenticated Data API roles from exposing backend data.
+  The server uses a trusted owner connection; user authorization remains in
+  Better Auth and ownership-scoped repository operations.
+- Run shared actual-Worker HTTP, email, signed OAuth and browser acceptance
+  against disposable PostgreSQL databases. Keep a PostgreSQL upgrade/RLS test
+  alongside the D1 upgrade test. Hosted Supabase evidence remains pending.

@@ -52,9 +52,9 @@ betterAuth({
         <ul className="mt-5 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
           <li>
             <strong className="font-medium text-ink-1">Session model</strong> — sessions are rows in
-            the D1 <code className="font-mono text-xs">session</code> table, issued as an HTTP-only
-            cookie. There is no JWT to validate; each request reads the session row through the
-            Drizzle adapter.
+            the selected database <code className="font-mono text-xs">session</code> table, issued
+            as an HTTP-only cookie. There is no JWT to validate; each request reads the session row
+            through the Drizzle adapter.
           </li>
           <li>
             <strong className="font-medium text-ink-1">Cookie bridge</strong> —{" "}

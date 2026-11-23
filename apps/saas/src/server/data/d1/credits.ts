@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { entitlement } from "../../../db/schema";
 import { getDb } from "./client";
-import { getEnv } from "../../env";
+import { requireD1 } from "./binding";
 
 import { SIGNUP_CREDITS, validateCreditUnits } from "../policy";
 
 /** D1 batch + ledger triggers make initialization and the signup grant atomic. */
 export async function getOrCreateEntitlement(userId: string) {
-  const db = getEnv().DB;
+  const db = requireD1();
   const now = Date.now();
   await db.batch([
     db
@@ -33,7 +33,7 @@ export async function consumeCredits(
 ): Promise<{ ok: boolean; credits: number; ledgerId: string }> {
   validateCreditUnits(amount);
   await getOrCreateEntitlement(userId);
-  const db = getEnv().DB;
+  const db = requireD1();
   const id = `consume:${userId}:${requestKey}`;
   const results = await db.batch([
     db
@@ -60,8 +60,8 @@ export async function grantCredits(
 ) {
   validateCreditUnits(amount);
   await getOrCreateEntitlement(userId);
-  await getEnv()
-    .DB.prepare(
+  await requireD1()
+    .prepare(
       "INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",
     )
     .bind(crypto.randomUUID(), userId, amount, kind, sourceKey, Date.now())

@@ -456,5 +456,48 @@ Drizzle schemas and driver calls inside `server/data/d1/`. Authentication uses
 Add a typed method to `data/contracts.ts` before implementing a new data
 operation. Preserve user ownership filters in repository methods. Changes to
 credit or payment persistence must pass real Worker concurrency, retry and
-rollback tests (`pnpm test:integration`). D1 remains the only selectable backend
-until the PostgreSQL implementation and deployment work are complete (#36/#37).
+rollback tests (`pnpm test:integration`). D1 remains the default; the PostgreSQL adapter implements the same contract.
+
+## PostgreSQL development
+
+Set `DATABASE_PROVIDER=postgres` and `APP_ENV=development` in the SaaS `.dev.vars`,
+with a loopback `DATABASE_URL`. The Worker opens request-scoped connections with
+node-postgres. Hosted Workers require a `HYPERDRIVE` binding instead; provision
+it against the Supabase direct connection with query caching disabled. Database
+passwords must not be committed or placed in public variables.
+
+Use a separate shell `DATABASE_MIGRATION_URL` for migration tooling. The initial
+implementation expects a trusted database owner connection: application tables
+have RLS enabled with no client policies, so Supabase public API roles cannot
+read them. The connection is server-only; ownership checks still apply to every
+user operation. Do not enable Supabase client policies for authentication or
+billing tables. Separate runtime-role hardening requires an explicit policy
+and grants design before changing this connection model.
+
+```bash
+pnpm --filter @sextant/saas db:generate:postgres
+pnpm db:migrate:postgres
+pnpm dev:saas
+pnpm test:postgres
+pnpm test:postgres:email
+pnpm test:postgres:google
+pnpm test:postgres:e2e
+```
+
+The PostgreSQL migration journal lives in `apps/saas/drizzle-postgres`; D1 keeps
+its existing `drizzle` history. Migration commands use an advisory lock and
+Drizzle's transaction/journal; reapplication is safe. Review custom ledger
+triggers and RLS changes alongside generated schema SQL. Upgrading an existing
+PostgreSQL baseline preserves balances as opening ledger entries. This is not
+a D1-to-PostgreSQL data transfer command; changing a provider does not move data.
+
+Tests automatically start a disposable `postgres:17-alpine` Docker container,
+create a randomly named database, apply migrations, run real Workers and remove
+only that test database/container. CI may set `SEXTANT_TEST_POSTGRES_URL` to a
+dedicated loopback PostgreSQL administrator connection with database/role creation
+permission. Never point tests at shared application data. Test credentials and
+logs stay in ignored private run directories; only result summaries are publishable.
+
+Local tests validate PostgreSQL behavior, not the hosted Supabase network path,
+TLS configuration or Hyperdrive behavior. Those require a dedicated hosted
+acceptance run. Provider-aware provisioning and CI are tracked in #37.

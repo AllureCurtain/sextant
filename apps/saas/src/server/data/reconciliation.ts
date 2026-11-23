@@ -1,0 +1,144 @@
+import type { OrderRecord, ReconciliationResult } from "./contracts";
+import type { NormalizedPaymentEvent, Settlement, SubscriptionSnapshot } from "../payments/types";
+
+export interface PaymentRecord {
+  id: string;
+  orderId: string;
+  amountCents: number;
+  credits: number;
+  refundedCents: number;
+  reversedCredits: number;
+}
+type CheckoutEvent = Extract<NormalizedPaymentEvent, { action: "checkout" }>;
+
+/** Implementations commit all effects and the event marker atomically. */
+export interface ReconciliationStore {
+  findOrder(id: string): Promise<OrderRecord | undefined>;
+  findPayment(intentId: string): Promise<PaymentRecord | undefined>;
+  hasCustomer(customerId: string): Promise<boolean>;
+  ensureCredits(userId: string): Promise<unknown>;
+  checkout(order: OrderRecord, event: CheckoutEvent): Promise<void>;
+  grant(order: OrderRecord, payment: Settlement, kind: string): Promise<void>;
+  refund(
+    paymentId: string,
+    amountCents: number,
+    credits: number,
+    refundedCents: number,
+  ): Promise<void>;
+  subscription(order: OrderRecord, snapshot: SubscriptionSnapshot): Promise<void>;
+  failOrder(order: OrderRecord): Promise<void>;
+  finish(event: NormalizedPaymentEvent): Promise<boolean>;
+}
+
+function verifyOrder(
+  row: OrderRecord,
+  userId: string | undefined,
+  customerId: string,
+  priceId: string,
+  quantity: number,
+) {
+  if (
+    row.userId !== userId ||
+    row.customerId !== customerId ||
+    row.stripePriceId !== priceId ||
+    quantity !== 1
+  )
+    throw new Error("Payment ownership or product mismatch");
+}
+
+/** Provider-independent settlement policy shared by every database implementation. */
+export async function applyReconciliation(
+  event: NormalizedPaymentEvent,
+  requestId: string,
+  store: ReconciliationStore,
+): Promise<ReconciliationResult> {
+  let order: OrderRecord | undefined;
+  async function grant(row: OrderRecord, payment: Settlement, kind: string) {
+    if (payment.amountCents !== row.amountCents || payment.currency !== row.currency)
+      throw new Error("Settled amount does not match order snapshot");
+    await store.grant(row, payment, kind);
+    if (payment.refundedCents > 0)
+      await store.refund(payment.id, payment.amountCents, row.credits, payment.refundedCents);
+  }
+  async function subscription(row: OrderRecord, snapshot: SubscriptionSnapshot) {
+    verifyOrder(row, snapshot.userId, snapshot.customerId, snapshot.priceId, snapshot.quantity);
+    if (row.mode !== "subscription") throw new Error("Unexpected subscription for one-time order");
+    await store.subscription(row, snapshot);
+  }
+  if (
+    event.action === "checkout" ||
+    event.action === "invoice" ||
+    event.action === "subscription"
+  ) {
+    const orderId = event.action === "subscription" ? event.subscription.orderId : event.orderId;
+    if (orderId) {
+      order = await store.findOrder(orderId);
+      if (!order) {
+        const customerId =
+          event.action === "subscription" ? event.subscription.customerId : event.customerId;
+        if (await store.hasCustomer(customerId))
+          throw new Error("Order not yet available; retry event");
+      }
+      if (order?.userId) {
+        await store.ensureCredits(order.userId);
+        if (event.action === "checkout") {
+          verifyOrder(order, event.userId, event.customerId, event.priceId, event.quantity);
+          if (
+            order.mode !== event.mode ||
+            order.amountCents !== event.amountCents ||
+            order.currency !== event.currency ||
+            (order.checkoutSessionId && order.checkoutSessionId !== event.sessionId)
+          )
+            throw new Error("Checkout does not match order");
+          await store.checkout(order, event);
+          if (event.settlement) await grant(order, event.settlement, "purchase");
+        } else if (event.action === "invoice") {
+          verifyOrder(order, event.userId, event.customerId, event.priceId, event.quantity);
+          if (order.mode !== "subscription")
+            throw new Error("Invoice does not match subscription order");
+          if (
+            event.paid &&
+            ["subscription_create", "subscription_cycle"].includes(event.reason ?? "")
+          )
+            await grant(
+              order,
+              event.settlement,
+              event.reason === "subscription_create"
+                ? "subscription_initial"
+                : "subscription_renewal",
+            );
+          else if (!event.paid) await store.failOrder(order);
+          await subscription(order, event.subscription);
+        } else await subscription(order, event.subscription);
+      }
+    }
+  } else if (event.action === "refund") {
+    const payment = await store.findPayment(event.paymentIntentId);
+    if (!payment) {
+      if (await store.hasCustomer(event.customerId))
+        throw new Error("Refund arrived before settlement; retry event");
+    } else {
+      order = await store.findOrder(payment.orderId);
+      if (
+        !order ||
+        order.customerId !== event.customerId ||
+        order.currency !== event.currency ||
+        payment.amountCents !== event.amountCents
+      )
+        throw new Error("Refund ownership or amount mismatch");
+      if (order.userId)
+        await store.refund(payment.id, payment.amountCents, payment.credits, event.refundedCents);
+    }
+  }
+  const grantApplied = await store.finish(event);
+  console.log(
+    JSON.stringify({
+      requestId,
+      eventId: event.id,
+      eventType: event.type,
+      orderId: order?.id ?? null,
+      action: event.action,
+    }),
+  );
+  return { grantApplied, order };
+}

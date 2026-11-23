@@ -10,7 +10,7 @@ Sextant is a Cloudflare-native template for building outbound sites fast: one re
 | Content site    | Astro + `@astrojs/cloudflare`                                   |
 | SaaS app        | TanStack Start + Hono, React 19                                 |
 | Runtime         | Cloudflare Workers (Wrangler); Node 22 LTS or newer for tooling |
-| Database        | Cloudflare D1 + Drizzle ORM                                     |
+| Database        | Cloudflare D1 or Supabase PostgreSQL + Drizzle ORM              |
 | Files           | Cloudflare R2                                                   |
 | Auth            | Better Auth                                                     |
 | Payments        | Stripe (test mode by default)                                   |

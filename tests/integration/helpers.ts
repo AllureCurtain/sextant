@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
@@ -88,6 +89,32 @@ export async function sql(
   directory = process.env.SEXTANT_TEST_RUN!,
   config = resolve(directory, "wrangler.json"),
 ) {
+  if (process.env.SEXTANT_TEST_DATABASE === "postgres") {
+    const { Pool } = createRequire(resolve("apps/saas/package.json"))("pg");
+    const pool = new Pool({ connectionString: process.env.SEXTANT_TEST_DATABASE_URL, max: 1 });
+    try {
+      const result = await pool.query(query);
+      const output = Array.isArray(result) ? result.at(-1) : result;
+      return output.rows.map((row: Record<string, unknown>) =>
+        Object.fromEntries(
+          Object.entries(row).map(([key, value]) => {
+            const type = output.fields.find(
+              (field: { name: string }) => field.name === key,
+            )?.dataTypeID;
+            if ((type === 20 || type === 16) && value !== null) {
+              const number = Number(value);
+              if (!Number.isSafeInteger(number))
+                throw new Error("Unsafe database integer in test fixture");
+              return [key, number];
+            }
+            return [key, value];
+          }),
+        ),
+      );
+    } finally {
+      await pool.end();
+    }
+  }
   const { stdout: text } = await execute(
     process.platform === "win32" ? "pnpm.cmd" : "pnpm",
     [
