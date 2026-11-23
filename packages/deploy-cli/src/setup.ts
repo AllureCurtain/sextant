@@ -1,3 +1,4 @@
+import { jobsConfig } from "../../../scripts/jobs-config.mjs";
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -132,6 +133,25 @@ export function configureSaas(
       }),
     );
   };
+  const jobs = jobsConfig(settings.saasName);
+  const queues = config.queues === undefined ? {} : object(config.queues);
+  const producers = (queues.producers ?? []) as JsonObject[];
+  const consumers = (queues.consumers ?? []) as JsonObject[];
+  if (!Array.isArray(producers) || !Array.isArray(consumers))
+    throw new Error("Invalid queue configuration");
+  const oldNames = new Set(producers.filter((p) => p.binding === "JOBS").map((p) => p.queue));
+  set(
+    ["queues", "producers"],
+    [...producers.filter((p) => p.binding !== "JOBS"), ...jobs.producers],
+  );
+  set(
+    ["queues", "consumers"],
+    [...consumers.filter((c) => !oldNames.has(c.queue)), ...jobs.consumers],
+  );
+  const triggers = config.triggers === undefined ? {} : object(config.triggers);
+  const crons = triggers.crons ?? [];
+  if (!Array.isArray(crons)) throw new Error("Invalid cron configuration");
+  set(["triggers", "crons"], [...new Set([...crons, "*/5 * * * *"])]);
   set(["name"], settings.saasName);
   set(["account_id"], accountId);
   if (postgres) {
@@ -272,6 +292,18 @@ export function runSetup(options: SetupOptions) {
       // Some account-level Wrangler commands deliberately skip config loading.
       env: { ...extra.env, ...accountEnv },
     });
+  run(
+    [
+      "exec",
+      "node",
+      "scripts/jobs-setup.mjs",
+      "--worker",
+      settings.saasName,
+      "--config",
+      provisionConfig,
+    ],
+    { env: accountEnv },
+  );
   let databaseId: string | undefined;
   if (provider === "d1") {
     let databases = jsonList(

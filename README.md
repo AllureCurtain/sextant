@@ -187,3 +187,9 @@ The committed Wrangler configuration selects the remote migration backend.
 See `docs/development.md` for the Supabase setup, separate PostgreSQL staging,
 credential handling and recovery procedure. Changing the provider creates a
 separate data store; existing users, sessions and balances are not transferred.
+
+Transactional emails use a private R2 outbox and Cloudflare Queues, with bounded
+retry, a dead-letter queue and scheduled recovery of unpublished work. Setup
+provisions the queues. Successful delivery removes private payloads; provider
+acceptance and real inbox receipt remain separate checks. See the development
+guide for safe replay, expiry and delivery guarantees.

@@ -76,3 +76,6 @@ CRISP_WEBSITE_ID=
 
 # Controlled local integration tests only; rejected outside APP_ENV=test.
 STRIPE_API_BASE_URL=
+
+# JOBS is a Wrangler queue binding, not a secret. deploy:setup/staging:setup
+# provision the queue, dead-letter destination and five-minute maintenance Cron.

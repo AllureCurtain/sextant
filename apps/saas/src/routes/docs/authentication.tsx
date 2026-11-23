@@ -140,7 +140,7 @@ GOOGLE_CLIENT_SECRET=...`}</Code>
             That calls <code className="font-mono text-xs">sendPasswordResetEmail</code> in{" "}
             <code className="font-mono text-xs">src/server/emails.ts</code>, which renders the{" "}
             <code className="font-mono text-xs">passwordResetEmail</code> template and queues the
-            send with <code className="font-mono text-xs">ctx.waitUntil</code> — the HTTP response
+            send with <code className="font-mono text-xs">durable outbox</code> — the HTTP response
             never waits on the email provider.
           </li>
           <li>

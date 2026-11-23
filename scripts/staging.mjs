@@ -1,3 +1,5 @@
+import { jobsConfig } from "./jobs-config.mjs";
+import { ensureJobQueues } from "./jobs-setup.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -119,6 +121,13 @@ if (command === "setup") {
   if (!buckets.includes(`${prefix}-files`))
     wrangler(["r2", "bucket", "create", `${prefix}-files`, "--no-update-config"]);
   if (!namespace?.id) throw new Error("Staging provisioning incomplete");
+  const provisionConfig = resolve(directory, "jobs-provision.json");
+  writeJson(provisionConfig, {
+    name: `${prefix}-saas`,
+    account_id: env.CLOUDFLARE_ACCOUNT_ID,
+    compatibility_date: "2025-09-02",
+  });
+  ensureJobQueues(`${prefix}-saas`, provisionConfig);
   writeJson(manifestPath, {
     provider: database.provider,
     databaseId,
@@ -166,6 +175,8 @@ writeJson(saasConfig, {
           },
         ]
       : undefined,
+  queues: jobsConfig(`${prefix}-saas`),
+  triggers: { crons: ["*/5 * * * *"] },
   r2_buckets: [{ binding: "BUCKET", bucket_name: resources.bucket }],
   kv_namespaces: [{ binding: "KV", id: resources.kvId }],
   vars,

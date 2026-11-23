@@ -1,3 +1,4 @@
+import { retryJob } from "./jobs";
 import { deferDataWork } from "./data/context";
 import { Hono } from "hono";
 import { requestLogEntry } from "./request-log";
@@ -23,6 +24,7 @@ import { reconcilePaymentEvent } from "./payments/reconcile";
 import { rateLimit } from "./rate-limit";
 import { userCacheKey } from "./cache";
 import {
+  retryJobRequestSchema,
   cacheKeySchema,
   cachePutRequestSchema,
   chatRequestSchema,
@@ -631,7 +633,7 @@ app.post("/api/webhooks/stripe", async (c) => {
     if (applied.grantApplied && applied.order?.userId) {
       const owner = await getStore().users.find(applied.order.userId);
       if (owner)
-        sendReceiptEmail(owner.email, {
+        await sendReceiptEmail(owner.email, {
           name: owner.name,
           amountCents: applied.order.amountCents,
           currency: applied.order.currency,
@@ -774,6 +776,23 @@ app.delete("/api/files/:id", async (c) => {
   await env.BUCKET.delete(row.key);
   await getStore().files.delete(row.id, session.user.id);
   return c.json({ ok: true });
+});
+
+app.post("/api/admin/jobs/:id/retry", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+  if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
+  const id = idempotencyKeySchema.safeParse(c.req.param("id"));
+  if (!id.success || !retryJobRequestSchema.safeParse(await c.req.json().catch(() => null)).success)
+    return c.json({ error: "invalid request" }, 400);
+  try {
+    const status = await retryJob(id.data);
+    if (status === "missing") return c.json({ error: "not found" }, 404);
+    if (status !== "queued") return c.json({ error: "job is active or expired" }, 409);
+    return c.json({ status });
+  } catch {
+    return c.json({ error: "retry temporarily unavailable" }, 503);
+  }
 });
 
 // ── AI playground (Workers AI) ─────────────────────────────────────────────

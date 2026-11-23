@@ -1,3 +1,4 @@
+import { consumeJobs, maintainJobs } from "./server/jobs";
 import { withDataContext } from "./server/data/context";
 import { createServerEntry } from "@tanstack/react-start/server-entry";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
@@ -14,7 +15,7 @@ import { getEnv } from "./server/env";
 
 const startHandler = createStartHandler(defaultStreamHandler);
 
-export default createServerEntry({
+const entry = createServerEntry({
   fetch(request: Request) {
     return withDataContext(async () => {
       const url = new URL(request.url);
@@ -33,3 +34,11 @@ export default createServerEntry({
     });
   },
 });
+
+export default {
+  ...entry,
+  queue: consumeJobs,
+  async scheduled() {
+    await maintainJobs();
+  },
+};

@@ -64,6 +64,25 @@
   // EMAIL_PROVIDER=cloudflare, transactional email is sent through this
   // binding instead of Resend (see src/server/emails.ts). Uncomment to enable:
   // "send_email": [{ "name": "SEND_EMAIL" }],
+  "queues": {
+    "producers": [
+      {
+        "binding": "JOBS",
+        "queue": "sextant-saas-jobs",
+      },
+    ],
+    "consumers": [
+      {
+        "queue": "sextant-saas-jobs",
+        "max_batch_size": 5,
+        "max_batch_timeout": 1,
+        "max_retries": 5,
+        "retry_delay": 30,
+        "dead_letter_queue": "sextant-saas-jobs-dlq",
+      },
+    ],
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
     "APP_ENV": "production",
     "DATABASE_PROVIDER": "d1",
