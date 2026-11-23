@@ -194,6 +194,9 @@ provisions the queues. Successful delivery removes private payloads; provider
 acceptance and real inbox receipt remain separate checks. See the development
 guide for safe replay, expiry and delivery guarantees.
 
+Transactional email templates escape dynamic HTML values while preserving the
+plain-text message, so account names cannot inject message markup.
+
 Hosted abuse controls are configured by setup: public endpoints use IP policies
 and protected operations also use verified-user policies. Missing hosted rate
 limit bindings fail closed with 503. Cloudflare limits are approximate per

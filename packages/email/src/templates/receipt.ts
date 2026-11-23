@@ -1,3 +1,5 @@
+import { escapeHtml } from "./escape-html";
+
 /** Receipt / order-confirmation email after a Stripe checkout completes. */
 export function receiptEmail(input: {
   name?: string;
@@ -10,6 +12,6 @@ export function receiptEmail(input: {
   const greeting = input.name ? `Hi ${input.name},` : "Hi,";
   const subject = `Your receipt — ${input.planName}`;
   const text = `${greeting}\n\nThanks for your purchase of ${input.planName} for ${input.currency.toUpperCase()} ${amount}.\n\nYou can view your account here: ${input.siteUrl}\n\n— The Sextant team`;
-  const html = `<p>${greeting}</p><p>Thanks for your purchase of <strong>${input.planName}</strong> for ${input.currency.toUpperCase()} ${amount}.</p><p>You can <a href="${input.siteUrl}">view your account here</a>.</p><p>— The Sextant team</p>`;
+  const html = `<p>${escapeHtml(greeting)}</p><p>Thanks for your purchase of <strong>${escapeHtml(input.planName)}</strong> for ${escapeHtml(input.currency.toUpperCase())} ${escapeHtml(amount)}.</p><p>You can <a href="${escapeHtml(input.siteUrl)}">view your account here</a>.</p><p>— The Sextant team</p>`;
   return { subject, html, text };
 }
