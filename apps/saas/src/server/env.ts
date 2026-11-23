@@ -15,6 +15,8 @@ export interface Env {
   APP_ENV?: string;
   APP_REVISION?: string;
   NO_INDEX?: string;
+  /** Dedicated monitoring credential; never shared with browser clients. */
+  OPS_TOKEN?: string;
   EMAIL_FROM?: string;
   /** Resend on staging may send only to this designated acceptance inbox. */
   EMAIL_TEST_RECIPIENT?: string;

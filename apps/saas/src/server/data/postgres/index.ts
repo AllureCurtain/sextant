@@ -9,6 +9,9 @@ import type { AppStore } from "../contracts";
 export function createPostgresStore(): AppStore {
   const db = getDb();
   return {
+    async health() {
+      await db.select({ id: s.user.id }).from(s.user).limit(1);
+    },
     users: {
       find: (id) => db.query.user.findFirst({ where: eq(s.user.id, id) }),
       list: () => db.select().from(s.user),

@@ -42,3 +42,5 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 24  | Provider-aware database setup, deployment and CI (#37)                         | review   |
 
 | 26 | Atomic file quotas and R2 recovery (#42) | active |
+
+| 28 | Readiness checks and recovery drills (#44) | active |

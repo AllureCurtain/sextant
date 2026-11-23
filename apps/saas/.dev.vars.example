@@ -80,3 +80,6 @@ STRIPE_API_BASE_URL=
 # File quotas include unfinished uploads and pending deletions.
 FILE_QUOTA_BYTES="104857600"
 FILE_QUOTA_COUNT="100"
+
+# Optional dedicated bearer token for /api/ready. Use 32+ random characters.
+OPS_TOKEN=""

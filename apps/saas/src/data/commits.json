@@ -1,32 +1,102 @@
 [
   {
-    "hash": "4d4ce4c",
-    "message": "Scaffold Sextant: Cloudflare-native SaaS template (#1)",
-    "date": "2026-11-14T03:06:42-08:00"
+    "hash": "48b89f4",
+    "message": "Merge pull request #47 from AllureCurtain/fix/file-storage-recovery",
+    "date": "2026-11-23T22:03:03+08:00"
   },
   {
-    "hash": "9fbcf01",
-    "message": "Clarify language rule: Chinese chat OK, English artifacts only",
-    "date": "2026-11-14T10:24:00+08:00"
+    "hash": "6e9bb6f",
+    "message": "fix: reserve file quotas and recover partial storage operations",
+    "date": "2026-11-23T21:54:05+08:00"
   },
   {
-    "hash": "f91554d",
-    "message": "Build from official starters only; drop third-party boilerplate",
-    "date": "2026-11-14T10:16:33+08:00"
+    "hash": "446618b",
+    "message": "Merge pull request #40 from AllureCurtain/feat/database-deployment",
+    "date": "2026-11-23T21:39:16+08:00"
   },
   {
-    "hash": "e3bb5e8",
-    "message": "Apply house norms: AGENTS.md, settled stack, all-English",
-    "date": "2026-11-14T10:11:17+08:00"
+    "hash": "1e317ee",
+    "message": "Merge pull request #39 from AllureCurtain/feat/postgres-database",
+    "date": "2026-11-23T21:39:03+08:00"
   },
   {
-    "hash": "5dd6353",
-    "message": "Scaffold Sextant: README + build plan (docs/PLAN.md)",
-    "date": "2026-11-14T10:02:31+08:00"
+    "hash": "25cf96f",
+    "message": "Merge pull request #38 from AllureCurtain/refactor/database-access",
+    "date": "2026-11-23T21:38:53+08:00"
   },
   {
-    "hash": "25914f8",
-    "message": "Initial commit",
-    "date": "2026-11-14T10:01:20+08:00"
+    "hash": "01e6f63",
+    "message": "docs: record hosted Supabase acceptance evidence",
+    "date": "2026-11-23T20:14:45+08:00"
+  },
+  {
+    "hash": "3101d16",
+    "message": "fix: initialize new staging Workers before secret upload",
+    "date": "2026-11-23T19:57:36+08:00"
+  },
+  {
+    "hash": "e77aff8",
+    "message": "feat: add provider-aware database setup and deployment",
+    "date": "2026-11-23T19:09:06+08:00"
+  },
+  {
+    "hash": "b5a3f18",
+    "message": "feat: add PostgreSQL adapter with shared billing acceptance",
+    "date": "2026-11-23T18:32:35+08:00"
+  },
+  {
+    "hash": "904fe0e",
+    "message": "refactor: isolate application data access behind typed repositories",
+    "date": "2026-11-23T17:58:46+08:00"
+  },
+  {
+    "hash": "a53e176",
+    "message": "Merge pull request #34 from AllureCurtain/fix/auth-log-retention",
+    "date": "2026-11-23T01:09:48+08:00"
+  },
+  {
+    "hash": "e9928e5",
+    "message": "fix: retain safe application diagnostics for hosted OAuth investigation",
+    "date": "2026-11-23T01:00:13+08:00"
+  },
+  {
+    "hash": "df2f129",
+    "message": "Merge pull request #32 from AllureCurtain/fix/first-deploy",
+    "date": "2026-11-23T00:59:10+08:00"
+  },
+  {
+    "hash": "285d368",
+    "message": "fix: invoke native and JavaScript pnpm entries correctly",
+    "date": "2026-11-23T00:54:49+08:00"
+  },
+  {
+    "hash": "478ddba",
+    "message": "docs: complete first-deploy guidance and handle missing Workers safely",
+    "date": "2026-11-23T00:50:27+08:00"
+  },
+  {
+    "hash": "f5fb75a",
+    "message": "fix: provision and deploy configured templates with explicit project settings",
+    "date": "2026-11-23T00:45:32+08:00"
+  },
+  {
+    "hash": "654c797",
+    "message": "Merge pull request #31 from AllureCurtain/fix/cache-isolation",
+    "date": "2026-11-23T00:43:02+08:00"
+  },
+  {
+    "hash": "077eee0",
+    "message": "docs: describe private cache demo contracts and limits",
+    "date": "2026-11-23T00:38:03+08:00"
+  },
+  {
+    "hash": "e0a83b8",
+    "message": "fix: scope demo cache keys to the authenticated user",
+    "date": "2026-11-23T00:29:26+08:00"
+  },
+  {
+    "hash": "c4d1b08",
+    "message": "Merge pull request #30 from AllureCurtain/feat/auth-diagnostics",
+    "date": "2026-11-23T00:28:34+08:00"
   }
 ]

@@ -1,3 +1,4 @@
+import { readiness, authorizedMonitor } from "./readiness";
 import { cleanupFiles, deleteFile, FileError, fileQuota, readUpload, uploadFile } from "./files";
 import { deferDataWork } from "./data/context";
 import { Hono } from "hono";
@@ -72,6 +73,16 @@ app.get("/api/health", (c) => {
       cache: Boolean(env.KV),
     },
   });
+});
+
+// Monitoring authentication is independent of database/session availability.
+app.get("/api/ready", async (c) => {
+  c.header("Cache-Control", "no-store");
+  const token = getEnv().OPS_TOKEN;
+  if (!token || token.length < 32) return c.json({ error: "monitoring unavailable" }, 503);
+  if (!authorizedMonitor(c.req.raw, token)) return c.json({ error: "unauthorized" }, 401);
+  const result = await readiness();
+  return c.json({ ...result, revision: getRevision() }, result.ready ? 200 : 503);
 });
 
 // ── Rate limiting ───────────────────────────────────────────────────────────

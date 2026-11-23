@@ -66,6 +66,7 @@ try {
   writeFileSync(
     resolve(runDirectory, ".dev.vars"),
     [
+      'OPS_TOKEN="isolated-test-monitor-token-738194720145"',
       'BETTER_AUTH_SECRET="test-only-signing-secret-never-for-deployment-123456"',
       'STRIPE_SECRET_KEY="sk_test_sextantlocalonly"',
       `STRIPE_WEBHOOK_SECRET="${TEST_WEBHOOK_SECRET}"`,

@@ -40,6 +40,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Disposable D1 backup and restore drill
+        run: pnpm test:recovery:d1
+
       - name: Worker integration tests
         run: pnpm test:integration
 
@@ -93,6 +96,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build both applications
         run: pnpm build
+      - name: Disposable PostgreSQL backup and restore drill
+        run: pnpm test:recovery:postgres
       - name: PostgreSQL Worker integration and migration acceptance
         run: pnpm test:postgres
       - name: Install Playwright browser
