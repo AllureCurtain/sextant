@@ -167,8 +167,9 @@ implement the same application repositories and atomic credit/payment behavior.
 `pnpm test:postgres:e2e` run the existing real Worker suites on disposable local
 PostgreSQL databases (Docker required unless a dedicated loopback CI database
 is configured). See [database development](docs/development.md#postgresql-development).
-Hosted Supabase/Hyperdrive acceptance requires dedicated owner resources and
-has not been performed. First-deploy automation is tracked separately in #37.
+Hosted Supabase/Hyperdrive acceptance passed on a dedicated free test project,
+including authentication, file isolation, concurrent credits and real Stripe
+sandbox payments/refunds. See [the evidence and limits](docs/DATABASE-ACCEPTANCE.md).
 
 For a new Supabase deployment, create a dedicated Hyperdrive configuration with
 query caching disabled, export its `HYPERDRIVE_ID` and a private
@@ -178,6 +179,8 @@ migration connection, replaces the application DB binding, and applies PostgreSQ
 migrations before deployment. It does not provision or migrate D1 in this mode.
 `--setup-only` configures hosted resources without migrating the hosted database;
 manage your loopback development database with `pnpm db:migrate:local`.
+For IPv4-only tooling networks, select the Supabase Session pooler for both
+Hyperdrive and migrations, and configure the provider CA for TLS verification.
 
 CI runs D1 and PostgreSQL Worker/browser suites and requires both before deployment.
 The committed Wrangler configuration selects the remote migration backend.

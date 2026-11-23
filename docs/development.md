@@ -470,7 +470,7 @@ rollback tests (`pnpm test:integration`). D1 remains the default; the PostgreSQL
 Set `DATABASE_PROVIDER=postgres` and `APP_ENV=development` in the SaaS `.dev.vars`,
 with a loopback `DATABASE_URL`. The Worker opens request-scoped connections with
 node-postgres. Hosted Workers require a `HYPERDRIVE` binding instead; provision
-it against the Supabase direct connection with query caching disabled. Database
+it against the selected Supabase connection with query caching disabled. Database
 passwords must not be committed or placed in public variables.
 
 Use a separate shell `DATABASE_MIGRATION_URL` for migration tooling. The initial
@@ -602,9 +602,10 @@ recovery requires a verified backup/restore or a reviewed forward repair migrati
 changing `DATABASE_PROVIDER` is not a rollback strategy. Keep account ownership,
 orders, event deduplication, ledger entries and balances together when restoring.
 
-Hosted acceptance remains pending: dedicated Supabase/Hyperdrive credentials are
-not available. Once supplied, prove sign-up/login, ownership isolation, concurrent
-credit consumption, duplicate webhook/refund handling, migration reapplication,
-RLS denial through an unprivileged role and Worker connection cleanup on that
-network path. Record a sanitized revision/provider/test summary; local PostgreSQL
-or mocked setup tests do not prove hosted connectivity or provider behavior.
+Hosted acceptance passed on 2026-11-23 using a dedicated free Supabase project
+and Hyperdrive: sign-up/login, ownership isolation, concurrent credits, actual
+Stripe sandbox settlement/refunds and replay, migration reapplication, RLS
+denial and bounded connection behavior. See `DATABASE-ACCEPTANCE.md` for the
+deployed revision, observations and remaining limits. Repeat these checks for
+each new hosted configuration; local PostgreSQL or mocked setup tests alone do
+not prove its network path or provider behavior.
