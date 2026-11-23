@@ -7,9 +7,9 @@ Database adapter and deployment implementation is merged (#35–#37, PRs #38–#
 Hosted Supabase/Hyperdrive acceptance passed on dedicated test resources for #37;
 see `docs/DATABASE-ACCEPTANCE.md`. The database work is now available on main.
 
-For #22, isolated email/recovery acceptance is implemented; hosted delivery
-can use a dedicated test Resend account/inbox with its default test sender, or
-a verified custom sender. Staging credentials and observed receipt are still required.
+For #22, real Resend delivery, observed Inbox receipt, verification and password
+recovery passed on dedicated PostgreSQL staging. Old credentials/sessions and
+reset-token replay were rejected; see `docs/AUTH-ACCEPTANCE.md`.
 For #23, isolated signed Google callback acceptance is implemented; hosted
 consent is deferred until the owner validates their deployed Cloudflare site.
 
@@ -30,7 +30,7 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 13  | Content overview page: fill the empty first screen (#9)                        | done     |
 | 14  | Independent staging and real Worker regression harness (#18, PR #20)           | done     |
 | 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19, PR #21) | done     |
-| 16  | Verify transactional email delivery and password recovery on staging (#22)     | hosted   |
+| 16  | Verify transactional email delivery and password recovery on staging (#22)     | done     |
 | 17  | Owner-run Google sign-in and callbacks on Cloudflare (#23)                     | deferred |
 | 18  | Safe hosted OAuth diagnostics and manual verification runbook (#27)            | done     |
 | 19  | Isolate user KV demo values and internal configuration (#28)                   | done     |
@@ -43,5 +43,6 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 26  | Atomic file quotas and R2 recovery (#42)                                       | done     |
 | 27  | Durable email jobs and scheduled maintenance (#43)                             | done     |
 | 28  | Readiness checks and recovery drills (#44)                                     | done     |
-| 29  | Owned product and realistic user acceptance (#45)                              | review   |
-| 31  | Escape dynamic email template values (#52)                                     | review   |
+| 29  | Owned-product plan and acceptance criteria (#45)                               | done     |
+| 30  | Hosted hardening evidence and remaining launch gates (#51)                     | done     |
+| 31  | Escape dynamic email template values (#52)                                     | done     |

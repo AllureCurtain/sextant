@@ -302,7 +302,9 @@ Real delivery uses primary `.env` fields `STAGING_RESEND_API_KEY`,
 fields are `RESEND_API_KEY`, `EMAIL_FROM`, and `EMAIL_TEST_RECIPIENT`. Keep these
 in ignored files and secrets, including the recipient address.
 
-Use a dedicated test Resend account; a daily-use personal account is unnecessary.
+Prefer a dedicated test Resend account. With owner authorization, an existing
+account may use a dedicated sending-only key, isolated staging resources and
+the exact recipient allowlist. A daily-use personal account is unnecessary.
 For inbox acceptance without a custom sender domain, set `STAGING_EMAIL_FROM`
 to `Sextant <onboarding@resend.dev>` and `STAGING_EMAIL_TEST_RECIPIENT` to the
 inbox associated with that test Resend account. Resend restricts its default test
@@ -329,7 +331,7 @@ pnpm staging:deploy           # restore private mailbox and optional verificatio
 Staging Resend refuses all recipients other than the designated recipient.
 Default deployment does not enable email verification on the public preview.
 See `docs/AUTH-ACCEPTANCE.md` for the receipt and link-completion evidence
-required before closing #22.
+recorded for #22, including the observed inbox receipt and recovery checks.
 
 ### Google sign-in acceptance
 
@@ -647,7 +649,8 @@ Resend receives a stable `sextant-email/<uuid>` idempotency key; the application
 caps job lifetime below its documented 24-hour deduplication window. Cloudflare
 Email has no equivalent guarantee in this wrapper and may duplicate a delivery
 when success is ambiguous. Neither provider acceptance nor the private mailbox
-proves real inbox receipt; hosted email acceptance remains #22. The outbox write
+proves real inbox receipt; see `docs/AUTH-ACCEPTANCE.md` for the separate
+hosted Resend receipt and recovery acceptance completed under #22. The outbox write
 is not transactionally coupled to account creation or payment settlement.
 
 ## Hosted abuse controls
