@@ -187,3 +187,8 @@ The committed Wrangler configuration selects the remote migration backend.
 See `docs/development.md` for the Supabase setup, separate PostgreSQL staging,
 credential handling and recovery procedure. Changing the provider creates a
 separate data store; existing users, sessions and balances are not transferred.
+
+File uploads enforce configurable per-user byte and file-count quotas on both
+D1 and PostgreSQL. Incomplete uploads stay hidden, and failed storage operations
+retain recoverable metadata. Admin cleanup reconciles stale operations and
+orphaned objects under the application's managed prefix.

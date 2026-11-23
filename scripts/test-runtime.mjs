@@ -58,6 +58,8 @@ try {
       NO_INDEX: "true",
       PUBLIC_SITE_URL: "http://localhost:3100",
       EMAIL_PROVIDER: "test",
+      FILE_QUOTA_BYTES: "104857600",
+      FILE_QUOTA_COUNT: "5",
       REQUIRE_EMAIL_VERIFICATION: authMode === "email" ? "true" : "false",
     },
   });
