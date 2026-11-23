@@ -210,3 +210,9 @@ from public liveness. Disposable D1 and PostgreSQL backup/restore drills run in 
 and verify restored credentials, ledger behavior and file metadata.
 See [operations and recovery](docs/OPERATIONS.md) for commands and the remaining
 hosted alerting, backup and object-recovery gates.
+
+The [owned-product brief](docs/OWNED-PRODUCT.md) defines a release communication
+tool as the first proposed real use of Sextant, with a concrete MVP and customer
+acceptance journey. Product implementation and branding belong in a separate
+repository after foundation acceptance. The brief records hypotheses and launch
+gates; it does not claim completed product validation.
