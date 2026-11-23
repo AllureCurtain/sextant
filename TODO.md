@@ -44,3 +44,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 27  | Durable email jobs and scheduled maintenance (#43)                             | done     |
 | 28  | Readiness checks and recovery drills (#44)                                     | done     |
 | 29  | Owned product and realistic user acceptance (#45)                              | review   |
+| 31  | Escape dynamic email template values (#52)                                     | review   |
