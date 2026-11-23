@@ -178,20 +178,24 @@ test("failed batch leaves no payment, grant or event marker; provider retry succ
 
 test("concurrent HTTP debits cannot overspend and each successful debit has one usage/ledger row", async () => {
   const account = await register();
+  // Keep the burst below the user abuse ceiling so the database, not the limiter,
+  // decides which requests can spend the final two credits.
+  await sql(`INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,created_at)
+    VALUES ('fixture-${account.userId}','${account.userId}',-8,'fixture','fixture-${account.userId}',${Date.now()})`);
   const responses = await Promise.all(
-    Array.from({ length: 25 }, () =>
+    Array.from({ length: 6 }, () =>
       api(account, "credits/consume", "POST", undefined, {
         "CF-Connecting-IP": crypto.randomUUID(),
       }),
     ),
   );
-  expect(responses.filter((response) => response.status === 200)).toHaveLength(10);
-  expect(responses.filter((response) => response.status === 402)).toHaveLength(15);
+  expect(responses.filter((response) => response.status === 200)).toHaveLength(2);
+  expect(responses.filter((response) => response.status === 402)).toHaveLength(4);
   expect(await balance(account)).toMatchObject({ credits: 0, creditDebt: 0 });
   expect(
     (await entries(account)).entries.filter((entry: { kind: string }) => entry.kind === "consume"),
-  ).toHaveLength(10);
-  expect((await api(account, "usage").then((r) => r.json())).events).toHaveLength(10);
+  ).toHaveLength(2);
+  expect((await api(account, "usage").then((r) => r.json())).events).toHaveLength(2);
 });
 
 test("refund before settlement retries; canonical refund is applied with grant and deleted owners stay deleted", async () => {

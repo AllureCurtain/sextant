@@ -58,7 +58,7 @@ const FEATURES: {
   {
     icon: Gauge,
     title: "Rate limiting",
-    description: "Cloudflare RATE_LIMITER binding in production, in-memory sliding window in dev.",
+    description: "Cloudflare abuse controls in production, local counters in development.",
   },
 ];
 

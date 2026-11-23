@@ -26,14 +26,17 @@ function getClient(apiKey?: string): Resend {
 }
 
 /** Send a raw email through Resend. */
-export async function send(input: SendMailInput, apiKey?: string) {
-  const result = await getClient(apiKey).emails.send({
-    from: input.from,
-    to: input.to,
-    subject: input.subject,
-    html: input.html,
-    text: input.text,
-  });
+export async function send(input: SendMailInput, apiKey?: string, idempotencyKey?: string) {
+  const result = await getClient(apiKey).emails.send(
+    {
+      from: input.from,
+      to: input.to,
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
+    },
+    idempotencyKey ? { idempotencyKey } : undefined,
+  );
   // Resend resolves API rejections as { error }; never report those as accepted.
   // Provider error bodies can contain recipient addresses or message contents.
   if (result.error || !result.data?.id) throw new Error("Email provider rejected the message");

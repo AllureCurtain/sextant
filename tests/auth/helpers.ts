@@ -30,6 +30,7 @@ export async function signup() {
 }
 
 interface Mail {
+  jobId?: string;
   to: string;
   subject: string;
   text: string;

@@ -1,5 +1,10 @@
 [
   {
+    "hash": "de567e8",
+    "message": "feat: add dependency readiness and disposable recovery drills",
+    "date": "2026-11-23T22:24:12+08:00"
+  },
+  {
     "hash": "48b89f4",
     "message": "Merge pull request #47 from AllureCurtain/fix/file-storage-recovery",
     "date": "2026-11-23T22:03:03+08:00"
@@ -93,10 +98,5 @@
     "hash": "e0a83b8",
     "message": "fix: scope demo cache keys to the authenticated user",
     "date": "2026-11-23T00:29:26+08:00"
-  },
-  {
-    "hash": "c4d1b08",
-    "message": "Merge pull request #30 from AllureCurtain/feat/auth-diagnostics",
-    "date": "2026-11-23T00:28:34+08:00"
   }
 ]

@@ -17,7 +17,7 @@ Sextant is our answer to that. It's a template repo with two decoupled apps — 
 - **Billing** — Stripe Checkout, webhooks, and a billing portal in test mode.
 - **Usage credits** — integer credit balances with a paywalled action ready to make your own.
 - **File storage** — R2 bucket with per-user namespacing.
-- **Rate limiting** — Cloudflare's `RATE_LIMITER` binding in production, in-memory fallback in dev.
+- **Rate limiting** — Required Cloudflare bindings with approximate per-location limits in production; bounded local counters in development.
 
 ## Why Cloudflare Workers
 

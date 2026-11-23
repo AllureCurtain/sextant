@@ -52,18 +52,65 @@
   // account and uncomment:
   // "analytics_engine_datasets": [{ "binding": "ANALYTICS_ENGINE", "dataset": "sextant_saas" }],
   //
-  // OPTIONAL: Cloudflare Rate Limiting binding. NOT bound by default — it needs
-  // a rate-limit namespace id (NOT a KV namespace id) or deploy fails with
-  // code 10021. When absent, src/server/rate-limit.ts enforces the same policy
-  // with an in-memory sliding window so behavior is identical. To opt in,
-  // create the namespace and uncomment:
-  // "ratelimits": [
-  //   { "name": "RATE_LIMITER", "namespace_id": "<id>", "simple": { "limit": 100, "period": 60 } },
-  // ],
+  // Required hosted abuse controls; setup assigns per-project integer namespaces.
+  // Counts are approximate per Cloudflare location, not global quotas.
+  "ratelimits": [
+    {
+      "name": "RATE_LIMIT_10",
+      "namespace_id": "234671444088669",
+      "simple": {
+        "limit": 10,
+        "period": 60,
+      },
+    },
+    {
+      "name": "RATE_LIMIT_20",
+      "namespace_id": "157330583537134",
+      "simple": {
+        "limit": 20,
+        "period": 60,
+      },
+    },
+    {
+      "name": "RATE_LIMIT_30",
+      "namespace_id": "221972232746346",
+      "simple": {
+        "limit": 30,
+        "period": 60,
+      },
+    },
+    {
+      "name": "RATE_LIMIT_120",
+      "namespace_id": "69734847288651",
+      "simple": {
+        "limit": 120,
+        "period": 60,
+      },
+    },
+  ],
   // OPTIONAL: Cloudflare Email Workers `send_email` binding. When
   // EMAIL_PROVIDER=cloudflare, transactional email is sent through this
   // binding instead of Resend (see src/server/emails.ts). Uncomment to enable:
   // "send_email": [{ "name": "SEND_EMAIL" }],
+  "queues": {
+    "producers": [
+      {
+        "binding": "JOBS",
+        "queue": "sextant-saas-jobs",
+      },
+    ],
+    "consumers": [
+      {
+        "queue": "sextant-saas-jobs",
+        "max_batch_size": 5,
+        "max_batch_timeout": 1,
+        "max_retries": 5,
+        "retry_delay": 30,
+        "dead_letter_queue": "sextant-saas-jobs-dlq",
+      },
+    ],
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
     "APP_ENV": "production",
     "DATABASE_PROVIDER": "d1",

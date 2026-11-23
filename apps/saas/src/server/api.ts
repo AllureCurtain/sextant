@@ -150,6 +150,8 @@ export const readinessSchema = z.object({
     cache: z.enum(["ok", "failed", "timeout"]),
   }),
 });
+export const retryJobRequestSchema = z.strictObject({});
+export const retryJobResponseSchema = z.object({ status: z.literal("queued") });
 
 export const appConfigSchema = z.object({
   googleOAuth: z.boolean(),
@@ -292,6 +294,7 @@ export const API_ROUTES = {
   listNotifications: { method: "GET", path: "/api/notifications" },
   markNotificationRead: { method: "POST", path: "/api/notifications/:id/read" },
   markAllNotificationsRead: { method: "POST", path: "/api/notifications/read-all" },
+  retryJob: { method: "POST", path: "/api/admin/jobs/:id/retry" },
   adminUsers: { method: "GET", path: "/api/admin/users" },
   stripeWebhook: { method: "POST", path: "/api/webhooks/stripe" },
   newsletterSubscribe: { method: "POST", path: "/api/newsletter/subscribe" },

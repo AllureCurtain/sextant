@@ -610,6 +610,70 @@ deployed revision, observations and remaining limits. Repeat these checks for
 each new hosted configuration; local PostgreSQL or mocked setup tests alone do
 not prove its network path or provider behavior.
 
+## Durable email jobs and scheduled maintenance
+
+`pnpm jobs:setup` provisions/reuses the exact `<worker>-jobs` and
+`<worker>-jobs-dlq` queues for the selected Wrangler config. Pass `--config` for
+an explicit deployment. First-deploy setup, staging setup and CI deployment run
+this automatically. Queues permissions are required. Setup uses 24-hour retention
+for newly created queues; inspect retention on pre-existing queues separately.
+No external mail is sent by setup.
+
+The `JOBS` producer sends only a version and UUID. Rendered messages and recipient
+addresses live in private R2 `_jobs/v1/` records. Auth hooks await that write before
+returning; queue publishing failures preserve the pending record. A five-minute
+Cron scans at most 50 records per invocation, persisting its cursor in internal KV.
+The same Cron runs bounded file cleanup, with an independent cursor.
+R2 conditional writes acquire two-minute processing leases. Six failed delivery
+attempts stop automatic sending; the queue routes exhausted deliveries to its
+DLQ. Failure records and Cron backlog counts contain no recipients or mail text.
+
+Messages expire after 45 minutes by default, so delayed auth links are not sent
+indefinitely. Successful/expired jobs discard their message contents; Cron deletes
+remaining records one day after expiry. A private bucket is mandatory. Monitor
+`email_enqueue_failed`, `jobs_binding_unavailable`, `job_publish_failed`,
+`job_failed`, `job_backlog_attention`, queue backlog and DLQ messages. An R2 write
+failure cannot be recovered from the outbox: the operation is not durably accepted;
+auth keeps its generic response and the user must request another email.
+
+For operator replay, POST `{}` with an admin session to
+`/api/admin/jobs/<uuid>/retry`. Only failed, unexpired jobs can be replayed.
+It preserves the payload, provider, expiry and idempotency key. Expired auth
+messages require a fresh user request. Never print pending object bodies or
+queue envelopes to public logs. Switching providers does not silently reroute
+queued mail: restore the original provider or let those jobs expire.
+
+Resend receives a stable `sextant-email/<uuid>` idempotency key; the application
+caps job lifetime below its documented 24-hour deduplication window. Cloudflare
+Email has no equivalent guarantee in this wrapper and may duplicate a delivery
+when success is ambiguous. Neither provider acceptance nor the private mailbox
+proves real inbox receipt; hosted email acceptance remains #22. The outbox write
+is not transactionally coupled to account creation or payment settlement.
+
+## Hosted abuse controls
+
+`deploy:setup` and `staging:setup` generate four `ratelimits` bindings:
+`RATE_LIMIT_10`, `RATE_LIMIT_20`, `RATE_LIMIT_30`, and `RATE_LIMIT_120`, each
+with a 60-second period. Namespace IDs are positive integers derived from the
+Worker name and policy; no separate namespace creation command is required.
+Keep Worker names unique within an account. Named Wrangler environments need
+these non-inherited bindings too. Setup preserves unrelated rate limit bindings.
+
+Auth uses 30 requests/minute/IP, public email capture uses 10/minute/IP.
+Authenticated operations have a 120/minute/IP ceiling and a verified-user
+policy: credits and checkout 10, keys and AI 20, files/cache/notifications 30.
+Stripe webhooks and health checks are excluded. Hosted requests trust only
+Cloudflare's connecting-IP header; client-provided forwarded headers cannot
+select a fresh counter. Missing or failing hosted bindings return a sanitized
+503 with `Retry-After`; blocked requests return 429. Investigate the fixed
+`rate_limiter_unavailable` event in Workers Logs.
+
+Cloudflare limits are approximate and scoped to each Cloudflare location. They
+are abuse controls, not a global quota, concurrency lock or billing mechanism.
+Credit accounting stays transactional. Loopback `APP_ENV=development|test`
+uses a bounded in-memory window; it does not simulate distributed accuracy.
+See Cloudflare's official Workers Rate Limiting binding documentation.
+
 ## File quotas and recovery
 
 Uploads accept one multipart `File`, up to 10 MiB, with a bounded 64 KiB multipart

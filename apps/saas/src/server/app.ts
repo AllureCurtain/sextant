@@ -1,4 +1,6 @@
 import { readiness, authorizedMonitor } from "./readiness";
+import { retryJob } from "./jobs";
+
 import { cleanupFiles, deleteFile, FileError, fileQuota, readUpload, uploadFile } from "./files";
 import { deferDataWork } from "./data/context";
 import { Hono } from "hono";
@@ -22,9 +24,10 @@ import {
   publicOrder,
 } from "./payments/orders";
 import { reconcilePaymentEvent } from "./payments/reconcile";
-import { rateLimit } from "./rate-limit";
+import { clientIp, rateLimit } from "./rate-limit";
 import { userCacheKey } from "./cache";
 import {
+  retryJobRequestSchema,
   fileCleanupRequestSchema,
   cacheKeySchema,
   cachePutRequestSchema,
@@ -90,62 +93,67 @@ app.get("/api/ready", async (c) => {
 // Cloudflare Rate Limiting binding; in dev an in-memory sliding window
 // enforces the same policy (see src/server/rate-limit.ts).
 
-function clientIp(request: Request): string {
-  return (
-    request.headers.get("cf-connecting-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "local"
+async function limitOrReply(c: Context, key: string, limit: number) {
+  const result = await rateLimit(key, limit);
+  if (result === null) return null;
+  return c.json(
+    { error: result.status === 429 ? "rate limit exceeded" : "service temporarily unavailable" },
+    result.status,
+    { "Retry-After": String(result.retryAfter) },
   );
 }
 
-async function limitOrReply(c: Context, key: string, limit: number, windowMs: number) {
-  const retryAfter = await rateLimit(key, limit, windowMs);
-  if (retryAfter === null) return null;
-  return c.json({ error: "rate limit exceeded" }, 429, { "Retry-After": String(retryAfter) });
-}
-
-/**
- * Per-endpoint policies: first match wins. Limits are keyed by client IP —
- * auth endpoints have no session yet, and for the rest IP is the cheapest
- * abuse dimension (per-user limits on top would defeat the point for free
- * accounts sharing an IP is rare enough to accept).
- */
-const RATE_LIMIT_RULES: Array<{
-  match: (path: string) => boolean;
-  key: string;
-  limit: number;
-  windowMs: number;
-}> = [
-  { match: (p) => p.startsWith("/api/auth/"), key: "auth", limit: 30, windowMs: 60_000 },
+const RATE_LIMIT_RULES = [
+  { match: (p: string) => p.startsWith("/api/admin/"), key: "admin", limit: 10, user: true },
+  { match: (p: string) => p.startsWith("/api/auth/"), key: "auth", limit: 30, user: false },
   {
-    match: (p) => p === "/api/keys" || p.startsWith("/api/keys/"),
+    match: (p: string) => p === "/api/keys" || p.startsWith("/api/keys/"),
     key: "keys",
     limit: 20,
-    windowMs: 60_000,
+    user: true,
   },
-  { match: (p) => p === "/api/credits/consume", key: "credits", limit: 10, windowMs: 60_000 },
-  { match: (p) => p.startsWith("/api/ai/"), key: "ai", limit: 20, windowMs: 60_000 },
-  { match: (p) => p === "/api/waitlist", key: "waitlist", limit: 10, windowMs: 60_000 },
-  { match: (p) => p.startsWith("/api/cache/"), key: "cache", limit: 30, windowMs: 60_000 },
+  { match: (p: string) => p === "/api/credits/consume", key: "credits", limit: 10, user: true },
+  { match: (p: string) => p.startsWith("/api/ai/"), key: "ai", limit: 20, user: true },
   {
-    match: (p) => p === "/api/notifications" || p.startsWith("/api/notifications/"),
+    match: (p: string) => p === "/api/waitlist" || p.startsWith("/api/newsletter/"),
+    key: "email-capture",
+    limit: 10,
+    user: false,
+  },
+  { match: (p: string) => p.startsWith("/api/cache/"), key: "cache", limit: 30, user: true },
+  {
+    match: (p: string) => p.startsWith("/api/notifications"),
     key: "notifications",
     limit: 30,
-    windowMs: 60_000,
+    user: true,
+  },
+  { match: (p: string) => p.startsWith("/api/files"), key: "files", limit: 30, user: true },
+  {
+    match: (p: string) => p === "/api/checkout" || p === "/api/billing-portal",
+    key: "checkout",
+    limit: 10,
+    user: true,
   },
 ];
 
 app.use("/api/*", async (c, next) => {
-  const path = new URL(c.req.raw.url).pathname;
-  const rule = RATE_LIMIT_RULES.find((r) => r.match(path));
+  const rule = RATE_LIMIT_RULES.find((r) => r.match(new URL(c.req.raw.url).pathname));
   if (rule) {
-    const res = await limitOrReply(
+    const response = await limitOrReply(
       c,
-      `${rule.key}:${clientIp(c.req.raw)}`,
-      rule.limit,
-      rule.windowMs,
+      `ip:${rule.key}:${clientIp(c.req.raw)}`,
+      rule.user ? 120 : rule.limit,
     );
-    if (res) return res;
+    if (response) return response;
+    if (rule.user) {
+      const userId =
+        (rule.key === "credits" ? await verifyApiKey(c.req.raw) : null) ??
+        (await requireUser(c.req.raw))?.user.id;
+      if (userId) {
+        const response = await limitOrReply(c, `user:${rule.key}:${userId}`, rule.limit);
+        if (response) return response;
+      }
+    }
   }
   await next();
 });
@@ -644,7 +652,7 @@ app.post("/api/webhooks/stripe", async (c) => {
     if (applied.grantApplied && applied.order?.userId) {
       const owner = await getStore().users.find(applied.order.userId);
       if (owner)
-        sendReceiptEmail(owner.email, {
+        await sendReceiptEmail(owner.email, {
           name: owner.name,
           amountCents: applied.order.amountCents,
           currency: applied.order.currency,
@@ -791,6 +799,23 @@ app.post("/api/admin/storage/cleanup", async (c) => {
     return c.json(await cleanupFiles(getStore().files, getEnv().BUCKET, body.data.cursor));
   } catch {
     return c.json({ error: "maintenance temporarily unavailable" }, 503);
+  }
+});
+
+app.post("/api/admin/jobs/:id/retry", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+  if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
+  const id = idempotencyKeySchema.safeParse(c.req.param("id"));
+  if (!id.success || !retryJobRequestSchema.safeParse(await c.req.json().catch(() => null)).success)
+    return c.json({ error: "invalid request" }, 400);
+  try {
+    const status = await retryJob(id.data);
+    if (status === "missing") return c.json({ error: "not found" }, 404);
+    if (status !== "queued") return c.json({ error: "job is active or expired" }, 409);
+    return c.json({ status });
+  } catch {
+    return c.json({ error: "retry temporarily unavailable" }, 503);
   }
 });
 
