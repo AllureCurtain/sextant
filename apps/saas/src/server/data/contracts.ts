@@ -50,7 +50,13 @@ export interface NotificationRecord {
   readAt: Date | null;
   createdAt: Date;
 }
+export interface FileQuota {
+  bytes: number;
+  files: number;
+}
 export interface FileRecord {
+  status: "uploading" | "ready" | "deleting";
+  updatedAt: number;
   id: string;
   userId: string;
   name: string;
@@ -162,7 +168,18 @@ export interface AppStore {
     readAll(userId: string): Promise<void>;
   };
   files: {
-    create(input: Omit<FileRecord, "createdAt">): Promise<void>;
+    reserve(
+      input: Omit<FileRecord, "createdAt" | "status" | "updatedAt">,
+      quota: FileQuota,
+    ): Promise<boolean>;
+    ready(id: string, userId: string): Promise<boolean>;
+    beginDelete(
+      id: string,
+      userId: string,
+      uploadingOnly?: boolean,
+    ): Promise<FileRecord | undefined>;
+    stale(before: number): Promise<FileRecord[]>;
+    hasKey(key: string): Promise<boolean>;
     list(userId: string): Promise<FileRecord[]>;
     findOwned(id: string, userId: string): Promise<FileRecord | undefined>;
     delete(id: string, userId: string): Promise<void>;

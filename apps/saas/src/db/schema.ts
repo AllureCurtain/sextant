@@ -247,6 +247,10 @@ export const userFile = sqliteTable(
     contentType: text("content_type").notNull(),
     /** Size in bytes. */
     sizeBytes: integer("size_bytes").notNull(),
+    status: text("status", { enum: ["uploading", "ready", "deleting"] })
+      .default("ready")
+      .notNull(),
+    updatedAt: integer("updated_at").default(0).notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
       .notNull(),

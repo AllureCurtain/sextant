@@ -633,3 +633,25 @@ are abuse controls, not a global quota, concurrency lock or billing mechanism.
 Credit accounting stays transactional. Loopback `APP_ENV=development|test`
 uses a bounded in-memory window; it does not simulate distributed accuracy.
 See Cloudflare's official Workers Rate Limiting binding documentation.
+
+## File quotas and recovery
+
+Uploads accept one multipart `File`, up to 10 MiB, with a bounded 64 KiB multipart
+overhead. Invalid metadata/form fields return 400; excessive bodies return 413.
+`FILE_QUOTA_BYTES` defaults to 104857600 (100 MiB) and `FILE_QUOTA_COUNT` to 100.
+Both must be positive safe integers. Limits include ready files, upload
+reservations and pending deletions. Exceeding either returns 409.
+
+Both adapters reserve quota atomically before R2 writes. Only `ready` rows are
+listed/downloaded. Failed uploads transition to `deleting`; quota is released
+only after R2 deletion succeeds and metadata is removed. Failed deletions return
+503 and can be retried. Existing file rows migrate as ready without rewriting
+objects; new objects use the reserved `files/v1/` prefix.
+
+An admin can POST `{}` to `/api/admin/storage/cleanup` with their normal session.
+It processes at most 50 stale reservations/deletions (one-hour grace) and one
+50-object R2 page. Pass the returned `cursor` in the next request until null.
+The orphan scan only touches `files/v1/` objects older than an hour with no
+metadata; it catches late writes and objects left after user deletion. It never
+scans private test mailboxes. Failures retain work for another attempt. Legacy
+objects outside this prefix require a separate inventory before any cleanup.
