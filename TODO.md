@@ -43,6 +43,6 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 26  | Atomic file quotas and R2 recovery (#42)                                       | done     |
 | 27  | Durable email jobs and scheduled maintenance (#43)                             | done     |
 | 28  | Readiness checks and recovery drills (#44)                                     | done     |
-| 29  | Owned product and realistic user acceptance (#45)                              | done     |
+| 29  | Owned-product plan and acceptance criteria (#45)                               | done     |
 | 30  | Hosted hardening evidence and remaining launch gates (#51)                     | done     |
 | 31  | Escape dynamic email template values (#52)                                     | done     |
