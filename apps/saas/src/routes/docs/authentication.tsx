@@ -43,7 +43,7 @@ function DocsAuthentication() {
 betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.PUBLIC_SITE_URL,
-  database: drizzleAdapter(getDb(), { provider: "sqlite" }),
+  database: getAuthDatabase(),
   emailAndPassword: { enabled: true, sendResetPassword },
   socialProviders: { google: { clientId, clientSecret } },
   plugins: [admin(), tanstackStartCookies()],

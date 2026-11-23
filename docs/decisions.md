@@ -243,3 +243,21 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
   OAuth callback parameters or password-reset tokens in paths. Enable query-string
   redaction as well. Retain the application's safe registered-route request
   records and allowlisted authentication stages instead.
+
+## 2026-11-23 — Application data boundary and PostgreSQL support plan
+
+- Keep D1 as the default. Each deployment selects one backend; PostgreSQL,
+  validated first with Supabase, will be an additional backend. Better Auth
+  and R2 remain the authentication and object storage choices.
+- Expose typed application repositories and atomic credit/payment operations.
+  Domain records contain ordinary TypeScript values, never driver types.
+  Handlers and provider orchestration use the application store; dialect
+  schemas, queries and transaction mechanics stay inside database adapters.
+- Better Auth continues to use its official Drizzle adapter through a dedicated
+  factory. Shared pricing, refunds and entitlement policy stay above drivers.
+- Preserve D1 ledger batches/triggers and migrations. Maintain independent
+  PostgreSQL schemas/migrations and run the same business acceptance against
+  both implementations. Moving existing data between engines is separate work.
+- Phase 1 extracts the D1 implementation (#35); PostgreSQL (#36) and deployment
+  integration (#37) follow. Hosted Supabase acceptance requires dedicated owner
+  resources and must not be claimed from local PostgreSQL evidence.

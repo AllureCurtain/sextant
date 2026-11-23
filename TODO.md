@@ -33,3 +33,6 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 19  | Isolate user KV demo values and internal configuration (#28)                   | done     |
 | 20  | First-deploy setup from an already-configured template (#29)                   | done     |
 | 21  | Retain safe OAuth diagnostics for hosted-test investigation (#33)              | done     |
+| 22  | Extract typed application data access (#35)                                    | review   |
+| 23  | PostgreSQL backend with shared business acceptance (#36)                       | planned  |
+| 24  | Provider-aware database setup, deployment and CI (#37)                         | planned  |

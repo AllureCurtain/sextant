@@ -1,18 +1,12 @@
-import { eq } from "drizzle-orm";
 import { PRODUCTS } from "../../config/products";
-import { product } from "../../db/schema";
-import { getDb } from "../db";
+import { getStore } from "../data";
 import { getEnv } from "../env";
 
-/** Price ids are environment configuration; all other catalogue fields are server policy. */
+/** Price ids are environment configuration; other catalogue fields are server policy. */
 export async function getCatalog() {
-  const db = getDb();
+  const store = getStore();
   for (const item of Object.values(PRODUCTS)) {
-    const stripePriceId = getEnv()[item.priceEnv] || null;
-    await db
-      .insert(product)
-      .values({ ...item, stripePriceId })
-      .onConflictDoUpdate({ target: product.code, set: { stripePriceId } });
+    await store.products.upsertPrice({ ...item, stripePriceId: getEnv()[item.priceEnv] || null });
   }
-  return db.select().from(product).where(eq(product.active, true));
+  return store.products.list();
 }

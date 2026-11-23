@@ -42,6 +42,6 @@ export interface NewsletterProvider {
    */
   unsubscribe(params: UnsubscribeParams): Promise<{ ok: boolean }>;
 
-  /** Optional: list current subscribers (D1-backed providers only). */
+  /** Optional: list current subscribers (Database-backed providers only). */
   listSubscribers?(): Promise<SubscriberRow[]>;
 }

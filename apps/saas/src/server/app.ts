@@ -1,9 +1,8 @@
 import { Hono } from "hono";
 import { requestLogEntry } from "./request-log";
 import type { Context } from "hono";
-import { and, desc, eq, isNull } from "drizzle-orm";
 import { getAuth } from "./auth";
-import { getDb } from "./db";
+import { getStore, databaseConfigured } from "./data";
 import { sendReceiptEmail } from "./emails";
 import { getEnv, getRevision } from "./env";
 import { handleAuthRequest } from "./auth-diagnostics";
@@ -22,17 +21,6 @@ import {
 import { reconcilePaymentEvent } from "./payments/reconcile";
 import { rateLimit } from "./rate-limit";
 import { userCacheKey } from "./cache";
-import {
-  apiKey,
-  creditLedger,
-  entitlement,
-  notification,
-  stripeEvent,
-  usageEvent,
-  user,
-  userFile,
-  waitlistEntry,
-} from "../db/schema";
 import {
   cacheKeySchema,
   cachePutRequestSchema,
@@ -75,7 +63,11 @@ app.get("/api/health", (c) => {
   return c.json({
     environment: env.APP_ENV ?? "development",
     revision: getRevision(),
-    bindings: { database: Boolean(env.DB), files: Boolean(env.BUCKET), cache: Boolean(env.KV) },
+    bindings: {
+      database: databaseConfigured(),
+      files: Boolean(env.BUCKET),
+      cache: Boolean(env.KV),
+    },
   });
 });
 
@@ -190,9 +182,13 @@ async function notify(
   title: string,
   body?: string,
 ) {
-  await getDb()
-    .insert(notification)
-    .values({ id: crypto.randomUUID(), userId, type, title, body: body ?? null });
+  await getStore().notifications.create({
+    id: crypto.randomUUID(),
+    userId,
+    type,
+    title,
+    body: body ?? null,
+  });
 }
 
 /** Fire-and-forget wrapper — notification writes never fail the request. */
@@ -250,11 +246,11 @@ async function verifyApiKey(request: Request): Promise<string | null> {
   const raw = header.slice("Bearer ".length).trim();
   if (!raw.startsWith(API_KEY_PREFIX)) return null;
 
-  const db = getDb();
-  const row = await db.query.apiKey.findFirst({ where: eq(apiKey.keyHash, await hashApiKey(raw)) });
+  const store = getStore();
+  const row = await store.keys.findByHash(await hashApiKey(raw));
   if (!row || row.revokedAt) return null;
 
-  await db.update(apiKey).set({ lastUsedAt: new Date() }).where(eq(apiKey.id, row.id));
+  await store.keys.touch(row.id);
   return row.userId;
 }
 
@@ -370,12 +366,7 @@ app.get("/api/credits/ledger", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
   await getOrCreateEntitlement(session.user.id);
-  const entries = await getDb()
-    .select()
-    .from(creditLedger)
-    .where(eq(creditLedger.userId, session.user.id))
-    .orderBy(desc(creditLedger.createdAt))
-    .limit(100);
+  const entries = await getStore().credits.list(session.user.id);
   return c.json({
     entries: entries.map(
       ({ id, amount, kind, orderId, action, balanceAfter, debtAfter, createdAt }) => ({
@@ -485,16 +476,13 @@ app.post("/api/keys", async (c) => {
 
   const raw = generateApiKey();
   const id = crypto.randomUUID();
-  const db = getDb();
-  await db.insert(apiKey).values({
+  const row = await getStore().keys.create({
     id,
     userId: session.user.id,
     name: parsed.data.name,
     keyHash: await hashApiKey(raw),
     prefix: raw.slice(0, 8),
   });
-
-  const row = await db.query.apiKey.findFirst({ where: eq(apiKey.id, id) });
 
   track("key.create", { userId: session.user.id });
   notifyLater(
@@ -520,18 +508,7 @@ app.get("/api/keys", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const rows = await getDb()
-    .select({
-      id: apiKey.id,
-      name: apiKey.name,
-      prefix: apiKey.prefix,
-      lastUsedAt: apiKey.lastUsedAt,
-      createdAt: apiKey.createdAt,
-      revokedAt: apiKey.revokedAt,
-    })
-    .from(apiKey)
-    .where(eq(apiKey.userId, session.user.id))
-    .orderBy(desc(apiKey.createdAt));
+  const rows = await getStore().keys.list(session.user.id);
 
   return c.json({
     keys: rows.map((k) => ({
@@ -547,14 +524,11 @@ app.delete("/api/keys/:id", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const db = getDb();
-  const row = await db.query.apiKey.findFirst({
-    where: and(eq(apiKey.id, c.req.param("id")), eq(apiKey.userId, session.user.id)),
-  });
+  const row = await getStore().keys.findOwned(c.req.param("id"), session.user.id);
   if (!row) return c.json({ error: "not found" }, 404);
   if (row.revokedAt) return c.json({ ok: true }); // already revoked — idempotent
 
-  await db.update(apiKey).set({ revokedAt: new Date() }).where(eq(apiKey.id, row.id));
+  await getStore().keys.revoke(row.id, session.user.id);
   return c.json({ ok: true });
 });
 
@@ -562,18 +536,7 @@ app.get("/api/usage", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const rows = await getDb()
-    .select({
-      id: usageEvent.id,
-      action: usageEvent.action,
-      creditsUsed: usageEvent.creditsUsed,
-      metadata: usageEvent.metadata,
-      createdAt: usageEvent.createdAt,
-    })
-    .from(usageEvent)
-    .where(eq(usageEvent.userId, session.user.id))
-    .orderBy(desc(usageEvent.createdAt))
-    .limit(50);
+  const rows = await getStore().usage.list(session.user.id);
 
   return c.json({
     events: rows.map((e) => ({
@@ -590,12 +553,7 @@ app.get("/api/notifications", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const rows = await getDb()
-    .select()
-    .from(notification)
-    .where(eq(notification.userId, session.user.id))
-    .orderBy(desc(notification.createdAt))
-    .limit(50);
+  const rows = await getStore().notifications.list(session.user.id);
 
   const notifications = rows.map((n) => ({
     id: n.id,
@@ -616,14 +574,11 @@ app.post("/api/notifications/:id/read", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const db = getDb();
-  const row = await db.query.notification.findFirst({
-    where: and(eq(notification.id, c.req.param("id")), eq(notification.userId, session.user.id)),
-  });
+  const row = await getStore().notifications.findOwned(c.req.param("id"), session.user.id);
   if (!row) return c.json({ error: "not found" }, 404);
   if (row.readAt) return c.json({ ok: true }); // already read — idempotent
 
-  await db.update(notification).set({ readAt: new Date() }).where(eq(notification.id, row.id));
+  await getStore().notifications.read(row.id, session.user.id);
   return c.json({ ok: true });
 });
 
@@ -631,10 +586,7 @@ app.post("/api/notifications/read-all", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  await getDb()
-    .update(notification)
-    .set({ readAt: new Date() })
-    .where(and(eq(notification.userId, session.user.id), isNull(notification.readAt)));
+  await getStore().notifications.readAll(session.user.id);
   return c.json({ ok: true });
 });
 
@@ -644,9 +596,9 @@ app.get("/api/admin/users", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
 
-  const db = getDb();
-  const users = await db.select().from(user);
-  const entitlements = await db.select().from(entitlement);
+  const store = getStore();
+  const users = await store.users.list();
+  const entitlements = await store.credits.accounts();
   const byUser = new Map(entitlements.map((row) => [row.userId, row]));
 
   const rows = users.map((u) => {
@@ -672,13 +624,11 @@ app.get("/api/admin/users", async (c) => {
 app.post("/api/webhooks/stripe", async (c) => {
   try {
     const event = await getProvider().handleWebhook(c.req.raw);
-    const seen = await getDb().query.stripeEvent.findFirst({ where: eq(stripeEvent.id, event.id) });
+    const seen = await getStore().billing.eventSeen(event.id);
     if (seen) return c.json({ received: true, deduplicated: true });
     const applied = await reconcilePaymentEvent(event, c.res.headers.get("X-Request-Id")!);
     if (applied.grantApplied && applied.order?.userId) {
-      const owner = await getDb().query.user.findFirst({
-        where: eq(user.id, applied.order.userId),
-      });
+      const owner = await getStore().users.find(applied.order.userId);
       if (owner)
         sendReceiptEmail(owner.email, {
           name: owner.name,
@@ -728,14 +678,8 @@ app.post("/api/waitlist", async (c) => {
   const { email } = parsed.data;
   const source = parsed.data.source ?? null;
 
-  const db = getDb();
-  const existing = await db.query.waitlistEntry.findFirst({
-    where: eq(waitlistEntry.email, email),
-  });
-  if (existing) return c.json({ ok: true }); // idempotent
-
-  await db.insert(waitlistEntry).values({ id: crypto.randomUUID(), email, source });
-  return c.json({ ok: true }, 201);
+  const created = await getStore().waitlist.join(email, source);
+  return c.json({ ok: true }, created ? 201 : 200);
 });
 
 app.post("/api/newsletter/unsubscribe", async (c) => {
@@ -768,9 +712,8 @@ app.post("/api/files/upload", async (c) => {
     httpMetadata: { contentType: file.type },
   });
 
-  const db = getDb();
   const id = crypto.randomUUID();
-  await db.insert(userFile).values({
+  await getStore().files.create({
     id,
     userId: session.user.id,
     name: file.name,
@@ -788,12 +731,7 @@ app.get("/api/files", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const rows = await getDb()
-    .select()
-    .from(userFile)
-    .where(eq(userFile.userId, session.user.id))
-    .orderBy(desc(userFile.createdAt))
-    .limit(100);
+  const rows = await getStore().files.list(session.user.id);
 
   return c.json({
     files: rows.map((f) => ({
@@ -810,10 +748,7 @@ app.get("/api/files/:id/download", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const db = getDb();
-  const row = await db.query.userFile.findFirst({
-    where: and(eq(userFile.id, c.req.param("id")), eq(userFile.userId, session.user.id)),
-  });
+  const row = await getStore().files.findOwned(c.req.param("id"), session.user.id);
   if (!row) return c.json({ error: "not found" }, 404);
 
   const env = getEnv();
@@ -831,15 +766,12 @@ app.delete("/api/files/:id", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const db = getDb();
-  const row = await db.query.userFile.findFirst({
-    where: and(eq(userFile.id, c.req.param("id")), eq(userFile.userId, session.user.id)),
-  });
+  const row = await getStore().files.findOwned(c.req.param("id"), session.user.id);
   if (!row) return c.json({ error: "not found" }, 404);
 
   const env = getEnv();
   await env.BUCKET.delete(row.key);
-  await db.delete(userFile).where(eq(userFile.id, row.id));
+  await getStore().files.delete(row.id, session.user.id);
   return c.json({ ok: true });
 });
 
