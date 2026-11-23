@@ -11,6 +11,8 @@ const root = resolve(import.meta.dirname, "../../..");
 const { values } = parseArgs({
   options: {
     name: { type: "string" },
+    database: { type: "string" },
+    "hyperdrive-id": { type: "string" },
     subdomain: { type: "string" },
     "account-id": { type: "string" },
     "dry-run": { type: "boolean" },
@@ -21,7 +23,7 @@ const { values } = parseArgs({
 });
 if (values.help) {
   console.log(
-    "Usage: sextant-deploy [--name project] [--subdomain account] [--account-id id] [--dry-run] [--setup-only] [--yes]",
+    "Usage: sextant-deploy [--name project] [--subdomain account] [--account-id id] [--database d1|postgres] [--hyperdrive-id id] [--dry-run] [--setup-only] [--yes]",
   );
   process.exit(0);
 }
@@ -78,6 +80,9 @@ try {
     root,
     settings,
     accountId: values["account-id"] ?? process.env.CLOUDFLARE_ACCOUNT_ID,
+    database: values.database ?? process.env.DATABASE_PROVIDER ?? "d1",
+    hyperdrive: values["hyperdrive-id"] ?? process.env.HYPERDRIVE_ID,
+    migrationUrl: process.env.DATABASE_MIGRATION_URL,
     dryRun,
     deploy,
     read: (path) => readFileSync(path, "utf8"),

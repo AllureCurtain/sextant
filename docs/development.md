@@ -16,30 +16,31 @@ cp apps/saas/.dev.vars.example apps/saas/.dev.vars   # fill in your own values; 
 
 ## Commands
 
-| Command                                    | What it does                                                                                  |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `pnpm dev:content`                         | Content site at http://localhost:4321                                                         |
-| `pnpm dev:saas`                            | SaaS app at http://localhost:3000                                                             |
-| `pnpm build`                               | Build both apps                                                                               |
-| `pnpm build:content` / `pnpm build:saas`   | Build one app                                                                                 |
-| `pnpm typecheck`                           | Typecheck both apps                                                                           |
-| `pnpm lint`                                | ESLint                                                                                        |
-| `pnpm format` / `pnpm format:check`        | Prettier write / check                                                                        |
-| `pnpm test`                                | Vitest unit tests                                                                             |
-| `pnpm test:e2e`                            | Playwright smoke tests                                                                        |
-| `pnpm deploy:content` / `pnpm deploy:saas` | Deploy one app to Workers                                                                     |
-| `pnpm deploy:setup`                        | Configure both apps for a named project, provision/reuse D1/R2/KV, migrate, deploy and verify |
+| Command                                    | What it does                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev:content`                         | Content site at http://localhost:4321                                                                        |
+| `pnpm dev:saas`                            | SaaS app at http://localhost:3000                                                                            |
+| `pnpm build`                               | Build both apps                                                                                              |
+| `pnpm build:content` / `pnpm build:saas`   | Build one app                                                                                                |
+| `pnpm typecheck`                           | Typecheck both apps                                                                                          |
+| `pnpm lint`                                | ESLint                                                                                                       |
+| `pnpm format` / `pnpm format:check`        | Prettier write / check                                                                                       |
+| `pnpm test`                                | Vitest unit tests                                                                                            |
+| `pnpm test:e2e`                            | Playwright smoke tests                                                                                       |
+| `pnpm deploy:content` / `pnpm deploy:saas` | Deploy one app to Workers                                                                                    |
+| `pnpm deploy:setup`                        | Configure both apps for a named project, provision/reuse selected database/R2/KV, migrate, deploy and verify |
 
 SaaS database (run inside `apps/saas`):
 
 | Command                  | What it does                                                                         |
 | ------------------------ | ------------------------------------------------------------------------------------ |
 | `pnpm db:generate`       | Generate a new migration from `src/db/schema`                                        |
-| `pnpm db:migrate:local`  | Apply D1 migrations to the local database                                            |
-| `pnpm db:migrate:remote` | Apply D1 migrations to the remote database                                           |
+| `pnpm db:migrate:local`  | Apply migrations to the selected local database                                      |
+| `pnpm db:migrate:remote` | Validate and migrate the configured remote database                                  |
 | `pnpm generate:commits`  | Regenerate `src/data/commits.json` for `/commits` (also runs on `predev`/`prebuild`) |
 
-Equivalent wrangler form: `wrangler d1 migrations apply DB --local` / `--remote`.
+For D1 only, the underlying Wrangler form is `wrangler d1 migrations apply DB --local` / `--remote`.
+The root `pnpm db:migrate:remote` command also supports PostgreSQL and accepts `--config <path>`.
 
 ## Environment variables
 
@@ -127,15 +128,17 @@ pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --account
 pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --account-id YOUR_ACCOUNT_ID --yes
 ```
 
-| Flag                      | Behavior                                                                                                          |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `--name <project>`        | Slug used for `<project>-saas`, `<project>-content`, `<project>-db`, `<project>-files` and `<project>-kv`         |
-| `--subdomain <subdomain>` | Destination workers.dev subdomain                                                                                 |
-| `--account-id <id>`       | Destination Cloudflare account; overrides `CLOUDFLARE_ACCOUNT_ID`                                                 |
-| `--yes`                   | Skip prompts; requires the destination subdomain                                                                  |
-| `--setup-only`            | Provision resources, update both configs and migrate locally; skip remote migrations, secrets, builds and deploys |
-| `--dry-run`               | Validate the source configs and show the plan; no provider calls or file writes                                   |
-| `--help`                  | Show usage                                                                                                        |
+| Flag                      | Behavior                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `--name <project>`        | Slug used for `<project>-saas`, `<project>-content`, `<project>-db`, `<project>-files` and `<project>-kv`    |
+| `--subdomain <subdomain>` | Destination workers.dev subdomain                                                                            |
+| `--account-id <id>`       | Destination Cloudflare account; overrides `CLOUDFLARE_ACCOUNT_ID`                                            |
+| `--database <provider>`   | Database backend (default `d1`, or tooling `DATABASE_PROVIDER`)                                              |
+| `--hyperdrive-id <id>`    | Dedicated Hyperdrive id for PostgreSQL; defaults to tooling `HYPERDRIVE_ID`                                  |
+| `--yes`                   | Skip prompts; requires the destination subdomain                                                             |
+| `--setup-only`            | Provision resources and update configs; migrate local D1 only, skip hosted migrations/secrets/builds/deploys |
+| `--dry-run`               | Validate the source configs and show the plan; no provider calls or file writes                              |
+| `--help`                  | Show usage                                                                                                   |
 
 Resources are reused only by their exact project names in the selected account.
 The CLI validates both configurations before provisioning and stops if provider
@@ -144,7 +147,7 @@ environments, removes stale preview binding ids and config revision overrides,
 and sets the ordinary SaaS environment to production. Account-level provisioning
 uses an ignored minimal config under `.sextant.local/deploy/`.
 
-Before an actual deploy, setup applies remote D1 migrations and checks Worker
+Before an actual deploy, setup applies the selected remote database migrations and checks Worker
 secrets. It creates `BETTER_AUTH_SECRET` only when missing, using a random value
 sent privately through stdin. Existing auth secrets are retained. Configure
 Google/GitHub, Stripe and email secrets separately when enabling those services.
@@ -167,7 +170,8 @@ reliably interpolate environment variables into D1's `database_id`.
 ### CI deploy prerequisites
 
 The `deploy` job in `.github/workflows/ci.yml` runs only on pushes to `main`
-and needs four values configured in the repo, plus a real `database_id`. If any
+and needs the values below plus valid database bindings. D1 requires `DB`;
+PostgreSQL requires `HYPERDRIVE` and the migration secret. If a required value
 is missing the job fails loudly — the wrangler steps error on a missing/invalid
 `CLOUDFLARE_API_TOKEN`, and `verify-url.mjs` exits non-zero on an empty URL —
 so a red deploy means something is unset, never a silent skip.
@@ -181,6 +185,9 @@ so a red deploy means something is unset, never a silent skip.
    - `CLOUDFLARE_API_TOKEN` — a **minimal-scope token** for this repo only (see
      below), not the account-global key.
    - `CLOUDFLARE_ACCOUNT_ID` — from the Cloudflare dashboard sidebar.
+   - `DATABASE_MIGRATION_URL` — PostgreSQL deployments only; private owner connection
+     to the exact Hyperdrive origin, with `sslmode=require` or `verify-full`.
+     This secret is exposed only to the migration step, never Worker secret sync.
 3. **Repo variables** (same page → Variables):
    - `CONTENT_SITE_URL` — the content site's deployed URL, e.g.
      `https://sextant-content.<subdomain>.workers.dev`.
@@ -191,18 +198,18 @@ so a red deploy means something is unset, never a silent skip.
 API Tokens → Create Token → "Custom token") scoped to this account with only:
 
 - `Account` → `Cloudflare Workers Scripts` → `Edit`
-- `Account` → `D1` → `Edit`
+- `Account` → `D1` → `Edit` for D1, or `Hyperdrive` → `Read` for PostgreSQL preflight
 - `Account` → `Account Settings` → `Read`
 
-That covers deploys and D1 migrations. If a deploy errors over a missing
+That covers deploys and database preflight/migrations. If a deploy errors over a missing
 permission, add exactly that permission and retry — do not grant a broad token
 up front. Use a dedicated token for this repo; never reuse a full-access token.
 First-deploy resource provisioning additionally needs `Workers R2 Storage` and
 `Workers KV Storage` edit permissions for the selected account.
 
 **Verifying.** There is no "test secret" button — a green deploy _is_ the
-verification. Push to `main` (or re-run the failed job) and confirm `checks`
-and `deploy` both pass; then record the two `*.workers.dev` URLs in
+verification. After merging the PR (or rerunning a failed deploy), confirm
+`checks`, `postgres` and `deploy` all pass; then record the two `*.workers.dev` URLs in
 `docs/BUILD-REPORT.md`.
 
 ## Testing
@@ -463,7 +470,7 @@ rollback tests (`pnpm test:integration`). D1 remains the default; the PostgreSQL
 Set `DATABASE_PROVIDER=postgres` and `APP_ENV=development` in the SaaS `.dev.vars`,
 with a loopback `DATABASE_URL`. The Worker opens request-scoped connections with
 node-postgres. Hosted Workers require a `HYPERDRIVE` binding instead; provision
-it against the Supabase direct connection with query caching disabled. Database
+it against the selected Supabase connection with query caching disabled. Database
 passwords must not be committed or placed in public variables.
 
 Use a separate shell `DATABASE_MIGRATION_URL` for migration tooling. The initial
@@ -500,4 +507,105 @@ logs stay in ignored private run directories; only result summaries are publisha
 
 Local tests validate PostgreSQL behavior, not the hosted Supabase network path,
 TLS configuration or Hyperdrive behavior. Those require a dedicated hosted
-acceptance run. Provider-aware provisioning and CI are tracked in #37.
+acceptance run. Hosted validation remains open in #37 until dedicated owner resources are available.
+
+## Supabase deployment and database operations
+
+Each deployment uses one backend. Keep D1 for existing deployments unless moving
+the data is a separately planned task. The setup CLI supports new PostgreSQL
+installations; it does not copy D1 users, sessions, orders, balances or files.
+
+1. Create a dedicated Supabase PostgreSQL project and obtain its database
+   connection from the project dashboard. Prefer the direct endpoint. On an
+   IPv4-only migration network, explicitly select the **Session pooler** on port
+   5432 for both migrations and Hyperdrive. Copy its exact host and qualified
+   username from the dashboard; neither can be inferred from the region alone.
+   Keep the trusted owner credentials in a
+   private environment or secret manager. This implementation does not use the
+   Supabase JavaScript client, Auth or Storage.
+2. Create a dedicated Cloudflare Hyperdrive configuration against that selected
+   host, port, database and owner. Disable query caching; authentication, credit
+   and payment reads must observe committed writes. Configure TLS for the origin.
+   Setup reads and validates this configuration; it never changes shared Hyperdrive
+   settings or provisions a Supabase account. Avoid transaction-pooler endpoints.
+3. Export `HYPERDRIVE_ID` and `DATABASE_MIGRATION_URL` to the pnpm process. Use the
+   same origin and owner in the migration URL, with `sslmode=require` or
+   `sslmode=verify-full`. The migration runner must reach that endpoint; a direct
+   Hyperdrive origin and a session-pooler migration URL intentionally fail the
+   matching-origin check. For Supabase certificate verification, download its CA
+   from Database Settings and export `NODE_EXTRA_CA_CERTS=/absolute/path/to/ca.crt`
+   before starting pnpm. Upload the same CA to Hyperdrive and select
+   `verify-full` there. Keep TLS validation enabled. Transaction poolers are not
+   suitable for the migration runner's session advisory lock.
+4. Run setup with the flags below. Its read-only preflight checks configuration,
+   disabled caching, matching origin and database connectivity before writes or
+   resource provisioning. Review and commit the generated non-secret Wrangler
+   configs. Keep connection URLs out of command arguments and version control.
+
+```bash
+pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --database postgres --hyperdrive-id YOUR_HYPERDRIVE_ID --dry-run
+pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --account-id YOUR_ACCOUNT_ID --database postgres --yes
+pnpm db:migrate:remote
+```
+
+The CLI and remote migration command read credentials from the process environment,
+not `.dev.vars` or the root `.env`. `--dry-run` needs a structurally valid Hyperdrive
+id but makes no network call and needs no database password. `--setup-only` still
+validates the hosted connection and provisions R2/KV, but skips hosted migrations,
+secrets and deployment. PostgreSQL setup never creates D1 or applies D1 migrations.
+
+For local development, use a separate loopback PostgreSQL database. Set
+`DATABASE_PROVIDER=postgres`, `APP_ENV=development` and its `DATABASE_URL` in the
+SaaS `.dev.vars`. After setup has added a Hyperdrive binding, also export the same
+loopback URL as `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` to pnpm,
+so Wrangler can emulate that binding. Do not put this URL in the committed
+Wrangler config. `pnpm db:migrate:local` reads the local provider and URL, checks
+loopback addresses, and applies only PostgreSQL migrations. A separately exported
+`DATABASE_MIGRATION_URL` must target the same local database; unset any hosted
+migration credential before running local migrations.
+
+For independent PostgreSQL staging, set `STAGING_DATABASE_PROVIDER=postgres`,
+`STAGING_HYPERDRIVE_ID` and `STAGING_DATABASE_MIGRATION_URL` in the ignored root
+`.env`, or export them to the process to preserve another staging profile.
+Use dedicated database and Hyperdrive resources. Set the staging site
+URLs to `sextant-staging-postgres-saas.<account>.workers.dev` and
+`sextant-staging-postgres-content.<account>.workers.dev`. The existing
+`staging:setup`, `staging:migrate`, `staging:secrets`, `staging:deploy` and
+`staging:check` commands use `.sextant.local/staging-postgres/` and independent
+R2/KV/Worker names. `staging:deploy` applies migrations before deployment. D1 keeps
+its original names and state directory. Configure staging auth/Stripe/email/OAuth
+credentials and callbacks for these new origins before hosted acceptance.
+`staging:secrets` can initialize a new Worker through Wrangler's bulk-secret
+upload. Only an exact missing-Worker response is treated as an empty secret list;
+authentication and network errors stop the command.
+
+CI uses a disposable PostgreSQL 17 service, creates isolated databases and runs
+the same Worker integration, email, signed Google callback and browser suites as
+D1. Both CI jobs gate deployment. Only sanitized result summaries are uploaded
+on failure; provider logs and connection strings stay private. Remote migrations
+follow the committed Wrangler provider and binding; an environment/provider
+mismatch stops deployment. The default template still deploys with D1.
+
+### Upgrade, recovery and hosted acceptance
+
+Before a hosted schema upgrade, take and verify a database backup appropriate to
+the provider. Review migration SQL against the previous application revision.
+PostgreSQL migration runners serialize with an advisory lock and apply the journal
+transactionally; retry an interrupted run only after checking its status. D1 keeps
+its existing migration history and atomic ledger triggers. Never apply one engine's
+migration directory to the other.
+
+Prefer backward-compatible schema additions so the previous Worker revision can
+run during rollout. If an application release fails, roll back that Worker only
+when the old code remains compatible with the migrated schema. Destructive schema
+recovery requires a verified backup/restore or a reviewed forward repair migration;
+changing `DATABASE_PROVIDER` is not a rollback strategy. Keep account ownership,
+orders, event deduplication, ledger entries and balances together when restoring.
+
+Hosted acceptance passed on 2026-11-23 using a dedicated free Supabase project
+and Hyperdrive: sign-up/login, ownership isolation, concurrent credits, actual
+Stripe sandbox settlement/refunds and replay, migration reapplication, RLS
+denial and bounded connection behavior. See `DATABASE-ACCEPTANCE.md` for the
+deployed revision, observations and remaining limits. Repeat these checks for
+each new hosted configuration; local PostgreSQL or mocked setup tests alone do
+not prove its network path or provider behavior.
