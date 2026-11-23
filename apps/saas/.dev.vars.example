@@ -71,5 +71,8 @@ PUBLIC_SITE_URL=http://localhost:3000
 # Crisp Chat website id (optional — when set, the chat widget loads on every page)
 CRISP_WEBSITE_ID=
 
+# Tooling only: export NODE_EXTRA_CA_CERTS=/absolute/path/to/provider-ca.crt
+# before starting pnpm for hosted migrations. Never upload this as a Worker secret.
+
 # Controlled local integration tests only; rejected outside APP_ENV=test.
 STRIPE_API_BASE_URL=

@@ -4,8 +4,9 @@ Index of open issues — one row each. Add a row when work starts; mark it done 
 
 The #18 release review includes request-log redaction and a summary-only CI artifact.
 Database adapter and deployment implementation is under review in #35–#37.
-Hosted Supabase/Hyperdrive acceptance remains open in #37; no dedicated test
-project is configured, and local PostgreSQL evidence does not close that gate.
+Hosted Supabase/Hyperdrive acceptance is in progress in #37 on a dedicated free
+test project. Fix first-Worker staging initialization and verify the hosted
+network path before claiming that gate complete.
 
 For #22, isolated email/recovery acceptance is implemented; hosted delivery
 can use a dedicated test Resend account/inbox with its default test sender, or

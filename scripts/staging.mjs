@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { stagingDatabase } from "./database-config.mjs";
 import { preflightPostgres } from "./database.mjs";
 import { checkStagingEmail, stagingEmailProfile } from "./staging-email.mjs";
+import { listWorkerSecrets } from "./worker-secrets.mjs";
 import {
   checkout,
   local,
@@ -224,7 +225,7 @@ if (command === "secrets") {
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
   ];
-  const existing = jsonCommand(["secret", "list", "--config", saasConfig]);
+  const existing = listWorkerSecrets(saasConfig, `${prefix}-saas`);
   for (const item of existing) {
     if (acceptanceKeys.includes(item.name) && !(item.name in secrets)) {
       wrangler(["secret", "delete", item.name, "--config", saasConfig], {

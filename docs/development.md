@@ -515,20 +515,28 @@ Each deployment uses one backend. Keep D1 for existing deployments unless moving
 the data is a separately planned task. The setup CLI supports new PostgreSQL
 installations; it does not copy D1 users, sessions, orders, balances or files.
 
-1. Create a dedicated Supabase PostgreSQL project and obtain its direct database
-   connection from the project dashboard. Keep the trusted owner credentials in a
+1. Create a dedicated Supabase PostgreSQL project and obtain its database
+   connection from the project dashboard. Prefer the direct endpoint. On an
+   IPv4-only migration network, explicitly select the **Session pooler** on port
+   5432 for both migrations and Hyperdrive. Copy its exact host and qualified
+   username from the dashboard; neither can be inferred from the region alone.
+   Keep the trusted owner credentials in a
    private environment or secret manager. This implementation does not use the
    Supabase JavaScript client, Auth or Storage.
-2. Create a dedicated Cloudflare Hyperdrive configuration against that direct
+2. Create a dedicated Cloudflare Hyperdrive configuration against that selected
    host, port, database and owner. Disable query caching; authentication, credit
    and payment reads must observe committed writes. Configure TLS for the origin.
    Setup reads and validates this configuration; it never changes shared Hyperdrive
    settings or provisions a Supabase account. Avoid transaction-pooler endpoints.
 3. Export `HYPERDRIVE_ID` and `DATABASE_MIGRATION_URL` to the pnpm process. Use the
    same origin and owner in the migration URL, with `sslmode=require` or
-   `sslmode=verify-full`. The migration runner must be able to reach that direct
-   endpoint. If its network lacks the endpoint's IP support, use a runner/network
-   that can reach it; do not silently switch to a different database or pooler.
+   `sslmode=verify-full`. The migration runner must reach that endpoint; a direct
+   Hyperdrive origin and a session-pooler migration URL intentionally fail the
+   matching-origin check. For Supabase certificate verification, download its CA
+   from Database Settings and export `NODE_EXTRA_CA_CERTS=/absolute/path/to/ca.crt`
+   before starting pnpm. Upload the same CA to Hyperdrive and select
+   `verify-full` there. Keep TLS validation enabled. Transaction poolers are not
+   suitable for the migration runner's session advisory lock.
 4. Run setup with the flags below. Its read-only preflight checks configuration,
    disabled caching, matching origin and database connectivity before writes or
    resource provisioning. Review and commit the generated non-secret Wrangler
@@ -558,7 +566,8 @@ migration credential before running local migrations.
 
 For independent PostgreSQL staging, set `STAGING_DATABASE_PROVIDER=postgres`,
 `STAGING_HYPERDRIVE_ID` and `STAGING_DATABASE_MIGRATION_URL` in the ignored root
-`.env`. Use dedicated database and Hyperdrive resources. Set the staging site
+`.env`, or export them to the process to preserve another staging profile.
+Use dedicated database and Hyperdrive resources. Set the staging site
 URLs to `sextant-staging-postgres-saas.<account>.workers.dev` and
 `sextant-staging-postgres-content.<account>.workers.dev`. The existing
 `staging:setup`, `staging:migrate`, `staging:secrets`, `staging:deploy` and
@@ -566,6 +575,9 @@ URLs to `sextant-staging-postgres-saas.<account>.workers.dev` and
 R2/KV/Worker names. `staging:deploy` applies migrations before deployment. D1 keeps
 its original names and state directory. Configure staging auth/Stripe/email/OAuth
 credentials and callbacks for these new origins before hosted acceptance.
+`staging:secrets` can initialize a new Worker through Wrangler's bulk-secret
+upload. Only an exact missing-Worker response is treated as an empty secret list;
+authentication and network errors stop the command.
 
 CI uses a disposable PostgreSQL 17 service, creates isolated databases and runs
 the same Worker integration, email, signed Google callback and browser suites as

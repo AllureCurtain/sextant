@@ -306,3 +306,19 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Hosted Supabase/Hyperdrive acceptance remains open until dedicated resources are
   available. Existing data transfer, alternate payment providers and other platform
   capabilities remain separate work.
+
+## 2026-11-23 — Hosted Supabase connection and first staging deployment
+
+- A dedicated Free Supabase project in Singapore is used for PostgreSQL staging.
+  The local runner cannot reach its IPv6-only direct endpoint. Explicitly use
+  the dashboard-provided IPv4 Session pooler for both migrations and Hyperdrive,
+  retaining exact origin/owner matching and disabled Hyperdrive query caching.
+  Session mode preserves the migration advisory lock; transaction mode is excluded.
+- Verify TLS with the provider CA from the authenticated dashboard. Export
+  Node's `NODE_EXTRA_CA_CERTS` before launching migration tooling and upload the
+  CA for Hyperdrive `verify-full`. Keep connection credentials and certificates
+  in ignored local state. Data API is disabled for this server-only test project;
+  application migrations still enable RLS on every public application table.
+- Allow staging secret upload to initialize an absent Worker. Accept only
+  Wrangler's exact missing-Worker error for the selected staging name; all other
+  secret-list failures stop setup without revealing provider details.
