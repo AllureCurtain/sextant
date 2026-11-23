@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { stagingDatabase } from "./database-config.mjs";
+import { preflightPostgres } from "./database.mjs";
 import { checkStagingEmail, stagingEmailProfile } from "./staging-email.mjs";
 import {
   checkout,
@@ -13,12 +15,20 @@ import {
   writeJson,
 } from "./local-paths.mjs";
 
-const directory = resolve(local, "staging");
+const env = { ...rootEnv(), ...process.env };
+const database = stagingDatabase(env);
+const directory = resolve(local, database.directory);
 const manifestPath = resolve(directory, "resources.json");
 const saasConfig = resolve(directory, "saas.json");
 const contentConfig = resolve(directory, "content.json");
 const command = process.argv[2] ?? "check";
-const prefix = "sextant-staging";
+const prefix = database.prefix;
+if (
+  !["setup", "migrate", "secrets", "deploy", "check", "email-check", "google-check"].includes(
+    command,
+  )
+)
+  throw new Error("Unknown staging command");
 
 function jsonCommand(args) {
   const text = wrangler(args, { stdio: ["ignore", "pipe", "inherit"] });
@@ -27,36 +37,6 @@ function jsonCommand(args) {
   return JSON.parse(text.slice(begin));
 }
 
-if (command === "setup") {
-  const databases = jsonCommand(["d1", "list", "--json"]);
-  let database = databases.find((item) => item.name === `${prefix}-saas`);
-  if (!database) {
-    wrangler(["d1", "create", `${prefix}-saas`]);
-    database = jsonCommand(["d1", "list", "--json"]).find((item) => item.name === `${prefix}-saas`);
-  }
-  let namespace = jsonCommand(["kv", "namespace", "list"]).find(
-    (item) => item.title === `${prefix}-kv`,
-  );
-  if (!namespace) {
-    wrangler(["kv", "namespace", "create", `${prefix}-kv`]);
-    namespace = jsonCommand(["kv", "namespace", "list"]).find(
-      (item) => item.title === `${prefix}-kv`,
-    );
-  }
-  const buckets = wrangler(["r2", "bucket", "list"], { stdio: ["ignore", "pipe", "inherit"] });
-  if (!buckets.includes(`${prefix}-files`)) wrangler(["r2", "bucket", "create", `${prefix}-files`]);
-  if (!database?.uuid || !namespace?.id) throw new Error("Staging provisioning incomplete");
-  writeJson(manifestPath, {
-    databaseId: database.uuid,
-    kvId: namespace.id,
-    bucket: `${prefix}-files`,
-  });
-  console.log("Independent staging resources are ready.");
-}
-
-if (!existsSync(manifestPath)) throw new Error("Run pnpm staging:setup first");
-const resources = JSON.parse(readFileSync(manifestPath, "utf8"));
-const env = rootEnv();
 const emailAcceptance = process.argv.includes("--email") || command === "email-check";
 const googleAcceptance = process.argv.includes("--google") || command === "google-check";
 if (emailAcceptance && googleAcceptance)
@@ -102,8 +82,62 @@ if (command === "google-check") {
   );
   process.exit(0);
 }
+// Validate all PostgreSQL destinations before provisioning or writing configurations.
+if (database.provider === "postgres") {
+  if (
+    new URL(saasUrl).hostname.split(".")[0] !== `${prefix}-saas` ||
+    new URL(contentUrl).hostname.split(".")[0] !== `${prefix}-content`
+  )
+    throw new Error("PostgreSQL staging requires its dedicated workers.dev origins");
+  await preflightPostgres(database.hyperdriveId, database.migrationUrl);
+}
+if (command === "setup") {
+  let databaseId;
+  if (database.provider === "d1") {
+    const databases = jsonCommand(["d1", "list", "--json"]);
+    let database = databases.find((item) => item.name === `${prefix}-saas`);
+    if (!database) {
+      wrangler(["d1", "create", `${prefix}-saas`, "--no-update-config"]);
+      database = jsonCommand(["d1", "list", "--json"]).find(
+        (item) => item.name === `${prefix}-saas`,
+      );
+    }
+    databaseId = database?.uuid;
+    if (!databaseId) throw new Error("Staging D1 provisioning incomplete");
+  }
+  let namespace = jsonCommand(["kv", "namespace", "list"]).find(
+    (item) => item.title === `${prefix}-kv`,
+  );
+  if (!namespace) {
+    wrangler(["kv", "namespace", "create", `${prefix}-kv`, "--no-update-config"]);
+    namespace = jsonCommand(["kv", "namespace", "list"]).find(
+      (item) => item.title === `${prefix}-kv`,
+    );
+  }
+  const buckets = wrangler(["r2", "bucket", "list"], { stdio: ["ignore", "pipe", "inherit"] });
+  if (!buckets.includes(`${prefix}-files`))
+    wrangler(["r2", "bucket", "create", `${prefix}-files`, "--no-update-config"]);
+  if (!namespace?.id) throw new Error("Staging provisioning incomplete");
+  writeJson(manifestPath, {
+    provider: database.provider,
+    databaseId,
+    hyperdriveId: database.hyperdriveId,
+    kvId: namespace.id,
+    bucket: `${prefix}-files`,
+  });
+  console.log("Independent staging resources are ready.");
+}
+
+if (!existsSync(manifestPath)) throw new Error("Run pnpm staging:setup first");
+const resources = JSON.parse(readFileSync(manifestPath, "utf8"));
+if (
+  (resources.provider ?? "d1") !== database.provider ||
+  (database.provider === "postgres" && resources.hyperdriveId !== database.hyperdriveId)
+)
+  throw new Error("Staging database configuration changed; review and rerun staging:setup");
 const vars = {
   APP_ENV: "staging",
+  DATABASE_PROVIDER: database.provider,
   APP_REVISION: revision(),
   NO_INDEX: "true",
   PUBLIC_SITE_URL: saasUrl,
@@ -116,14 +150,21 @@ writeJson(saasConfig, {
   main: resolve(saas, "src/server-entry.ts"),
   compatibility_date: "2025-09-02",
   compatibility_flags: ["nodejs_compat"],
-  d1_databases: [
-    {
-      binding: "DB",
-      database_name: `${prefix}-saas`,
-      database_id: resources.databaseId,
-      migrations_dir: resolve(saas, "drizzle"),
-    },
-  ],
+  hyperdrive:
+    database.provider === "postgres"
+      ? [{ binding: "HYPERDRIVE", id: resources.hyperdriveId }]
+      : undefined,
+  d1_databases:
+    database.provider === "d1"
+      ? [
+          {
+            binding: "DB",
+            database_name: `${prefix}-saas`,
+            database_id: resources.databaseId,
+            migrations_dir: resolve(saas, "drizzle"),
+          },
+        ]
+      : undefined,
   r2_buckets: [{ binding: "BUCKET", bucket_name: resources.bucket }],
   kv_namespaces: [{ binding: "KV", id: resources.kvId }],
   vars,
@@ -142,8 +183,16 @@ writeJson(contentConfig, {
   observability: { enabled: true },
 });
 
-if (command === "migrate")
-  wrangler(["d1", "migrations", "apply", "DB", "--remote", "--config", saasConfig]);
+async function migrate() {
+  run(["db:migrate:remote", "--config", saasConfig], {
+    env: {
+      ...process.env,
+      DATABASE_PROVIDER: database.provider,
+      DATABASE_MIGRATION_URL: database.migrationUrl ?? "",
+    },
+  });
+}
+if (command === "migrate") await migrate();
 if (command === "secrets") {
   if (env.STAGING_BETTER_AUTH_SECRET === env.BETTER_AUTH_SECRET)
     throw new Error("Use separate auth secrets");
@@ -196,6 +245,7 @@ if (command === "deploy") {
     .filter((line) => line && !line.endsWith(" apps/saas/src/data/commits.json"));
   if (dirty.length)
     throw new Error("Commit source changes before deploying an identifiable acceptance revision");
+  await migrate();
   const buildEnv = { ...process.env, SEXTANT_WRANGLER_CONFIG: saasConfig };
   run(["build:saas"], { env: buildEnv });
   wrangler(["deploy", "--config", resolve(saas, "dist/server/wrangler.json")]);

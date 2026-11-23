@@ -4,8 +4,15 @@
 DATABASE_PROVIDER=d1
 # PostgreSQL local development only, e.g. postgresql://user:password@127.0.0.1:5432/app
 DATABASE_URL=
-# Migration tooling only; never upload this credential to Worker secrets.
+# Tooling environment only: export these to pnpm, never upload as Worker secrets.
 DATABASE_MIGRATION_URL=
+HYPERDRIVE_ID=
+# When the Wrangler config has a Hyperdrive binding, export the local URL here too.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=
+# Root .env staging tooling only; these are not application bindings.
+STAGING_DATABASE_PROVIDER=d1
+STAGING_HYPERDRIVE_ID=
+STAGING_DATABASE_MIGRATION_URL=
 
 # Auth
 APP_ENV=development
@@ -46,7 +53,7 @@ RESEND_API_KEY=
 # With onboarding@resend.dev, use the dedicated test Resend account's own inbox.
 EMAIL_TEST_RECIPIENT=
 
-# Newsletter provider (optional, defaults to "local" = D1 only; also "resend", "beehiiv", "mailcheap")
+# Newsletter provider (optional, defaults to "local" = selected application database; also "resend", "beehiiv", "mailcheap")
 NEWSLETTER_PROVIDER=
 # Beehiiv (only when NEWSLETTER_PROVIDER=beehiiv)
 BEEHIIV_API_KEY=

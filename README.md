@@ -74,7 +74,7 @@ pnpm deploy:setup --name my-project --subdomain your-workers-subdomain --account
 ```
 
 Setup replaces the template's existing resource bindings and Worker names with
-your project's D1, R2 and KV resources. It applies remote migrations, creates a
+your project's database, R2 and KV resources (D1 by default). It applies remote migrations, creates a
 missing auth signing secret without rotating an existing one, builds both sites
 with your origins, deploys and checks their URLs. `--setup-only` provisions and
 configures without deploying; `--dry-run` makes no provider calls or file writes.
@@ -169,3 +169,18 @@ PostgreSQL databases (Docker required unless a dedicated loopback CI database
 is configured). See [database development](docs/development.md#postgresql-development).
 Hosted Supabase/Hyperdrive acceptance requires dedicated owner resources and
 has not been performed. First-deploy automation is tracked separately in #37.
+
+For a new Supabase deployment, create a dedicated Hyperdrive configuration with
+query caching disabled, export its `HYPERDRIVE_ID` and a private
+`DATABASE_MIGRATION_URL`, then run `pnpm deploy:setup --database postgres` with
+your project/subdomain/account flags. Setup verifies the Hyperdrive origin and
+migration connection, replaces the application DB binding, and applies PostgreSQL
+migrations before deployment. It does not provision or migrate D1 in this mode.
+`--setup-only` configures hosted resources without migrating the hosted database;
+manage your loopback development database with `pnpm db:migrate:local`.
+
+CI runs D1 and PostgreSQL Worker/browser suites and requires both before deployment.
+The committed Wrangler configuration selects the remote migration backend.
+See `docs/development.md` for the Supabase setup, separate PostgreSQL staging,
+credential handling and recovery procedure. Changing the provider creates a
+separate data store; existing users, sessions and balances are not transferred.

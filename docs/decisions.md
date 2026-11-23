@@ -286,3 +286,23 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
 - Run shared actual-Worker HTTP, email, signed OAuth and browser acceptance
   against disposable PostgreSQL databases. Keep a PostgreSQL upgrade/RLS test
   alongside the D1 upgrade test. Hosted Supabase evidence remains pending.
+
+## 2026-11-23 — Provider-aware database setup and deployment
+
+- Keep D1 as the template default; select the deployed backend in Wrangler vars
+  and bind either DB or HYPERDRIVE. Setup accepts a dedicated Hyperdrive id for
+  PostgreSQL, validates disabled query caching and the migration origin/owner,
+  and checks connectivity before provisioning or writing configs.
+- Supply PostgreSQL migration credentials only through the tooling environment.
+  Hosted migrations use TLS and the same direct origin as Hyperdrive; local
+  migrations accept only loopback targets. Never upload migration URLs as Worker
+  secrets, print them in commands, or commit local emulation connection strings.
+- PostgreSQL setup provisions R2/KV but no D1. Keep local PostgreSQL provisioning
+  separate from hosted setup. Use an independent PostgreSQL staging namespace and
+  state directory; preserve the original D1 staging resources.
+- Gate deploy on both D1 and PostgreSQL Worker/browser CI suites. Use disposable
+  PostgreSQL service databases; publish only sanitized test summaries. Route remote
+  migrations through the committed deployment provider before deploying the Worker.
+- Hosted Supabase/Hyperdrive acceptance remains open until dedicated resources are
+  available. Existing data transfer, alternate payment providers and other platform
+  capabilities remain separate work.

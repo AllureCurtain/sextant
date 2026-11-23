@@ -42,7 +42,8 @@
     "test:postgres:e2e": "node scripts/test-runtime.mjs e2e --postgres",
     "test:postgres:email": "node scripts/test-runtime.mjs auth-email --postgres",
     "test:postgres:google": "node scripts/test-runtime.mjs auth-google --postgres",
-    "db:migrate:postgres": "pnpm --filter @sextant/saas db:migrate:postgres"
+    "db:migrate:postgres": "pnpm --filter @sextant/saas db:migrate:postgres",
+    "db:migrate:remote": "node scripts/database.mjs migrate"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

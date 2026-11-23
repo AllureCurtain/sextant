@@ -220,3 +220,93 @@ test("only Wrangler's exact missing-Worker secret-list error means a new Worker 
     false,
   );
 });
+
+const postgresOptions = {
+  database: "postgres",
+  hyperdrive: "c".repeat(32),
+  migrationUrl:
+    "postgresql://owner:private-test-password@db.example.com:5432/postgres?sslmode=require",
+};
+
+test("PostgreSQL setup checks first, never touches D1, keeps credentials private and migrates before deploy", () => {
+  const item = fixture();
+  runSetup({ ...item.options, ...postgresOptions });
+  const commands = item.calls.map(({ args }) => args.join(" "));
+  expect(commands[0]).toContain("scripts/database.mjs check");
+  expect(item.calls[0].options.private).toBe(true);
+  expect(item.calls[0].options.env?.DATABASE_MIGRATION_URL).toBe(postgresOptions.migrationUrl);
+  expect(commands.some((command) => /\bd1\b|db:migrate:local/.test(command))).toBe(false);
+  expect(commands.filter((command) => command.includes(" create "))).toHaveLength(2);
+  expect(commands.findIndex((command) => command.startsWith("db:migrate:remote"))).toBeLessThan(
+    commands.findIndex((command) => command.includes("wrangler deploy")),
+  );
+  expect([...item.files.values(), ...item.messages, ...commands].join("\n")).not.toContain(
+    "private-test-password",
+  );
+  const configured = parseConfig(
+    item.files.get(resolve(item.options.root, "apps/saas/wrangler.jsonc"))!,
+  );
+  expect(configured).toMatchObject({
+    vars: { DATABASE_PROVIDER: "postgres" },
+    d1_databases: [],
+    hyperdrive: [{ binding: "HYPERDRIVE", id: postgresOptions.hyperdrive }],
+  });
+});
+
+test("failed PostgreSQL preflight cannot write configurations or provision resources", () => {
+  const item = fixture();
+  expect(() =>
+    runSetup({
+      ...item.options,
+      ...postgresOptions,
+      run: () => {
+        throw new Error("Preflight rejected");
+      },
+    }),
+  ).toThrow("Preflight rejected");
+  expect(item.writes).toEqual([]);
+});
+
+test("PostgreSQL dry run and setup-only never migrate a hosted database", () => {
+  const dry = fixture();
+  runSetup({ ...dry.options, ...postgresOptions, migrationUrl: undefined, dryRun: true });
+  expect(dry.calls).toEqual([]);
+  expect(dry.writes).toEqual([]);
+  const item = fixture();
+  runSetup({ ...item.options, ...postgresOptions, deploy: false });
+  expect(
+    item.calls
+      .map(({ args }) => args.join(" "))
+      .some((command) => /db:migrate|secret|wrangler deploy/.test(command)),
+  ).toBe(false);
+});
+
+test("invalid PostgreSQL options fail before any command or write", () => {
+  for (const invalid of [
+    { database: "unknown" },
+    { ...postgresOptions, hyperdrive: "invalid" },
+    { ...postgresOptions, migrationUrl: undefined },
+    { ...postgresOptions, migrationUrl: "postgresql://owner:secret@host/db" },
+  ]) {
+    const item = fixture();
+    expect(() => runSetup({ ...item.options, ...invalid })).toThrow();
+    expect(item.calls).toEqual([]);
+    expect(item.writes).toEqual([]);
+  }
+});
+
+test("changing provider restores the selected binding and preserves unrelated databases", () => {
+  const original = parseConfig(source);
+  (original.d1_databases as unknown[]).push({ binding: "OTHER", database_id: databaseId });
+  const postgres = configureSaas(JSON.stringify(original), settings, {
+    hyperdriveId: postgresOptions.hyperdrive,
+    kvId,
+  });
+  expect(parseConfig(postgres).d1_databases).toEqual([
+    { binding: "OTHER", database_id: databaseId },
+  ]);
+  const d1 = parseConfig(configureSaas(postgres, settings, { databaseId, kvId }));
+  expect(d1.hyperdrive).toEqual([]);
+  expect(d1.vars).toMatchObject({ DATABASE_PROVIDER: "d1" });
+  expect(d1.d1_databases).toHaveLength(2);
+});

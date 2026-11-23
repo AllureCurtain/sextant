@@ -17,6 +17,8 @@
     },
     "traces": { "enabled": false },
   },
+  // PostgreSQL: deploy:setup --database postgres --hyperdrive-id <id> replaces
+  // DB with HYPERDRIVE and sets DATABASE_PROVIDER. Keep credentials out of vars.
   "d1_databases": [
     {
       "binding": "DB",
@@ -64,6 +66,7 @@
   // "send_email": [{ "name": "SEND_EMAIL" }],
   "vars": {
     "APP_ENV": "production",
+    "DATABASE_PROVIDER": "d1",
     // Public URL of this deployment, used for auth callbacks and email links.
     // First-deploy setup uses your requested project and account subdomain.
     // For local dev, .dev.vars overrides this with localhost.

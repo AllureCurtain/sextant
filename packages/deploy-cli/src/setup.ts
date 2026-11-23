@@ -4,6 +4,8 @@ import { stripVTControlCharacters } from "node:util";
 import { applyEdits, modify, parse, type ParseError } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
 
+import { databaseProvider, hyperdriveId, postgresUrl } from "../../../scripts/database-config.mjs";
+
 type JsonObject = Record<string, unknown>;
 
 export interface ProjectSettings {
@@ -28,6 +30,9 @@ export interface SetupOptions {
   root: string;
   settings: ProjectSettings;
   accountId?: string;
+  database?: string;
+  hyperdrive?: string;
+  migrationUrl?: string;
   dryRun: boolean;
   deploy: boolean;
   read: (path: string) => string;
@@ -100,16 +105,22 @@ function bindingIndex(config: JsonObject, section: string, binding: string, requ
 export function configureSaas(
   text: string,
   settings: ProjectSettings,
-  resources: { databaseId: string; kvId: string },
+  resources: { databaseId?: string; hyperdriveId?: string; kvId: string },
   accountId?: string,
 ) {
+  const postgres = resources.hyperdriveId !== undefined;
+  if (postgres) hyperdriveId(resources.hyperdriveId);
   if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resources.databaseId) ||
+    (!postgres &&
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        resources.databaseId ?? "",
+      )) ||
     !/^[0-9a-f]{32}$/i.test(resources.kvId)
   )
     throw new Error("Provider returned invalid database or namespace ids");
   const config = parseConfig(text);
-  const db = bindingIndex(config, "d1_databases", "DB", true);
+  const db = bindingIndex(config, "d1_databases", "DB", false);
+  const hyperdrive = bindingIndex(config, "hyperdrive", "HYPERDRIVE", false);
   const bucket = bindingIndex(config, "r2_buckets", "BUCKET", true);
   const kv = bindingIndex(config, "kv_namespaces", "KV", false);
   if (config.vars !== undefined) object(config.vars);
@@ -123,9 +134,25 @@ export function configureSaas(
   };
   set(["name"], settings.saasName);
   set(["account_id"], accountId);
-  set(["d1_databases", db, "database_name"], settings.databaseName);
-  set(["d1_databases", db, "database_id"], resources.databaseId);
-  set(["d1_databases", db, "preview_database_id"], undefined);
+  if (postgres) {
+    if (Array.isArray(config.d1_databases) && db < config.d1_databases.length)
+      set(["d1_databases", db], undefined);
+    set(["hyperdrive", hyperdrive], { binding: "HYPERDRIVE", id: resources.hyperdriveId });
+  } else {
+    if (Array.isArray(config.hyperdrive) && hyperdrive < config.hyperdrive.length)
+      set(["hyperdrive", hyperdrive], undefined);
+    set(["d1_databases", db], {
+      ...(Array.isArray(config.d1_databases) ? object(config.d1_databases[db] ?? {}) : {}),
+      binding: "DB",
+      database_name: settings.databaseName,
+      database_id: resources.databaseId,
+      migrations_dir: "drizzle",
+    });
+    set(["d1_databases", db, "preview_database_id"], undefined);
+  }
+  set(["vars", "DATABASE_PROVIDER"], postgres ? "postgres" : "d1");
+  set(["vars", "DATABASE_URL"], undefined);
+  set(["vars", "DATABASE_MIGRATION_URL"], undefined);
   set(["r2_buckets", bucket, "bucket_name"], settings.bucketName);
   set(["r2_buckets", bucket, "preview_bucket_name"], undefined);
   set(["kv_namespaces", kv], { binding: "KV", id: resources.kvId });
@@ -171,6 +198,11 @@ function jsonList(text: string): JsonObject[] {
 
 export function runSetup(options: SetupOptions) {
   const { settings, accountId, read, write, run, log } = options;
+  const provider = databaseProvider(options.database);
+  if (provider === "postgres") {
+    hyperdriveId(options.hyperdrive);
+    if (options.migrationUrl || !options.dryRun) postgresUrl(options.migrationUrl);
+  } else if (options.hyperdrive) throw new Error("Hyperdrive requires --database postgres");
   if (accountId && !/^[0-9a-f]{32}$/i.test(accountId))
     throw new Error("Provide a valid Cloudflare account id");
   const saasConfig = resolve(options.root, "apps/saas/wrangler.jsonc");
@@ -181,26 +213,43 @@ export function runSetup(options: SetupOptions) {
   configureSaas(
     sourceSaas,
     settings,
-    { databaseId: "00000000-0000-4000-8000-000000000001", kvId: "0".repeat(32) },
+    {
+      databaseId: "00000000-0000-4000-8000-000000000001",
+      hyperdriveId: provider === "postgres" ? options.hyperdrive : undefined,
+      kvId: "0".repeat(32),
+    },
     accountId,
   );
   configureContent(sourceContent, settings, accountId);
   if (options.dryRun) {
     log(
-      `Would find or create ${settings.databaseName}, ${settings.bucketName}, ${settings.kvName}.`,
+      `Would find or create ${provider === "d1" ? settings.databaseName + ", " : ""}${settings.bucketName}, ${settings.kvName}.`,
     );
     log(
       `Would configure ${settings.saasName} and ${settings.contentName} for the selected account.`,
     );
     log(`SaaS origin: ${settings.saasUrl}`);
     log(`Content origin: ${settings.contentUrl}`);
-    log("Would apply local migrations.");
+    log(
+      provider === "d1"
+        ? "Would apply local migrations."
+        : "Would validate dedicated Hyperdrive, disabled caching and the migration connection. Local PostgreSQL is managed separately.",
+    );
     if (options.deploy)
       log(
         "Would apply remote migrations, ensure an auth secret, build, deploy and verify both sites.",
       );
     log("Dry run: no commands executed and no files written.");
     return;
+  }
+
+  const accountEnv: Record<string, string> = accountId ? { CLOUDFLARE_ACCOUNT_ID: accountId } : {};
+  if (provider === "postgres") {
+    // Read-only validation precedes any resource creation or config write.
+    run(["exec", "node", "scripts/database.mjs", "check", "--hyperdrive-id", options.hyperdrive!], {
+      private: true,
+      env: { ...accountEnv, DATABASE_MIGRATION_URL: options.migrationUrl! },
+    });
   }
 
   // Account-level provisioning must not inherit the source template's account/resources.
@@ -217,25 +266,30 @@ export function runSetup(options: SetupOptions) {
       2,
     ) + "\n",
   );
-  const accountEnv: Record<string, string> = accountId ? { CLOUDFLARE_ACCOUNT_ID: accountId } : {};
   const wrangler = (args: string[], config = provisionConfig, extra: RunOptions = {}) =>
     run(["--filter", "@sextant/saas", "exec", "wrangler", ...args, "--config", config], {
       ...extra,
       // Some account-level Wrangler commands deliberately skip config loading.
       env: { ...extra.env, ...accountEnv },
     });
-  let databases = jsonList(wrangler(["d1", "list", "--json"], provisionConfig, { capture: true }));
-  let database = databases.find((row) => row.name === settings.databaseName);
-  if (!database) {
-    wrangler(["d1", "create", settings.databaseName, "--no-update-config"]);
-    databases = jsonList(wrangler(["d1", "list", "--json"], provisionConfig, { capture: true }));
-    database = databases.find((row) => row.name === settings.databaseName);
+  let databaseId: string | undefined;
+  if (provider === "d1") {
+    let databases = jsonList(
+      wrangler(["d1", "list", "--json"], provisionConfig, { capture: true }),
+    );
+    let database = databases.find((row) => row.name === settings.databaseName);
+    if (!database) {
+      wrangler(["d1", "create", settings.databaseName, "--no-update-config"]);
+      databases = jsonList(wrangler(["d1", "list", "--json"], provisionConfig, { capture: true }));
+      database = databases.find((row) => row.name === settings.databaseName);
+    }
+    if (
+      typeof database?.uuid !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(database.uuid)
+    )
+      throw new Error("Could not resolve the project database");
+    databaseId = database.uuid;
   }
-  if (
-    typeof database?.uuid !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(database.uuid)
-  )
-    throw new Error("Could not resolve the project database");
   const bucketOutput = stripVTControlCharacters(
     wrangler(["r2", "bucket", "list"], provisionConfig, { capture: true }),
   );
@@ -263,17 +317,34 @@ export function runSetup(options: SetupOptions) {
     configureSaas(
       sourceSaas,
       settings,
-      { databaseId: database.uuid, kvId: namespace.id },
+      {
+        databaseId,
+        hyperdriveId: provider === "postgres" ? options.hyperdrive : undefined,
+        kvId: namespace.id,
+      },
       accountId,
     ),
   );
   write(contentConfig, configureContent(sourceContent, settings, accountId));
-  run(["db:migrate:local"]);
+  if (provider === "d1") run(["db:migrate:local"], { env: { DATABASE_PROVIDER: "d1" } });
+  else
+    log(
+      "Configure a separate loopback PostgreSQL database for local development; hosted credentials are not written locally.",
+    );
   if (!options.deploy) {
     log("Resources and configuration are ready. Deployment was skipped.");
     return;
   }
-  wrangler(["d1", "migrations", "apply", "DB", "--remote"], saasConfig);
+  if (provider === "d1") wrangler(["d1", "migrations", "apply", "DB", "--remote"], saasConfig);
+  else
+    run(["db:migrate:remote", "--config", saasConfig], {
+      private: true,
+      env: {
+        ...accountEnv,
+        DATABASE_PROVIDER: provider,
+        DATABASE_MIGRATION_URL: options.migrationUrl!,
+      },
+    });
   const secrets = jsonList(
     wrangler(["secret", "list"], saasConfig, {
       capture: true,

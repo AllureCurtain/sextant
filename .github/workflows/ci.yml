@@ -64,8 +64,56 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sextant_test
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sextant_test -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SEXTANT_TEST_POSTGRES_URL: postgresql://sextant_test:isolated_ci_only@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build both applications
+        run: pnpm build
+      - name: PostgreSQL Worker integration and migration acceptance
+        run: pnpm test:postgres
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: PostgreSQL browser regression
+        run: pnpm test:postgres:e2e
+      - name: PostgreSQL email acceptance
+        run: pnpm test:postgres:email
+      - name: PostgreSQL Google acceptance
+        run: pnpm test:postgres:google
+      - name: Preserve PostgreSQL summaries on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgres-regression-evidence
+          path: .sextant.local/test-runs/*/result.json
+          include-hidden-files: true
+          retention-days: 7
+
   deploy:
-    needs: checks
+    needs: [checks, postgres]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     env:
@@ -96,11 +144,12 @@ jobs:
           PUBLIC_SITE_URL: ${{ vars.CONTENT_SITE_URL }}
           PUBLIC_SAAS_SITE_URL: ${{ vars.SAAS_SITE_URL }}
 
-      - name: Apply SaaS D1 migrations (remote)
-        run: pnpm --filter @sextant/saas exec wrangler d1 migrations apply DB --remote
+      - name: Apply selected SaaS database migrations (remote)
+        run: pnpm db:migrate:remote
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATABASE_MIGRATION_URL: ${{ secrets.DATABASE_MIGRATION_URL }}
 
       - name: Deploy content site
         run: pnpm deploy:content

@@ -9,11 +9,10 @@ import {
   GOOGLE_TEST_CLIENT_ID,
   GOOGLE_TEST_CLIENT_SECRET,
 } from "./google-double.mjs";
-import { checkout, local, revision, run, saas, wrangler, writeJson } from "./local-paths.mjs";
+import { checkout, local, revision, run, saas, writeJson } from "./local-paths.mjs";
 
 const mode = process.argv[2] ?? "integration";
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
-const postgres = databaseProvider === "postgres" ? await startTestPostgres() : undefined;
 const authMode = mode.startsWith("auth-") ? mode.slice(5) : undefined;
 if (!["integration", "e2e", "auth-email", "auth-google"].includes(mode))
   throw new Error("Unknown test mode");
@@ -22,127 +21,122 @@ const runDirectory = resolve(
   "test-runs",
   `${Date.now()}-${databaseProvider}-${mode}-${randomBytes(3).toString("hex")}`,
 );
-mkdirSync(runDirectory, { recursive: true });
-const config = resolve(runDirectory, "wrangler.json");
-const state = resolve(runDirectory, "state");
-writeJson(config, {
-  name: "sextant-test",
-  main: resolve(saas, "src/server-entry.ts"),
-  compatibility_date: "2025-09-02",
-  compatibility_flags: ["nodejs_compat"],
-  d1_databases: postgres
-    ? []
-    : [
-        {
-          binding: "DB",
-          database_name: "sextant-test",
-          database_id: "00000000-0000-4000-8000-000000000001",
-          migrations_dir: resolve(saas, "drizzle"),
-        },
-      ],
-  r2_buckets: [{ binding: "BUCKET", bucket_name: "sextant-test-files" }],
-  kv_namespaces: [{ binding: "KV", id: "00000000000000000000000000000001" }],
-  vars: {
-    APP_ENV: "test",
-    DATABASE_PROVIDER: databaseProvider,
-    APP_REVISION: revision(),
-    NO_INDEX: "true",
-    PUBLIC_SITE_URL: "http://localhost:3100",
-    EMAIL_PROVIDER: "test",
-    REQUIRE_EMAIL_VERIFICATION: authMode === "email" ? "true" : "false",
-  },
-});
-writeFileSync(
-  resolve(runDirectory, ".dev.vars"),
-  [
-    ...(postgres ? [`DATABASE_URL="${postgres.url}"`] : []),
-    'BETTER_AUTH_SECRET="test-only-signing-secret-never-for-deployment-123456"',
-    'STRIPE_SECRET_KEY="sk_test_sextantlocalonly"',
-    `STRIPE_WEBHOOK_SECRET="${TEST_WEBHOOK_SECRET}"`,
-    'STRIPE_PRICE_ID="price_test_pro"',
-    'STRIPE_CREDIT_PACK_PRICE_ID="price_test_pack"',
-    'STRIPE_API_BASE_URL="http://127.0.0.1:3400"',
-    ...(authMode === "google"
-      ? [
-          `GOOGLE_CLIENT_ID="${GOOGLE_TEST_CLIENT_ID}"`,
-          `GOOGLE_CLIENT_SECRET="${GOOGLE_TEST_CLIENT_SECRET}"`,
-          'GOOGLE_OAUTH_TEST_BASE_URL="http://127.0.0.1:3401"',
-        ]
-      : []),
-  ].join("\n") + "\n",
-  { mode: 0o600 },
-);
-const env = {
-  ...process.env,
-  SEXTANT_WRANGLER_CONFIG: config,
-  SEXTANT_STATE_DIR: state,
-  SEXTANT_TEST_RUN: runDirectory,
-  SEXTANT_TEST_DATABASE: databaseProvider,
-  SEXTANT_TEST_DATABASE_URL: postgres?.url ?? "",
-  SAAS_SITE_URL: "http://localhost:3100",
-  CONTENT_SITE_URL: "http://localhost:4322",
-  PUBLIC_SITE_URL: "http://localhost:4322",
-  PUBLIC_SAAS_SITE_URL: "http://localhost:3100",
-  PUBLIC_NO_INDEX: "true",
-  SEXTANT_AUTH_TEST: authMode ?? "",
-};
-const children = [];
-function start(args, filename) {
-  const log = createWriteStream(resolve(runDirectory, filename), { mode: 0o600 });
-  const child = spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
-    cwd: checkout,
-    env,
-    detached: process.platform !== "win32",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  child.stdout.pipe(log);
-  child.stderr.pipe(log);
-  children.push(child);
-  return child;
-}
-async function ready(url) {
-  for (let attempt = 0; attempt < 120; attempt++) {
-    try {
-      if ((await fetch(url)).ok) return;
-    } catch {
-      /* Server is starting. */
-    }
-    await new Promise((done) => setTimeout(done, 500));
-  }
-  throw new Error(`Server did not become ready; inspect ${runDirectory}`);
-}
+let postgres;
+let stripeDouble;
+let googleDouble;
+let env;
 let passed = false;
-const stripeDouble = await startStripeDouble(
-  "http://localhost:3100/api/webhooks/stripe",
-  runDirectory,
-);
-const googleDouble = authMode === "google" ? await startGoogleDouble() : undefined;
-function testCommand(args) {
-  return new Promise((done, reject) => {
+const children = [];
+try {
+  postgres =
+    databaseProvider === "postgres" ? await startTestPostgres({ migrate: false }) : undefined;
+  mkdirSync(runDirectory, { recursive: true });
+  const config = resolve(runDirectory, "wrangler.json");
+  const state = resolve(runDirectory, "state");
+  writeJson(config, {
+    name: "sextant-test",
+    main: resolve(saas, "src/server-entry.ts"),
+    compatibility_date: "2025-09-02",
+    compatibility_flags: ["nodejs_compat"],
+    hyperdrive: postgres ? [{ binding: "HYPERDRIVE", id: "a".repeat(32) }] : [],
+    d1_databases: postgres
+      ? []
+      : [
+          {
+            binding: "DB",
+            database_name: "sextant-test",
+            database_id: "00000000-0000-4000-8000-000000000001",
+            migrations_dir: resolve(saas, "drizzle"),
+          },
+        ],
+    r2_buckets: [{ binding: "BUCKET", bucket_name: "sextant-test-files" }],
+    kv_namespaces: [{ binding: "KV", id: "00000000000000000000000000000001" }],
+    vars: {
+      APP_ENV: "test",
+      DATABASE_PROVIDER: databaseProvider,
+      APP_REVISION: revision(),
+      NO_INDEX: "true",
+      PUBLIC_SITE_URL: "http://localhost:3100",
+      EMAIL_PROVIDER: "test",
+      REQUIRE_EMAIL_VERIFICATION: authMode === "email" ? "true" : "false",
+    },
+  });
+  writeFileSync(
+    resolve(runDirectory, ".dev.vars"),
+    [
+      'BETTER_AUTH_SECRET="test-only-signing-secret-never-for-deployment-123456"',
+      'STRIPE_SECRET_KEY="sk_test_sextantlocalonly"',
+      `STRIPE_WEBHOOK_SECRET="${TEST_WEBHOOK_SECRET}"`,
+      'STRIPE_PRICE_ID="price_test_pro"',
+      'STRIPE_CREDIT_PACK_PRICE_ID="price_test_pack"',
+      'STRIPE_API_BASE_URL="http://127.0.0.1:3400"',
+      ...(authMode === "google"
+        ? [
+            `GOOGLE_CLIENT_ID="${GOOGLE_TEST_CLIENT_ID}"`,
+            `GOOGLE_CLIENT_SECRET="${GOOGLE_TEST_CLIENT_SECRET}"`,
+            'GOOGLE_OAUTH_TEST_BASE_URL="http://127.0.0.1:3401"',
+          ]
+        : []),
+    ].join("\n") + "\n",
+    { mode: 0o600 },
+  );
+  env = {
+    ...process.env,
+    DATABASE_PROVIDER: databaseProvider,
+    DATABASE_MIGRATION_URL: postgres?.url ?? "",
+    CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgres?.url ?? "",
+    SEXTANT_WRANGLER_CONFIG: config,
+    SEXTANT_STATE_DIR: state,
+    SEXTANT_TEST_RUN: runDirectory,
+    SEXTANT_TEST_DATABASE: databaseProvider,
+    SEXTANT_TEST_DATABASE_URL: postgres?.url ?? "",
+    SAAS_SITE_URL: "http://localhost:3100",
+    CONTENT_SITE_URL: "http://localhost:4322",
+    PUBLIC_SITE_URL: "http://localhost:4322",
+    PUBLIC_SAAS_SITE_URL: "http://localhost:3100",
+    PUBLIC_NO_INDEX: "true",
+    SEXTANT_AUTH_TEST: authMode ?? "",
+  };
+  function start(args, filename) {
+    const log = createWriteStream(resolve(runDirectory, filename), { mode: 0o600 });
     const child = spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
       cwd: checkout,
       env,
-      stdio: "inherit",
+      detached: process.platform !== "win32",
+      stdio: ["ignore", "pipe", "pipe"],
     });
-    child.once("error", reject);
-    child.once("exit", (code) =>
-      code === 0 ? done() : reject(new Error(`Regression command exited with ${code}`)),
-    );
-  });
-}
-try {
-  if (!postgres)
-    wrangler([
-      "d1",
-      "migrations",
-      "apply",
-      "DB",
-      "--local",
-      "--persist-to",
-      state,
-      "--config",
-      config,
-    ]);
+    child.stdout.pipe(log);
+    child.stderr.pipe(log);
+    children.push(child);
+    return child;
+  }
+  async function ready(url) {
+    for (let attempt = 0; attempt < 120; attempt++) {
+      try {
+        if ((await fetch(url)).ok) return;
+      } catch {
+        /* Server is starting. */
+      }
+      await new Promise((done) => setTimeout(done, 500));
+    }
+    throw new Error(`Server did not become ready; inspect ${runDirectory}`);
+  }
+  stripeDouble = await startStripeDouble("http://localhost:3100/api/webhooks/stripe", runDirectory);
+  googleDouble = authMode === "google" ? await startGoogleDouble() : undefined;
+  function testCommand(args) {
+    return new Promise((done, reject) => {
+      const child = spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
+        cwd: checkout,
+        env,
+        stdio: "inherit",
+      });
+      child.once("error", reject);
+      child.once("exit", (code) =>
+        code === 0 ? done() : reject(new Error(`Regression command exited with ${code}`)),
+      );
+    });
+  }
+  run(["db:migrate:local", "--config", config], { env });
   start(
     ["--filter", "@sextant/saas", "exec", "vite", "dev", "--port", "3100", "--strictPort"],
     "worker.log",
@@ -168,8 +162,8 @@ try {
   }
   passed = true;
 } finally {
-  stripeDouble.closeAllConnections();
-  stripeDouble.close();
+  stripeDouble?.closeAllConnections();
+  stripeDouble?.close();
   googleDouble?.closeAllConnections();
   googleDouble?.close();
   if (mode === "e2e") {

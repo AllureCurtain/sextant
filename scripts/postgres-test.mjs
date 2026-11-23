@@ -12,46 +12,48 @@ export async function startTestPostgres(options = {}) {
   let container;
   let adminUrl = process.env.SEXTANT_TEST_POSTGRES_URL;
   const password = randomBytes(24).toString("hex");
-  if (!adminUrl) {
-    container = `sextant-test-${randomBytes(6).toString("hex")}`;
-    execFileSync(
-      "docker",
-      [
-        "run",
-        "--rm",
-        "-d",
-        "--name",
-        container,
-        "-p",
-        "127.0.0.1::5432",
-        "-e",
-        "POSTGRES_USER=sextant_test",
-        "-e",
-        `POSTGRES_PASSWORD=${password}`,
-        "postgres:17-alpine",
-      ],
-      { stdio: "pipe" },
-    );
-    const address = execFileSync("docker", ["port", container, "5432/tcp"], {
-      encoding: "utf8",
-    }).trim();
-    adminUrl = `postgresql://sextant_test:${password}@${address}/postgres`;
-  }
-  const parsed = new URL(adminUrl);
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname))
-    throw new Error("Test PostgreSQL must be loopback-only");
-  const admin = new Pool({ connectionString: adminUrl, max: 1, connectionTimeoutMillis: 1000 });
+  let admin;
+  let parsed;
   const database = `sextant_test_${randomBytes(8).toString("hex")}`;
   let created = false;
   async function close() {
     try {
       if (created) await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);
     } finally {
-      await admin.end();
+      await admin?.end();
       if (container) execFileSync("docker", ["stop", container], { stdio: "pipe" });
     }
   }
   try {
+    if (!adminUrl) {
+      container = `sextant-test-${randomBytes(6).toString("hex")}`;
+      execFileSync(
+        "docker",
+        [
+          "run",
+          "--rm",
+          "-d",
+          "--name",
+          container,
+          "-p",
+          "127.0.0.1::5432",
+          "-e",
+          "POSTGRES_USER=sextant_test",
+          "-e",
+          `POSTGRES_PASSWORD=${password}`,
+          "postgres:17-alpine",
+        ],
+        { stdio: "pipe" },
+      );
+      const address = execFileSync("docker", ["port", container, "5432/tcp"], {
+        encoding: "utf8",
+      }).trim();
+      adminUrl = `postgresql://sextant_test:${password}@${address}/postgres`;
+    }
+    parsed = new URL(adminUrl);
+    if (!["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname))
+      throw new Error("Test PostgreSQL must be loopback-only");
+    admin = new Pool({ connectionString: adminUrl, max: 1, connectionTimeoutMillis: 1000 });
     let ready = false;
     for (let attempt = 0; attempt < 60; attempt++) {
       try {
@@ -69,8 +71,12 @@ export async function startTestPostgres(options = {}) {
     const url = parsed.toString();
     if (options.migrate !== false) await migratePostgres(url);
     return { url, close };
-  } catch (error) {
-    await close();
-    throw error;
+  } catch {
+    try {
+      await close();
+    } catch {
+      /* Preserve the sanitized setup failure. */
+    }
+    throw new Error("Test PostgreSQL setup failed; verify Docker or the loopback CI service");
   }
 }
