@@ -360,3 +360,18 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
   partial failures without pretending a database/R2 distributed transaction exists.
 - Reserve a new object prefix for safe orphan reconciliation. Existing files
   remain ready and keep their keys; never sweep arbitrary bucket contents.
+
+## 2026-11-23 — Dependency readiness and isolated recovery evidence
+
+- Separate public liveness from credential-protected dependency readiness. Probe
+  database schema access, R2 and KV in parallel with bounded response time; return
+  only fixed status labels. Monitoring authentication must survive database loss.
+- Keep timed-out database work tracked until settlement before connection cleanup.
+  Do not claim that a response timeout cancels a provider operation.
+- Exercise exports and restores only into newly created disposable databases.
+  Validate restored authentication hashes, ledger triggers and file metadata;
+  preserve RLS on PostgreSQL and foreign-key integrity on D1.
+- Install D1 triggers after data restoration to avoid replaying credit mutations.
+  Treat local restore, hosted recovery and object recovery as separate evidence.
+- Keep alert destinations and hosted backup schedules explicit deployment gates;
+  implementing probes does not mean an operator has received an alert.

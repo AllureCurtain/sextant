@@ -44,6 +44,9 @@
     "test:postgres:google": "node scripts/test-runtime.mjs auth-google --postgres",
     "db:migrate:postgres": "pnpm --filter @sextant/saas db:migrate:postgres",
     "db:migrate:remote": "node scripts/database.mjs migrate",
+    "ops:check": "node scripts/ops-check.mjs",
+    "test:recovery:d1": "node scripts/recovery.mjs --database d1",
+    "test:recovery:postgres": "node scripts/recovery.mjs --database postgres",
     "jobs:setup": "node scripts/jobs-setup.mjs"
   },
   "devDependencies": {

@@ -222,6 +222,11 @@ if (command === "secrets") {
   if (!Object.values(secrets).every(Boolean)) throw new Error("Staging secrets are incomplete");
   if (!/^(sk|rk)_test_/.test(secrets.STRIPE_SECRET_KEY))
     throw new Error("Staging requires Stripe test mode");
+  if (env.STAGING_OPS_TOKEN) {
+    if (env.STAGING_OPS_TOKEN.length < 32)
+      throw new Error("STAGING_OPS_TOKEN must contain 32 or more characters");
+    Object.assign(secrets, { OPS_TOKEN: env.STAGING_OPS_TOKEN });
+  }
   if (emailAcceptance)
     Object.assign(secrets, {
       RESEND_API_KEY: env.STAGING_RESEND_API_KEY,

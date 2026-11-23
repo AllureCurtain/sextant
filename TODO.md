@@ -42,5 +42,5 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 25  | Hosted rate limiting and abuse controls (#41)                                  | done     |
 | 26  | Atomic file quotas and R2 recovery (#42)                                       | done     |
 | 27  | Durable email jobs and scheduled maintenance (#43)                             | done     |
-| 28  | Readiness checks and recovery drills (#44)                                     | planned  |
+| 28  | Readiness checks and recovery drills (#44)                                     | done     |
 | 29  | Owned product and realistic user acceptance (#45)                              | review   |
