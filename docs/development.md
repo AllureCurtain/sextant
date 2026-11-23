@@ -695,3 +695,49 @@ The orphan scan only touches `files/v1/` objects older than an hour with no
 metadata; it catches late writes and objects left after user deletion. It never
 scans private test mailboxes. Failures retain work for another attempt. Legacy
 objects outside this prefix require a separate inventory before any cleanup.
+
+## Operational readiness and recovery
+
+`GET /api/health` remains cheap liveness. `GET /api/ready` requires an independent
+`OPS_TOKEN` of at least 32 characters in `Authorization: Bearer <token>` and returns
+uncached status-only database, R2 and KV probes. Missing monitoring configuration
+returns 503; invalid credentials return 401. Each dependency has a two-second
+response budget. A timeout does not cancel the underlying provider operation.
+This checks a database table and read access to R2/KV, not write permissions,
+queue delivery, email receipt, payment settlement or all migration versions.
+
+Upload `OPS_TOKEN` as a Worker secret. For staging, supply the separate
+`STAGING_OPS_TOKEN` through the private environment and run `pnpm staging:secrets`.
+The readiness credential is unrelated to user sessions so database failure does
+not prevent an authenticated monitoring probe. Do not put it in a URL or logs.
+
+```bash
+pnpm ops:check --url https://your-saas.example.com
+# Export OPS_TOKEN privately before requesting readiness.
+pnpm ops:check --url https://your-saas.example.com --ready --requests 20 --concurrency 2
+pnpm test:recovery:d1
+pnpm test:recovery:postgres
+```
+
+The bounded probe records status counts and p50/p95/max response times, with at
+most 100 requests, concurrency five and a five-second request timeout. It is a
+smoke measurement, not sustained business-load or capacity acceptance.
+
+Recovery drills accept no existing database target or connection string. D1
+creates disposable local databases; PostgreSQL starts its own PostgreSQL 17
+Docker container without publishing network ports. Both seed fixture accounts,
+sessions, credits and file metadata, export into a private ignored directory,
+restore to a fresh destination, verify the password hash and row counts, then
+check that restored ledger triggers still debit exactly once. PostgreSQL also
+checks RLS, and D1 checks foreign-key integrity. CI runs both drills.
+
+D1 restoration creates all tables, imports data with deferred foreign keys, then
+installs indexes/triggers/views. This avoids exported table-order failures and
+replaying ledger triggers against already restored balances. The drill source is
+quiescent: a real multi-step export needs a write pause or a consistent provider
+snapshot. PostgreSQL uses a custom-format pg_dump/pg_restore.
+
+Artifacts stay under `.sextant.local/recovery/`; only `result.json` is publishable.
+These drills establish local database recovery, not hosted PITR, R2 object backup,
+or successful HTTP login after restore. See [the operations runbook](OPERATIONS.md)
+for alert thresholds, hosted recovery and launch gates.

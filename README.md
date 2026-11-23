@@ -204,3 +204,9 @@ File uploads enforce configurable per-user byte and file-count quotas on both
 D1 and PostgreSQL. Incomplete uploads stay hidden, and failed storage operations
 retain recoverable metadata. Admin cleanup reconciles stale operations and
 orphaned objects under the application's managed prefix.
+
+Credential-protected readiness probes check database, R2 and KV access separately
+from public liveness. Disposable D1 and PostgreSQL backup/restore drills run in CI
+and verify restored credentials, ledger behavior and file metadata.
+See [operations and recovery](docs/OPERATIONS.md) for commands and the remaining
+hosted alerting, backup and object-recovery gates.

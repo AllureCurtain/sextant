@@ -133,6 +133,7 @@ export interface ReconciliationResult {
 
 /** Atomic operations include all associated ledger, balance, usage and event writes. */
 export interface AppStore {
+  health(): Promise<void>;
   users: {
     find(id: string): Promise<UserRecord | undefined>;
     list(): Promise<UserRecord[]>;

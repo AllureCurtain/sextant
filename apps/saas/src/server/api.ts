@@ -141,6 +141,15 @@ export const healthSchema = z.object({
   bindings: z.object({ database: z.boolean(), files: z.boolean(), cache: z.boolean() }),
 });
 
+export const readinessSchema = z.object({
+  ready: z.boolean(),
+  revision: z.string(),
+  checks: z.object({
+    database: z.enum(["ok", "failed", "timeout"]),
+    files: z.enum(["ok", "failed", "timeout"]),
+    cache: z.enum(["ok", "failed", "timeout"]),
+  }),
+});
 export const retryJobRequestSchema = z.strictObject({});
 export const retryJobResponseSchema = z.object({ status: z.literal("queued") });
 
@@ -269,6 +278,7 @@ export const API_ROUTES = {
   orders: { method: "GET", path: "/api/orders" },
   order: { method: "GET", path: "/api/orders/:id" },
   ledger: { method: "GET", path: "/api/credits/ledger" },
+  readiness: { method: "GET", path: "/api/ready" },
   health: { method: "GET", path: "/api/health" },
   config: { method: "GET", path: "/api/config" },
   waitlist: { method: "POST", path: "/api/waitlist" },
