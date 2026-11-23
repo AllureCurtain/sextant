@@ -40,3 +40,5 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 22  | Extract typed application data access (#35)                                    | review   |
 | 23  | PostgreSQL backend with shared business acceptance (#36)                       | review   |
 | 24  | Provider-aware database setup, deployment and CI (#37)                         | review   |
+
+| 26 | Atomic file quotas and R2 recovery (#42) | active |

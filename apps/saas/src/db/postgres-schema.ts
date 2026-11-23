@@ -253,6 +253,10 @@ export const userFile = pgTable(
     contentType: text("content_type").notNull(),
     /** Size in bytes. */
     sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    status: text("status", { enum: ["uploading", "ready", "deleting"] })
+      .default("ready")
+      .notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).default(0).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
       .default(sql`now()`)
       .notNull(),

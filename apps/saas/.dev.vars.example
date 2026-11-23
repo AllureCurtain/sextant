@@ -76,3 +76,7 @@ CRISP_WEBSITE_ID=
 
 # Controlled local integration tests only; rejected outside APP_ENV=test.
 STRIPE_API_BASE_URL=
+
+# File quotas include unfinished uploads and pending deletions.
+FILE_QUOTA_BYTES="104857600"
+FILE_QUOTA_COUNT="100"
