@@ -204,3 +204,9 @@ File uploads enforce configurable per-user byte and file-count quotas on both
 D1 and PostgreSQL. Incomplete uploads stay hidden, and failed storage operations
 retain recoverable metadata. Admin cleanup reconciles stale operations and
 orphaned objects under the application's managed prefix.
+
+The [owned-product brief](docs/OWNED-PRODUCT.md) defines a release communication
+tool as the first proposed real use of Sextant, with a concrete MVP and customer
+acceptance journey. Product implementation and branding belong in a separate
+repository after foundation acceptance. The brief records hypotheses and launch
+gates; it does not claim completed product validation.
