@@ -188,6 +188,12 @@ See `docs/development.md` for the Supabase setup, separate PostgreSQL staging,
 credential handling and recovery procedure. Changing the provider creates a
 separate data store; existing users, sessions and balances are not transferred.
 
+Hosted abuse controls are configured by setup: public endpoints use IP policies
+and protected operations also use verified-user policies. Missing hosted rate
+limit bindings fail closed with 503. Cloudflare limits are approximate per
+location; transactional credit accounting remains the authority for spending.
+See `docs/development.md` for policies and troubleshooting.
+
 File uploads enforce configurable per-user byte and file-count quotas on both
 D1 and PostgreSQL. Incomplete uploads stay hidden, and failed storage operations
 retain recoverable metadata. Admin cleanup reconciles stale operations and

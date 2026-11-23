@@ -8,7 +8,15 @@ test("Google button, controlled consent, callback, dashboard and logout", async 
   await page.getByRole("button", { name: "Allow test sign-in" }).click();
   await page.waitForURL(/localhost:3100\/dashboard/);
   await expect(page.getByTestId("credit-balance")).toHaveText("10");
-  await page.getByRole("button", { name: "Log out", exact: true }).last().click();
+  const [logout] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/auth/sign-out" &&
+        response.request().method() === "POST",
+    ),
+    page.getByRole("button", { name: "Log out", exact: true }).last().click(),
+  ]);
+  expect(logout.status()).toBe(200);
   expect((await page.request.get("/api/session")).status()).toBe(401);
   await page.goto("/dashboard");
   await page.waitForURL(/\/login/);

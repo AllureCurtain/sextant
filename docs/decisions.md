@@ -323,6 +323,18 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
   Wrangler's exact missing-Worker error for the selected staging name; all other
   secret-list failures stop setup without revealing provider details.
 
+## 2026-11-23 — Hosted abuse policies and verified-user limits
+
+- Generate per-project integer namespaces for separate 10/20/30/120 per-minute
+  Cloudflare policies. Hosted configuration is required; unavailable bindings
+  fail protected requests with 503 rather than silently using process memory.
+- Apply a broad IP ceiling before identity lookup and a verified-user counter
+  for protected operations. Public auth/email capture retain IP limits. Never
+  accept forwarded-IP headers outside the loopback development/test harness.
+- Cloudflare counts are approximate per location. Correct earlier documentation
+  that described a strict distributed ceiling or identical local behavior.
+  Financial and storage quotas require database transactions.
+
 ## 2026-11-23 — Reserved file quotas and recoverable R2 writes
 
 - Reserve metadata before writing R2, using one conditional D1 insert or a

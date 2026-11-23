@@ -1,68 +1,72 @@
-import { getEnv } from "./env";
+import { getEnv, type Env } from "./env";
 
-/**
- * Simple request rate limiting.
- *
- * In production this delegates to the Cloudflare Rate Limiting binding
- * (`env.RATE_LIMITER`, configured in `wrangler.jsonc`). The binding's own
- * limit is a fixed per-period count (see the `simple` block in the config) —
- * callers express their policy as `limit`/`windowMs`, and when the binding is
- * absent (local dev, or a window the binding cannot express) an in-memory
- * sliding-window counter enforces it instead.
- *
- * `rateLimit` resolves to `null` when the request is allowed, or the number of
- * seconds until the window resets when it is not.
- */
+export type RateLimitResult = { status: 429 | 503; retryAfter: number } | null;
+const memoryStore = new Map<string, { hits: number[]; expires: number }>();
+const MAX_LOCAL_KEYS = 10_000;
 
-interface WindowCounter {
-  /** Timestamps (ms) of requests seen inside the current window. */
-  hits: number[];
+export function localRateLimits(env: Pick<Env, "APP_ENV" | "PUBLIC_SITE_URL">): boolean {
+  if (env.APP_ENV !== "test" && env.APP_ENV !== "development") return false;
+  try {
+    const url = new URL(env.PUBLIC_SITE_URL);
+    return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  } catch {
+    return false;
+  }
 }
 
-/** Per-key sliding-window state for the in-memory fallback. */
-const memoryStore = new Map<string, WindowCounter>();
+/** Forwarded IPs are accepted only by the loopback development/test harness. */
+export function clientIp(request: Request, env = getEnv()): string {
+  return (
+    request.headers.get("cf-connecting-ip") ??
+    (localRateLimits(env)
+      ? (request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local")
+      : "unknown")
+  );
+}
 
-function memoryCheck(key: string, limit: number, windowMs: number): number | null {
+function memoryCheck(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
-  const counter = memoryStore.get(key) ?? { hits: [] };
-  counter.hits = counter.hits.filter((t) => now - t < windowMs);
-  if (counter.hits.length >= limit) {
-    const oldest = counter.hits[0]!;
-    memoryStore.set(key, counter);
-    return Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+  // Bound memory without evicting live counters (which would let an attacker reset them).
+  if (memoryStore.size >= MAX_LOCAL_KEYS) {
+    for (const [id, value] of memoryStore) if (value.expires <= now) memoryStore.delete(id);
+    if (!memoryStore.has(key) && memoryStore.size >= MAX_LOCAL_KEYS)
+      return { status: 503, retryAfter: 60 };
   }
+  const counter = memoryStore.get(key) ?? { hits: [], expires: now + windowMs };
+  counter.hits = counter.hits.filter((hit) => hit > now - windowMs);
+  if (counter.hits.length >= limit)
+    return {
+      status: 429,
+      retryAfter: Math.max(1, Math.ceil((counter.hits[0]! + windowMs - now) / 1000)),
+    };
   counter.hits.push(now);
+  counter.expires = now + windowMs;
   memoryStore.set(key, counter);
   return null;
 }
 
-/**
- * Check `key` against `limit` requests per `windowMs`. Returns `null` when
- * allowed, or seconds until retry when limited.
- *
- * Two layers apply:
- *  - The Cloudflare `RATE_LIMITER` binding, when configured, enforces its own
- *    per-key limit (see `simple` in wrangler.jsonc) — a distributed ceiling
- *    that works across all Workers isolates. Keyed per endpoint.
- *  - The in-memory sliding window always enforces the caller's stricter
- *    `limit`/`windowMs`, per isolate. In dev this is the only layer.
- */
+/** Cloudflare limits are approximate per location, never billing or storage quotas. */
 export async function rateLimit(
   key: string,
   limit: number,
-  windowMs: number,
-): Promise<number | null> {
-  const limiter = getEnv().RATE_LIMITER;
-  if (limiter) {
-    try {
-      const outcome = await limiter.limit({ key });
-      if (!outcome.success) {
-        // The binding does not report a reset time; 60s matches `period` in wrangler.jsonc.
-        return 60;
-      }
-    } catch {
-      // Binding misconfigured — fall through to the in-memory limiter.
-    }
+  windowMs = 60_000,
+): Promise<RateLimitResult> {
+  const env = getEnv();
+  if (localRateLimits(env)) return memoryCheck(key, limit, windowMs);
+  const binding = (
+    {
+      10: env.RATE_LIMIT_10,
+      20: env.RATE_LIMIT_20,
+      30: env.RATE_LIMIT_30,
+      120: env.RATE_LIMIT_120,
+    } as Record<number, RateLimit | undefined>
+  )[limit];
+  try {
+    if (!binding || windowMs !== 60_000) throw new Error();
+    return (await binding.limit({ key })).success ? null : { status: 429, retryAfter: 60 };
+  } catch {
+    // Neither identities nor provider exceptions belong in logs.
+    console.error(JSON.stringify({ event: "rate_limiter_unavailable" }));
+    return { status: 503, retryAfter: 60 };
   }
-  return memoryCheck(key, limit, windowMs);
 }
