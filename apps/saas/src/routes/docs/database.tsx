@@ -97,11 +97,12 @@ pnpm db:migrate:remote  # apply to the deployed database`}</Code>
           confirmation and should run in CI or from a maintainer machine.
         </p>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          The binding is <code className="font-mono text-xs">DB</code> in both cases. Queries go
-          through the Drizzle client from{" "}
-          <code className="font-mono text-xs">src/server/db.ts</code> — call{" "}
-          <code className="font-mono text-xs">getDb()</code> inside handlers, never at module scope,
-          so the binding resolves per-request.
+          The binding is <code className="font-mono text-xs">DB</code> in both cases. Application
+          queries go through the typed store from{" "}
+          <code className="font-mono text-xs">src/server/data/index.ts</code> — call{" "}
+          <code className="font-mono text-xs">getStore()</code> inside handlers, never at module
+          scope, so bindings resolve per request. Implement schema queries inside the database
+          adapter; credit and payment operations must retain their atomic boundaries.
         </p>
       </section>
     </div>

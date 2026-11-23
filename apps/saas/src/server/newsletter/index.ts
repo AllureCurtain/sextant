@@ -9,7 +9,7 @@ export type { NewsletterProvider } from "./types";
 
 /**
  * Registry of newsletter providers. To add one: implement `NewsletterProvider`
- * in a sibling file (usually wrapping `createLocalProvider` so the D1 row
+ * in a sibling file (usually wrapping `createLocalProvider` so the database row
  * stays the source of truth), add it here, and point `NEWSLETTER_PROVIDER`
  * at it.
  */

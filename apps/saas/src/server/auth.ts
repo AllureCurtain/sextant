@@ -1,14 +1,11 @@
 import { betterAuth } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
-import { eq } from "drizzle-orm";
-import { getDb } from "./db";
+import { getStore, getAuthDatabase } from "./data";
 import { sendPasswordResetEmail, sendVerificationEmail, sendWelcomeEmail } from "./emails";
 import { getEnv } from "./env";
 import { getOrCreateEntitlement } from "./entitlements";
 import { getAnalytics } from "./analytics";
-import { notification, user as userTable } from "../db/schema";
 import { googleTestPlugins } from "./google-test-provider";
 import { googleVerificationPlugin } from "./google-provider";
 import { authLogger } from "./auth-log";
@@ -51,7 +48,7 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
       };
       return ok(origin) ? [origin] : [];
     },
-    database: drizzleAdapter(getDb(), { provider: "sqlite" }),
+    database: getAuthDatabase(),
     databaseHooks: {
       user: {
         create: {
@@ -60,9 +57,8 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
           after: async (user) => {
             await getOrCreateEntitlement(user.id);
             sendWelcomeEmail(user.email, user.name);
-            void getDb()
-              .insert(notification)
-              .values({
+            void getStore()
+              .notifications.create({
                 id: crypto.randomUUID(),
                 userId: user.id,
                 type: "info",
@@ -89,10 +85,7 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
                 outcome: "success",
               });
             void (async () => {
-              const db = getDb();
-              const u = await db.query.user.findFirst({
-                where: eq(userTable.id, session.userId),
-              });
+              const u = await getStore().users.find(session.userId);
               const age = u ? Date.now() - new Date(u.createdAt).getTime() : Infinity;
               if (age > 60_000) {
                 await Promise.resolve(

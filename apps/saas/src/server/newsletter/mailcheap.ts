@@ -1,6 +1,6 @@
 import { waitUntil } from "cloudflare:workers";
 import { getEnv } from "../env";
-import { createD1Provider } from "./resend";
+import { createDatabaseProvider } from "./resend";
 import type { NewsletterProvider } from "./types";
 
 /**
@@ -45,7 +45,7 @@ function syncToMailcheap(email: string) {
   );
 }
 
-const base = createD1Provider();
+const base = createDatabaseProvider();
 
 export const mailcheapProvider: NewsletterProvider = {
   name: "mailcheap",

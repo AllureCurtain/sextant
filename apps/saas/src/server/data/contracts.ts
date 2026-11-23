@@ -1,0 +1,193 @@
+import type { NormalizedPaymentEvent } from "../payments/types";
+
+/** Application records: no database driver or schema types cross this boundary. */
+export interface UserRecord {
+  id: string;
+  name: string;
+  email: string;
+  role: string | null;
+  banned: boolean | null;
+  createdAt: Date;
+}
+export interface EntitlementRecord {
+  userId: string;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  plan: string | null;
+  status: string;
+  credits: number;
+  creditDebt: number;
+  updatedAt: Date;
+}
+export interface ApiKeyRecord {
+  id: string;
+  userId: string;
+  name: string;
+  keyHash: string;
+  prefix: string;
+  lastUsedAt: Date | null;
+  revokedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+export type PublicApiKey = Pick<
+  ApiKeyRecord,
+  "id" | "name" | "prefix" | "lastUsedAt" | "revokedAt" | "createdAt"
+>;
+export interface UsageRecord {
+  id: string;
+  action: string;
+  creditsUsed: number;
+  metadata: string | null;
+  createdAt: Date;
+}
+export interface NotificationRecord {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  body: string | null;
+  readAt: Date | null;
+  createdAt: Date;
+}
+export interface FileRecord {
+  id: string;
+  userId: string;
+  name: string;
+  key: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: Date;
+}
+export interface SubscriberRecord {
+  email: string;
+  confirmedAt: Date | null;
+  unsubscribedAt: Date | null;
+}
+export interface ProductRecord {
+  code: string;
+  name: string;
+  amountCents: number;
+  currency: string;
+  mode: string;
+  credits: number;
+  stripePriceId: string | null;
+  active: boolean;
+}
+export interface OrderRecord {
+  id: string;
+  userId: string | null;
+  requestKey: string;
+  productCode: string;
+  productName: string;
+  amountCents: number;
+  currency: string;
+  mode: string;
+  credits: number;
+  stripePriceId: string;
+  status: string;
+  customerId: string | null;
+  checkoutSessionId: string | null;
+  checkoutUrl: string | null;
+  subscriptionId: string | null;
+  initialSettlementKey: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+export type NewOrder = Omit<
+  OrderRecord,
+  | "status"
+  | "customerId"
+  | "checkoutSessionId"
+  | "checkoutUrl"
+  | "subscriptionId"
+  | "initialSettlementKey"
+>;
+export interface LedgerRecord {
+  id: string;
+  userId: string | null;
+  amount: number;
+  kind: string;
+  sourceKey: string;
+  orderId: string | null;
+  action: string | null;
+  balanceAfter: number;
+  debtAfter: number;
+  createdAt: number;
+}
+export interface DebitResult {
+  ok: boolean;
+  credits: number;
+  ledgerId: string;
+}
+export interface ReconciliationResult {
+  grantApplied: boolean;
+  order: OrderRecord | undefined;
+}
+
+/** Atomic operations include all associated ledger, balance, usage and event writes. */
+export interface AppStore {
+  users: {
+    find(id: string): Promise<UserRecord | undefined>;
+    list(): Promise<UserRecord[]>;
+  };
+  credits: {
+    ensure(userId: string): Promise<EntitlementRecord>;
+    consume(
+      userId: string,
+      amount: number,
+      action: string,
+      requestKey: string,
+    ): Promise<DebitResult>;
+    grant(userId: string, amount: number, sourceKey: string, kind: string): Promise<void>;
+    list(userId: string): Promise<LedgerRecord[]>;
+    accounts(): Promise<EntitlementRecord[]>;
+  };
+  keys: {
+    create(
+      input: Pick<ApiKeyRecord, "id" | "userId" | "name" | "keyHash" | "prefix">,
+    ): Promise<ApiKeyRecord | undefined>;
+    findByHash(hash: string): Promise<ApiKeyRecord | undefined>;
+    findOwned(id: string, userId: string): Promise<ApiKeyRecord | undefined>;
+    list(userId: string): Promise<PublicApiKey[]>;
+    touch(id: string): Promise<void>;
+    revoke(id: string, userId: string): Promise<void>;
+  };
+  usage: { list(userId: string): Promise<UsageRecord[]> };
+  notifications: {
+    create(input: Omit<NotificationRecord, "readAt" | "createdAt">): Promise<void>;
+    list(userId: string): Promise<NotificationRecord[]>;
+    findOwned(id: string, userId: string): Promise<NotificationRecord | undefined>;
+    read(id: string, userId: string): Promise<void>;
+    readAll(userId: string): Promise<void>;
+  };
+  files: {
+    create(input: Omit<FileRecord, "createdAt">): Promise<void>;
+    list(userId: string): Promise<FileRecord[]>;
+    findOwned(id: string, userId: string): Promise<FileRecord | undefined>;
+    delete(id: string, userId: string): Promise<void>;
+  };
+  waitlist: { join(email: string, source: string | null): Promise<boolean> };
+  newsletter: {
+    subscribe(email: string): Promise<boolean>;
+    unsubscribe(email: string): Promise<boolean>;
+    list(): Promise<SubscriberRecord[]>;
+  };
+  products: {
+    upsertPrice(product: Omit<ProductRecord, "active">): Promise<void>;
+    list(): Promise<ProductRecord[]>;
+  };
+  orders: {
+    findOwned(id: string, userId: string): Promise<OrderRecord | undefined>;
+    findByRequest(userId: string, requestKey: string): Promise<OrderRecord | undefined>;
+    list(userId: string): Promise<OrderRecord[]>;
+    hasActiveSubscription(userId: string): Promise<boolean>;
+    create(input: NewOrder): Promise<void>;
+    attachCustomer(userId: string, orderId: string, customerId: string): Promise<void>;
+    markCheckout(id: string, sessionId: string, url: string): Promise<void>;
+  };
+  billing: {
+    eventSeen(id: string): Promise<boolean>;
+    applyEvent(event: NormalizedPaymentEvent, requestId: string): Promise<ReconciliationResult>;
+  };
+}

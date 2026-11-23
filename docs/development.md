@@ -444,3 +444,17 @@ a non-null `cancel_at` timestamp (observed from the flexible-billing portal).
 The existing D1 `cancel_at_period_end` column stores this normalized flag; its
 SQL name is retained for compatibility. An active subscription keeps Pro and
 paid credits until the provider actually cancels it.
+
+## Application data access
+
+Handlers, authentication hooks and provider orchestration use `getStore()` from
+`apps/saas/src/server/data/index.ts`. The store contract defines ordinary
+TypeScript records and explicit atomic credit/payment operations. Keep SQL,
+Drizzle schemas and driver calls inside `server/data/d1/`. Authentication uses
+`getAuthDatabase()` and Better Auth's official Drizzle adapter.
+
+Add a typed method to `data/contracts.ts` before implementing a new data
+operation. Preserve user ownership filters in repository methods. Changes to
+credit or payment persistence must pass real Worker concurrency, retry and
+rollback tests (`pnpm test:integration`). D1 remains the only selectable backend
+until the PostgreSQL implementation and deployment work are complete (#36/#37).
