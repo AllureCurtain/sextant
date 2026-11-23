@@ -609,3 +609,27 @@ denial and bounded connection behavior. See `DATABASE-ACCEPTANCE.md` for the
 deployed revision, observations and remaining limits. Repeat these checks for
 each new hosted configuration; local PostgreSQL or mocked setup tests alone do
 not prove its network path or provider behavior.
+
+## Hosted abuse controls
+
+`deploy:setup` and `staging:setup` generate four `ratelimits` bindings:
+`RATE_LIMIT_10`, `RATE_LIMIT_20`, `RATE_LIMIT_30`, and `RATE_LIMIT_120`, each
+with a 60-second period. Namespace IDs are positive integers derived from the
+Worker name and policy; no separate namespace creation command is required.
+Keep Worker names unique within an account. Named Wrangler environments need
+these non-inherited bindings too. Setup preserves unrelated rate limit bindings.
+
+Auth uses 30 requests/minute/IP, public email capture uses 10/minute/IP.
+Authenticated operations have a 120/minute/IP ceiling and a verified-user
+policy: credits and checkout 10, keys and AI 20, files/cache/notifications 30.
+Stripe webhooks and health checks are excluded. Hosted requests trust only
+Cloudflare's connecting-IP header; client-provided forwarded headers cannot
+select a fresh counter. Missing or failing hosted bindings return a sanitized
+503 with `Retry-After`; blocked requests return 429. Investigate the fixed
+`rate_limiter_unavailable` event in Workers Logs.
+
+Cloudflare limits are approximate and scoped to each Cloudflare location. They
+are abuse controls, not a global quota, concurrency lock or billing mechanism.
+Credit accounting stays transactional. Loopback `APP_ENV=development|test`
+uses a bounded in-memory window; it does not simulate distributed accuracy.
+See Cloudflare's official Workers Rate Limiting binding documentation.

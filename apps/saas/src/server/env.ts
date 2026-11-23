@@ -26,8 +26,11 @@ export interface Env {
   HYPERDRIVE?: Hyperdrive;
   /** R2 bucket for user file storage. */
   BUCKET: R2Bucket;
-  /** Cloudflare Rate Limiting binding (optional — see wrangler.jsonc). */
-  RATE_LIMITER?: RateLimit;
+  /** Required on hosted deployments; approximate per-location abuse controls. */
+  RATE_LIMIT_10?: RateLimit;
+  RATE_LIMIT_20?: RateLimit;
+  RATE_LIMIT_30?: RateLimit;
+  RATE_LIMIT_120?: RateLimit;
   /** Cloudflare Workers AI binding (optional — see wrangler.jsonc). */
   AI?: Ai;
   /** Workers KV namespace for cache/demo endpoints (optional — see wrangler.jsonc). */
