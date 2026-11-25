@@ -1,6 +1,6 @@
 ---
 import { siteConfig } from "@sextant/site-config";
-import { cloudflareWebAnalytics } from "@sextant/analytics";
+import BrowserAnalytics from "../components/BrowserAnalytics.astro";
 import SocialLinks from "../components/SocialLinks.astro";
 import { canonical, SITE_NAME } from "../lib/geo";
 import "../styles/global.css";
@@ -16,7 +16,6 @@ interface Props {
 
 const { title, description, path, jsonLd } = Astro.props;
 const canonicalUrl = canonical(path);
-const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
 ---
 
 <!doctype html>
@@ -66,9 +65,7 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
         set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
       />
     )}
-    {siteConfig.widgets.contentAnalytics && (
-      <Fragment set:html={cloudflareWebAnalytics({ token: analyticsToken })} />
-    )}
+    <BrowserAnalytics />
   </head>
   <body class="bg-paper text-ink antialiased">
     <a

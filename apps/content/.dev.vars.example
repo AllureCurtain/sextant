@@ -1,0 +1,12 @@
+# Content app runtime bindings. Never commit .dev.vars.
+
+# Browser analytics uses public build-time variables, NOT Worker bindings.
+# Configure these in this app's .env.local / build environment; see .env.example.
+# PUBLIC_BROWSER_ANALYTICS_PROVIDER=none
+# PUBLIC_CF_ANALYTICS_TOKEN=
+# PUBLIC_GA_MEASUREMENT_ID=
+# PUBLIC_UMAMI_WEBSITE_ID=
+# PUBLIC_UMAMI_SCRIPT_URL=https://cloud.umami.is/script.js
+# PUBLIC_PLAUSIBLE_SCRIPT_URL=
+# PUBLIC_CLARITY_PROJECT_ID=
+# PUBLIC_ANALYTICS_IN_DEVELOPMENT=false

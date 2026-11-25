@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import appCss from "../styles.css?url";
 import { AccountBoundary } from "#/lib/private-query";
+import { BrowserAnalytics } from "#/components/browser-analytics";
 import { CrispChat } from "#/components/crisp-chat";
 import { LocaleProvider } from "#/lib/i18n";
 import { getDocumentLocale, getRequestLocale } from "#/lib/i18n-server";
@@ -97,6 +98,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <LocaleProvider locale={locale}>
+        <BrowserAnalytics />
         <AccountBoundary>
           <Outlet />
         </AccountBoundary>

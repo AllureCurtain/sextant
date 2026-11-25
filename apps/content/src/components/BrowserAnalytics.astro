@@ -1,0 +1,10 @@
+<script>
+  import { browserAnalyticsConfig, startBrowserAnalytics } from "@sextant/analytics";
+  import { siteConfig } from "@sextant/site-config";
+
+  const config = browserAnalyticsConfig(import.meta.env, "PUBLIC", {
+    production: import.meta.env.PROD,
+    enabled: siteConfig.widgets.contentAnalytics,
+  });
+  startBrowserAnalytics(config).pageview(window.location.href);
+</script>

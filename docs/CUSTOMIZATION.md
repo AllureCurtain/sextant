@@ -99,7 +99,7 @@ New projects clear upstream social destinations as part of rebranding.
 | `widgets.newsletter`       | Omits the Astro homepage signup form and its inline script.         |
 | `widgets.waitlist`         | Omits the SaaS homepage waitlist form.                              |
 | `widgets.chat`             | Does not mount the Crisp loader or fetch its configuration.         |
-| `widgets.contentAnalytics` | Omits the Astro Web Analytics snippet, even with a token set.       |
+| `widgets.contentAnalytics` | Prevents every Astro browser analytics provider, even with IDs set. |
 
 These are presentation switches. Authentication, billing, API access controls,
 background jobs, newsletter endpoints and server analytics retain their existing
@@ -171,3 +171,12 @@ No real email or identity-provider acceptance is inferred from these local runs.
 New project creation clears source social destinations, while older revisions
 without the social field remain exportable. All newly added menu dependencies
 were checked against their installed licenses and are MIT.
+
+## Optional browser analytics
+
+Configure each app independently with public build-time variables in its
+`.env.example`. Cloudflare, Google Analytics, Umami, Plausible and Clarity are
+available; the default is disabled. `widgets.contentAnalytics` disables the
+entire content integration. These options do not change server Analytics Engine
+events. See [browser analytics](BROWSER-ANALYTICS.md) for provider setup, manual
+pageviews and the provider-owned collection boundary.

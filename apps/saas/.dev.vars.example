@@ -102,3 +102,14 @@ OPS_TOKEN=""
 NEWSLETTER_RESEND_API_KEY=
 # Test harness only; leave unset on every deployed Worker.
 NEWSLETTER_TEST_BASE_URL=
+
+# Browser analytics uses public build-time variables, NOT Worker bindings.
+# Configure these in this app's .env.local / build environment; see .env.example.
+# VITE_BROWSER_ANALYTICS_PROVIDER=none
+# VITE_CF_ANALYTICS_TOKEN=
+# VITE_GA_MEASUREMENT_ID=
+# VITE_UMAMI_WEBSITE_ID=
+# VITE_UMAMI_SCRIPT_URL=https://cloud.umami.is/script.js
+# VITE_PLAUSIBLE_SCRIPT_URL=
+# VITE_CLARITY_PROJECT_ID=
+# VITE_ANALYTICS_IN_DEVELOPMENT=false

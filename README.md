@@ -37,32 +37,37 @@ tracks remaining acceptance work. Hosted Google consent remains owner-deferred.
 ReleaseKit is a first-party adoption example; Sextant's TanStarter alignment is
 the main template roadmap, independent of the product repository's CI account limits.
 
+Both apps support optional browser analytics with public build configuration.
+Providers are disabled by default and do not change server business events. See
+[browser analytics](docs/BROWSER-ANALYTICS.md) for setup, navigation behavior and
+the boundary between isolated browser tests and live dashboard acceptance.
+
 ## Stack
 
-| Layer           | Choice                                    |
-| --------------- | ----------------------------------------- |
-| Language        | TypeScript                                |
-| Content site    | Astro + `@astrojs/cloudflare`             |
-| SaaS app        | TanStack Start + Hono, React 19           |
-| Runtime         | Cloudflare Workers (Wrangler)             |
-| Database        | Cloudflare D1 or PostgreSQL + Drizzle ORM |
-| Files           | Cloudflare R2                             |
-| Auth            | Better Auth                               |
-| Payments        | Stripe (test mode by default)             |
-| Email           | Resend (free tier) or Cloudflare Email    |
-| Analytics       | Cloudflare Web Analytics                  |
-| Styling         | Tailwind CSS v4                           |
-| Components      | shadcn/ui (SaaS app)                      |
-| Icons           | lucide-react                              |
-| Forms           | React Hook Form + Zod                     |
-| Server state    | TanStack Query                            |
-| Validation      | Zod                                       |
-| Jobs            | Cloudflare Queues                         |
-| Cron            | Cloudflare Cron Triggers                  |
-| Content search  | Pagefind                                  |
-| Testing         | Vitest + Playwright smoke                 |
-| Lint/format     | ESLint + Prettier                         |
-| Package manager | pnpm workspaces                           |
+| Layer           | Choice                                                |
+| --------------- | ----------------------------------------------------- |
+| Language        | TypeScript                                            |
+| Content site    | Astro + `@astrojs/cloudflare`                         |
+| SaaS app        | TanStack Start + Hono, React 19                       |
+| Runtime         | Cloudflare Workers (Wrangler)                         |
+| Database        | Cloudflare D1 or PostgreSQL + Drizzle ORM             |
+| Files           | Cloudflare R2                                         |
+| Auth            | Better Auth                                           |
+| Payments        | Stripe (test mode by default)                         |
+| Email           | Resend (free tier) or Cloudflare Email                |
+| Analytics       | Optional Cloudflare, GA4, Umami, Plausible or Clarity |
+| Styling         | Tailwind CSS v4                                       |
+| Components      | shadcn/ui (SaaS app)                                  |
+| Icons           | lucide-react                                          |
+| Forms           | React Hook Form + Zod                                 |
+| Server state    | TanStack Query                                        |
+| Validation      | Zod                                                   |
+| Jobs            | Cloudflare Queues                                     |
+| Cron            | Cloudflare Cron Triggers                              |
+| Content search  | Pagefind                                              |
+| Testing         | Vitest + Playwright smoke                             |
+| Lint/format     | ESLint + Prettier                                     |
+| Package manager | pnpm workspaces                                       |
 
 ## Quickstart
 

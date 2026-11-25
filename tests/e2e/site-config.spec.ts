@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { publicContactLinks, siteConfig } from "../../packages/site-config/src/index";
+import { browserAnalyticsConfig } from "../../packages/analytics/src/index";
 import { mailbox } from "../auth/helpers";
 
 test("configured public identity, metadata, contacts and navigation reach both apps", async ({
@@ -135,8 +136,12 @@ test("configured public identity, metadata, contacts and navigation reach both a
   );
   if (!siteConfig.widgets.newsletter)
     await expect(page.locator("script").filter({ hasText: "newsletter-form" })).toHaveCount(0);
-  await expect(page.locator('script[src*="cloudflareinsights"]')).toHaveCount(
-    siteConfig.widgets.contentAnalytics && process.env.PUBLIC_CF_ANALYTICS_TOKEN ? 1 : 0,
+  const analytics = browserAnalyticsConfig(process.env, "PUBLIC", {
+    production: false,
+    enabled: siteConfig.widgets.contentAnalytics,
+  });
+  await expect(page.locator("script[data-sextant-analytics]")).toHaveCount(
+    analytics.provider === "none" ? 0 : 1,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({
