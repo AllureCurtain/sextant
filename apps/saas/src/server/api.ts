@@ -538,5 +538,10 @@ export const paymentAlertPublicSchema = z.object({
  * GET /api/account/avatar/image?fileId=<uuid> serves only the current selection to
  * its owner, with no-store/nosniff headers; old, foreign and deleted selections 404.
  * Responses: 200 success, 400 invalid input/image, 401 unauthenticated, 403 origin,
- * 409 concurrent lifecycle change, 413 oversized body. Database outages may 500.
+ * 409 concurrent lifecycle change, 413 oversized body. Database outages may 500. */
+
+/** Public discovery routes handled before SSR: GET /sitemap.xml (application/xml)
+ * and GET /robots.txt (text/plain). Only curated public SaaS routes and enabled
+ * blog posts are listed. NO_INDEX emits an empty sitemap and disallows all robots;
+ * invalid PUBLIC_SITE_URL makes the sitemap unavailable (503). No private data.
  */

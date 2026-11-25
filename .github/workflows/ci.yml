@@ -60,6 +60,9 @@ jobs:
       - name: Full Playwright regression
         run: pnpm test:e2e
 
+      - name: Public SEO and disabled-blog acceptance
+        run: pnpm test:seo
+
       - name: Isolated browser analytics provider acceptance
         run: pnpm test:analytics
 

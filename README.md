@@ -378,3 +378,5 @@ Profile settings can upload a private PNG/JPEG/WebP avatar, show it in account n
 Optional Crisp chat loads in production when `CRISP_WEBSITE_ID` is configured and `widgets.chat` is enabled. Development requires an explicit `VITE_CHAT_IN_DEVELOPMENT=true`; remounts reuse one widget. See `docs/CUSTOMIZATION.md`.
 
 Login methods can be disabled independently with `AUTH_CREDENTIALS_ENABLED`, `AUTH_GOOGLE_ENABLED` and `AUTH_GITHUB_ENABLED`. The API enforces the same choices as the forms; existing account sessions retain their normal lifecycle. See `docs/development.md` before switching providers.
+
+The SaaS app publishes curated public routes in its own sitemap and gives public pages/articles distinct metadata and canonical URLs. `NO_INDEX` keeps staging undiscoverable; disabling `siteConfig.blog.enabled` removes blog routes and navigation. Astro retains its separate content sitemap. See `docs/PUBLIC-SEO.md`.

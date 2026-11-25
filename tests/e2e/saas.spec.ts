@@ -24,6 +24,8 @@ test.describe("saas app", () => {
 });
 
 test("blog URL pagination survives refresh and article navigation", async ({ page }) => {
+  const site = (await import("../../packages/site-config/src/index")).siteConfig;
+  test.skip(site.blog?.enabled === false, "Blog is disabled");
   await page.goto("/blog?page=2");
   await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 2 of 2");
   await expect(page.locator("main ul > li")).toHaveCount(1);
@@ -41,4 +43,55 @@ test("blog URL pagination survives refresh and article navigation", async ({ pag
   await page.goto("/blog?page=invalid");
   await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 1 of 2");
   expect((await page.goto("/blog/missing-acceptance-post"))?.status()).toBe(404);
+});
+
+test("SaaS public metadata, indexing policy and disabled blog share one configuration", async ({
+  page,
+  request,
+}) => {
+  const site = (await import("../../packages/site-config/src/index")).siteConfig;
+  const origin = process.env.SAAS_SITE_URL!;
+  const productionFixture = process.env.SEXTANT_SEO_PUBLIC === "true";
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(await robots.text()).toContain(
+    productionFixture ? `Sitemap: ${origin}/sitemap.xml` : "Disallow: /",
+  );
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const xml = await sitemap.text();
+  expect(xml).not.toMatch(/<loc>[^<]*(?:dashboard|settings|admin|api\/|login|signup)/);
+  if (!productionFixture) expect(xml).not.toContain("<loc>");
+  await page.goto("/");
+  await page.locator('a[href="/pricing"]').first().click();
+  await expect(page).toHaveTitle(`Pricing — ${site.brand.name}`);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}/pricing`);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    productionFixture ? "index, follow" : "noindex, nofollow",
+  );
+  if (site.blog?.enabled === false) {
+    expect(xml).not.toContain(`${origin}/blog`);
+    await expect(page.locator('header a[href="/blog"]')).toHaveCount(0);
+    expect((await request.get("/blog")).status()).toBe(404);
+    expect((await request.get("/blog/introducing-sextant")).status()).toBe(404);
+  } else {
+    if (productionFixture) expect(xml).toContain(`${origin}/blog/introducing-sextant`);
+    await page.getByRole("link", { name: "Blog", exact: true }).first().click();
+    if (!(await page.locator('main a[href="/blog/introducing-sextant"]').count()))
+      await page.getByRole("link", { name: "Next posts" }).click();
+    await page.locator('main a[href="/blog/introducing-sextant"]').click();
+    await expect(page).toHaveTitle(
+      `Introducing Sextant: a Cloudflare-native SaaS starter — ${site.brand.name}`,
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `${origin}/blog/introducing-sextant`,
+    );
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
+    await page.reload();
+    await expect(page).toHaveTitle(
+      `Introducing Sextant: a Cloudflare-native SaaS starter — ${site.brand.name}`,
+    );
+  }
 });

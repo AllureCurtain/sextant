@@ -666,3 +666,7 @@ Reuse ready private files and the existing image signature/size checks. Store a 
 ## 2026-11-25 — Server-authoritative login method switches (#118)
 
 Select authentication methods with server variables and derive public availability from the same helper plus actual provider credentials. Guard direct Better Auth starts/linking/callbacks as well as UI. Keep existing sessions and account lifecycle intact; a deployment flag is not a substitute for explicit session revocation. Invalid explicit flags fail closed.
+
+## 2026-11-25 — Independent SaaS public discovery (#117)
+
+Use the deployment's validated public origin for canonical URLs and curate an explicit public route catalog. The SaaS sitemap does not depend on the Astro content pipeline or account data. Blog disablement controls both routes and discovery. Staging noindex remains separate from authorization; metadata/crawler files never confer privacy by themselves.

@@ -1,5 +1,5 @@
 import { BrandMark } from "#/components/brand-mark";
-import { siteConfig } from "@sextant/site-config";
+import { siteConfig, visibleSiteLinks } from "@sextant/site-config";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
@@ -9,7 +9,7 @@ import { ThemeToggle } from "#/components/theme-toggle";
 import { useT } from "#/lib/i18n";
 import { useHydrated } from "#/lib/use-hydrated";
 
-const NAV_LINKS = siteConfig.navigation.public;
+const NAV_LINKS = visibleSiteLinks(siteConfig.navigation.public, siteConfig);
 
 /**
  * Shared top navigation for the public site — borderless glass bar like

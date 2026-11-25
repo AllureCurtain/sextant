@@ -1,0 +1,56 @@
+import { expect, test } from "vitest";
+import { sitemapXml } from "@sextant/seo";
+import { configuredOrigin, pageHead, publicSitemapPages, robotsText } from "./public-seo";
+const context = { origin: "https://example.test", noIndex: false };
+test("canonical origins cannot inherit credentials, arbitrary paths or insecure hosted origins", () => {
+  expect(configuredOrigin("https://example.test")).toBe(context.origin);
+  expect(configuredOrigin("http://localhost:3000")).toBe("http://localhost:3000");
+  for (const url of [
+    "https://user:pass@example.test",
+    "https://example.test/path",
+    "http://example.test",
+    "https://example.test?token=secret",
+    "//example.test",
+    "invalid",
+  ])
+    expect(configuredOrigin(url)).toBeNull();
+});
+test("public metadata uses article context while private/unknown paths stay unindexed", () => {
+  const article = {
+    slug: "hello",
+    title: "A real title",
+    excerpt: "An article summary",
+    date: "2026-11-25",
+    image: "/cover.svg",
+    imageAlt: "Cover",
+  };
+  const head = pageHead("/blog/hello", context, article);
+  expect(head.meta).toContainEqual({ name: "description", content: article.excerpt });
+  expect(head.meta).toContainEqual({
+    property: "og:image",
+    content: "https://example.test/cover.svg",
+  });
+  expect(head.links).toEqual([{ rel: "canonical", href: "https://example.test/blog/hello" }]);
+  for (const path of ["/dashboard", "/settings", "/admin", "/api/auth", "/unknown"])
+    expect(pageHead(path, context).meta).toContainEqual({
+      name: "robots",
+      content: "noindex, nofollow",
+    });
+  expect(pageHead("/blog/hello", context, article, false).links).toEqual([]);
+});
+test("discovery excludes private routes, respects disabled blog and escapes XML", () => {
+  const posts = [{ slug: "hello", title: "Hello & world", excerpt: "Summary", date: "2026-11-25" }];
+  const enabled = publicSitemapPages(posts, true);
+  expect(enabled.some((item) => item.path === "/blog/hello")).toBe(true);
+  expect(
+    enabled.some((item) => /dashboard|admin|settings|login|signup|api\//.test(item.path)),
+  ).toBe(false);
+  expect(publicSitemapPages(posts, false).some((item) => item.path.startsWith("/blog"))).toBe(
+    false,
+  );
+  expect(
+    sitemapXml(context.origin, [{ path: "/a?x=1&y=2", title: "Title", description: "Summary" }]),
+  ).toContain("&amp;");
+  expect(robotsText({ ...context, noIndex: true })).toBe("User-agent: *\nDisallow: /\n");
+  expect(robotsText(context)).toContain("Sitemap: https://example.test/sitemap.xml");
+});

@@ -262,3 +262,7 @@ Crisp now uses the benchmark's production-only default and a guarded document-le
 ## Authentication method configuration (#118)
 
 Sextant exposes independent server-side credential/Google/GitHub switches with matching public availability and direct endpoint enforcement. OAuth-only forms omit password fields. Existing sessions and account lifecycle remain independent from new-login policy. This provides selective login configuration; owner Google consent is still deferred under #23.
+
+## SaaS public metadata and blog visibility (#117)
+
+Public pages/articles receive distinct metadata and deployment-origin canonical URLs; a curated public-only SaaS sitemap and robots file supplement the independent Astro pipeline. The blog flag removes routes, navigation and sitemap entries together. Controlled Worker/browser checks establish response behavior, not search-engine indexing or ranking.

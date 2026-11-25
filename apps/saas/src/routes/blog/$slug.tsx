@@ -1,9 +1,11 @@
+import { siteConfig } from "@sextant/site-config";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SiteHeader } from "#/components/site-header";
 import { getPost, formatPostDate } from "#/lib/blog";
 
 export const Route = createFileRoute("/blog/$slug")({
   loader: ({ params }) => {
+    if (siteConfig.blog?.enabled === false) throw notFound();
     const post = getPost(params.slug);
     if (!post) throw notFound();
     return post;
