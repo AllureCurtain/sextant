@@ -611,3 +611,17 @@ dimensions on the server. Use a fixed 512-square output to bound example work.
 Validate JPEG/PNG result size and dimension headers before storage; keep source
 files and result files separate. Private downloads, quota limits, cleanup and
 one integer credit per task remain unchanged across model choices.
+
+## 2026-11-25 — Explicit gateway source search (#93)
+
+Use Cloudflare's Web Search binding for Ceramic/Exa/Linkup and require an explicit
+gateway setting. Expose configuration availability, not secret provider keys or
+an unverified service-health claim. Optional BYOK alias selection preserves the
+provider's fail-closed no-credit-fallback behavior. Search is a saved durable task
+with one integer credit, the existing isolation and exactly-once terminal paths.
+
+Store bounded source links and plain-text snippets, never fetched pages or generated
+claims of source verification. Validate safe URL schemes/credentials and drop
+provider metadata. Empty results are a complete response; malformed or unavailable
+responses fail and refund. Configuration, controlled contracts and actual gateway
+acceptance remain separate evidence.

@@ -257,3 +257,23 @@ and 19.376 seconds, not inference benchmarks. A separate direct 4B contract
 probe was visually checked as a watercolor boat. These bounded samples do not
 establish general image quality; the dedicated acceptance checks bytes/access
 and accounting. The owner's staging Cron pause and test email mode were preserved.
+
+## Source-linked search (#93)
+
+Saved search selects Ceramic, Exa or Linkup through an explicit AI Gateway.
+Configuration availability is exposed without IDs, aliases or keys; missing
+configuration fails before reservation, and execution failures release the credit.
+The adapter bounds query length, response bytes/time and five result entries,
+validates HTTP(S) URLs and renders safe plain-text source links/snippets. Empty
+results are saved explicitly. Result pages are never fetched by the Worker.
+
+Controlled acceptance covers provider selection, missing/invalid configuration,
+unsafe links, malformed/oversized/stalled responses, no results, private task
+persistence, repeated requests, refunds and browser refresh. This does not prove
+real provider results or the presence of usable gateway credits/keys.
+
+Official source: [Cloudflare Web Search usage](https://developers.cloudflare.com/web-search/how-to-use/)
+for `AI.websearch`, gateway prerequisites, the response contract and explicit
+BYOK alias failure behavior. Account/provider billing is separate from internal
+template credits. External acceptance must use bounded real requests and record
+the provider/gateway result without private account data.

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { imageForm, multipartImagePayload } from "./generation-image-edit";
 import { generatedImage } from "./generation-image-output";
 import { ownedImage, ownedImageDataUrl } from "./generation-image-input";
+import { runWebSearch } from "./generation-search";
 import { uploadFile, deleteFile, fileQuota } from "./files";
 import { getEnv } from "./env";
 import { getStore } from "./data";
@@ -147,10 +148,14 @@ export async function processGeneration(id: string) {
     if (task.model !== generationModel(input))
       throw new Error("Generation model configuration changed");
     stage = "inference";
-    const output = await invoke(input, task.userId);
+    const output =
+      input.kind === "search"
+        ? await runWebSearch(getEnv(), input.text, input.searchProvider ?? "ceramic")
+        : await invoke(input, task.userId);
     stage = "output";
     let result: string;
-    if (input.kind === "speech") {
+    if (input.kind === "search") result = z.string().parse(output);
+    else if (input.kind === "speech") {
       const bytes = await readGeneratedAudio(output);
       stage = "storage";
       const file = await uploadFile(

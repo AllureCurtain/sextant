@@ -403,3 +403,71 @@ test.each(["schnell", "klein-4b", "klein-9b"])(
   },
   20000,
 );
+
+test.each(["ceramic", "exa", "linkup"])(
+  "saved %s search keeps source links private and settles once",
+  async (searchProvider) => {
+    const owner = await register(),
+      other = await register(),
+      key = crypto.randomUUID();
+    const input = { kind: "search", text: "Cloudflare Workers", searchProvider };
+    const create = () => api(owner, "ai/tasks", "POST", input, { "Idempotency-Key": key });
+    const responses = await Promise.all([create(), create()]);
+    expect(responses.map((r) => r.status)).toEqual([202, 202]);
+    const [a, b] = await Promise.all(responses.map((r) => r.json()));
+    expect(a.id).toBe(b.id);
+    const task = await terminal(owner, a.id);
+    expect(task.status).toBe("succeeded");
+    expect(JSON.parse(task.result)).toEqual({
+      provider: searchProvider,
+      items: [
+        {
+          url: "https://developers.cloudflare.com/workers/",
+          title: "Cloudflare Workers",
+          description: "Build and deploy applications on Cloudflare.",
+        },
+      ],
+    });
+    expect((await api(other, `ai/tasks/${task.id}`)).status).toBe(404);
+    expect((await (await create()).json()).result).toBe(task.result);
+    expect((await balance(owner)).credits).toBe(9);
+    const ledger = (await entries(owner)).entries;
+    expect(ledger.filter((e: { kind: string }) => e.kind === "reserve")).toHaveLength(1);
+    expect(ledger.filter((e: { kind: string }) => e.kind === "commit")).toHaveLength(1);
+  },
+  20000,
+);
+test.each(["FAIL_FIXTURE", "INVALID_FIXTURE"])(
+  "failed search %s releases once without saved links",
+  async (text) => {
+    const account = await register(),
+      key = crypto.randomUUID();
+    const create = () =>
+      api(account, "ai/tasks", "POST", { kind: "search", text }, { "Idempotency-Key": key });
+    const response = await create();
+    expect(response.status).toBe(202);
+    const task = await terminal(account, (await response.json()).id);
+    expect(task.status).toBe("failed");
+    expect(task.result).toBeNull();
+    await create();
+    expect((await balance(account)).credits).toBe(10);
+    expect(
+      (await entries(account)).entries.filter((e: { kind: string }) => e.kind === "release"),
+    ).toHaveLength(1);
+  },
+  20000,
+);
+test("empty search saves an explicit no-results response", async () => {
+  const account = await register();
+  const response = await api(
+    account,
+    "ai/tasks",
+    "POST",
+    { kind: "search", text: "EMPTY_FIXTURE" },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(response.status).toBe(202);
+  const task = await terminal(account, (await response.json()).id);
+  expect(task.status).toBe("succeeded");
+  expect(JSON.parse(task.result)).toEqual({ provider: "ceramic", items: [] });
+});

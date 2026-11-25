@@ -402,3 +402,44 @@ test("image editing resizes a local source and saves the selected style result",
   await expect(result).toBeVisible();
   await expect(page.getByText("9 credits available", { exact: true })).toBeVisible();
 });
+
+test("search shows safe saved sources, provider choice and explicit empty results", async ({
+  page,
+}) => {
+  await signup(page);
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByLabel("Search provider", { exact: true }).selectOption("exa");
+  await page.getByLabel("Search query", { exact: true }).fill("Cloudflare Workers");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByText("search · succeeded", { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
+  const link = page
+    .getByRole("list", { name: "Search sources" })
+    .getByRole("link", { name: "Cloudflare Workers", exact: true });
+  await expect(link).toHaveAttribute("href", "https://developers.cloudflare.com/workers/");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await page.reload();
+  await expect(link).toBeVisible();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByLabel("Search query", { exact: true }).fill("EMPTY_FIXTURE");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(
+    page.getByText("No sources found. Try a different query.", { exact: true }),
+  ).toBeVisible({ timeout: 15000 });
+});
+test("unconfigured search displays setup status and cannot submit", async ({ page }) => {
+  await signup(page);
+  await page.route("**/api/config", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), aiSearch: false } });
+  });
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByLabel("Search query", { exact: true }).fill("Cloudflare Workers");
+  await expect(page.getByRole("status")).toContainText("Web search is unavailable");
+  await expect(
+    page.getByRole("button", { name: "Generate · 1 credit", exact: true }),
+  ).toBeDisabled();
+});

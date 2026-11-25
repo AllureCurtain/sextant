@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { IMAGE_MODEL_VALUES, EDIT_STYLE_VALUES } from "../lib/ai-image";
+
+import { searchProviderSchema } from "../lib/ai-search";
 import { speechTextLimit, speechVoiceSchema } from "../lib/ai-speech";
 
 import { CAPTION_STYLE_VALUES } from "../lib/ai-caption";
@@ -293,6 +295,8 @@ export const generationKindSchema = z.enum([
 
   "caption",
   "edit-image",
+
+  "search",
 ]);
 export const generationRequestSchema = z
   .strictObject({
@@ -304,6 +308,8 @@ export const generationRequestSchema = z
     imageModel: z.enum(IMAGE_MODEL_VALUES).optional(),
     editStyle: z.enum(EDIT_STYLE_VALUES).optional(),
     captionStyle: z.enum(CAPTION_STYLE_VALUES).optional(),
+
+    searchProvider: searchProviderSchema.optional(),
     decisionModel: z.enum(["clef", "clef-flash"]).optional(),
     targetLang: z
       .string()
@@ -357,6 +363,12 @@ export const generationRequestSchema = z
   })
   .refine((value) => value.kind !== "speech" || value.text.length <= speechTextLimit, {
     message: "Speech requires at most 1000 characters",
+  })
+  .refine((value) => value.kind !== "search" || value.text.length <= 1024, {
+    message: "Search requires at most 1024 characters",
+  })
+  .refine((value) => !value.searchProvider || value.kind === "search", {
+    message: "Search provider is only supported for search",
   })
   .refine((value) => !value.voice || value.kind === "speech", {
     message: "Voice is only supported for speech",

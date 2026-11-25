@@ -1121,3 +1121,41 @@ The committed source revision is still recorded separately in the test report.
 This closes the #98 failure where an orphaned review preview returned healthy
 while fixture SQL/mailbox checks targeted a different run directory. The contaminated
 run is invalid acceptance evidence; repeat in a clean runtime.
+
+### Saved source search
+
+Set Worker variable `AI_SEARCH_GATEWAY_ID` to the gateway ID (for example
+`default`) to opt into Cloudflare Web Search. Supply gateway credits or configure
+a Ceramic, Exa or Linkup provider key on that gateway. `AI_SEARCH_BYOK_ALIAS`
+optionally selects an explicit stored-key alias; missing explicit aliases fail
+instead of falling back to gateway credits. Omission allows Cloudflare's default
+key/credit selection. Provider keys stay on the gateway, never in the browser or
+request. Changing gateway access requires separate owner acceptance.
+
+`POST /api/ai/tasks` accepts `kind: "search"`, `text` with a 1–1024 character
+query, and optional `searchProvider: "ceramic" | "exa" | "linkup"` (Ceramic by
+default). A missing/invalid gateway or binding returns 503 before reservation.
+`GET /api/config` exposes only an `aiSearch` availability flag, with the existing
+60-second cache. It checks configuration, not available credit or remote key
+validity. Queue execution rechecks access and reserves/commits/releases one
+internal credit using the same contract as generation.
+
+The adapter bounds each search to five results, 64 KiB and a 30-second deadline.
+URLs must be HTTP(S) without embedded credentials; titles/snippets are bounded
+and rendered as plain text. Links open with `noopener noreferrer`. The Worker
+does not fetch result URLs. Provider metadata and source query are not copied into
+the saved result; the task input clears on terminal settlement. No results is a
+valid saved empty state; provider/configuration/validation failures refund once.
+A timeout bounds the task and attempts stream cancellation, but cannot promise
+cancellation of provider billing. Internal template credits are not provider fees.
+
+The loopback harness sets a fixture gateway and serves controlled search responses
+without external calls. Live provider acceptance requires an explicitly enabled
+gateway with usable credits/keys; passing fixtures do not establish real search.
+No schema migration or dependency is introduced.
+
+`pnpm test:ai:hosted --search` runs one real Ceramic search against dedicated
+staging with an explicitly configured gateway. `--search --provider exa` or
+`linkup` selects another provider. It never loads credits or creates provider
+keys. An unavailable provider run remains failed acceptance even when its refund
+is verified; successful source delivery needs a separate receipt.

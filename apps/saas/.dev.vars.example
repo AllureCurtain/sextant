@@ -118,3 +118,9 @@ NEWSLETTER_TEST_BASE_URL=
 # not a Worker binding. CONTENT_SITE_URL / SAAS_SITE_URL are repository build origins.
 # project:launch --sync-secrets reads only tooling CLOUDFLARE_API_TOKEN,
 # CLOUDFLARE_ACCOUNT_ID and (PostgreSQL only) DATABASE_MIGRATION_URL from the process.
+
+# Web search is disabled until an AI Gateway is selected. No provider key goes here.
+AI_SEARCH_GATEWAY_ID=
+# Optional provider key alias on that gateway. A missing explicit alias fails
+# without falling back to gateway credits. Omit only when gateway billing is intended.
+AI_SEARCH_BYOK_ALIAS=

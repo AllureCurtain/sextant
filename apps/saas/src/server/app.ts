@@ -1,5 +1,6 @@
 import { adminUsersQuerySchema, adminUserActionSchema } from "./api";
 import { AccountDeletionError, deleteAccount } from "./account-deletion";
+import { searchAvailable } from "./generation-search";
 import { generationAvailable, submitGeneration, publicTask } from "./generations";
 import { readiness, authorizedMonitor } from "./readiness";
 import { retryJob } from "./jobs";
@@ -373,6 +374,7 @@ app.get("/api/config", async (c) => {
     if (cached) return c.json(JSON.parse(cached));
   }
   const config = {
+    aiSearch: searchAvailable(env) && generationAvailable(),
     googleOAuth: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
     githubOAuth: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
     stripe: Boolean(env.STRIPE_SECRET_KEY),
@@ -961,6 +963,8 @@ app.post(
     const input = generationRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!key.success || !input.success) return c.json({ error: "invalid request" }, 400);
     if (!generationAvailable()) return c.json({ error: "AI binding not configured" }, 503);
+    if (input.data.kind === "search" && !searchAvailable(getEnv()))
+      return c.json({ error: "Web search gateway not configured" }, 503);
     c.header("Cache-Control", "no-store");
     let result;
     try {

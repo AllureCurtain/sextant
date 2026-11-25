@@ -194,3 +194,14 @@ and the dedicated hosted queue/credit run in `AI-ACCEPTANCE.md`.
 Both Klein editing models passed real private-result/idempotent-credit acceptance
 on dedicated PostgreSQL staging. See the exact revisions and UTC receipts in
 `AI-ACCEPTANCE.md`. Image editing still requires its focused PR CI before closure.
+
+between hosted byte/access checks and fixture playback. PR #96 closes #90 after
+both database CI jobs pass.
+
+## Source search follow-up (#93)
+
+Ceramic/Exa/Linkup search is implemented through Cloudflare's Web Search binding
+with an explicit gateway, safe saved source links and durable credit/refund
+semantics. Missing configuration is visible before submission. Controlled
+contracts establish implementation behavior; actual gateway credits/provider
+keys and hosted results need their own acceptance record in `AI-ACCEPTANCE.md`.

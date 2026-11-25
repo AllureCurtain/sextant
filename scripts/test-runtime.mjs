@@ -96,6 +96,7 @@ try {
     vars: {
       APP_ENV: "test",
       AI_TEST_BASE_URL: "http://127.0.0.1:3402",
+      AI_SEARCH_GATEWAY_ID: "fixture",
       DATABASE_PROVIDER: databaseProvider,
       APP_REVISION: testRevision,
       NO_INDEX: "true",

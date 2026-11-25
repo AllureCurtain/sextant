@@ -342,3 +342,8 @@ Image generation offers Flux Schnell and Flux 2 Klein 4B/9B. Image editing uses
 an owned source, a Klein model and custom, watercolor, studio or illustration
 instructions. The browser resizes edit inputs to fit 511 × 511 pixels before
 upload; new results are saved as separate private files with a preview.
+
+The saved search example supports Ceramic, Exa and Linkup through an explicitly
+configured Cloudflare AI Gateway. It returns up to five source links and snippets,
+including an explicit empty state, and retains results privately after refresh.
+Search stays unavailable until the site owner supplies gateway access.

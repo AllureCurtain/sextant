@@ -8,7 +8,7 @@ export async function startAiDouble() {
       res.end(JSON.stringify({ calls }));
       return;
     }
-    if (req.url !== "/run" || req.method !== "POST") {
+    if (!["/run", "/search"].includes(req.url) || req.method !== "POST") {
       res.writeHead(404).end();
       return;
     }
@@ -40,6 +40,39 @@ export async function startAiDouble() {
       input = { prompt: form.get("prompt") };
     } else input = JSON.parse(body.toString());
     calls++;
+    if (req.url === "/search") {
+      if (
+        !["ceramic", "exa", "linkup"].includes(input.provider) ||
+        input.limit !== 5 ||
+        !input.gatewayId
+      ) {
+        res.writeHead(400).end();
+        return;
+      }
+      if (input.query.includes("FAIL_FIXTURE")) {
+        res.writeHead(502).end();
+        return;
+      }
+      res.setHeader("Content-Type", "application/json");
+      res.end(
+        JSON.stringify({
+          items: input.query.includes("EMPTY_FIXTURE")
+            ? []
+            : [
+                {
+                  url: input.query.includes("INVALID_FIXTURE")
+                    ? "javascript:alert(1)"
+                    : "https://developers.cloudflare.com/workers/",
+                  title: "Cloudflare Workers",
+                  description: "Build and deploy applications on Cloudflare.",
+                },
+              ],
+          metadata: { requestId: "fixture" },
+        }),
+      );
+      return;
+    }
+
     const content = input.messages?.at(-1)?.content;
     const text =
       input.text ??
