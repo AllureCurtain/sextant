@@ -59,7 +59,7 @@ Official provider contracts were checked on 2026-11-25:
 - [Text model](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/): non-streaming object with a string `response`.
 - [Image model](https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/): base64 JPEG in `image`, with four diffusion steps.
 
-Image editing, speech, captioning and search are not implemented. Real provider
+Image editing, captioning and search are tracked in separate follow-up issues. Real provider
 availability and any hosted service charge are distinct from deterministic
 fixture coverage. Hosted operational recovery remains #56.
 
@@ -144,3 +144,28 @@ Real hosted evidence must be recorded separately from fixture playback.
 `pnpm test:ai:hosted --speech` opts into one real speech inference on dedicated
 staging, validating private MP3 storage and one credit across repeated requests.
 Do not combine this mode with other generation acceptance flags.
+
+### Observed speech acceptance
+
+At `b26a65514db3a84926b8dddb5aa5e9d0e52c274e`, 215 unit tests, format, lint,
+typechecks and the SaaS build passed. The combined browser suite on the preceding
+speech implementation passed 29 tests with two optional analytics skips, including
+actual decoding/playback of the original MP3 fixture and refreshed private results.
+The D1 integration suite before the structured-example rebase passed 44 tests
+with six expected mode/provider skips; final PR CI covers both database adapters.
+
+Dedicated PostgreSQL staging completed one real speech task at
+`2026-11-25T17:05:34.924Z`. Three submissions returned one task and one reserved/
+committed credit; the MP3 persisted and cross-user task/file access was rejected.
+The observed polling/check interval was 19.273 seconds, not an inference benchmark.
+This hosted script checked file bytes/header and access; audible quality was not
+assessed. A prior run failed during inference without stage diagnostics; its
+cause remains unconfirmed. A later deploy needed a network retry and the first
+immediate check did not observe the required revision. These failed attempts
+are not counted as successful acceptance. A fresh run against the verified
+revision produced the successful receipt above.
+
+Generation failures now log only a fixed processing stage, without source,
+provider payload, exception details or user identifiers. The staging deploy kept
+its Cron list empty as allocated by the owner. No external email or plan upgrade
+was involved.
