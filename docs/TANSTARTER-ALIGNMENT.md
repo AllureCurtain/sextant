@@ -190,3 +190,7 @@ generation default. Workers AI supplies the editing capability; fal-specific
 provider integration is an intentional difference, not implemented support.
 Acceptance must distinguish contract probes, controlled browser/database tests
 and the dedicated hosted queue/credit run in `AI-ACCEPTANCE.md`.
+
+Both Klein editing models passed real private-result/idempotent-credit acceptance
+on dedicated PostgreSQL staging. See the exact revisions and UTC receipts in
+`AI-ACCEPTANCE.md`. Image editing still requires its focused PR CI before closure.

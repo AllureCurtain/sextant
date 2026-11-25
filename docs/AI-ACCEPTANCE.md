@@ -237,3 +237,23 @@ Official sources checked during implementation:
 A direct 4B provider-contract probe returned a valid 512-square watercolor JPEG
 from the original sailboat input. That isolated probe does not establish hosted
 queue/credit/file acceptance; use the `--edit` acceptance mode for that boundary.
+
+### Observed image edit acceptance
+
+At `46d456450a537e95ae150abb5c1dce4615912acd`, 226 unit tests, 62 D1
+integration tests (six expected skips), 31 browser tests (two optional analytics
+skips), format/lint/typechecks and the SaaS build passed. Browser acceptance
+resized a 1000 × 800 local PNG before upload, selected Klein 9B/watercolor, decoded
+the private saved JPEG and retained it after refresh. Unit tests also confirm
+file compensation when edited-result settlement fails. The final branch rebases
+these same runtime changes onto merged caption PR #97.
+
+Dedicated PostgreSQL staging completed real edit acceptance for Klein 4B at
+`2026-11-25T17:44:32.028Z` and Klein 9B at `2026-11-25T17:46:42.462Z` using
+that revision. Each run created one task from the original sailboat source,
+persisted its JPEG privately, denied cross-user task/file access, and settled
+exactly one credit across three submissions. Poll/check intervals were 22.326
+and 19.376 seconds, not inference benchmarks. A separate direct 4B contract
+probe was visually checked as a watercolor boat. These bounded samples do not
+establish general image quality; the dedicated acceptance checks bytes/access
+and accounting. The owner's staging Cron pause and test email mode were preserved.
