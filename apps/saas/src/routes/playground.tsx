@@ -10,12 +10,15 @@ import {
   Sparkles,
   ListChecks,
   Megaphone,
+  AudioLines,
 } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
 import { useEntitlement } from "#/lib/api";
 import { AppShell } from "#/components/app-shell";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { speechVoices, type speechVoiceSchema } from "#/lib/ai-speech";
+import type { z } from "zod";
 import { Label } from "#/components/ui/label";
 import { GenerationResult } from "#/components/generation-result";
 import {
@@ -33,6 +36,7 @@ const TABS = [
   { key: "image", label: "Image", icon: ImageIcon },
   { key: "taglines", label: "Taglines", icon: Megaphone },
   { key: "decision", label: "Decision", icon: ListChecks },
+  { key: "speech", label: "Speech", icon: AudioLines },
 ] as const;
 const LANGUAGES = [
   ["fr", "French"],
@@ -69,6 +73,7 @@ function Playground() {
   const [kind, setKind] = useState<GenerationRequest["kind"]>("summarize");
   const [text, setText] = useState("");
   const [targetLang, setTargetLang] = useState("fr");
+  const [voice, setVoice] = useState<z.infer<typeof speechVoiceSchema>>("luna");
   const [decisionModel, setDecisionModel] = useState<"clef" | "clef-flash">("clef");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +104,7 @@ function Playground() {
       text: text.trim(),
       ...(kind === "translate" ? { targetLang } : {}),
       ...(kind === "decision" ? { decisionModel } : {}),
+      ...(kind === "speech" ? { voice } : {}),
     };
     const parsed = generationRequestSchema.safeParse(input);
     if (!parsed.success) {
@@ -176,9 +182,11 @@ function Playground() {
                 ? "Describe your product to create five distinct marketing taglines."
                 : kind === "decision"
                   ? "Evaluate a support ticket for urgency, team and severity. Review the result before taking action."
-                  : kind === "chat"
-                    ? "Ask a question. Each request is independent."
-                    : "Paste source text to create a saved result."}
+                  : kind === "speech"
+                    ? "Turn short English text into saved audio. Choose a voice and listen when it is ready."
+                    : kind === "chat"
+                      ? "Ask a question. Each request is independent."
+                      : "Paste source text to create a saved result."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -190,14 +198,16 @@ function Playground() {
                   ? "Product description"
                   : kind === "decision"
                     ? "Support ticket"
-                    : "Source or question"}
+                    : kind === "speech"
+                      ? "Text to speak"
+                      : "Source or question"}
             </Label>
             <textarea
               id="generation-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
               maxLength={
-                kind === "image"
+                kind === "image" || kind === "speech"
                   ? 1000
                   : kind === "taglines"
                     ? 2000
@@ -256,6 +266,26 @@ function Playground() {
               >
                 Load sample ticket
               </Button>
+            </div>
+          )}
+          {kind === "speech" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="speech-voice">Voice</Label>
+              <select
+                id="speech-voice"
+                value={voice}
+                onChange={(event) => setVoice(event.target.value as typeof voice)}
+                className="h-10 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm"
+              >
+                {speechVoices.map((name) => (
+                  <option key={name} value={name}>
+                    {name[0].toUpperCase() + name.slice(1)}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-ink-3">
+                English speech, up to 1,000 characters. Audio is saved in your files.
+              </p>
             </div>
           )}
           {error && (

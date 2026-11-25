@@ -54,7 +54,7 @@ Git history, optional GitHub publication/deployment, prerequisite checks and saf
 continuation. The creator keeps CI deployment opt-in and does not copy preview
 resources or secrets. See `PROJECT-CREATION.md` for the acceptance boundary.
 Account/social navigation #80 and independent template updates #83 are merged.
-Launch configuration #86 merged in PR #87. Structured AI examples #88 are active.
+Launch configuration #86 merged in PR #87. Structured AI examples #88 merged in PR #89. Saved speech #90 is active.
 ReleaseKit remains an adoption example; its private CI billing is not a Sextant gate.
 
 ## Remaining work and closure evidence
@@ -160,3 +160,10 @@ remain actionable gaps, as does the translation example's expanded language UI.
 The remaining AI gaps are tracked in focused issues #90–#94. Issue #95 owns the
 final public-claims/setup audit and closure reconciliation after those features
 pass acceptance. Their presence in the index is planning, not completion.
+
+## Saved speech (#90)
+
+English text-to-speech with eight Aura 2 voices uses the durable task lifecycle
+and private R2 files. Bounded stream validation, file quotas and failure refunds
+precede saved playback/download. See `AI-ACCEPTANCE.md` for controlled checks and
+separate real-provider evidence.

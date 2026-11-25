@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
 export async function startAiDouble() {
   let calls = 0;
   const server = createServer(async (req, res) => {
@@ -21,12 +22,21 @@ export async function startAiDouble() {
     }
     const input = JSON.parse(body);
     calls++;
-    const text = input.state ?? input.prompt ?? input.messages.at(-1).content;
+    const text = input.text ?? input.state ?? input.prompt ?? input.messages.at(-1).content;
     if (text.includes("FAIL_FIXTURE")) {
       res.writeHead(502).end();
       return;
     }
     if (text.includes("SLOW_FIXTURE")) await new Promise((done) => setTimeout(done, 1200));
+    if (input.encoding === "mp3") {
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.end(
+        text.includes("INVALID_FIXTURE")
+          ? Buffer.from("not audio")
+          : readFileSync(new URL("../tests/fixtures/speech.mp3", import.meta.url)),
+      );
+      return;
+    }
     let structured;
     if (input.questions) {
       if (

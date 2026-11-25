@@ -117,3 +117,30 @@ The staging deployment used a separate generated config with an empty Cron list,
 preserving the owner's PostgreSQL staging pause for ReleaseKit. The desired
 five-minute source configuration stays intact; restoring that schedule still
 requires coordinating the account's existing allocation.
+
+## Speech example (#90)
+
+The saved speech task accepts up to 1,000 English characters, one of eight
+allowlisted Aura 2 voices, and reserves one internal credit. It requests MP3
+audio, reads at most 4 MiB within a 30-second stream deadline after the model
+response, checks an MPEG Layer III frame after any ID3 tag, and stores an owned
+R2 file. Header validation is not a full decoder; browser acceptance checks a
+real playable MP3 fixture. Malformed streams, storage/quota errors and failed
+settlement follow existing cleanup/refund paths. Original source clears on
+terminal settlement, and the result is an authenticated file URL.
+
+Controlled tests cover stream bounds/timeouts, malformed bytes, voice/input
+validation, owned file creation, compensation after failed settlement, cross-user
+access, retries and one credit, plus refreshed browser playback and download.
+The silent MP3 fixture was generated locally, contains no voice recording and
+requires no external call or FFmpeg installation during tests.
+
+Official source: [Workers AI Aura 2 English](https://developers.cloudflare.com/workers-ai/models/aura-2-en/)
+and its raw input/output schemas. The Workers binding returns a binary
+`ReadableStream` in MPEG format. Provider pricing and availability are separate
+from internal template credits; the template does not upgrade provider plans.
+Real hosted evidence must be recorded separately from fixture playback.
+
+`pnpm test:ai:hosted --speech` opts into one real speech inference on dedicated
+staging, validating private MP3 storage and one credit across repeated requests.
+Do not combine this mode with other generation acceptance flags.

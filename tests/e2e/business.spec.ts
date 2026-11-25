@@ -212,6 +212,33 @@ test("taglines and typed decisions render saved results after refresh", async ({
   expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(8);
 });
 
+test("speech offers voice selection, playback and download after refresh", async ({ page }) => {
+  await signup(page);
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Speech", exact: true }).click();
+  await page
+    .getByLabel("Text to speak", { exact: true })
+    .fill("A short spoken launch announcement.");
+  await page.getByLabel("Voice", { exact: true }).selectOption("athena");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByText("speech · succeeded", { exact: true })).toBeVisible();
+  await page.reload();
+  const audio = page.getByLabel("Saved speech playback", { exact: true });
+  await expect(audio).toBeVisible();
+  await expect
+    .poll(() => audio.evaluate((node) => (node as HTMLAudioElement).readyState))
+    .toBeGreaterThanOrEqual(1);
+  expect(await audio.evaluate((node) => (node as HTMLAudioElement).duration)).toBeGreaterThan(0);
+  await audio.evaluate((node) => (node as HTMLAudioElement).play());
+  await expect
+    .poll(() => audio.evaluate((node) => (node as HTMLAudioElement).currentTime))
+    .toBeGreaterThan(0);
+  await expect(
+    page.getByRole("link", { name: "Download saved audio", exact: true }),
+  ).toHaveAttribute("href", /^\/api\/files\/[\w-]+\/download$/);
+  expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(9);
+});
+
 test("one browser switches accounts without retaining private cache or form values", async ({
   page,
 }) => {

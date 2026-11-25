@@ -6,6 +6,7 @@ import { withDataContext, deferDataWork } from "./data/context";
 import { localRateLimits } from "./rate-limit";
 import { generationRequestSchema, type GenerationRequest } from "./api";
 import type { TaskRecord } from "./data/contracts";
+import { readGeneratedAudio } from "./generation-audio";
 import {
   generationModel,
   generationPayload,
@@ -56,7 +57,7 @@ async function invoke(input: GenerationRequest): Promise<unknown> {
       signal: AbortSignal.timeout(90000),
     });
     if (!response.ok) throw new Error("Inference unavailable");
-    out = await response.json();
+    out = input.kind === "speech" ? response.body : await response.json();
   } else {
     if (!env.AI) throw new Error("Inference unavailable");
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -128,7 +129,18 @@ export async function processGeneration(id: string) {
       throw new Error("Generation model configuration changed");
     const output = await invoke(input);
     let result: string;
-    if (input.kind === "image") {
+    if (input.kind === "speech") {
+      const bytes = await readGeneratedAudio(output);
+      const file = await uploadFile(
+        getStore().files,
+        getEnv().BUCKET,
+        task.userId,
+        new File([bytes], "generated-speech.mp3", { type: "audio/mpeg" }),
+        fileQuota(getEnv()),
+      );
+      fileId = file.id;
+      result = `/api/files/${file.id}/download`;
+    } else if (input.kind === "image") {
       const { image } = z
         .object({
           image: z
