@@ -479,7 +479,10 @@ function Playground() {
               )}
               {task.status === "failed" && (
                 <p className="text-sm text-ink-3">
-                  Generation could not complete. Your reserved credit has been returned.{" "}
+                  {task.error === "search_payment_required"
+                    ? "Search needs provider access. Ask the site owner to configure gateway credits or a provider key."
+                    : "Generation could not complete."}{" "}
+                  Your reserved credit has been returned.{" "}
                   <button
                     className="underline"
                     onClick={() => {

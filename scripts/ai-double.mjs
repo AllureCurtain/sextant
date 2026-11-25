@@ -49,6 +49,10 @@ export async function startAiDouble() {
         res.writeHead(400).end();
         return;
       }
+      if (input.query.includes("PAYMENT_FIXTURE")) {
+        res.writeHead(402).end();
+        return;
+      }
       if (input.query.includes("FAIL_FIXTURE")) {
         res.writeHead(502).end();
         return;

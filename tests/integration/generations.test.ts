@@ -437,7 +437,7 @@ test.each(["ceramic", "exa", "linkup"])(
   },
   20000,
 );
-test.each(["FAIL_FIXTURE", "INVALID_FIXTURE"])(
+test.each(["FAIL_FIXTURE", "INVALID_FIXTURE", "PAYMENT_FIXTURE"])(
   "failed search %s releases once without saved links",
   async (text) => {
     const account = await register(),
@@ -448,6 +448,7 @@ test.each(["FAIL_FIXTURE", "INVALID_FIXTURE"])(
     expect(response.status).toBe(202);
     const task = await terminal(account, (await response.json()).id);
     expect(task.status).toBe("failed");
+    if (text === "PAYMENT_FIXTURE") expect(task.error).toBe("search_payment_required");
     expect(task.result).toBeNull();
     await create();
     expect((await balance(account)).credits).toBe(10);

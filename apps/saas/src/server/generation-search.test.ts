@@ -1,7 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { generationRequestSchema } from "./api";
 import { searchResultSchema } from "../lib/ai-search";
-import { searchAvailable, searchConfiguration, runWebSearch } from "./generation-search";
+import {
+  searchAvailable,
+  searchConfiguration,
+  runWebSearch,
+  SearchPaymentRequired,
+} from "./generation-search";
 import type { Env } from "./env";
 const item = {
   url: "https://example.test/source",
@@ -101,4 +106,9 @@ test("search input validates provider and query bounds before charging", () => {
     { kind: "chat", text: "Cloudflare", searchProvider: "exa" },
   ])
     expect(generationRequestSchema.safeParse(bad).success).toBe(false);
+});
+
+test("missing gateway funding has a safe typed error without provider payloads", async () => {
+  const { env } = fixture(new Response("private provider account details", { status: 402 }));
+  await expect(runWebSearch(env, "query", "ceramic")).rejects.toBeInstanceOf(SearchPaymentRequired);
 });

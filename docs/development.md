@@ -1159,3 +1159,5 @@ staging with an explicitly configured gateway. `--search --provider exa` or
 `linkup` selects another provider. It never loads credits or creates provider
 keys. An unavailable provider run remains failed acceptance even when its refund
 is verified; successful source delivery needs a separate receipt.
+
+A search-provider HTTP 402 settles the task with `search_payment_required`, returns its credit and tells the user to ask the site owner for provider access. Other upstream payloads remain private. Configure gateway funding or a provider key before preparing a new attempt.

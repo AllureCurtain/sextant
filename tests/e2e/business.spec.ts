@@ -443,3 +443,21 @@ test("unconfigured search displays setup status and cannot submit", async ({ pag
     page.getByRole("button", { name: "Generate · 1 credit", exact: true }),
   ).toBeDisabled();
 });
+
+test("search funding failures explain setup, refund credits and allow a fresh attempt", async ({
+  page,
+}) => {
+  await signup(page);
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByLabel("Search query", { exact: true }).fill("PAYMENT_FIXTURE");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByText("search · failed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Search needs provider access.", { exact: false })).toBeVisible();
+  expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(10);
+  await page.getByRole("button", { name: "Prepare a new attempt", exact: true }).click();
+  await page.getByLabel("Search query", { exact: true }).fill("Cloudflare Workers");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Search sources" })).toBeVisible();
+  expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(9);
+});

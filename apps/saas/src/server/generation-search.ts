@@ -2,6 +2,12 @@ import { z } from "zod";
 import { searchItemsSchema, type SearchProvider } from "../lib/ai-search";
 import type { Env } from "./env";
 
+export class SearchPaymentRequired extends Error {
+  constructor() {
+    super("Search provider requires credits or a provider key");
+  }
+}
+
 const nameSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 export function searchConfiguration(
   env: Pick<Env, "AI_SEARCH_GATEWAY_ID" | "AI_SEARCH_BYOK_ALIAS">,
@@ -27,9 +33,16 @@ export function searchAvailable(env: Env) {
 
 /** Bound bytes as well as schema fields; provider errors/payloads are never logged. */
 async function searchResponse(response: Response, signal: AbortSignal) {
-  if (!response.ok || !response.body) throw new Error("Search unavailable");
+  if (response.status === 402) {
+    void response.body?.cancel().catch(() => {});
+    throw new SearchPaymentRequired();
+  }
+  if (!response.ok || !response.body) {
+    void response.body?.cancel().catch(() => {});
+    throw new Error("Search unavailable");
+  }
   if (Number(response.headers.get("content-length")) > 65536) {
-    void response.body.cancel();
+    void response.body.cancel().catch(() => {});
     throw new Error("Search response too large");
   }
   const reader = response.body.getReader();
