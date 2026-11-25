@@ -26,11 +26,22 @@ Both checked readiness, sign-in, credits, files and logout against dedicated
 PostgreSQL staging with no mail delivery. Probe times were 4,528 ms and 4,964 ms.
 The second run downloaded state artifact `15007965975` from the first run before
 probing and publishing its own state. This establishes independent execution and
-state continuity. The first actual `schedule` event remains pending; manual
-workflow dispatch does not establish schedule delivery. As of 18:15 Asia/Shanghai
-on 2026-11-25, the workflow is active on default branch main and repository Actions
-is enabled, but the API still reports no scheduled runs. Issue #56 stays open
-until an actual scheduled run passes.
+state continuity.
+
+Actual scheduled execution is now observed: GitHub Actions run `45684567794`
+was created by event `schedule` at `2026-11-25T19:22:33Z`, using main source
+`b0dbfe3055c3004a145d1110cbbaeb145da9c920`. The monitor job completed successfully
+at `2026-11-25T19:22:51Z`. It downloaded previous state artifact `15007951242`,
+then reported readiness, sign-in, entitlement, files and logout all `ok` in
+4,312 ms. `alertsEnabled` and `deliveryFailed` were both false. The new artifact
+`15054784485` contained zero failures, no pending event and empty sent/attempted
+arrays. This closes the previously outstanding schedule-delivery criterion for
+#56 without authorizing or sending additional mail.
+
+Run receipt: https://github.com/AllureCurtain/sextant/actions/runs/45684567794
+
+This GitHub schedule is independent of the PostgreSQL Worker's Cron Trigger.
+The latter remains paused so ReleaseKit retains the account's available slot.
 
 ## Hosted recovery and workload
 

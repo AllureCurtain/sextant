@@ -19,9 +19,21 @@ const ENV_VARS: { name: string; required: boolean; description: string }[] = [
   },
   { name: "GOOGLE_CLIENT_ID", required: false, description: "Google OAuth client id" },
   { name: "GOOGLE_CLIENT_SECRET", required: false, description: "Google OAuth client secret" },
-  { name: "STRIPE_SECRET_KEY", required: true, description: "Stripe test-mode secret key" },
-  { name: "STRIPE_WEBHOOK_SECRET", required: true, description: "Stripe webhook signing secret" },
-  { name: "STRIPE_PRICE_ID", required: true, description: "Stripe price id for the Pro plan" },
+  {
+    name: "STRIPE_SECRET_KEY",
+    required: false,
+    description: "For billing: Stripe test-mode secret key",
+  },
+  {
+    name: "STRIPE_WEBHOOK_SECRET",
+    required: false,
+    description: "For billing: Stripe webhook signing secret",
+  },
+  {
+    name: "STRIPE_PRICE_ID",
+    required: false,
+    description: "For billing: Stripe price id for the Pro plan",
+  },
   {
     name: "PAYMENT_PROVIDER",
     required: false,
@@ -49,8 +61,8 @@ const TROUBLESHOOTING = [
     body: "Run `pnpm db:migrate:local` to apply migrations to the local D1 database. For the deployed database, run `pnpm db:migrate:remote` after setting the correct Cloudflare account.",
   },
   {
-    title: "File uploads return 500",
-    body: "The R2 bucket binding is missing. Check that `wrangler.jsonc` has an `r2_buckets` entry and that the bucket exists (`wrangler r2 bucket create sextant-uploads` if it doesn't).",
+    title: "File uploads fail",
+    body: "Check the displayed size, extension and quota limits first. For a binding failure, verify the selected project configuration and run the guided deployment setup against your own account.",
   },
   {
     title: "Stripe webhook not receiving events",
@@ -58,7 +70,7 @@ const TROUBLESHOOTING = [
   },
   {
     title: "Emails aren't sending",
-    body: "With EMAIL_PROVIDER=resend (the default), RESEND_API_KEY is optional — without it, emails are logged to the console instead of sent. With EMAIL_PROVIDER=cloudflare, a send_email binding must be configured in wrangler.jsonc or sends no-op.",
+    body: "Generated local projects use EMAIL_PROVIDER=test and a private local mailbox. Resend requires a valid key and sender; Cloudflare requires an onboarded sending domain and SEND_EMAIL binding. Missing delivery configuration fails the durable job; it never means a message was sent. Inspect readiness and the job state.",
   },
 ];
 
@@ -111,49 +123,56 @@ function DocsIndex() {
       <section className="mt-14">
         <SectionHeading id="quickstart">Quickstart</SectionHeading>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          You'll need Node 22+, pnpm, and a free Cloudflare account. Stripe and Resend accounts are
-          optional for local dev.
+          Use Node 22.23.4 or newer, Git, and the pnpm version declared in package.json. Local
+          creation needs no cloud account. The creator installs dependencies, applies local D1
+          migrations and generates a private signing secret.
         </p>
         <div className="mt-5 space-y-4">
           <div>
             <p className="mb-1.5 text-xs font-medium tracking-wide text-ink-3 uppercase">
-              1. Install
+              1. Prepare the template
             </p>
-            <Code>{`git clone https://github.com/your-org/sextant.git
-cd sextant
-pnpm install`}</Code>
+            <Code>{`git clone https://github.com/AllureCurtain/sextant.git sextant-template
+cd sextant-template
+pnpm install --frozen-lockfile`}</Code>
           </div>
           <div>
             <p className="mb-1.5 text-xs font-medium tracking-wide text-ink-3 uppercase">
-              2. Configure env vars
+              2. Create your project
             </p>
-            <p className="mb-2 text-sm leading-relaxed text-ink-2">
-              Copy the example file and fill in your values:
+            <Code>{`pnpm project:create --target ../northstar --name northstar --brand "Northstar" --yes
+cd ../northstar`}</Code>
+            <p className="mt-2 text-sm leading-relaxed text-ink-2">
+              Read GETTING-STARTED.md in the new project. It has independent bindings and local
+              state; source credentials and history are excluded. Add --git at creation for an
+              independent initial commit. See docs/PROJECT-CREATION.md for resume and remote flags.
             </p>
-            <Code>{`cp apps/saas/.dev.vars.example apps/saas/.dev.vars`}</Code>
           </div>
           <div>
             <p className="mb-1.5 text-xs font-medium tracking-wide text-ink-3 uppercase">
-              3. Create the D1 database
+              3. Run both apps
             </p>
-            <Code>{`cd apps/saas
-wrangler d1 create sextant-db
-# copy the database_id into wrangler.jsonc
-pnpm db:migrate:local`}</Code>
-          </div>
-          <div>
-            <p className="mb-1.5 text-xs font-medium tracking-wide text-ink-3 uppercase">
-              4. Run it
-            </p>
-            <Code>{`pnpm dev:saas    # http://localhost:3000
+            <Code>{`# separate terminals, both in the new project root
+pnpm dev:saas    # http://localhost:3000
 pnpm dev:content # http://localhost:4321`}</Code>
+            <p className="mt-2 text-sm leading-relaxed text-ink-2">
+              Sign up locally, then customize packages/site-config/src/site.ts. Local mail stays
+              private. Billing, hosted AI and external login require their provider configuration.
+            </p>
           </div>
           <div>
             <p className="mb-1.5 text-xs font-medium tracking-wide text-ink-3 uppercase">
-              5. Deploy
+              4. Prepare deployment
             </p>
-            <Code>{`pnpm deploy:saas
-pnpm deploy:content`}</Code>
+            <p className="text-sm leading-relaxed text-ink-2">
+              Authenticate Cloudflare and follow the deployment guide with your account and
+              workers.dev subdomain. Resource quotas, provider credentials and domain ownership
+              remain setup requirements. Use project:launch for reviewed origins and GitHub
+              deployment configuration; generated repositories keep deployment disabled initially.
+            </p>
+            <Link to="/docs/deployment" className="mt-2 inline-block text-sm text-accent-700">
+              Deployment guide
+            </Link>
           </div>
         </div>
       </section>
@@ -162,7 +181,7 @@ pnpm deploy:content`}</Code>
       <section className="mt-14">
         <SectionHeading id="env-vars">Environment variables</SectionHeading>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          All variables go in{" "}
+          Worker variables go in{" "}
           <code className="rounded bg-panel-2 px-1.5 py-0.5 text-xs font-mono text-ink-1">
             apps/saas/.dev.vars
           </code>{" "}
@@ -170,7 +189,9 @@ pnpm deploy:content`}</Code>
           <code className="rounded bg-panel-2 px-1.5 py-0.5 text-xs font-mono text-ink-1">
             wrangler.jsonc
           </code>{" "}
-          vars or Cloudflare secrets for production.
+          vars or Cloudflare secrets for production. Public browser build variables belong in the
+          app-specific .env files; tooling credentials are supplied to the pnpm process. Follow
+          docs/development.md and the example files for the complete list.
         </p>
         <div className="mt-5 overflow-x-auto rounded-xl border border-border">
           <table className="w-full text-sm">
@@ -231,10 +252,12 @@ pnpm deploy:content`}</Code>
       src/db/         # Drizzle schema + migrations
       src/components/ # UI + site header
   packages/
-    email/            # Resend wrapper + react-email templates
-    analytics/        # Cloudflare Web Analytics snippet
+    email/            # Resend wrapper + escaped HTML templates
+    analytics/        # optional browser analytics adapters
     seo/              # shared SEO/GEO generators
     deploy/           # shared deploy scripts
+    deploy-cli/       # create, update and launch workflows
+    site-config/      # shared public identity and navigation
   docs/               # PLAN.md, development.md, decisions.md`}</Code>
         </div>
       </section>

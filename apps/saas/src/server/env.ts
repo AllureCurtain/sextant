@@ -111,9 +111,9 @@ export interface Env {
    */
   EMAIL_PROVIDER?: string;
   /**
-   * Cloudflare Email Workers `send_email` binding (optional — configure in
-   * wrangler.jsonc). Used when EMAIL_PROVIDER=cloudflare; when absent, sends
-   * log a warning and no-op.
+   * Cloudflare Email Service `send_email` binding (optional — configure in
+   * wrangler.jsonc). Required when EMAIL_PROVIDER=cloudflare; when absent,
+   * delivery fails and remains visible in the durable job lifecycle.
    */
   SEND_EMAIL?: SendEmail;
 }

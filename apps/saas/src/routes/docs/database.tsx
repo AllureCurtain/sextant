@@ -54,8 +54,9 @@ pnpm test:postgres        # disposable local database`}</Code>
           <code className="rounded bg-panel-2 px-1.5 py-0.5 text-xs font-mono text-ink-1">
             src/db/schema.ts
           </code>
-          . The first four tables are the Better Auth core schema (with the admin plugin's extra
-          columns); the rest are app tables.
+          . The first four tables are Better Auth core tables. The table below is a selected
+          overview; current schemas also include orders, payments, credit ledgers, generation tasks,
+          jobs, deletion state and payment alerts.
         </p>
         <div className="mt-5 overflow-x-auto rounded-xl border border-border">
           <table className="w-full text-sm">
@@ -100,8 +101,9 @@ pnpm db:generate        # drizzle-kit generate → drizzle/ folder`}</Code>
           <li>Review the generated SQL in the new migration file, then apply it:</li>
         </ol>
         <div className="mt-4">
-          <Code>{`pnpm db:migrate:local   # wrangler d1 migrations apply DB --local
-pnpm db:migrate:remote  # apply to the deployed database`}</Code>
+          <Code>{`cd ../..               # return from apps/saas to the repository root
+pnpm db:migrate:local
+pnpm db:migrate:remote  # run from the repository root; selected remote database`}</Code>
         </div>
       </section>
 
@@ -109,11 +111,12 @@ pnpm db:migrate:remote  # apply to the deployed database`}</Code>
         <SectionHeading id="local-vs-remote">Local vs remote migrations</SectionHeading>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
           <code className="font-mono text-xs">--local</code> applies migrations to the SQLite file
-          wrangler serves during <code className="font-mono text-xs">pnpm dev:saas</code> — safe to
-          reset by deleting <code className="font-mono text-xs">.wrangler/state</code>.{" "}
+          wrangler serves during <code className="font-mono text-xs">pnpm dev:saas</code>. Local
+          state normally lives under .sextant.local/worker-state; test runs use their own isolated
+          directories. Deleting state erases its data.
           <code className="font-mono text-xs">--remote</code> applies them to the real D1 database
-          bound in <code className="font-mono text-xs">wrangler.jsonc</code>; it asks for
-          confirmation and should run in CI or from a maintainer machine.
+          selected by the project configuration. Review the target before running the migration
+          command; automated invocations may not pause for confirmation.
         </p>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
           The binding is <code className="font-mono text-xs">DB</code> in both cases. Application

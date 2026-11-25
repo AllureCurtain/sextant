@@ -4,7 +4,7 @@
 
 - Node 22.23.4 or newer
 - pnpm 12.16.1 (the version pinned in `package.json`)
-- A Cloudflare account (free tier is enough to start)
+- A Cloudflare account for hosted deployment; check the required Queues/Cron and provider quotas. Local project creation does not require one.
 - Wrangler (installed as a dev dependency; run via pnpm)
 
 Vite disables remote bindings during local development by default, so starting
@@ -1237,3 +1237,15 @@ Credential fields disappear in an OAuth-only configuration. Unconfigured social 
 ### SaaS public discovery (#117)
 
 Configure `PUBLIC_SITE_URL` and `NO_INDEX` as described in `PUBLIC-SEO.md`. `pnpm test:seo` exercises enabled/disabled blog discovery against actual local SSR/Worker routes. It temporarily changes the public blog flag and restores it; run it alone in that checkout. No search-engine submission or remote indexing is performed.
+
+### Cloudflare transactional email acceptance
+
+`EMAIL_PROVIDER=cloudflare` uses the Cloudflare Email Service `send_email` binding
+named `SEND_EMAIL`. Onboard the sending domain and configure `EMAIL_FROM`; the
+binding receives the rendered message object. Follow the official provider setup:
+https://developers.cloudflare.com/email-service/get-started/send-emails/ .
+Missing bindings and rejected sends fail the durable job and retain bounded
+retry/failure visibility. They do not log the message as a substitute for delivery.
+Resend requires its key and verified sender; local generated projects use the
+private `test` provider. Observed Resend inbox receipts do not establish Cloudflare
+delivery. The adopting owner must validate their sender and actual recipient flow.

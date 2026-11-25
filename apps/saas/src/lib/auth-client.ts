@@ -3,7 +3,7 @@ import { adminClient } from "better-auth/client/plugins";
 
 /**
  * Client-side auth. The base URL is same-origin, so no config needed in dev.
- * `adminClient` exposes the admin endpoints for the admin console.
+ * `adminClient` supplies plugin types; the UI uses the guarded application admin API.
  */
 export const authClient = createAuthClient({
   plugins: [adminClient()],

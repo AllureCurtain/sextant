@@ -133,8 +133,9 @@ const providers: Record<string, PaymentProvider> = {
           To add a provider (e.g. Creem or Paddle): implement{" "}
           <code className="font-mono text-xs">PaymentProvider</code> in a sibling file, register it
           in <code className="font-mono text-xs">providers</code>, and set{" "}
-          <code className="font-mono text-xs">PAYMENT_PROVIDER</code>. Downstream billing code stays
-          untouched.
+          <code className="font-mono text-xs">PAYMENT_PROVIDER</code>. Only Stripe is currently
+          implemented. A new provider also needs catalog, signature, reconciliation, refund and
+          idempotency acceptance; matching the interface alone does not establish support.
         </p>
       </section>
 

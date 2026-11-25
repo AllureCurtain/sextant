@@ -7,29 +7,35 @@ slug: "introducing-sextant"
 tags: ["announcement", "release"]
 ---
 
-Every side project starts the same way: pick a stack, wire up auth, pick a database, figure out billing, set up email, fight the deployment target. Two weeks later you have infrastructure, not a product.
+Sextant is an independent template for a content site and SaaS application that deploy separately to Cloudflare Workers. Shared configuration and guided setup help you start a product while keeping its identity, resources and secrets separate from this template.
 
-Sextant is our answer to that. It's a template repo with two decoupled apps — a content site for SEO/GEO and a SaaS app for the actual product — that deploys to Cloudflare Workers with zero config.
+This is sample editorial content. Replace it with your product story and verified claims before launch.
 
-## What's in the box
+## What's included
 
-- **Auth** — email/password and Google OAuth on Better Auth, sessions on D1.
-- **Billing** — Stripe Checkout, webhooks, and a billing portal in test mode.
-- **Usage credits** — integer credit balances with a paywalled action ready to make your own.
-- **File storage** — R2 bucket with per-user namespacing.
-- **Rate limiting** — Required Cloudflare bindings with approximate per-location limits in production; bounded local counters in development.
+- **Accounts** — Better Auth with credentials, optional Google/GitHub, verification, recovery, profile settings and guarded account deletion.
+- **Billing** — Stripe test-mode checkout, subscriptions, credit packs, refunds and a customer portal. Credits are integers with an auditable ledger.
+- **Data** — D1 or PostgreSQL through typed stores, plus private R2 files with quotas, upload policy and pagination.
+- **AI examples** — saved text, translation, taglines, speech, captions, image generation/editing, search and typed decisions. Provider configuration and usage costs apply.
+- **Operations** — durable jobs, required hosted rate limiters, readiness, monitoring and documented recovery checks.
 
-## Why Cloudflare Workers
+## Create a local project
 
-Workers cold-start in milliseconds, scale to zero cost when idle, and sit within 50ms of most of the internet. The free tier is generous enough to run a real product for months before you spend a dollar.
-
-## Get started
+Use the Node and pnpm versions declared by the repository:
 
 ```bash
-git clone https://github.com/your-org/sextant.git
-cd sextant
-pnpm install
+git clone https://github.com/AllureCurtain/sextant.git sextant-template
+cd sextant-template
+pnpm install --frozen-lockfile
+pnpm project:create --target ../northstar --name northstar --brand "Northstar" --yes
+cd ../northstar
 pnpm dev:saas
 ```
 
-The full walkthrough is in the [docs](/docs). Issues and feature requests go to the tracker.
+Run `pnpm dev:content` in a second terminal inside the new project. Creation installs dependencies, applies local D1 migrations and generates a private auth secret. Local email uses the private test provider. External login, billing and inference require separate provider configuration.
+
+## Prepare a real launch
+
+Deployment needs your Cloudflare account, available resources and correct public origins. Configure sender domains, payment products, provider secrets and legal/editorial content before accepting real users. Costs depend on providers and usage; the template does not promise free production hosting.
+
+Read the [setup guide](/docs) and [deployment guide](/docs/deployment). The repository's alignment and acceptance records distinguish implemented features, hosted evidence and owner-dependent checks.

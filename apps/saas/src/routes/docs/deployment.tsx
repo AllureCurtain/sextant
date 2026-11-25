@@ -19,22 +19,22 @@ function DocsDeployment() {
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
           The repo ships a first-deploy CLI in{" "}
           <code className="font-mono text-xs">packages/deploy-cli</code>. It provisions D1/R2/KV,
-          patches the ids into <code className="font-mono text-xs">wrangler.jsonc</code>, applies
-          migrations, and deploys. Run it from the repo root;{" "}
+          provisions job queues, patches the selected bindings, applies migrations, synchronizes a
+          missing auth signing secret, builds and deploys both apps. Run it from the repo root;{" "}
           <code className="font-mono text-xs">--dry-run</code> previews every step.
         </p>
         <div className="mt-4">
-          <Code>{`pnpm deploy:setup
-pnpm deploy:setup --dry-run   # preview without side effects`}</Code>
+          <Code>{`pnpm deploy:setup --name northstar --subdomain YOUR_SUBDOMAIN --account-id YOUR_ACCOUNT_ID --dry-run
+# Review the plan, then run the same command without --dry-run.`}</Code>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          Manual equivalent, from inside <code className="font-mono text-xs">apps/saas</code>:
+          Resource provisioning alone is not a complete deploy. Follow docs/development.md for
+          PostgreSQL/Hyperdrive, job queues, runtime secrets, required rate limiters and recovery.
+          The setup command will report quota or configuration failures for you to resolve.
         </p>
         <div className="mt-4">
-          <Code>{`wrangler d1 create sextant-saas          # paste database_id into wrangler.jsonc
-wrangler r2 bucket create sextant-saas-files
-wrangler kv namespace create sextant-kv
-wrangler d1 migrations apply DB --remote`}</Code>
+          <Code>{`pnpm ops:check --url https://YOUR_SAAS_HOST --ready --requests 1
+# Export the matching OPS_TOKEN in the tooling environment first.`}</Code>
         </div>
       </section>
 
@@ -48,8 +48,11 @@ wrangler d1 migrations apply DB --remote`}</Code>
           <code className="font-mono text-xs">wrangler.toml</code>.
         </p>
         <div className="mt-4">
-          <Code>{`pnpm deploy:saas       # wrangler deploy inside apps/saas
-pnpm deploy:content    # wrangler deploy inside apps/content`}</Code>
+          <Code>{`pnpm build
+pnpm db:migrate:remote
+pnpm jobs:setup
+pnpm deploy:saas
+pnpm deploy:content`}</Code>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
           Before the first SaaS deploy, set{" "}
@@ -108,8 +111,8 @@ pnpm deploy:content    # wrangler deploy inside apps/content`}</Code>
           <li>
             <strong className="font-medium text-ink-1">staging</strong> — a second Worker name (e.g.{" "}
             <code className="font-mono text-xs">sextant-saas-staging</code>) with its own D1
-            database and R2 bucket, still on Stripe test keys. Deploy manually or from a{" "}
-            <code className="font-mono text-xs">staging</code> branch.
+            database and R2 bucket, still on Stripe test keys. Use the documented staging commands;
+            the default workflow does not deploy a staging branch.
           </li>
           <li>
             <strong className="font-medium text-ink-1">prod</strong> — the main Worker. Promote by

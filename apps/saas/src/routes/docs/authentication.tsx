@@ -11,7 +11,7 @@ function DocsAuthentication() {
       <DocsPageIntro
         kicker="Docs"
         title="Authentication"
-        blurb="Better Auth on D1: email/password, Google OAuth, sessions, password reset, and roles."
+        blurb="Better Auth on D1 or PostgreSQL: credentials, Google/GitHub, recovery, sessions and roles."
       />
 
       <section className="mt-14">
@@ -72,7 +72,10 @@ betterAuth({
       <section className="mt-14">
         <SectionHeading id="google-oauth">Enabling Google OAuth</SectionHeading>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          Google sign-in is already wired; it activates as soon as the two env vars are set.
+          Google sign-in requires both provider credentials and an enabled method.
+          AUTH_CREDENTIALS_ENABLED, AUTH_GOOGLE_ENABLED and AUTH_GITHUB_ENABLED independently
+          control new logins on the server and in the UI. Unset preserves defaults; true enables and
+          any other explicit value disables. Existing sessions are not revoked by a switch.
         </p>
         <div className="mt-5 space-y-4">
           <div>
@@ -158,13 +161,15 @@ GOOGLE_CLIENT_SECRET=...`}</Code>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
           The <code className="font-mono text-xs">admin()</code> plugin adds a{" "}
           <code className="font-mono text-xs">role</code> column to{" "}
-          <code className="font-mono text-xs">user</code> plus{" "}
-          <code className="font-mono text-xs">/api/auth/admin/*</code> endpoints. The admin console
-          at <code className="font-mono text-xs">/admin</code> is gated server-side — never trust a
-          client-side role check alone.
+          <code className="font-mono text-xs">user</code> plus generic administration endpoints.
+          Sextant blocks those endpoints and uses guarded /api/admin/users routes for search, role
+          changes, bans and session revocation. The console at /admin enforces authorization,
+          explicit intent and protection for the last active administrator on the server.
         </p>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          Promote a user to admin by updating the row directly:
+          Bootstrap the first administrator through the selected database; use the guarded console
+          for subsequent management. Run the D1 example below from apps/saas with the correct
+          project configuration; PostgreSQL uses the same SQL through its database console:
         </p>
         <div className="mt-4">
           <Code>{`# local dev

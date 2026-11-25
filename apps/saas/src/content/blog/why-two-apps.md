@@ -7,24 +7,22 @@ slug: "why-two-apps"
 tags: ["engineering", "architecture"]
 ---
 
-Most starters put the marketing site and the app in the same codebase, behind the same router. That works until it doesn't — the marketing pages want to be static, crawlable, and cheap; the app wants sessions, personalization, and a deployment story that doesn't regress SEO when you ship a bug.
+Sextant keeps its content/GEO site and SaaS application in one repository with separate runtime boundaries. This sample architecture note explains that choice without making isolation or cost guarantees.
 
-Sextant splits them.
+## The content application
 
-## apps/content — the GEO machine
+`apps/content` uses Astro to generate keyword overview and Q&A pages, sitemap/robots metadata and a Pagefind search index. It does not import SaaS auth or billing code. Shared public configuration supplies branding and links to the application.
 
-The content site is Astro. It renders keyword-targeted overview and Q&A pages at build time, ships them as static HTML, and scores them with Pagefind for search. There's no auth here, no billing, no session state — just fast, cacheable content tuned for both search engines and LLM answers.
+The bundled keyword set is demonstration content. Review claims, originality, internal links and usefulness before publishing a product's own pages. Page count alone does not establish search performance.
 
-You can have a hundred pages and pay nothing to serve them. You can also regenerate the whole site on a schedule without touching the app.
+## The SaaS application
 
-## apps/saas — the product
+`apps/saas` uses TanStack Start and Hono. It owns accounts, Stripe billing, integer credits, private files, API keys and the authenticated playground. D1 is the default database; PostgreSQL is supported through the same application contracts. R2 stores private files and generated results.
 
-The SaaS app is TanStack Start + Hono on a Worker. This is where users sign up, pay, consume credits, manage API keys, and upload files. The routes are server-rendered and session-aware; the data lives on D1 and R2.
+The two apps deploy to different Workers, so their deployments and rollbacks can be performed separately. Shared configuration, dependencies, account quotas and links still create dependencies that should be checked before a release.
 
-Because it's a separate Worker, a deploy to the SaaS app can't break the marketing pages. A spike of sign-ups doesn't slow down the content site. You can roll back one without rolling back the other.
+## Shared packages and release checks
 
-## Shared plumbing, not shared code
+The pnpm workspace shares public site configuration, email rendering, analytics, SEO helpers and deployment tooling. CI checks both applications and can deploy both from one pipeline. A change to a shared package can affect both apps even though they have separate Workers.
 
-Both apps share a small set of packages — email templates, the analytics snippet, SEO generators, deploy helpers — published through the pnpm workspace. They don't share a database, a runtime, or a deploy pipeline.
-
-That's the split that matters. Coupling deploys is the thing that actually hurts; coupling packages doesn't.
+This layout gives editorial content and account-based features distinct places to evolve. It does not remove the need for cross-app navigation tests, deployment planning or provider cost review.
