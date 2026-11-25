@@ -57,4 +57,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 36  | Account lifecycle and private client-state isolation (#59)                     | done     |
 | 37  | Administrator search and account management (#60)                              | done     |
 | 38  | Newsletter synchronization and provider configuration (#61)                    | done     |
-| 39  | Deterministic newsletter lease acceptance (#69)                                | active   |
+| 39  | Deterministic newsletter lease acceptance (#69)                                | done     |
