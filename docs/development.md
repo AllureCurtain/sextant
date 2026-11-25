@@ -1223,3 +1223,13 @@ Configure `siteConfig.blog.pageSize`; see [Blog authoring](BLOG.md).
 ### Chat loader acceptance (#116)
 
 `VITE_CHAT_IN_DEVELOPMENT` defaults to false; production needs no development override. `node scripts/test-runtime.mjs e2e --site-config --chat` runs intercepted local widget acceptance with the explicit opt-in. The normal site-config run verifies development makes no chat configuration/embed request. Both variants use no real Crisp communication. The public variable is documented in `apps/saas/.env.example`; the existing server-side `CRISP_WEBSITE_ID` remains in `.dev.vars.example`.
+
+### Authentication method selection (#118)
+
+`AUTH_CREDENTIALS_ENABLED`, `AUTH_GOOGLE_ENABLED` and `AUTH_GITHUB_ENABLED` are server variables. Unset/empty preserves existing defaults; `true` enables the method and any other explicit value disables it. Google/GitHub still require both provider credentials. Select at least one usable method before deployment. A configuration with no usable method shows setup feedback and cannot create a new session through those methods.
+
+Disabled credentials reject direct email sign-up/sign-in. Disabled social providers reject direct starts, linking and callbacks, including normalized Better Auth paths. Existing sessions, sign-out, profile/password management and recovery remain available under their existing authorization rules; changing the flag is not a session revocation operation. Public configuration may be cached for up to 60 seconds but server checks remain authoritative. Disabling a method during an OAuth round trip rejects its callback; owners should plan transitions accordingly.
+
+Credential fields disappear in an OAuth-only configuration. Unconfigured social buttons remain visibly unavailable as in the template default. Google consent and real owner provider credentials retain the separate acceptance boundary in `AUTH-ACCEPTANCE.md`.
+
+`pnpm test:auth:methods` and `pnpm test:postgres:auth:methods` run disabled-all and OAuth-only server/browser fixtures. The OAuth-only case uses the existing signed loopback Google double and tests actual consent, session creation and logout; no external identity provider receives a request.

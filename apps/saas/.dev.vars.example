@@ -135,3 +135,10 @@ PAYMENT_ALERT_TEST_BASE_URL=
 # User upload policy (hard ceiling 10 MiB). Empty extensions allow all names.
 FILE_MAX_BYTES=10485760
 FILE_ALLOWED_EXTENSIONS=
+
+
+# Login method switches; unset preserves credentials plus configured OAuth providers.
+# Explicit values other than true disable the method. Keep at least one method enabled.
+AUTH_CREDENTIALS_ENABLED=true
+AUTH_GOOGLE_ENABLED=true
+AUTH_GITHUB_ENABLED=true

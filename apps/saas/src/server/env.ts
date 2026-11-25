@@ -54,6 +54,9 @@ export interface Env {
 
   // Secrets / vars — see .dev.vars.example
   BETTER_AUTH_SECRET: string;
+  AUTH_CREDENTIALS_ENABLED?: string;
+  AUTH_GOOGLE_ENABLED?: string;
+  AUTH_GITHUB_ENABLED?: string;
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
   /** Local OIDC double; rejected outside a loopback APP_ENV=test deployment. */

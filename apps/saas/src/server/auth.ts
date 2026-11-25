@@ -1,3 +1,4 @@
+import { authMethods, disabledAuthMethod } from "./auth-methods";
 import { siteConfig } from "@sextant/site-config";
 import { createAuthMiddleware, APIError } from "better-auth/api";
 import { deferDataWork } from "./data/context";
@@ -27,6 +28,7 @@ import { logAuthEvent, type AuthDiagnosticContext } from "./auth-diagnostics";
  */
 export function getAuth(diagnostics?: AuthDiagnosticContext) {
   const env = getEnv();
+  const methods = authMethods(env);
   return betterAuth({
     logger: { log: authLogger(diagnostics) },
     hooks: {
@@ -37,6 +39,9 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
           Object.hasOwn(ctx.body, "image")
         )
           throw new APIError("BAD_REQUEST", { message: "Use owned profile avatar settings" });
+
+        if (disabledAuthMethod(ctx.path, ctx.body, methods))
+          throw new APIError("FORBIDDEN", { message: "This sign-in method is disabled" });
         // Cover normalized auth paths too; generic admin endpoints must not bypass
         // the application's atomic privilege and lifecycle policy.
         if (ctx.path.startsWith("/admin/"))
@@ -119,7 +124,7 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
       },
     },
     emailAndPassword: {
-      enabled: true,
+      enabled: methods.credentialLogin,
       // When REQUIRE_EMAIL_VERIFICATION=true, sign-up does not auto-sign-in
       // and sign-in is blocked until the email is verified. Off by default so
       // dev works without a mail provider.
@@ -138,18 +143,16 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
       },
     },
     socialProviders: {
-      google: {
-        clientId: env.GOOGLE_CLIENT_ID,
-        clientSecret: env.GOOGLE_CLIENT_SECRET,
-      },
-      github: {
-        clientId: env.GITHUB_CLIENT_ID,
-        clientSecret: env.GITHUB_CLIENT_SECRET,
-      },
+      ...(methods.googleOAuth
+        ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
+        : {}),
+      ...(methods.githubOAuth
+        ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } }
+        : {}),
     },
     plugins: [
       admin(),
-      ...googleTestPlugins(env),
+      ...(methods.googleOAuth ? googleTestPlugins(env) : []),
       googleVerificationPlugin(diagnostics),
       tanstackStartCookies(),
     ],

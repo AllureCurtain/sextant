@@ -60,7 +60,9 @@
     "test:payment-alerts:config": "node scripts/test-payment-alert-config.mjs",
     "test:postgres:payment-alerts:config": "node scripts/test-payment-alert-config.mjs --postgres",
     "test:storage": "node scripts/test-runtime.mjs integration --storage-policy",
-    "test:postgres:storage": "node scripts/test-runtime.mjs integration --postgres --storage-policy"
+    "test:postgres:storage": "node scripts/test-runtime.mjs integration --postgres --storage-policy",
+    "test:auth:methods": "node scripts/test-auth-methods.mjs",
+    "test:postgres:auth:methods": "node scripts/test-auth-methods.mjs --postgres"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

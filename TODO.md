@@ -84,3 +84,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 61  | Configurable default theme and brand assets (#111)                             | active   |
 | 62  | Private profile avatars and account navigation (#112)                          | active   |
 | 63  | Production-scoped idempotent optional chat (#116)                              | active   |
+| 64  | Server-authoritative authentication method selection (#118)                    | active   |
