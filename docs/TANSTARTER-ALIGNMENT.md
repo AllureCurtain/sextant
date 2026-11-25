@@ -221,3 +221,13 @@ The benchmark's reusable KV helpers are distinct from Sextant's private KV demo.
 ## Operator payment alerts follow-up (#101)
 
 TanStarter's notification integration means Discord/Feishu payment alerts, which is distinct from Sextant's in-app bell. Issue #101 adds disabled-by-default provider selection, settlement-atomic outbox creation, durable queue/recovery and an admin failure/replay view. Local provider contracts must pass with both database adapters. Real channel receipt remains owner-dependent; this implementation sends no external acceptance messages.
+
+## API key lifecycle clarity (#107)
+
+Settings now labels the existing non-expiring lifetime (`Never`), gives clipboard
+success/failure feedback and lets the owner dismiss the one-time secret panel.
+Refresh and subsequent lists expose only masked prefixes. Revocation disables
+the key immediately; the retained revoked row is an intentional audit difference
+from deletion. Sextant uses its existing hash-only application verifier for the
+credit API rather than claiming Better Auth API-key plugin integration. No key
+expiry setting is claimed; the benchmark create dialog documents name only.

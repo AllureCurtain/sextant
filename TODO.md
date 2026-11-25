@@ -77,4 +77,5 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 54  | Reconcile template claims and benchmark closure (#95)                          | planned  |
 | 55  | Reject stale preview servers in isolated test acceptance (#98)                 | done     |
 | 56  | Reusable bounded server-side KV cache helpers (#102)                           | done     |
-| 57  | Durable payment alerts for Discord and Feishu (#101)                           | active   |
+| 57  | Durable payment alerts for Discord and Feishu (#101)                           | done     |
+| 58  | Clarify API key lifetime and one-time handling (#107)                          | active   |

@@ -342,6 +342,7 @@ function ApiKeysTab() {
   const queryClient = useQueryClient();
   const { data: keysData, isLoading: keysLoading } = useApiKeys();
 
+  const [copyStatus, setCopyStatus] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -363,6 +364,7 @@ function ApiKeysTab() {
         setMessage(data.error ?? "Failed to create key");
         return;
       }
+      setCopyStatus("");
       setNewKey(data);
       setName("");
       await refreshPrivateQuery(queryClient, "api-keys", ownerId);
@@ -387,6 +389,17 @@ function ApiKeysTab() {
     }
   }
 
+  async function copyKey() {
+    if (!newKey) return;
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(newKey.key);
+      setCopyStatus("Key copied.");
+    } catch {
+      setCopyStatus("Copy failed. Select and copy the key manually before dismissing it.");
+    }
+  }
+
   const keys = keysData?.keys ?? [];
 
   return (
@@ -394,7 +407,8 @@ function ApiKeysTab() {
       <CardHeader>
         <CardTitle>API keys</CardTitle>
         <CardDescription>
-          Call the API with <code className="text-xs">Authorization: Bearer sk_live_…</code>
+          Call the API with <code className="text-xs">Authorization: Bearer sk_live_…</code>. Keys
+          do not expire automatically. Revoke a key to disable it immediately.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -425,14 +439,26 @@ function ApiKeysTab() {
               <code className="flex-1 overflow-x-auto rounded-md bg-panel px-3 py-2 font-mono text-sm text-ink-1">
                 {newKey.key}
               </code>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigator.clipboard?.writeText(newKey.key)}
-              >
+              <Button variant="outline" size="sm" onClick={() => void copyKey()}>
                 <Copy className="h-3.5 w-3.5" /> Copy
               </Button>
             </div>
+            {copyStatus && (
+              <p role="status" className="mt-2 text-sm">
+                {copyStatus}
+              </p>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-2"
+              onClick={() => {
+                setNewKey(null);
+                setCopyStatus("");
+              }}
+            >
+              Dismiss key
+            </Button>
           </div>
         )}
 
@@ -444,13 +470,14 @@ function ApiKeysTab() {
         )}
         {keys.length > 0 && (
           <div className="-mx-6 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
+            <table aria-label="API keys" className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-y border-border bg-panel-2 text-left text-xs font-medium tracking-wide text-ink-3 uppercase">
                   <th className="px-6 py-2.5">Name</th>
                   <th className="px-4 py-2.5">Prefix</th>
                   <th className="px-4 py-2.5">Created</th>
                   <th className="px-4 py-2.5">Last used</th>
+                  <th className="px-4 py-2.5">Expires</th>
                   <th className="px-6 py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -465,6 +492,7 @@ function ApiKeysTab() {
                     <td className="px-4 py-3 text-ink-3">
                       {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : "Never"}
                     </td>
+                    <td className="px-4 py-3 text-ink-3">Never</td>
                     <td className="px-6 py-3 text-right">
                       {k.revokedAt ? (
                         <span className="text-xs text-ink-3">Revoked</span>
