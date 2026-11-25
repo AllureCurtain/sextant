@@ -29,12 +29,12 @@ coverage, tested Stripe sandbox billing, real email verification/recovery, durab
 mail delivery, file quotas and recovery checks. See [hosted acceptance](docs/HARDENING-ACCEPTANCE.md)
 for the tested environments and limits.
 
-Template completion is in progress: reliable AI execution, hosted alerting and
-recovery, account lifecycle, administrator workflows and newsletter synchronization
-still have open acceptance work. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)
-records implemented capabilities, gaps and intentional differences. [TODO](TODO.md)
-tracks issue status. The independent ReleaseKit product is deferred while this
-template milestone is completed.
+The template includes durable AI tasks, account lifecycle, administrator workflows
+and newsletter synchronization. Acceptance records distinguish local contracts,
+hosted execution and observed delivery. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)
+records capabilities, optional gaps and intentional differences; [TODO](TODO.md)
+tracks remaining acceptance work. Hosted Google consent and the independent
+ReleaseKit product are deferred by the owner.
 
 ## Stack
 
@@ -264,3 +264,10 @@ available through `pnpm ops:monitor` and `pnpm test:recovery:hosted`. Alert emai
 is disabled by default. See [the operations guide](docs/OPERATIONS.md) and
 [development commands](docs/development.md#independent-monitor-and-hosted-recovery)
 for isolated resources, credentials, bounds and evidence limits.
+
+Newsletter preferences support local storage (default), Resend Contacts or
+Beehiiv synchronization with durable bounded retries for both subscribe and
+unsubscribe. Missing provider configuration returns an error. The content form
+reports saved or pending state without claiming email delivery. MailCheap's former
+placeholder is unsupported. See `docs/NEWSLETTER-ACCEPTANCE.md` for required
+configuration, recovery and the distinction between local tests and live acceptance.

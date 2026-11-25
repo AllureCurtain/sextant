@@ -1,5 +1,14 @@
 import { sql } from "drizzle-orm";
-import { index, bigint, boolean, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  bigint,
+  boolean,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 /**
  * Drizzle schema for the SaaS PostgreSQL database.
@@ -193,15 +202,28 @@ export const usageEvent = pgTable(
 ).enableRLS();
 
 /** Newsletter subscribers — email + opt-in timestamp. */
-export const newsletterSubscriber = pgTable("newsletter_subscriber", {
-  id: text("id").primaryKey(),
-  email: text("email").notNull().unique(),
-  confirmedAt: timestamp("confirmed_at", { withTimezone: true, mode: "date" }),
-  unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true, mode: "date" }),
-  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
-    .default(sql`now()`)
-    .notNull(),
-}).enableRLS();
+export const newsletterSubscriber = pgTable(
+  "newsletter_subscriber",
+  {
+    id: text("id").primaryKey(),
+    email: text("email").notNull().unique(),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true, mode: "date" }),
+    unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true, mode: "date" }),
+    syncProvider: text("sync_provider").notNull().default("local"),
+    syncTarget: text("sync_target").notNull().default("local"),
+    syncVersion: integer("sync_version").notNull().default(0),
+    syncStatus: text("sync_status").notNull().default("synced"),
+    syncAttempts: integer("sync_attempts").notNull().default(0),
+    syncAvailableAt: bigint("sync_available_at", { mode: "number" }).notNull().default(0),
+    syncLeaseUntil: bigint("sync_lease_until", { mode: "number" }).notNull().default(0),
+    syncLease: text("sync_lease"),
+    syncRemoteStatus: text("sync_remote_status"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (table) => [index("newsletter_sync_due").on(table.syncStatus, table.syncAvailableAt)],
+).enableRLS();
 
 /** Waitlist signups — email + optional acquisition source. */
 export const waitlistEntry = pgTable("waitlist_entry", {
