@@ -10,3 +10,8 @@
 # PUBLIC_PLAUSIBLE_SCRIPT_URL=
 # PUBLIC_CLARITY_PROJECT_ID=
 # PUBLIC_ANALYTICS_IN_DEVELOPMENT=false
+
+# GitHub launch configuration uses SEXTANT_DEPLOY_ENABLED as a repository variable,
+# not a Worker binding. CONTENT_SITE_URL / SAAS_SITE_URL are repository build origins.
+# project:launch --sync-secrets reads only tooling CLOUDFLARE_API_TOKEN,
+# CLOUDFLARE_ACCOUNT_ID and (PostgreSQL only) DATABASE_MIGRATION_URL from the process.

@@ -541,3 +541,18 @@ command writes only a new external review directory, rejects dirty product state
 and unsupported links, and never runs selected template code or remote operations.
 Advance the manifest only after source acceptance and protected-file decisions,
 recording intentional skips in the product PR.
+
+## 2026-11-25 — Explicit origin and GitHub launch configuration (#86)
+
+Keep domain ownership and deployment separate from configuration. Preview local
+identity/origins by default; explicit writes preserve resource bindings and named
+environments while adding exact custom-domain routes. Verify the project GitHub
+origin before setting repository variables or syncing allowlisted deployment
+credentials through private stdin. Application runtime secrets never enter this
+path. Leave the deploy gate disabled through partial configuration and enable it
+only in a separate command after matching main/configuration and secret names.
+
+Public analytics variables flow into the respective CI app build. Repository
+metadata and provider doubles establish configuration contracts, not real DNS,
+certificate, credential permissions or callback acceptance. Those remain the
+adopter's domain/provider acceptance tasks. No domain deletion or Cron reallocation.
