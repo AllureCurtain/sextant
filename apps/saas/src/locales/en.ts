@@ -25,7 +25,7 @@ export const en = {
       viewPricing: "View pricing",
       haveAccount: "Already have an account?",
       login: "Log in",
-      socialProof: "Trusted by builders shipping on the edge",
+      socialProof: "Open-source foundation for your next product",
     },
   },
   common: {
