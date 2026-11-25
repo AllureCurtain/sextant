@@ -502,6 +502,7 @@ export const newsletterSyncRowSchema = z.object({
 
 /** Public integration availability only; no credentials are cached. */
 export const publicConfigSchema = z.object({
+  credentialLogin: z.boolean(),
   aiSearch: z.boolean(),
   googleOAuth: z.boolean(),
   githubOAuth: z.boolean(),

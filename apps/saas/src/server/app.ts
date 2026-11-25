@@ -1,3 +1,4 @@
+import { authMethods } from "./auth-methods";
 import { retryPaymentAlert } from "./payment-alerts";
 
 import { currentAvatar } from "./avatar";
@@ -227,8 +228,8 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => {
       revision: getRevision(),
     },
     {
-      google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
-      github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+      google: authMethods(env).googleOAuth,
+      github: authMethods(env).githubOAuth,
     },
     (diagnostics) => getAuth(diagnostics).handler(c.req.raw),
   );
@@ -395,8 +396,7 @@ app.get("/api/config", async (c) => {
   const env = getEnv();
   const config = {
     aiSearch: searchAvailable(env) && generationAvailable(),
-    googleOAuth: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
-    githubOAuth: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+    ...authMethods(env),
     stripe: Boolean(env.STRIPE_SECRET_KEY),
     resend: Boolean(env.RESEND_API_KEY),
     requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === "true",

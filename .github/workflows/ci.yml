@@ -66,6 +66,9 @@ jobs:
       - name: Email authentication acceptance
         run: pnpm test:auth:email
 
+      - name: Authentication method selection
+        run: pnpm test:auth:methods
+
       - name: Google authentication acceptance
         run: pnpm test:auth:google
 
@@ -123,6 +126,8 @@ jobs:
         run: pnpm test:postgres:e2e
       - name: PostgreSQL email acceptance
         run: pnpm test:postgres:email
+      - name: PostgreSQL authentication method selection
+        run: pnpm test:postgres:auth:methods
       - name: PostgreSQL Google acceptance
         run: pnpm test:postgres:google
       - name: Preserve PostgreSQL summaries on failure

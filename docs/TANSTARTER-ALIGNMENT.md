@@ -258,3 +258,7 @@ Settings now uploads and assigns owned ready raster files, displays the current 
 ## Support chat lifecycle (#116)
 
 Crisp now uses the benchmark's production-only default and a guarded document-level embed. Explicit local opt-in, missing configuration and blocked script behavior are tested without a real support conversation. Owner workspace acceptance remains distinct from these loader contracts.
+
+## Authentication method configuration (#118)
+
+Sextant exposes independent server-side credential/Google/GitHub switches with matching public availability and direct endpoint enforcement. OAuth-only forms omit password fields. Existing sessions and account lifecycle remain independent from new-login policy. This provides selective login configuration; owner Google consent is still deferred under #23.

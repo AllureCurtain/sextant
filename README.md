@@ -376,3 +376,5 @@ Public configuration supports a default SaaS light/dark/system theme and local l
 Profile settings can upload a private PNG/JPEG/WebP avatar, show it in account navigation and remove the selection. Avatars use the existing owned storage quota and policy; old files remain available for explicit deletion. See `docs/PROFILE-AVATARS.md`.
 
 Optional Crisp chat loads in production when `CRISP_WEBSITE_ID` is configured and `widgets.chat` is enabled. Development requires an explicit `VITE_CHAT_IN_DEVELOPMENT=true`; remounts reuse one widget. See `docs/CUSTOMIZATION.md`.
+
+Login methods can be disabled independently with `AUTH_CREDENTIALS_ENABLED`, `AUTH_GOOGLE_ENABLED` and `AUTH_GITHUB_ENABLED`. The API enforces the same choices as the forms; existing account sessions retain their normal lifecycle. See `docs/development.md` before switching providers.

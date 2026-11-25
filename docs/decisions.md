@@ -662,3 +662,7 @@ Keep theme selection in the SaaS pre-hydration bootstrap and shared branding in 
 ## 2026-11-25 — Owned private profile avatars (#112)
 
 Reuse ready private files and the existing image signature/size checks. Store a typed file marker in the existing user image field and resolve each display against the current account/file records, avoiding stale auth-session images. Generic client image writes cannot bypass this path. Replacing/removing selection preserves user files for explicit cleanup. OAuth remote images remain metadata and are not fetched by the avatar UI.
+
+## 2026-11-25 — Server-authoritative login method switches (#118)
+
+Select authentication methods with server variables and derive public availability from the same helper plus actual provider credentials. Guard direct Better Auth starts/linking/callbacks as well as UI. Keep existing sessions and account lifecycle intact; a deployment flag is not a substitute for explicit session revocation. Invalid explicit flags fail closed.

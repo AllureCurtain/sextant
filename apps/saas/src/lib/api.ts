@@ -80,6 +80,7 @@ export function useNotifications() {
 }
 
 export interface AppConfig {
+  credentialLogin: boolean;
   aiSearch: boolean;
   requireEmailVerification: boolean;
   googleOAuth: boolean;

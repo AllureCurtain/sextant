@@ -64,6 +64,7 @@ function Login() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
+  const credentialEnabled = config?.credentialLogin !== false;
   const googleEnabled = config?.googleOAuth === true;
   const githubEnabled = config?.githubOAuth === true;
 
@@ -168,33 +169,43 @@ function Login() {
         <Card className="page-in mx-auto w-full max-w-sm border-border bg-panel">
           <CardHeader>
             <CardTitle>Log in</CardTitle>
-            <CardDescription>Enter your credentials to continue</CardDescription>
+            <CardDescription>
+              {credentialEnabled
+                ? "Enter your credentials to continue"
+                : "Choose an available sign-in method"}
+            </CardDescription>
           </CardHeader>
           <form method="post" onSubmit={handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" autoComplete="email" {...register("email")} />
-                {errors.email && <p className="text-xs text-down">{errors.email.message}</p>}
-              </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <Link
-                    to="/forgot-password"
-                    className="text-xs text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-ink-1"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  {...register("password")}
-                />
-                {errors.password && <p className="text-xs text-down">{errors.password.message}</p>}
-              </div>
+              {credentialEnabled && (
+                <>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" type="email" autoComplete="email" {...register("email")} />
+                    {errors.email && <p className="text-xs text-down">{errors.email.message}</p>}
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="password">Password</Label>
+                      <Link
+                        to="/forgot-password"
+                        className="text-xs text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-ink-1"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
+                    <Input
+                      id="password"
+                      type="password"
+                      autoComplete="current-password"
+                      {...register("password")}
+                    />
+                    {errors.password && (
+                      <p className="text-xs text-down">{errors.password.message}</p>
+                    )}
+                  </div>
+                </>
+              )}
               {error && (
                 <p role="alert" className="text-sm text-down">
                   {error}
@@ -205,14 +216,18 @@ function Login() {
               )}
             </CardContent>
             <CardFooter className="flex-col gap-3">
-              <Button type="submit" className="w-full" disabled={isSubmitting || !hydrated}>
-                {isSubmitting ? "Logging in…" : "Log in"}
-              </Button>
-              <div className="flex w-full items-center gap-3">
-                <span className="h-px flex-1 bg-border" />
-                <span className="text-xs text-ink-3">or</span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
+              {credentialEnabled && (
+                <>
+                  <Button type="submit" className="w-full" disabled={isSubmitting || !hydrated}>
+                    {isSubmitting ? "Logging in…" : "Log in"}
+                  </Button>
+                  <div className="flex w-full items-center gap-3">
+                    <span className="h-px flex-1 bg-border" />
+                    <span className="text-xs text-ink-3">or</span>
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                </>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -236,12 +251,16 @@ function Login() {
               </Button>
               {!googleEnabled && !githubEnabled && config && (
                 <p className="text-center text-xs text-ink-3">
-                  Social sign-in is currently unavailable. Use email and password.
+                  {credentialEnabled
+                    ? "Social sign-in is currently unavailable. Use email and password."
+                    : "Sign-in is unavailable. Contact the site owner to configure a login method."}
                 </p>
               )}
             </CardFooter>
           </form>
-          {config?.requireEmailVerification && <VerificationResend email={watch("email") ?? ""} />}
+          {credentialEnabled && config?.requireEmailVerification && (
+            <VerificationResend email={watch("email") ?? ""} />
+          )}
         </Card>
       </div>
     </main>

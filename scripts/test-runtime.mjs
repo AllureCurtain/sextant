@@ -24,6 +24,12 @@ if (alertConfigIndex >= 0 && !["none", "missing"].includes(alertConfigMode))
   throw new Error("Choose a supported payment alert configuration fixture");
 const alertMode = process.argv.includes("--payment-alerts");
 const storagePolicy = process.argv.includes("--storage-policy");
+
+const authMethodsIndex = process.argv.indexOf("--auth-methods");
+const authMethodsMode = authMethodsIndex >= 0 ? process.argv[authMethodsIndex + 1] : undefined;
+if (authMethodsIndex >= 0 && !["none", "oauth"].includes(authMethodsMode))
+  throw new Error("Choose a supported authentication fixture");
+const googleFixture = mode === "auth-google" || authMethodsMode === "oauth";
 const newsletterMode = process.argv.includes("--newsletter");
 const siteConfigMode = process.argv.includes("--site-config");
 const analyticsIndex = process.argv.indexOf("--analytics");
@@ -75,7 +81,7 @@ try {
     3404,
     ...(mode === "e2e" ? [4322] : []),
     ...(newsletterMode ? [3403] : []),
-    ...(authMode === "google" ? [3401] : []),
+    ...(googleFixture ? [3401] : []),
   ]);
   postgres =
     databaseProvider === "postgres" ? await startTestPostgres({ migrate: false }) : undefined;
@@ -104,6 +110,13 @@ try {
     kv_namespaces: [{ binding: "KV", id: "00000000000000000000000000000001" }],
     vars: {
       APP_ENV: "test",
+      ...(authMethodsMode
+        ? {
+            AUTH_CREDENTIALS_ENABLED: "false",
+            AUTH_GOOGLE_ENABLED: authMethodsMode === "oauth" ? "true" : "false",
+            AUTH_GITHUB_ENABLED: "false",
+          }
+        : {}),
       PAYMENT_ALERT_PROVIDER: alertConfigMode === "none" ? "none" : "discord",
       ...(alertConfigMode === "missing"
         ? {}
@@ -136,11 +149,13 @@ try {
       'STRIPE_PRICE_ID="price_test_pro"',
       'STRIPE_CREDIT_PACK_PRICE_ID="price_test_pack"',
       'STRIPE_API_BASE_URL="http://127.0.0.1:3400"',
-      ...(authMode === "google"
+      ...(googleFixture || authMethodsMode === "none"
         ? [
             `GOOGLE_CLIENT_ID="${GOOGLE_TEST_CLIENT_ID}"`,
             `GOOGLE_CLIENT_SECRET="${GOOGLE_TEST_CLIENT_SECRET}"`,
-            'GOOGLE_OAUTH_TEST_BASE_URL="http://127.0.0.1:3401"',
+            ...(googleFixture ? ['GOOGLE_OAUTH_TEST_BASE_URL="http://127.0.0.1:3401"'] : []),
+            'GITHUB_CLIENT_ID="fixture-github"',
+            'GITHUB_CLIENT_SECRET="fixture-github-secret"',
           ]
         : []),
     ].join("\n") + "\n",
@@ -166,6 +181,8 @@ try {
     PUBLIC_NO_INDEX: "true",
     SEXTANT_AUTH_TEST: authMode ?? "",
     SEXTANT_STORAGE_POLICY: storagePolicy ? "true" : "",
+
+    SEXTANT_AUTH_METHODS_TEST: authMethodsMode ?? "",
     SEXTANT_NEWSLETTER_TEST: newsletterMode ? "true" : "",
     SEXTANT_PAYMENT_ALERT_CONFIG: alertConfigMode ?? "",
   };
@@ -186,7 +203,7 @@ try {
   aiDouble = await startAiDouble();
   paymentAlertDouble = await startPaymentAlertDouble();
   newsletterDouble = newsletterMode ? await startNewsletterDouble() : undefined;
-  googleDouble = authMode === "google" ? await startGoogleDouble() : undefined;
+  googleDouble = googleFixture ? await startGoogleDouble() : undefined;
   function testCommand(args) {
     return new Promise((done, reject) => {
       const child = spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
@@ -226,6 +243,7 @@ try {
             "exec",
             "playwright",
             "test",
+            ...(authMethodsMode ? ["tests/e2e/auth-methods.spec.ts"] : []),
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
             ...(analyticsMode ? ["tests/e2e/analytics.spec.ts"] : []),
           ]
