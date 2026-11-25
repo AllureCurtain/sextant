@@ -13,6 +13,8 @@ const checks = [];
 let phase = "configuration";
 let passed = false;
 let deployedRevision;
+let responseStatuses;
+let failureKind;
 try {
   assert(
     [
@@ -160,11 +162,15 @@ try {
     const responses = await Promise.all(
       Array.from({ length: 2 }, () => request("/api/ai/tasks", owner, input, key)),
     );
+    responseStatuses = responses.map((r) => r.status);
     assert(responses.every((r) => r.status === 202));
+    phase = `${kind}-deduplication`;
     const tasks = await Promise.all(responses.map((r) => r.json()));
     assert.equal(tasks[0].id, tasks[1].id);
     const id = tasks[0].id;
+    phase = `${kind}-isolation`;
     assert.equal((await request(`/api/ai/tasks/${id}`, other)).status, 404);
+    phase = `${kind}-conflict`;
     assert.equal(
       (await request("/api/ai/tasks", owner, { ...input, text: "Different source" }, key)).status,
       409,
@@ -269,7 +275,13 @@ try {
     });
   }
   passed = true;
-} catch {
+} catch (cause) {
+  failureKind =
+    cause instanceof assert.AssertionError
+      ? "assertion"
+      : cause instanceof TypeError
+        ? "network-or-type"
+        : "unclassified";
   console.error(`Hosted AI acceptance failed at ${phase}; private details omitted.`);
   process.exitCode = 1;
 } finally {
@@ -278,6 +290,8 @@ try {
     revision: revision(),
     deployedRevision,
     phase,
+    responseStatuses,
+    failureKind,
     completedAt: new Date().toISOString(),
     checks,
   };

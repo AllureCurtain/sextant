@@ -211,3 +211,5 @@ The bounded hosted Ceramic search attempt at `2026-11-25T18:03:25.293Z`, source 
 ## Translation controls follow-up (#94)
 
 The focused translation work adds ten source/target languages, automatic detection and one-click pair swapping with clear source/result behavior. Saved results retain pair labels, and invalid pairs fail before credits. Llama replaces the benchmark's m2m100 as an intentional model choice; the English interface remains unchanged in language. Controlled and hosted evidence belongs in `AI-ACCEPTANCE.md`.
+
+The selected English-to-French task passed real private-persistence and one-credit acceptance on dedicated PostgreSQL staging at `2026-11-25T18:13:32.514Z`. See `AI-ACCEPTANCE.md` for the source revision, earlier failed attempt and linguistic-quality boundary.
