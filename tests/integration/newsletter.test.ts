@@ -23,13 +23,15 @@ const inspect = (email: string) =>
 async function row(address: string) {
   return (await sql(`SELECT * FROM newsletter_subscriber WHERE email='${address}'`))[0];
 }
-async function settled(address: string, expected: string, attempt = 0) {
+async function settled(address: string, expected: string | string[], attempt = 0) {
+  const states = Array.isArray(expected) ? expected : [expected];
   const deadline = Date.now() + 25000;
   let last;
   while (Date.now() < deadline) {
     const result = await row(address);
     last = result;
-    if (result?.sync_status === expected && Number(result.sync_attempts) >= attempt) return result;
+    if (states.includes(String(result?.sync_status)) && Number(result?.sync_attempts) >= attempt)
+      return result;
     if (result?.sync_status === "failed")
       throw new Error("Newsletter failure: " + result.sync_remote_status);
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -102,8 +104,13 @@ test.skipIf(!remote)(
     await capture(address);
     const processing = await settled(address, "processing");
     expect((await capture(address, false)).status).toBe(202);
+    const held = await row(address);
+    expect(held.sync_status).toBe("processing");
+    expect(held.sync_lease).toBe(processing.sync_lease);
+    expect(held.sync_version).toBe(Number(processing.sync_version) + 1);
     await control(address, { paused: false });
-    await settled(address, "pending");
+    // The queued newer intent may settle before the database poll can observe pending.
+    await settled(address, ["pending", "synced"]);
     expect((await row(address)).unsubscribed_at).not.toBeNull();
     await capture(address, false);
     await settled(address, "synced");
