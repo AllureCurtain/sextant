@@ -1,3 +1,4 @@
+import { useHydrated } from "#/lib/use-hydrated";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check } from "lucide-react";
@@ -43,7 +44,9 @@ function createCheckoutKey(productCode: string) {
 }
 
 function Pricing() {
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const hydrated = useHydrated();
+  const checkoutReady = hydrated && !sessionPending;
   const { data: config } = useAppConfig();
   const navigate = useNavigate();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
@@ -55,6 +58,7 @@ function Pricing() {
 
   async function checkout(plan: Plan) {
     setError(null);
+    if (!checkoutReady) return;
     if (!session) {
       navigate({ to: "/signup" });
       return;
@@ -125,6 +129,7 @@ function Pricing() {
                 plan={plan}
                 highlighted={plan.id === "pro"}
                 loading={loadingPlan === plan.id}
+                ready={checkoutReady}
                 loggedIn={Boolean(session)}
                 onCheckout={() => checkout(plan)}
               />
@@ -143,6 +148,7 @@ function Pricing() {
                     key={plan.id}
                     plan={plan}
                     loading={loadingPlan === plan.id}
+                    ready={checkoutReady}
                     loggedIn={Boolean(session)}
                     onCheckout={() => checkout(plan)}
                   />
@@ -184,11 +190,12 @@ interface PlanCardProps {
   plan: Plan;
   highlighted?: boolean;
   loading: boolean;
+  ready: boolean;
   loggedIn: boolean;
   onCheckout: () => void;
 }
 
-function PlanCard({ plan, highlighted, loading, loggedIn, onCheckout }: PlanCardProps) {
+function PlanCard({ plan, highlighted, loading, ready, loggedIn, onCheckout }: PlanCardProps) {
   const paid = Boolean(plan.stripePriceId);
   return (
     <Card
@@ -222,7 +229,12 @@ function PlanCard({ plan, highlighted, loading, loggedIn, onCheckout }: PlanCard
       </CardContent>
       <CardFooter>
         {paid ? (
-          <Button variant="primary" className="w-full" onClick={onCheckout} disabled={loading}>
+          <Button
+            variant="primary"
+            className="w-full"
+            onClick={onCheckout}
+            disabled={loading || !ready}
+          >
             {loading
               ? "Redirecting…"
               : loggedIn
@@ -243,7 +255,7 @@ function PlanCard({ plan, highlighted, loading, loggedIn, onCheckout }: PlanCard
 }
 
 /** Smaller horizontal card for one-time purchases (e.g. credit packs). */
-function CreditPackCard({ plan, loading, loggedIn, onCheckout }: PlanCardProps) {
+function CreditPackCard({ plan, loading, ready, loggedIn, onCheckout }: PlanCardProps) {
   const paid = Boolean(plan.stripePriceId);
   return (
     <Card>
@@ -267,7 +279,7 @@ function CreditPackCard({ plan, loading, loggedIn, onCheckout }: PlanCardProps) 
         </div>
         <div className="shrink-0 sm:self-center">
           {paid ? (
-            <Button variant="outline" onClick={onCheckout} disabled={loading}>
+            <Button variant="outline" onClick={onCheckout} disabled={loading || !ready}>
               {loading ? "Redirecting…" : loggedIn ? plan.cta.label : `Sign up & buy`}
             </Button>
           ) : (
