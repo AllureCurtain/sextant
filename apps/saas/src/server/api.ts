@@ -295,6 +295,8 @@ export const API_ROUTES = {
   deleteAccount: { method: "POST", path: "/api/account/delete" },
   adminUsers: { method: "GET", path: "/api/admin/users" },
   stripeWebhook: { method: "POST", path: "/api/webhooks/stripe" },
+  newsletterSyncList: { method: "GET", path: "/api/admin/newsletter" },
+  newsletterSyncRetry: { method: "POST", path: "/api/admin/newsletter/:id/retry" },
   newsletterSubscribe: { method: "POST", path: "/api/newsletter/subscribe" },
   newsletterUnsubscribe: { method: "POST", path: "/api/newsletter/unsubscribe" },
   cacheGet: { method: "GET", path: "/api/cache/:key" },
@@ -323,3 +325,24 @@ export const API_ROUTES = {
  * 503 storage unavailable. No user id is accepted. R2 cleanup precedes user deletion.
  * Financial records remain with nullable user references. Generic auth deletion is disabled.
  */
+
+export const newsletterRequestSchema = z.strictObject({
+  email: z
+    .email()
+    .max(254)
+    .transform((value) => value.toLowerCase()),
+  source: z.string().max(64).optional(),
+});
+export const newsletterResultSchema = z.object({
+  ok: z.literal(true),
+  status: z.enum(["saved", "pending", "synced", "failed"]),
+});
+export const newsletterRetrySchema = z.strictObject({ confirmation: z.literal("RETRY") });
+export const newsletterSyncRowSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  provider: z.string(),
+  status: z.string(),
+  attempts: z.number().int(),
+  subscribed: z.boolean(),
+});

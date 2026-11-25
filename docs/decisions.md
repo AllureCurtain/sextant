@@ -422,3 +422,14 @@ recovery using newly provisioned fixture resources only, with application-level
 sign-in/checksum/credit assertions. Export tables/data before restoring triggers
 so credit ledger imports do not replay balance mutations. Keep PostgreSQL hosted
 recovery and actual production backup scheduling as separate deployment duties.
+
+## 2026-11-25 — Durable newsletter intent and truthful provider support
+
+Replace fire-and-forget stubs and the Resend owner notification with persisted
+per-subscriber desired state and serialized provider synchronization. Share the
+existing queue/Cron machinery using UUID-only typed messages. Pin rows to their
+provider destination, stop interrupted calls for reconciliation, bound retries,
+and keep unsubscribe consistent with the latest intent. Support current Resend
+Contacts and Beehiiv contracts, remove unsupported MailCheap behavior, and keep
+local mode the default. No broadcast or remote acceptance is implied. Scope CORS
+to public preference endpoints for the independently deployed Astro form.

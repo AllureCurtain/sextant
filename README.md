@@ -257,3 +257,10 @@ available through `pnpm ops:monitor` and `pnpm test:recovery:hosted`. Alert emai
 is disabled by default. See [the operations guide](docs/OPERATIONS.md) and
 [development commands](docs/development.md#independent-monitor-and-hosted-recovery)
 for isolated resources, credentials, bounds and evidence limits.
+
+Newsletter preferences support local storage (default), Resend Contacts or
+Beehiiv synchronization with durable bounded retries for both subscribe and
+unsubscribe. Missing provider configuration returns an error. The content form
+reports saved or pending state without claiming email delivery. MailCheap's former
+placeholder is unsupported. See `docs/NEWSLETTER-ACCEPTANCE.md` for required
+configuration, recovery and the distinction between local tests and live acceptance.

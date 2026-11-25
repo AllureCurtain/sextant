@@ -23,3 +23,14 @@ test.describe("content site", () => {
     expect(response.status()).toBe(200);
   });
 });
+
+test("newsletter saves the preference across the independent app origins without claiming delivery", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("textbox", { name: "Newsletter email", exact: true })
+    .fill(`content-newsletter-${crypto.randomUUID()}@example.test`);
+  await page.getByRole("button", { name: "Subscribe", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Your subscription preference is saved.");
+});

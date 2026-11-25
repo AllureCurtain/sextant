@@ -64,7 +64,7 @@ SaaS app (see `apps/saas/.dev.vars.example` for names and comments):
 | `RESEND_API_KEY`                             | Transactional email (provider "resend")                                                           |
 | `NEWSLETTER_PROVIDER`                        | Newsletter provider (optional, "local")                                                           |
 | `BEEHIIV_API_KEY` / `BEEHIIV_PUBLICATION_ID` | Beehiiv sync (provider "beehiiv")                                                                 |
-| `MAILCHEAP_API_URL` / `MAILCHEAP_API_KEY`    | MailCheap sync (provider "mailcheap")                                                             |
+| `NEWSLETTER_RESEND_API_KEY`                  | Dedicated Resend Contacts API key for newsletter synchronization                                  |
 | `ANALYTICS_PROVIDER`                         | Server-side analytics provider (optional, "cloudflare")                                           |
 | `PUBLIC_SITE_URL`                            | Callbacks and email links                                                                         |
 | `CRISP_WEBSITE_ID`                           | Crisp Chat widget (optional)                                                                      |
@@ -81,7 +81,7 @@ The SaaS app ships with:
 - **API keys** — `sk_live_` + 32 hex, SHA-256 hashed, Bearer auth on `/api/credits/consume`
 - **Usage history** — `usage_event` table, last 50 actions in settings
 - **File storage** — R2 bucket, upload/download/delete via `/api/files`
-- **Newsletter** — subscribe/unsubscribe endpoints, D1 table, `src/server/newsletter/` provider registry (`local` default, `resend`, `beehiiv`, `mailcheap` stubs)
+- **Newsletter** — subscribe/unsubscribe endpoints, D1 table, `src/server/newsletter/` provider registry (`local` default, durable Resend Contacts and Beehiiv synchronization)
 - **KV cache** — `KV` binding, user-scoped `GET`/`PUT /api/cache/:key` demo, 60s internal cache on `/api/config`
 - **Rate limiting** — Cloudflare `RATE_LIMITER` binding (prod) + in-memory sliding window (dev)
 - **Payment abstraction** — `src/server/payments/` provider registry, Stripe implemented
@@ -905,3 +905,19 @@ the encrypted archive, safe result and private resource/command diagnostics;
 plaintext SQL/object scratch files are removed. Keep the key in separate secure
 storage. This fixture drill does not install a production backup schedule, prove
 PostgreSQL hosted restore, or establish production traffic capacity or an RPO/RTO.
+
+## Newsletter synchronization
+
+See `NEWSLETTER-ACCEPTANCE.md` for supported providers, durable intent, bounded
+retries, interrupted-call reconciliation, destination pinning and external
+acceptance limits. New database migrations add per-subscriber sync state; apply
+migrations before deploy. `local` requires no external configuration. Resend uses
+`NEWSLETTER_RESEND_API_KEY`, separate from transactional mail; Beehiiv uses
+`BEEHIIV_API_KEY` and `BEEHIIV_PUBLICATION_ID`. The former MailCheap placeholder
+is unsupported and returns configuration errors instead of success.
+
+`pnpm test:newsletter` and `pnpm test:postgres:newsletter` run provider failure,
+retry and concurrency acceptance against the fixed local contact double. These
+commands do not send real mail or create remote contacts. Never configure
+`NEWSLETTER_TEST_BASE_URL` outside the loopback test harness. Content builds use
+the existing `PUBLIC_SAAS_SITE_URL` for their public preference form.

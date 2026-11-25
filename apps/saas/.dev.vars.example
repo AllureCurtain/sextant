@@ -53,14 +53,11 @@ RESEND_API_KEY=
 # With onboarding@resend.dev, use the dedicated test Resend account's own inbox.
 EMAIL_TEST_RECIPIENT=
 
-# Newsletter provider (optional, defaults to "local" = selected application database; also "resend", "beehiiv", "mailcheap")
+# Newsletter provider (optional, defaults to "local" = selected application database; also "resend", "beehiiv")
 NEWSLETTER_PROVIDER=
 # Beehiiv (only when NEWSLETTER_PROVIDER=beehiiv)
 BEEHIIV_API_KEY=
 BEEHIIV_PUBLICATION_ID=
-# MailCheap (only when NEWSLETTER_PROVIDER=mailcheap)
-MAILCHEAP_API_URL=
-MAILCHEAP_API_KEY=
 
 # Server-side analytics provider (optional, defaults to "cloudflare" = Analytics Engine binding)
 ANALYTICS_PROVIDER=
@@ -95,3 +92,9 @@ OPS_TOKEN=""
 # Configure OPS_MONITOR_URL, OPS_SYNTHETIC_EMAIL/PASSWORD, OPS_ALERTS_ENABLED,
 # OPS_ALERT_FROM/TO, OPS_TEST_ALERTS_AUTHORIZED, OPS_BACKUP_KEY and
 # OPS_WORKERS_SUBDOMAIN in the tooling environment; see the root .env.example.
+
+# Newsletter audience synchronization (local by default). Resend uses global
+# contact unsubscribe, so use a dedicated newsletter account/key. No broadcasts.
+NEWSLETTER_RESEND_API_KEY=
+# Test harness only; leave unset on every deployed Worker.
+NEWSLETTER_TEST_BASE_URL=

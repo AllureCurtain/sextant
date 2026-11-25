@@ -28,7 +28,7 @@ export interface Env {
   HYPERDRIVE?: Hyperdrive;
   /** R2 bucket for user file storage. */
   BUCKET: R2Bucket;
-  JOBS?: Queue<{ version: 1; id: string; kind?: "generation" }>;
+  JOBS?: Queue<{ version: 1; id: string; kind?: "generation" | "newsletter" }>;
 
   /** Required on hosted deployments; approximate per-location abuse controls. */
   RATE_LIMIT_10?: RateLimit;
@@ -71,21 +71,14 @@ export interface Env {
   /** Active payment provider for the payments abstraction (default "stripe"). */
   PAYMENT_PROVIDER?: string;
 
-  /**
-   * Active newsletter provider for the newsletter abstraction. "local" (the
-   * default) keeps subscribers in D1 only; "resend", "beehiiv", and
-   * "mailcheap" additionally sync to the provider.
-   */
+  /** Newsletter desired-state sync: local (default), resend or beehiiv. */
   NEWSLETTER_PROVIDER?: string;
-  /** Beehiiv REST API key (provider "beehiiv"). */
+  /** Dedicated newsletter Resend account key, separate from transactional mail. */
+  NEWSLETTER_RESEND_API_KEY?: string;
   BEEHIIV_API_KEY?: string;
-  /** Beehiiv publication id (provider "beehiiv"). */
   BEEHIIV_PUBLICATION_ID?: string;
-  /** MailCheap API base URL (provider "mailcheap"). */
-  MAILCHEAP_API_URL?: string;
-  /** MailCheap API key (provider "mailcheap"). */
-  MAILCHEAP_API_KEY?: string;
-
+  /** Loopback-only provider double; rejected outside APP_ENV=test. */
+  NEWSLETTER_TEST_BASE_URL?: string;
   /** Analytics provider for the server-side abstraction (default "cloudflare"). */
   ANALYTICS_PROVIDER?: string;
 
