@@ -1,3 +1,4 @@
+import { paymentAlertStore } from "./payment-alerts";
 import { newsletterStore } from "./newsletter";
 import { adminStore } from "./admin";
 import { taskStore } from "./tasks";
@@ -14,6 +15,7 @@ export function createPostgresStore(): AppStore {
   const db = getDb();
   return {
     admin: adminStore(),
+    paymentAlerts: paymentAlertStore(),
     tasks: taskStore(),
     async health() {
       await db.select({ id: s.user.id }).from(s.user).limit(1);

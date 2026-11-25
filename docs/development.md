@@ -1191,3 +1191,15 @@ Only validated JSON values up to 64 KiB are cached. Each KV operation has a one-
 Exact invalidation reports success/failure. Prefix invalidation lists 100 keys per page and deletes in batches of ten, defaulting to three pages (maximum ten); a returned cursor resumes the sweep. `complete` is false when a listing/deletion fails or the page budget is exhausted. A failed deletion requires another sweep from the beginning. KV is eventually consistent: invalidation is best-effort and concurrent/late writes can repopulate entries. Use short TTLs and deployment/schema version segments instead of relying on an immediate cross-region deletion barrier.
 
 `/api/config` uses the helper with a public response schema and a 60-second TTL. Unavailable/corrupt KV therefore cannot break the public configuration endpoint. The authoritative flags still control actual server operations; cached flags only inform presentation. Existing owner-scoped demo endpoints retain their explicit 503 behavior without a binding.
+
+## Operator payment alerts (#101)
+
+Set `PAYMENT_ALERT_PROVIDER` to `discord` or `feishu` only after configuring the selected server-only `DISCORD_WEBHOOK_URL` or `FEISHU_WEBHOOK_URL`. `FEISHU_WEBHOOK_SECRET` optionally signs requests for a bot with signature verification enabled. `none` is the default. `PAYMENT_ALERT_TEST_BASE_URL` is restricted to the local `APP_ENV=test` harness and must never be deployed. Apply both deployment-specific migrations before enabling alerts. See [Payment alerts](PAYMENT-ALERTS.md) for contracts, failure/replay and acceptance.
+
+`GET /api/admin/payment-alerts` lists at most 50 failed rows without destination hashes or secrets. `POST /api/admin/payment-alerts/retry` accepts `{ id, acknowledgeDuplicateRisk: true }` only from an administrator and requires the original destination configuration. The Admin payment-alert panel exposes these operations; a replay can duplicate an earlier message when the original outcome was unknown.
+
+Payment alert configuration acceptance uses `pnpm test:payment-alerts:config` (D1)
+and `pnpm test:postgres:payment-alerts:config` (PostgreSQL). These start isolated
+Workers with alerts disabled and with missing provider configuration, proving
+settlement still succeeds without an alert or duplicate grant.
+Use `pnpm test:integration --payment-alerts` for focused delivery/recovery checks.

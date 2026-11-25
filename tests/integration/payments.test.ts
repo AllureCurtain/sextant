@@ -158,6 +158,11 @@ test("failed batch leaves no payment, grant or event marker; provider retry succ
   try {
     expect((await emit("checkout.session.completed", order.sessionId, { id })).status).toBe(500);
     expect((await balance(account)).credits).toBe(10);
+    expect(
+      await sql(
+        `SELECT a.* FROM payment_alert a JOIN settled_payment p ON p.id=a.id WHERE p.order_id='${order.orderId}'`,
+      ),
+    ).toHaveLength(0);
     expect(await sql(`SELECT * FROM stripe_event WHERE id='${id}'`)).toHaveLength(0);
     expect(
       await sql(`SELECT * FROM settled_payment WHERE order_id='${order.orderId}'`),

@@ -56,7 +56,9 @@
     "project:create": "node packages/deploy-cli/src/create.ts",
     "test:analytics": "node scripts/test-analytics.mjs",
     "project:update": "node packages/deploy-cli/src/update.ts",
-    "project:launch": "node packages/deploy-cli/src/launch.ts"
+    "project:launch": "node packages/deploy-cli/src/launch.ts",
+    "test:payment-alerts:config": "node scripts/test-payment-alert-config.mjs",
+    "test:postgres:payment-alerts:config": "node scripts/test-payment-alert-config.mjs --postgres"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

@@ -217,3 +217,7 @@ The selected English-to-French task passed real private-persistence and one-cred
 ## Server caching follow-up (#102)
 
 The benchmark's reusable KV helpers are distinct from Sextant's private KV demo. Issue #102 adds stable segmented keys, validated read-through caching, bounded TTL/size/operation budgets, exact and paginated prefix invalidation, and graceful storage fallback. Public runtime configuration exercises the helper; security and financial decisions remain uncached. Tests cover cache corruption, unavailability, deadline fallback, isolation and bounded continuation. This is an actionable implementation gap, not an optional provider choice.
+
+## Operator payment alerts follow-up (#101)
+
+TanStarter's notification integration means Discord/Feishu payment alerts, which is distinct from Sextant's in-app bell. Issue #101 adds disabled-by-default provider selection, settlement-atomic outbox creation, durable queue/recovery and an admin failure/replay view. Local provider contracts must pass with both database adapters. Real channel receipt remains owner-dependent; this implementation sends no external acceptance messages.

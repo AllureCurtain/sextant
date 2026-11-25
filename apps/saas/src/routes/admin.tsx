@@ -1,3 +1,4 @@
+import { PaymentAlertPanel } from "#/components/payment-alert-panel";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -429,6 +430,7 @@ function Admin() {
           close={() => setSelected(null)}
         />
       )}
+      <PaymentAlertPanel />
     </AppShell>
   );
 }

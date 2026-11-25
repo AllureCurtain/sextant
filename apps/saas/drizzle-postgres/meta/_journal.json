@@ -50,6 +50,13 @@
       "when": 1795598300000,
       "tag": "0006_newsletter-sync",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795631075464,
+      "tag": "0007_payment-alerts",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import type { PaymentAlertTarget } from "../contracts";
 import { applyReconciliation } from "../reconciliation";
 import { eq } from "drizzle-orm";
 import { billingOrder, settledPayment } from "../../../db/schema";
@@ -13,7 +14,11 @@ import type {
 import type { OrderRecord as OrderRow } from "../contracts";
 
 /** All effects, including the processed-event marker, commit in one D1 transaction. */
-export async function reconcilePaymentEvent(event: NormalizedPaymentEvent, requestId: string) {
+export async function reconcilePaymentEvent(
+  event: NormalizedPaymentEvent,
+  requestId: string,
+  alert?: PaymentAlertTarget,
+) {
   const db = requireD1();
   const queries: D1PreparedStatement[] = [];
   const now = Date.now();
@@ -61,6 +66,18 @@ export async function reconcilePaymentEvent(event: NormalizedPaymentEvent, reque
       row.credits,
       now,
     );
+    if (alert)
+      exec(
+        "INSERT INTO payment_alert (id,provider,target,product_name,amount_cents,currency,available_at,created_at) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1 ON CONFLICT(id) DO NOTHING",
+        payment.id,
+        alert.provider,
+        alert.target,
+        row.productName,
+        payment.amountCents,
+        payment.currency,
+        now,
+        now,
+      );
     exec(
       `INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,order_id,created_at)
       SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM credit_ledger WHERE source_key=?)`,

@@ -260,9 +260,14 @@ export interface AppStore {
     attachCustomer(userId: string, orderId: string, customerId: string): Promise<void>;
     markCheckout(id: string, sessionId: string, url: string): Promise<void>;
   };
+  paymentAlerts: PaymentAlertStore;
   billing: {
     eventSeen(id: string): Promise<boolean>;
-    applyEvent(event: NormalizedPaymentEvent, requestId: string): Promise<ReconciliationResult>;
+    applyEvent(
+      event: NormalizedPaymentEvent,
+      requestId: string,
+      alert?: PaymentAlertTarget,
+    ): Promise<ReconciliationResult>;
   };
 }
 
@@ -297,5 +302,38 @@ export interface NewsletterStore {
   ): Promise<void>;
   due(now: number): Promise<NewsletterRecord[]>;
   failures(): Promise<NewsletterRecord[]>;
+  retry(id: string): Promise<boolean>;
+}
+
+export interface PaymentAlertTarget {
+  provider: "discord" | "feishu";
+  target: string;
+}
+export interface PaymentAlertRecord {
+  id: string;
+  provider: string;
+  target: string;
+  productName: string;
+  amountCents: number;
+  currency: string;
+  status: string;
+  attempts: number;
+  availableAt: number;
+  leaseUntil: number;
+  lease: string | null;
+  error: string | null;
+  createdAt: number;
+}
+export interface PaymentAlertStore {
+  find(id: string): Promise<PaymentAlertRecord | undefined>;
+  claim(id: string, lease: string, now: number): Promise<PaymentAlertRecord | undefined>;
+  settle(
+    id: string,
+    lease: string,
+    outcome: "sent" | "retry" | "failed",
+    error: string | null,
+  ): Promise<void>;
+  due(now: number): Promise<PaymentAlertRecord[]>;
+  failures(): Promise<PaymentAlertRecord[]>;
   retry(id: string): Promise<boolean>;
 }

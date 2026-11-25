@@ -401,3 +401,26 @@ export const generationTask = pgTable(
     index("generation_task_pending").on(t.status, t.createdAt),
   ],
 );
+
+/** One durable operator alert per newly settled payment; webhook secrets stay in env. */
+export const paymentAlert = pgTable(
+  "payment_alert",
+  {
+    id: text("id")
+      .primaryKey()
+      .references(() => settledPayment.id),
+    provider: text("provider").notNull(),
+    target: text("target").notNull(),
+    productName: text("product_name").notNull(),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    currency: text("currency").notNull(),
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    availableAt: bigint("available_at", { mode: "number" }).notNull(),
+    leaseUntil: bigint("lease_until", { mode: "number" }).notNull().default(0),
+    lease: text("lease"),
+    error: text("error"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("payment_alert_due_idx").on(table.status, table.availableAt)],
+).enableRLS();

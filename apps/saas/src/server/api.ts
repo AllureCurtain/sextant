@@ -402,6 +402,8 @@ export type GenerationTask = z.infer<typeof generationTaskSchema>;
 // raw-body POST. The routes below are the app's own JSON API.
 
 export const API_ROUTES = {
+  paymentAlerts: { method: "GET", path: "/api/admin/payment-alerts" },
+  paymentAlertRetry: { method: "POST", path: "/api/admin/payment-alerts/retry" },
   products: { method: "GET", path: "/api/products" },
   orders: { method: "GET", path: "/api/orders" },
   order: { method: "GET", path: "/api/orders/:id" },
@@ -490,4 +492,21 @@ export const publicConfigSchema = z.object({
   requireEmailVerification: z.boolean(),
   crisp: z.string().nullable(),
   prices: z.object({ pro: z.string().nullable(), creditPack: z.string().nullable() }),
+});
+
+export const paymentAlertIdSchema = z.string().min(1).max(255);
+export const paymentAlertRetrySchema = z.strictObject({
+  id: paymentAlertIdSchema,
+  acknowledgeDuplicateRisk: z.literal(true),
+});
+export const paymentAlertPublicSchema = z.object({
+  id: paymentAlertIdSchema,
+  provider: z.string(),
+  productName: z.string(),
+  amountCents: z.number().int(),
+  currency: z.string(),
+  status: z.string(),
+  attempts: z.number().int(),
+  error: z.string().nullable(),
+  createdAt: z.number().int(),
 });

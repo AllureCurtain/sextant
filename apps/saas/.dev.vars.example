@@ -124,3 +124,11 @@ AI_SEARCH_GATEWAY_ID=
 # Optional provider key alias on that gateway. A missing explicit alias fails
 # without falling back to gateway credits. Omit only when gateway billing is intended.
 AI_SEARCH_BYOK_ALIAS=
+
+# Operator payment alerts: none (default), discord or feishu. Secret URLs never belong in public config.
+PAYMENT_ALERT_PROVIDER=none
+DISCORD_WEBHOOK_URL=
+FEISHU_WEBHOOK_URL=
+FEISHU_WEBHOOK_SECRET=
+# Isolated tests only; do not configure on a hosted Worker.
+PAYMENT_ALERT_TEST_BASE_URL=

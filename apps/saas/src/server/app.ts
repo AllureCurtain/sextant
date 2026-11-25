@@ -1,3 +1,4 @@
+import { retryPaymentAlert } from "./payment-alerts";
 import { adminUsersQuerySchema, adminUserActionSchema } from "./api";
 import { AccountDeletionError, deleteAccount } from "./account-deletion";
 import { searchAvailable } from "./generation-search";
@@ -40,6 +41,8 @@ import {
   retryJobRequestSchema,
   fileCleanupRequestSchema,
   publicConfigSchema,
+  paymentAlertRetrySchema,
+  paymentAlertPublicSchema,
   cacheKeySchema,
   cachePutRequestSchema,
   checkoutRequestSchema,
@@ -1024,6 +1027,45 @@ for (const path of ["summarize", "translate", "chat", "image", "edit-image"]) {
     );
   });
 }
+
+app.get("/api/admin/payment-alerts", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
+  return c.json({
+    entries: (await getStore().paymentAlerts.failures()).map((row) =>
+      paymentAlertPublicSchema.parse(row),
+    ),
+  });
+});
+app.post(
+  "/api/admin/payment-alerts/retry",
+  bodyLimit({ maxSize: 4096, onError: (c) => c.json({ error: "request too large" }, 413) }),
+  async (c) => {
+    const session = await requireUser(c.req.raw);
+    if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
+    if (c.req.header("origin") !== getEnv().PUBLIC_SITE_URL)
+      return c.json({ error: "invalid origin" }, 403);
+    const input = paymentAlertRetrySchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success)
+      return c.json({ error: "Acknowledge possible duplicate delivery before retrying" }, 400);
+    try {
+      if (!(await retryPaymentAlert(input.data.id)))
+        return c.json(
+          {
+            error:
+              "Alert is unavailable, still processing or targets another provider configuration",
+          },
+          409,
+        );
+    } catch {
+      return c.json(
+        { error: "Configure the original payment alert destination before retrying" },
+        409,
+      );
+    }
+    return c.json({ ok: true });
+  },
+);
 
 export default app;
 export type { Env };

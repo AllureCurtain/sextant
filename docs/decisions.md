@@ -633,3 +633,9 @@ Keep translation on the existing Workers AI Llama model and durable credit lifec
 ## 2026-11-25 — Best-effort server caching
 
 Use the existing optional Workers KV binding for reusable validated read-through helpers. Separate server cache keys from private demo values and internal maintenance keys. Cache public configuration for 60 seconds; keep auth, credits, payment and newsletter state authoritative in the database. KV errors must not turn a healthy origin read into an application outage. Invalidation is bounded and explicitly eventual; short TTLs and versioned keys mitigate stale cross-region values without claiming strong consistency.
+
+## 2026-11-25 — Payment alerts as settlement-atomic work
+
+Persist a payment-alert row only with a new successful settlement and its credit grant, using the payment identity as the primary key. Keep webhook URLs/signing secrets only in Worker secrets; the row stores a destination hash and minimal payment/product fields. Provider sends happen after commit through Queues and Cron recovery. Disabled or malformed notification configuration cannot prevent payment settlement; malformed configuration emits a fixed diagnostic and does not backfill old payments.
+
+Discord and Feishu do not supply a delivery idempotency key for these webhook calls. Retry only definite rate limits automatically; network errors, 5xx, invalid receipts and interrupted leases require operator reconciliation and explicit duplicate-risk acknowledgement. Stable destination hashes prevent replay to another channel after configuration changes. This provides durable work and payment-event deduplication, not guaranteed exactly-once external messaging.
