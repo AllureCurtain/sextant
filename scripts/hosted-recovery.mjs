@@ -5,7 +5,8 @@ import { resolve } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { setTimeout as delay } from "node:timers/promises";
-import { checkout, local, saas, revision, run, wrangler, writeJson } from "./local-paths.mjs";
+import { checkout, local, saas, revision, run, writeJson } from "./local-paths.mjs";
+import { pnpmCommand } from "./pnpm-command.mjs";
 import { rateLimitBindings } from "./rate-limit-config.mjs";
 import { encryptBundle, decryptBundle, checksum } from "./recovery-bundle.mjs";
 
@@ -44,8 +45,15 @@ const phase = (value) => {
 };
 function command(args, options = {}) {
   try {
-    const output = wrangler(args, { stdio: ["pipe", "pipe", "pipe"], ...options });
-    appendFileSync(log, output ?? "", { mode: 0o600 });
+    const cmd = pnpmCommand(["--filter", "@sextant/saas", "exec", "wrangler", ...args]);
+    const output = execFileSync(cmd.executable, cmd.args, {
+      cwd: checkout,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+      ...options,
+    });
+    // Queries can contain authentication rows. Keep only command diagnostics.
+    if (!args.includes("--command")) appendFileSync(log, output ?? "", { mode: 0o600 });
     return output;
   } catch (error) {
     appendFileSync(log, `${error.stdout ?? ""}\n${error.stderr ?? ""}\n`, { mode: 0o600 });
@@ -363,6 +371,7 @@ try {
     ["data", "PRAGMA defer_foreign_keys=ON;\n" + restored.data],
     ["post", restored.post],
   ]) {
+    phase(`restore-${label}`);
     const path = resolve(scratch, `${label}.sql`);
     writeFileSync(path, sql, { mode: 0o600 });
     command(["d1", "execute", "DB", "--remote", "--file", path, "--config", target.config]);
