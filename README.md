@@ -274,3 +274,6 @@ configuration, recovery and the distinction between local tests and live accepta
 
 Application navigation remains available on small screens, with the current
 section indicated and administrator links shown only to administrators.
+
+Checkout actions wait until authentication has loaded, preventing a signed-in
+visitor from being redirected to signup while their session is still pending.
