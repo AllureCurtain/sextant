@@ -1108,3 +1108,16 @@ or `klein-9b` exercises generation (plus the existing text task). These are boun
 opt-in provider calls, distinct from controlled fixture tests and internal credits.
 No paid-plan upgrade, new dependency, secret or migration is performed. Sextant
 uses Workers AI for these capabilities; it does not claim fal integration.
+
+### Isolated test server readiness
+
+Test commands check their fixed loopback ports before starting databases or
+migrations. Stop an earlier preview/test run when a port is occupied; the harness
+never kills an unrelated process. The SaaS health check must return the unique
+revision for this run and the `test` environment; a healthy old server fails
+readiness. An early spawned-server exit also fails before browser acceptance.
+The committed source revision is still recorded separately in the test report.
+
+This closes the #98 failure where an orphaned review preview returned healthy
+while fixture SQL/mailbox checks targeted a different run directory. The contaminated
+run is invalid acceptance evidence; repeat in a clean runtime.

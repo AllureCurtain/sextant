@@ -175,6 +175,8 @@ SaaS origin (`PUBLIC_SAAS_SITE_URL`).
 
 `pnpm test:integration` exercises actual Worker HTTP routes, Better Auth cookies,
 D1 and R2. `pnpm test:e2e` starts both apps and runs the full browser suite.
+These commands reject occupied test ports and stale SaaS instances; stop an
+earlier preview/test run before retrying.
 Manual state and per-run evidence are durable under the primary checkout's
 ignored `.sextant.local/`. See [development](docs/development.md) for commands,
 configuration, isolation and evidence handling.
