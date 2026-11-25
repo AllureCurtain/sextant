@@ -2,6 +2,7 @@ import { filePageSchema, type FilePage } from "./file-contract";
 import { privateQueryKey, useAccountId } from "./private-query";
 import { useQuery } from "@tanstack/react-query";
 import type {
+  AvatarResponse,
   AdminUserRow,
   AdminUsersQuery,
   AdminUsersPage,
@@ -139,6 +140,17 @@ export function useAdminUser(id: string | null, enabled: boolean) {
     enabled: Boolean(ownerId && id) && enabled,
     queryFn: ({ signal }) =>
       getJson<{ user: AdminUserRow }>(`/api/admin/users/${encodeURIComponent(id!)}`, signal),
+    retry: false,
+  });
+}
+
+export function useAvatar() {
+  const ownerId = useAccountId();
+  return useQuery<AvatarResponse>({
+    queryKey: privateQueryKey("avatar", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => getJson<AvatarResponse>("/api/account/avatar", signal),
     retry: false,
   });
 }

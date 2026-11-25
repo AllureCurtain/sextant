@@ -7,6 +7,7 @@ export interface UserRecord {
   id: string;
   name: string;
   email: string;
+  image: string | null;
   role: string | null;
   deletionStartedAt: number | null;
   banned: boolean | null;
@@ -198,6 +199,7 @@ export interface AppStore {
   users: {
     find(id: string): Promise<UserRecord | undefined>;
     list(): Promise<UserRecord[]>;
+    setAvatar(id: string, fileId: string | null): Promise<boolean>;
   };
   credits: {
     ensure(userId: string): Promise<EntitlementRecord>;

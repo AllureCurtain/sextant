@@ -25,6 +25,13 @@ export const deleteAccountRequestSchema = z.strictObject({
   password: z.string().min(8).max(256).optional(),
 });
 
+export const avatarRequestSchema = z.strictObject({ fileId: z.uuid().nullable() });
+export const avatarResponseSchema = z.object({
+  fileId: z.uuid().nullable(),
+  url: z.string().nullable(),
+});
+export type AvatarResponse = z.infer<typeof avatarResponseSchema>;
+
 // ── Schemas ───────────────────────────────────────────────────────────────
 
 export const publicUserSchema = z.object({
@@ -434,6 +441,9 @@ export const API_ROUTES = {
   markAllNotificationsRead: { method: "POST", path: "/api/notifications/read-all" },
   retryJob: { method: "POST", path: "/api/admin/jobs/:id/retry" },
   deleteAccount: { method: "POST", path: "/api/account/delete" },
+  avatar: { method: "GET", path: "/api/account/avatar" },
+  updateAvatar: { method: "POST", path: "/api/account/avatar" },
+  avatarImage: { method: "GET", path: "/api/account/avatar/image?fileId=<uuid>" },
   adminUsers: { method: "GET", path: "/api/admin/users" },
   adminUser: { method: "GET", path: "/api/admin/users/:id" },
   adminUserAction: { method: "POST", path: "/api/admin/users/:id/actions" },
@@ -518,3 +528,14 @@ export const paymentAlertPublicSchema = z.object({
   error: z.string().nullable(),
   createdAt: z.number().int(),
 });
+
+/**
+ * GET /api/account/avatar returns the current owned ready file ID and private image URL.
+ * POST /api/account/avatar accepts { fileId: UUID | null }, with a 1 KiB body and
+ * exact same-origin/session checks. Only owned ready PNG/JPEG/WebP files up to 4 MiB
+ * with valid signatures are accepted. Null removes the selection, not the file.
+ * GET /api/account/avatar/image?fileId=<uuid> serves only the current selection to
+ * its owner, with no-store/nosniff headers; old, foreign and deleted selections 404.
+ * Responses: 200 success, 400 invalid input/image, 401 unauthenticated, 403 origin,
+ * 409 concurrent lifecycle change, 413 oversized body. Database outages may 500.
+ */

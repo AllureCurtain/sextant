@@ -1,4 +1,6 @@
 import { paymentAlertStore } from "./payment-alerts";
+
+import { AVATAR_PREFIX } from "../../avatar";
 import { newsletterStore } from "./newsletter";
 import { adminStore } from "./admin";
 import { taskStore } from "./tasks";
@@ -24,6 +26,22 @@ export function createD1Store(): AppStore {
     users: {
       find: (id) => db.query.user.findFirst({ where: eq(s.user.id, id) }),
       list: () => db.select().from(s.user),
+      async setAvatar(id, fileId) {
+        const rows = await db
+          .update(s.user)
+          .set({ image: fileId ? `${AVATAR_PREFIX}${fileId}` : null, updatedAt: new Date() })
+          .where(
+            and(
+              eq(s.user.id, id),
+              isNull(s.user.deletionStartedAt),
+              fileId === null
+                ? undefined
+                : sql`exists(select 1 from ${s.userFile} where ${s.userFile.id} = ${fileId} and ${s.userFile.userId} = ${id} and ${s.userFile.status} = 'ready')`,
+            ),
+          )
+          .returning({ id: s.user.id });
+        return rows.length === 1;
+      },
     },
     credits: {
       ensure: getOrCreateEntitlement,

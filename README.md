@@ -372,3 +372,5 @@ supports optional cover/category fields and paginates through URL state. Configu
 [Blog authoring](docs/BLOG.md) when replacing sample content.
 
 Public configuration supports a default SaaS light/dark/system theme and local light/dark brand images. Brand text stays accessible; Astro retains its independent content palette. See `docs/CUSTOMIZATION.md` for asset placement and preference behavior.
+
+Profile settings can upload a private PNG/JPEG/WebP avatar, show it in account navigation and remove the selection. Avatars use the existing owned storage quota and policy; old files remain available for explicit deletion. See `docs/PROFILE-AVATARS.md`.

@@ -533,3 +533,50 @@ test("private files show upload policy, purpose folders and stable page navigati
   await page.getByRole("button", { name: "Previous files", exact: true }).click();
   await expect(table).toContainText("notes.txt");
 });
+
+test("profile avatar retries without duplicate upload, persists, appears in navigation and removes privately", async ({
+  page,
+}) => {
+  await signup(page);
+  await page.goto("/settings");
+  await page
+    .getByLabel("Choose avatar image")
+    .setInputFiles({ name: "invalid.txt", mimeType: "text/plain", buffer: Buffer.from("invalid") });
+  await page.getByRole("button", { name: "Save avatar", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("PNG, JPEG or WebP");
+  await page
+    .getByLabel("Choose avatar image")
+    .setInputFiles(new URL("../fixtures/caption.png", import.meta.url).pathname);
+  await page.route(
+    "**/api/account/avatar",
+    (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({ status: 503, json: { error: "Temporary avatar failure" } })
+        : route.continue(),
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: "Save avatar", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("retry saving to reuse it");
+  await page.getByRole("button", { name: "Save avatar", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Avatar updated.");
+  expect((await (await page.request.get("/api/files")).json()).files).toHaveLength(1);
+  await expect(page.getByRole("img", { name: "Profile avatar", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Account menu", exact: true }).locator("img"),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("img", { name: "Profile avatar", exact: true })).toBeVisible();
+  expect(
+    await page
+      .getByRole("img", { name: "Profile avatar", exact: true })
+      .evaluate((image) => (image as HTMLImageElement).naturalWidth),
+  ).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Remove avatar", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Avatar removed");
+  await expect(page.getByRole("img", { name: "Profile avatar", exact: true })).toHaveCount(0);
+  expect((await (await page.request.get("/api/files")).json()).files).toHaveLength(1);
+  await page.screenshot({
+    path: `${process.env.SEXTANT_TEST_RUN}/profile-avatar-settings.png`,
+    fullPage: true,
+  });
+});

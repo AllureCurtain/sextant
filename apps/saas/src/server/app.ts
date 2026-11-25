@@ -1,4 +1,8 @@
 import { retryPaymentAlert } from "./payment-alerts";
+
+import { currentAvatar } from "./avatar";
+import { ownedImage } from "./generation-image-input";
+import { avatarRequestSchema } from "./api";
 import { adminUsersQuerySchema, adminUserActionSchema } from "./api";
 import { AccountDeletionError, deleteAccount } from "./account-deletion";
 import { searchAvailable } from "./generation-search";
@@ -135,6 +139,12 @@ async function limitOrReply(c: Context, key: string, limit: number) {
 }
 
 const RATE_LIMIT_RULES = [
+  {
+    match: (p: string) => p.startsWith("/api/account/avatar"),
+    key: "avatar",
+    limit: 30,
+    user: true,
+  },
   {
     match: (p: string) => p === "/api/account/delete",
     key: "account-delete",
@@ -858,6 +868,61 @@ app.post("/api/waitlist", async (c) => {
 
   const created = await getStore().waitlist.join(email, source);
   return c.json({ ok: true }, created ? 201 : 200);
+});
+
+// Private profile images never expose a public R2 URL or fetch a remote image.
+app.get("/api/account/avatar", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+  return c.json(await currentAvatar(getStore(), session.user.id));
+});
+app.post(
+  "/api/account/avatar",
+  bodyLimit({ maxSize: 1024, onError: (c) => c.json({ error: "request too large" }, 413) }),
+  async (c) => {
+    if (c.req.header("origin") !== getEnv().PUBLIC_SITE_URL)
+      return c.json({ error: "invalid origin" }, 403);
+    const session = await requireUser(c.req.raw);
+    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const input = avatarRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "invalid avatar selection" }, 400);
+    const store = getStore();
+    if (input.data.fileId) {
+      try {
+        await ownedImage(store.files, getEnv().BUCKET, session.user.id, input.data.fileId);
+      } catch {
+        return c.json(
+          { error: "Choose an available owned PNG, JPEG or WebP image up to 4 MiB" },
+          400,
+        );
+      }
+    }
+    if (!(await store.users.setAvatar(session.user.id, input.data.fileId)))
+      return c.json({ error: "Avatar selection changed; refresh and retry" }, 409);
+    return c.json(await currentAvatar(store, session.user.id));
+  },
+);
+app.get("/api/account/avatar/image", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+  const store = getStore();
+  const avatar = await currentAvatar(store, session.user.id);
+  if (!avatar.fileId || avatar.fileId !== c.req.query("fileId"))
+    return c.json({ error: "not found" }, 404);
+  try {
+    const image = await ownedImage(store.files, getEnv().BUCKET, session.user.id, avatar.fileId);
+    return new Response(image.bytes, {
+      headers: {
+        "Content-Type": image.contentType,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        Vary: "Cookie",
+      },
+    });
+  } catch {
+    return c.json({ error: "image unavailable" }, 404);
+  }
 });
 
 // ── File storage (R2) ──────────────────────────────────────────────────────
