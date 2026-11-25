@@ -6,6 +6,7 @@ import { withDataContext, deferDataWork } from "./data/context";
 import { localRateLimits } from "./rate-limit";
 import { generationRequestSchema, type GenerationRequest } from "./api";
 import type { TaskRecord } from "./data/contracts";
+import { readGeneratedAudio } from "./generation-audio";
 import {
   generationModel,
   generationPayload,
@@ -56,7 +57,7 @@ async function invoke(input: GenerationRequest): Promise<unknown> {
       signal: AbortSignal.timeout(90000),
     });
     if (!response.ok) throw new Error("Inference unavailable");
-    out = await response.json();
+    out = input.kind === "speech" ? response.body : await response.json();
   } else {
     if (!env.AI) throw new Error("Inference unavailable");
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -122,13 +123,28 @@ export async function processGeneration(id: string) {
   const task = await store.claim(id, lease, Date.now());
   if (!task) return;
   let fileId: string | undefined;
+  let stage = "input";
   try {
     const input = generationRequestSchema.parse(JSON.parse(task.input));
     if (task.model !== generationModel(input))
       throw new Error("Generation model configuration changed");
+    stage = "inference";
     const output = await invoke(input);
+    stage = "output";
     let result: string;
-    if (input.kind === "image") {
+    if (input.kind === "speech") {
+      const bytes = await readGeneratedAudio(output);
+      stage = "storage";
+      const file = await uploadFile(
+        getStore().files,
+        getEnv().BUCKET,
+        task.userId,
+        new File([bytes], "generated-speech.mp3", { type: "audio/mpeg" }),
+        fileQuota(getEnv()),
+      );
+      fileId = file.id;
+      result = `/api/files/${file.id}/download`;
+    } else if (input.kind === "image") {
       const { image } = z
         .object({
           image: z
@@ -141,6 +157,7 @@ export async function processGeneration(id: string) {
       const bytes = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
       if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff)
         throw new Error("Invalid image output");
+      stage = "storage";
       const file = await uploadFile(
         getStore().files,
         getEnv().BUCKET,
@@ -151,9 +168,10 @@ export async function processGeneration(id: string) {
       fileId = file.id;
       result = `/api/files/${file.id}/download`;
     } else result = structuredGenerationResult(input, output);
+    stage = "settlement";
     if (!(await store.settle(id, lease, result, null))) throw new Error("Generation lease expired");
   } catch {
-    console.error(JSON.stringify({ event: "generation_failed" }));
+    console.error(JSON.stringify({ event: "generation_failed", stage }));
     // An ambiguous successful commit must preserve its result object.
     if ((await store.find(id))?.status === "succeeded") return;
     if (fileId) await deleteFile(getStore().files, getEnv().BUCKET, fileId, task.userId);

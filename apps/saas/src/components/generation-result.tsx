@@ -1,9 +1,11 @@
+import { SpeechResult } from "./speech-result";
 import { decisionResultSchema, decisionTeams, taglinesResultSchema } from "#/lib/ai-results";
 import type { GenerationTask } from "#/server/api";
 
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 export function GenerationResult({ task }: { task: GenerationTask }) {
   if (!task.result) return null;
+  if (task.kind === "speech") return <SpeechResult url={task.result} />;
   if (task.kind === "image")
     return (
       <a

@@ -570,3 +570,16 @@ column, preserving both database adapters without a migration. The frontend
 parses saved results and renders text/lists; malformed provider output refunds
 through the existing terminal transition. External model charges and availability
 remain distinct from one internal credit and controlled provider tests.
+
+## 2026-11-25 — Saved speech through Workers AI (#90)
+
+Reuse durable generation tasks for bounded English speech, selecting an
+allowlisted Aura 2 voice with explicit MP3 encoding. Bound the binary stream in
+time and bytes, validate the file header, and use existing owned R2 upload and
+cleanup contracts. A saved audio control reads the authenticated result URL;
+there are no public uploads or third-party URLs. Preserve one internal credit
+and atomic settlement, with file compensation when a result cannot be committed.
+
+Use a checked-in original silent MP3 for browser decoding/playback acceptance.
+Tests do not depend on paid inference or runtime media tooling. Document real
+provider charges and hosted speech separately from deterministic fixtures.

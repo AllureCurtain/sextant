@@ -291,7 +291,8 @@ failure. Repeated submissions share a task and charge; queued work survives page
 refresh and queue publication failures. The playground also produces five validated
 product taglines and typed Clef/Clef Flash support-ticket decisions with urgency,
 team probabilities and severity. Decisions are saved suggestions for human review.
-Text and image generation are bounded; image editing is unavailable. See [AI acceptance](docs/AI-ACCEPTANCE.md) and the
+Text and image generation are bounded. Speech turns up to 1,000 English characters
+into a private MP3 with eight voices, playback and download. Image editing is unavailable. See [AI acceptance](docs/AI-ACCEPTANCE.md) and the
 [development guide](docs/development.md#durable-ai-generation) for API migration,
 limits and opt-in hosted verification.
 

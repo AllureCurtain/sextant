@@ -774,9 +774,9 @@ for alert thresholds, hosted recovery and launch gates.
 
 ## Durable AI generation
 
-`POST /api/ai/tasks` accepts `{ kind, text, targetLang?, decisionModel? }` with a UUID
+`POST /api/ai/tasks` accepts `{ kind, text, targetLang?, decisionModel?, voice? }` with a UUID
 `Idempotency-Key`. Kinds are `summarize`, `translate`, `chat` (one independent
-question), `image`, `taglines` and `decision`; translation requires a language code.
+question), `image`, `taglines`, `decision` and `speech`; translation requires a language code.
 Decisions accept `decisionModel: "clef" | "clef-flash"` (default `clef`); other
 kinds reject that option. Taglines accept up to 2,000 characters, and support
 tickets require 10–4,000 characters. Responses are 202
@@ -807,7 +807,14 @@ Provider probabilities, chosen team, score and legend are validated before
 settlement. Both results are JSON strings in the existing task `result` field;
 see `src/lib/ai-results.ts` for the structured schemas. The UI parses and renders
 them without executing generated markup. Malformed results fail/refund.
-Supported image editing, speech and streaming conversations are not included.
+Speech accepts up to 1,000 English characters and eight allowlisted voices
+(default `luna`); see `src/lib/ai-speech.ts`. Speech uses `@cf/deepgram/aura-2-en`with explicit MP3 encoding. Read the binary
+stream with a separate 30-second deadline and a 4 MiB cap, validate its MP3 header,
+and save it as an owned R2 file. Task results use the same authenticated download
+URL as generated images. File quotas apply; malformed audio and failed storage
+release the credit, and failed settlement cleans the generated object. Stream
+cancellation bounds local resource use, not guaranteed provider compute costs.
+Supported image editing and streaming conversations are not included.
 
 Queues carry task IDs only. Each task permits one model attempt under a
 three-minute lease with a 90-second invocation deadline. Queued work expires
@@ -830,7 +837,8 @@ fixed loopback origin in `APP_ENV=test`; never set it on a hosted Worker.
 `pnpm test:ai:hosted` verifies real text generation on the configured dedicated
 Sextant staging origin; `--image` adds one image generation. `--structured` runs
 only one tagline task and one Clef task instead, and cannot be combined with
-`--image`. This tests real inference only when explicitly run; local fixtures
+`--image`. `--speech` instead exercises one saved MP3 task and cannot be
+combined with the other modes. This tests real inference only when explicitly run; local fixtures
 do not prove model availability or provider billing. It creates two
 fixture accounts, checks ownership/idempotency/credits and writes sanitized
 results under ignored `.sextant.local/ai-acceptance/`. It requires the deployed

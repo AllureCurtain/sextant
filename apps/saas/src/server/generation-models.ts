@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { SPEECH_MODEL } from "./generation-audio";
 import { decisionResultSchema, severityLevels, taglinesResultSchema } from "../lib/ai-results";
 import type { GenerationRequest } from "./api";
 
 export const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 export const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export function generationModel(input: GenerationRequest) {
+  if (input.kind === "speech") return SPEECH_MODEL;
   return input.kind === "image"
     ? IMAGE_MODEL
     : input.kind === "decision"
@@ -12,6 +14,8 @@ export function generationModel(input: GenerationRequest) {
       : TEXT_MODEL;
 }
 export function generationPayload(input: GenerationRequest) {
+  if (input.kind === "speech")
+    return { text: input.text, speaker: input.voice ?? "luna", encoding: "mp3" as const };
   if (input.kind === "image") return { prompt: input.text, steps: 4 };
   if (input.kind === "decision")
     return {

@@ -15,8 +15,9 @@ let passed = false;
 let deployedRevision;
 try {
   assert(
-    !(process.argv.includes("--structured") && process.argv.includes("--image")),
-    "Choose structured or image acceptance, not both",
+    ["--structured", "--image", "--speech"].filter((flag) => process.argv.includes(flag)).length <=
+      1,
+    "Choose one acceptance mode",
   );
   const origin = new URL(environment.STAGING_SAAS_SITE_URL);
   assert.equal(origin.protocol, "https:");
@@ -73,11 +74,13 @@ try {
   const owner = await register(),
     other = await register();
   assert.equal(await credits(owner), 10);
-  const kinds = process.argv.includes("--structured")
-    ? ["taglines", "decision"]
-    : process.argv.includes("--image")
-      ? ["summarize", "image"]
-      : ["summarize"];
+  const kinds = process.argv.includes("--speech")
+    ? ["speech"]
+    : process.argv.includes("--structured")
+      ? ["taglines", "decision"]
+      : process.argv.includes("--image")
+        ? ["summarize", "image"]
+        : ["summarize"];
   for (const kind of kinds) {
     phase = `${kind}-submission`;
     const before = await credits(owner);
@@ -136,13 +139,23 @@ try {
       assert.equal(result.answers.severity.type, "score");
       assert(result.answers.urgent.noul >= 0 && result.answers.urgent.noul <= 1);
     }
-    if (kind === "image") {
+    if (kind === "image" || kind === "speech") {
       assert.match(task.result, /^\/api\/files\/[0-9a-f-]+\/download$/);
       const file = await request(task.result, owner);
       assert.equal(file.status, 200);
-      assert.equal(file.headers.get("content-type"), "image/jpeg");
+      assert.equal(
+        file.headers.get("content-type"),
+        kind === "speech" ? "audio/mpeg" : "image/jpeg",
+      );
       const bytes = new Uint8Array(await file.arrayBuffer());
-      assert.deepEqual([...bytes.slice(0, 3)], [255, 216, 255]);
+      if (kind === "speech") {
+        assert(bytes.length > 100 && bytes.length <= 4 * 1024 * 1024);
+        assert(
+          (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) ||
+            (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0),
+        );
+      } else assert.deepEqual([...bytes.slice(0, 3)], [255, 216, 255]);
+
       assert.equal((await request(task.result, other)).status, 404);
     }
     const retry = await request("/api/ai/tasks", owner, input, key);

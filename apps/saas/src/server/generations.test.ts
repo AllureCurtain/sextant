@@ -1,4 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { SPEECH_MODEL } from "./generation-audio";
+import { uploadFile, deleteFile } from "./files";
 const { env, tasks, queue, inference } = vi.hoisted(() => ({
   env: {} as Record<string, unknown>,
   tasks: { reserve: vi.fn(), claim: vi.fn(), settle: vi.fn(), find: vi.fn(), maintain: vi.fn() },
@@ -105,8 +108,65 @@ test("model failures do not disclose source or provider credentials", async () =
   inference.mockRejectedValueOnce(new Error("private source and provider-secret"));
   await processGeneration(task.id);
   expect(vi.mocked(console.error).mock.calls).toEqual([
-    [JSON.stringify({ event: "generation_failed" })],
+    [JSON.stringify({ event: "generation_failed", stage: "inference" })],
   ]);
+  expect(tasks.settle).toHaveBeenCalledExactlyOnceWith(
+    task.id,
+    expect.any(String),
+    null,
+    "generation_failed",
+  );
+});
+
+test("speech stores an owned MP3 and compensates its file when settlement fails", async () => {
+  const input = { kind: "speech", text: "A small announcement", voice: "athena" };
+  tasks.claim.mockResolvedValueOnce({
+    ...task,
+    kind: "speech",
+    model: SPEECH_MODEL,
+    input: JSON.stringify(input),
+  });
+  const audio = readFileSync(new URL("../../../../tests/fixtures/speech.mp3", import.meta.url));
+  inference.mockResolvedValueOnce(new Response(audio).body);
+  vi.mocked(uploadFile).mockResolvedValueOnce({
+    id: "00000000-0000-4000-8000-000000000001",
+    name: "generated-speech.mp3",
+    sizeBytes: audio.byteLength,
+  });
+  tasks.settle.mockResolvedValueOnce(false);
+  await processGeneration(task.id);
+  expect(inference).toHaveBeenCalledWith(SPEECH_MODEL, {
+    text: input.text,
+    speaker: "athena",
+    encoding: "mp3",
+  });
+  const file = vi.mocked(uploadFile).mock.calls[0][3];
+  expect(file.name).toBe("generated-speech.mp3");
+  expect(file.type).toBe("audio/mpeg");
+  expect(vi.mocked(deleteFile)).toHaveBeenCalledWith(
+    undefined,
+    undefined,
+    "00000000-0000-4000-8000-000000000001",
+    task.userId,
+  );
+  expect(tasks.settle).toHaveBeenLastCalledWith(
+    task.id,
+    expect.any(String),
+    null,
+    "generation_failed",
+  );
+});
+
+test("invalid speech never creates a file or commits its credit", async () => {
+  tasks.claim.mockResolvedValueOnce({
+    ...task,
+    kind: "speech",
+    model: SPEECH_MODEL,
+    input: JSON.stringify({ kind: "speech", text: "Hello" }),
+  });
+  inference.mockResolvedValueOnce(new Response("invalid audio").body);
+  await processGeneration(task.id);
+  expect(uploadFile).not.toHaveBeenCalled();
   expect(tasks.settle).toHaveBeenCalledExactlyOnceWith(
     task.id,
     expect.any(String),

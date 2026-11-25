@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { speechTextLimit, speechVoiceSchema } from "../lib/ai-speech";
 
 /**
  * API contract for the SaaS app's own JSON endpoints (auth lives under
@@ -285,11 +286,13 @@ export const generationKindSchema = z.enum([
   "image",
   "taglines",
   "decision",
+  "speech",
 ]);
 export const generationRequestSchema = z
   .strictObject({
     kind: generationKindSchema,
     text: z.string().trim().min(1).max(16000),
+    voice: speechVoiceSchema.optional(),
     decisionModel: z.enum(["clef", "clef-flash"]).optional(),
     targetLang: z
       .string()
@@ -313,6 +316,12 @@ export const generationRequestSchema = z
   )
   .refine((value) => !value.decisionModel || value.kind === "decision", {
     message: "Decision model is only supported for decisions",
+  })
+  .refine((value) => value.kind !== "speech" || value.text.length <= speechTextLimit, {
+    message: "Speech requires at most 1000 characters",
+  })
+  .refine((value) => !value.voice || value.kind === "speech", {
+    message: "Voice is only supported for speech",
   });
 export type GenerationRequest = z.infer<typeof generationRequestSchema>;
 export const generationTaskSchema = z.object({
