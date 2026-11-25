@@ -188,3 +188,9 @@ pageviews and the provider-owned collection boundary.
 Optional `brand.logoLight` and `brand.logoDark` are local public asset paths. Put the referenced assets into **both** apps' `public/` directories because they deploy separately. If only one is configured it serves both modes. SaaS public and auth headers select the current theme; the always-dark app rail uses the dark asset. Brand text remains visible and accessible if an image fails. Logos are decorative beside that text. No remote asset is fetched by configuration.
 
 Astro deliberately retains its warm, light content palette and uses the light logo (falling back to the dark asset). The SaaS theme preference does not affect the independently deployed content site. Social preview images and favicons remain separately configured under `seo`.
+
+## Optional support chat
+
+Crisp loads only in production by default, when `widgets.chat` is true and the Worker has a valid UUID `CRISP_WEBSITE_ID`. Set the public build variable `VITE_CHAT_IN_DEVELOPMENT=true` only when intentionally checking the widget locally. Missing/invalid configuration or blocked requests leaves navigation usable. A document contains one Crisp embed, preserved across React remounts; a failed script load can retry on the next mount. Disabling chat requires rebuilding and reloading the document, not an attempt to unload third-party state dynamically.
+
+The integration does not send account identifiers or messages. Local acceptance intercepts the embed script; workspace delivery and support-agent behavior require the owner's Crisp setup and are not established by a loader test.

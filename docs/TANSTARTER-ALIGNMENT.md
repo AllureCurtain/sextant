@@ -254,3 +254,7 @@ The shared config now supports validated light/dark/system defaults and local li
 ## Profile avatars (#112)
 
 Settings now uploads and assigns owned ready raster files, displays the current private avatar in account navigation and removes selection without deleting user files. Both database adapters guard assignment; display rechecks ownership and current selection. The deliberate difference is an owner-only image endpoint rather than a public avatar URL. See `PROFILE-AVATARS.md` for storage and provider-metadata boundaries.
+
+## Support chat lifecycle (#116)
+
+Crisp now uses the benchmark's production-only default and a guarded document-level embed. Explicit local opt-in, missing configuration and blocked script behavior are tested without a real support conversation. Owner workspace acceptance remains distinct from these loader contracts.

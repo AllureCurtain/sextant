@@ -7,10 +7,11 @@ test("configured public identity, metadata, contacts and navigation reach both a
   page,
   request,
 }) => {
+  const chatEnabled = siteConfig.widgets.chat && process.env.VITE_CHAT_IN_DEVELOPMENT === "true";
   let chatConfigRequests = 0;
   await page.route("**/api/config", (route) => {
     chatConfigRequests += 1;
-    return route.fulfill({ json: { crisp: "site-config-fixture" } });
+    return route.fulfill({ json: { crisp: "00000000-0000-4000-8000-000000000001" } });
   });
   // Exercise loaders without sending data to optional third-party providers.
   await page.route("https://client.crisp.chat/**", (route) =>
@@ -62,10 +63,8 @@ test("configured public identity, metadata, contacts and navigation reach both a
   if (!siteConfig.widgets.themeToggle)
     await expect(page.getByRole("button", { name: /Switch to .* theme/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Open menu", exact: true }).click();
-  await expect(page.locator('script[src*="client.crisp.chat"]')).toHaveCount(
-    siteConfig.widgets.chat ? 1 : 0,
-  );
-  if (siteConfig.widgets.chat) expect(chatConfigRequests).toBeGreaterThan(0);
+  await expect(page.locator('script[src*="client.crisp.chat"]')).toHaveCount(chatEnabled ? 1 : 0);
+  if (chatEnabled) expect(chatConfigRequests).toBeGreaterThan(0);
   else expect(chatConfigRequests).toBe(0);
   const mobile = page.getByRole("navigation", { name: "Mobile navigation", exact: true });
   for (const link of siteConfig.navigation.public)

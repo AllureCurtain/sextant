@@ -1219,3 +1219,7 @@ limits through the actual Worker with isolated storage.
 `pnpm --filter @sextant/saas validate:blog` validates the same English frontmatter
 contract used by the application and runs automatically before a SaaS build.
 Configure `siteConfig.blog.pageSize`; see [Blog authoring](BLOG.md).
+
+### Chat loader acceptance (#116)
+
+`VITE_CHAT_IN_DEVELOPMENT` defaults to false; production needs no development override. `node scripts/test-runtime.mjs e2e --site-config --chat` runs intercepted local widget acceptance with the explicit opt-in. The normal site-config run verifies development makes no chat configuration/embed request. Both variants use no real Crisp communication. The public variable is documented in `apps/saas/.env.example`; the existing server-side `CRISP_WEBSITE_ID` remains in `.dev.vars.example`.
