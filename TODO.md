@@ -58,4 +58,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 37  | Administrator search and account management (#60)                              | done     |
 | 38  | Newsletter synchronization and provider configuration (#61)                    | done     |
 | 39  | Deterministic newsletter lease acceptance (#69)                                | done     |
-| 40  | Restore app navigation on small screens (#71)                                  | active   |
+| 40  | Restore app navigation on small screens (#71)                                  | done     |
