@@ -1079,3 +1079,32 @@ additional environment variable is required.
 real caption task on dedicated no-index staging. It verifies private files/tasks
 and one credit across repeated requests; use independently of other acceptance
 modes. Controlled model doubles and real inference are recorded separately.
+
+### Image model choice and editing
+
+`POST /api/ai/tasks` accepts `imageModel: "schnell" | "klein-4b" | "klein-9b"`
+for `kind: "image"` (Schnell is the default). `kind: "edit-image"` requires an
+owned `fileId`, 1–1000 characters of `text`, a Klein `imageModel` (4B by default),
+and optional `editStyle: "custom" | "watercolor" | "studio" | "illustration"`.
+Fields for unrelated kinds are rejected before credit reservation.
+
+Editing uses one private JPEG/PNG/WebP source up to 4 MiB. The provider requires
+references smaller than 512 pixels on each side. The browser resizes larger local
+images to fit 511 × 511 before upload; API callers must meet the same dimensions.
+The worker rechecks ownership, ready state, signatures, dimensions and read bounds.
+The source remains in Files; deleting it before processing can fail the task and
+refund its credit. Klein generation/editing requests fixed 512 × 512 output through
+the documented multipart binding. No server-side remote image URL is fetched.
+
+Generated JPEG/PNG results are bounded to 8 MiB and 2048 pixels per side, validated
+by signature/dimension headers and stored as a separate owned file. These checks
+are not full decoding; browser fixtures exercise decoding and saved previews.
+Invalid output, quota/storage errors and stale settlement follow refund/cleanup
+contracts. As with all image generation, review correctness before publication.
+
+`pnpm test:ai:hosted --edit` runs one real Klein 4B edit on the original fixture.
+`--edit --model klein-9b` explicitly chooses one 9B edit. `--image --model klein-4b`
+or `klein-9b` exercises generation (plus the existing text task). These are bounded
+opt-in provider calls, distinct from controlled fixture tests and internal credits.
+No paid-plan upgrade, new dependency, secret or migration is performed. Sextant
+uses Workers AI for these capabilities; it does not claim fal integration.

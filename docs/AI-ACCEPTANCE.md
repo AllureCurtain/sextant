@@ -213,3 +213,47 @@ build. The combined browser run includes both speech playback and image upload/
 caption persistence. An earlier local run connected to a leftover review server
 and is invalid evidence; #98 tracks rejecting such stale servers. The clean run
 used fresh state after the stale process was stopped.
+
+## Image editing and model choices (#92)
+
+Saved image editing uses an owned reference, custom/style instructions and a
+Klein 4B or 9B model. Generation additionally offers these models while retaining
+Flux Schnell as default. Reference images are resized locally for the provider's
+sub-512-pixel limit, then revalidated from owned ready R2 records at execution.
+Both Klein paths use fixed 512 × 512 output. Result signatures/dimensions and
+bytes are bounded before private storage, with compensation on failed settlement.
+
+Controlled tests cover multipart binary encoding, model/style selection, source
+ownership, input dimensions, output validation, repeated requests, private result
+files, one-time refunds and browser resize/preview/refresh. Real model evidence
+is recorded separately. The JPEG fixture is an original illustration conversion,
+not a model-quality sample.
+
+Official sources checked during implementation:
+
+- [Klein 4B model](https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/).
+- [Klein 9B launch and binding examples](https://developers.cloudflare.com/changelog/post/2026-01-28-flux-2-klein-9b-workers-ai/): multipart `input_image_0`, width/height, shared 4B/9B reference format and input dimensions.
+
+A direct 4B provider-contract probe returned a valid 512-square watercolor JPEG
+from the original sailboat input. That isolated probe does not establish hosted
+queue/credit/file acceptance; use the `--edit` acceptance mode for that boundary.
+
+### Observed image edit acceptance
+
+At `46d456450a537e95ae150abb5c1dce4615912acd`, 226 unit tests, 62 D1
+integration tests (six expected skips), 31 browser tests (two optional analytics
+skips), format/lint/typechecks and the SaaS build passed. Browser acceptance
+resized a 1000 × 800 local PNG before upload, selected Klein 9B/watercolor, decoded
+the private saved JPEG and retained it after refresh. Unit tests also confirm
+file compensation when edited-result settlement fails. The final branch rebases
+these same runtime changes onto merged caption PR #97.
+
+Dedicated PostgreSQL staging completed real edit acceptance for Klein 4B at
+`2026-11-25T17:44:32.028Z` and Klein 9B at `2026-11-25T17:46:42.462Z` using
+that revision. Each run created one task from the original sailboat source,
+persisted its JPEG privately, denied cross-user task/file access, and settled
+exactly one credit across three submissions. Poll/check intervals were 22.326
+and 19.376 seconds, not inference benchmarks. A separate direct 4B contract
+probe was visually checked as a watercolor boat. These bounded samples do not
+establish general image quality; the dedicated acceptance checks bytes/access
+and accounting. The owner's staging Cron pause and test email mode were preserved.

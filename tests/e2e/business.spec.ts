@@ -362,3 +362,43 @@ test("caption uploads a private image, selects a preset and keeps its result aft
   ).toBeVisible();
   await expect(page.getByText("9 credits available", { exact: true })).toBeVisible();
 });
+
+test("image editing resizes a local source and saves the selected style result", async ({
+  page,
+}) => {
+  await signup(page);
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Edit image", exact: true }).click();
+  await page.getByLabel("Image model", { exact: true }).selectOption("klein-9b");
+  await page.getByLabel("Edit style", { exact: true }).selectOption("watercolor");
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000;
+    canvas.height = 800;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "teal";
+    ctx.fillRect(0, 0, 1000, 800);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByLabel("Source image", { exact: true }).setInputFiles({
+    name: "large.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png, "base64"),
+  });
+  await expect(page.getByRole("status")).toContainText("Ready: large-resized.png");
+  await page
+    .getByLabel("Edit instructions", { exact: true })
+    .fill("Keep the color and make a watercolor painting.");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByText("edit-image · succeeded", { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
+  const result = page.getByRole("img", { name: "Saved generated image", exact: true });
+  await expect(result).toBeVisible();
+  await expect
+    .poll(() => result.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0))
+    .toBe(true);
+  await page.reload();
+  await expect(result).toBeVisible();
+  await expect(page.getByText("9 credits available", { exact: true })).toBeVisible();
+});

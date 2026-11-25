@@ -23,12 +23,12 @@ export function matchesImageType(bytes: Uint8Array, type: string): boolean {
   return false;
 }
 
-export async function ownedImageDataUrl(
+export async function ownedImage(
   store: AppStore["files"],
   bucket: R2Bucket,
   userId: string,
   fileId: string,
-): Promise<string> {
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; contentType: string }> {
   const row = await store.findOwned(fileId, userId);
   if (
     !row ||
@@ -60,10 +60,7 @@ export async function ownedImageDataUrl(
       offset += chunk.length;
     }
     if (!matchesImageType(bytes, row.contentType)) throw new Error("Invalid image format");
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 8192)
-      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    return `data:${row.contentType};base64,${btoa(binary)}`;
+    return { bytes, contentType: row.contentType };
   };
   try {
     return await Promise.race([
@@ -77,4 +74,19 @@ export async function ownedImageDataUrl(
     void reader.cancel().catch(() => {});
     reader.releaseLock();
   }
+}
+
+export function imageDataUrl({ bytes, contentType }: { bytes: Uint8Array; contentType: string }) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return `data:${contentType};base64,${btoa(binary)}`;
+}
+export async function ownedImageDataUrl(
+  store: AppStore["files"],
+  bucket: R2Bucket,
+  userId: string,
+  fileId: string,
+) {
+  return imageDataUrl(await ownedImage(store, bucket, userId, fileId));
 }

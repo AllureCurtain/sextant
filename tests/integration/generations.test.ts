@@ -319,3 +319,87 @@ test.each(["missing", "unowned", "malformed", "truncated", "unready"])(
   },
   20000,
 );
+
+test.each(["klein-4b", "klein-9b"])(
+  "editing with %s keeps source and result private and settles once",
+  async (imageModel) => {
+    const owner = await register(),
+      other = await register();
+    const fileId = await uploadCaptionImage(owner),
+      key = crypto.randomUUID();
+    const input = {
+      kind: "edit-image",
+      fileId,
+      text: "SLOW_FIXTURE Keep the boat",
+      imageModel,
+      editStyle: "watercolor",
+    };
+    const create = () => api(owner, "ai/tasks", "POST", input, { "Idempotency-Key": key });
+    const responses = await Promise.all([create(), create()]);
+    expect(responses.map((r) => r.status)).toEqual([202, 202]);
+    const [a, b] = await Promise.all(responses.map((r) => r.json()));
+    expect(a.id).toBe(b.id);
+    const task = await terminal(owner, a.id);
+    expect(task.status).toBe("succeeded");
+    expect(task.result).toMatch(/^\/api\/files\/[a-f0-9-]+\/download$/);
+    const output = await api(owner, task.result.slice(5));
+    expect(output.headers.get("content-type")).toBe("image/jpeg");
+    expect((await output.arrayBuffer()).byteLength).toBeGreaterThan(100);
+    expect((await api(other, task.result.slice(5))).status).toBe(404);
+    expect((await api(other, `ai/tasks/${task.id}`)).status).toBe(404);
+    expect((await api(owner, `files/${fileId}/download`)).status).toBe(200);
+    expect((await (await create()).json()).id).toBe(task.id);
+    expect((await balance(owner)).credits).toBe(9);
+    const ledger = (await entries(owner)).entries;
+    expect(ledger.filter((e: { kind: string }) => e.kind === "reserve")).toHaveLength(1);
+    expect(ledger.filter((e: { kind: string }) => e.kind === "commit")).toHaveLength(1);
+  },
+  20000,
+);
+test.each(["missing", "unowned", "invalid-output"])(
+  "image editing %s refunds without leaking a result file",
+  async (mode) => {
+    const owner = await register();
+    const fileId =
+      mode === "missing"
+        ? crypto.randomUUID()
+        : await uploadCaptionImage(mode === "unowned" ? await register() : owner);
+    const key = crypto.randomUUID();
+    const input = {
+      kind: "edit-image",
+      fileId,
+      text: mode === "invalid-output" ? "INVALID_FIXTURE" : "Edit image",
+    };
+    const create = () => api(owner, "ai/tasks", "POST", input, { "Idempotency-Key": key });
+    const response = await create();
+    expect(response.status).toBe(202);
+    expect((await terminal(owner, (await response.json()).id)).status).toBe("failed");
+    await create();
+    expect((await balance(owner)).credits).toBe(10);
+    expect(
+      (await entries(owner)).entries.filter((e: { kind: string }) => e.kind === "release"),
+    ).toHaveLength(1);
+    expect((await (await api(owner, "files")).json()).files).toHaveLength(
+      mode === "invalid-output" ? 1 : 0,
+    );
+  },
+  20000,
+);
+test.each(["schnell", "klein-4b", "klein-9b"])(
+  "image generation selects %s and saves a validated result",
+  async (imageModel) => {
+    const account = await register();
+    const response = await api(
+      account,
+      "ai/tasks",
+      "POST",
+      { kind: "image", text: "A boat", imageModel },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    expect(response.status).toBe(202);
+    const task = await terminal(account, (await response.json()).id);
+    expect(task.status).toBe("succeeded");
+    expect((await balance(account)).credits).toBe(9);
+  },
+  20000,
+);

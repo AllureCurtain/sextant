@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IMAGE_MODEL_VALUES, EDIT_STYLE_VALUES } from "../lib/ai-image";
 import { speechTextLimit, speechVoiceSchema } from "../lib/ai-speech";
 
 import { CAPTION_STYLE_VALUES } from "../lib/ai-caption";
@@ -291,6 +292,7 @@ export const generationKindSchema = z.enum([
   "speech",
 
   "caption",
+  "edit-image",
 ]);
 export const generationRequestSchema = z
   .strictObject({
@@ -299,6 +301,8 @@ export const generationRequestSchema = z
     voice: speechVoiceSchema.optional(),
 
     fileId: z.uuid().optional(),
+    imageModel: z.enum(IMAGE_MODEL_VALUES).optional(),
+    editStyle: z.enum(EDIT_STYLE_VALUES).optional(),
     captionStyle: z.enum(CAPTION_STYLE_VALUES).optional(),
     decisionModel: z.enum(["clef", "clef-flash"]).optional(),
     targetLang: z
@@ -327,9 +331,27 @@ export const generationRequestSchema = z
       message: "Caption requires an uploaded image and at most 1000 instruction characters",
     },
   )
-  .refine((value) => value.kind === "caption" || (!value.fileId && !value.captionStyle), {
-    message: "Image input and caption style are only supported for captions",
+  .refine((value) => value.kind === "caption" || value.kind === "edit-image" || !value.fileId, {
+    message: "Image input is only supported for captions or image editing",
   })
+  .refine((value) => !value.captionStyle || value.kind === "caption", {
+    message: "Caption style is only supported for captions",
+  })
+  .refine((value) => !value.editStyle || value.kind === "edit-image", {
+    message: "Edit style is only supported for image editing",
+  })
+  .refine((value) => !value.imageModel || value.kind === "image" || value.kind === "edit-image", {
+    message: "Image model is only supported for image tasks",
+  })
+  .refine(
+    (value) =>
+      value.kind !== "edit-image" ||
+      (Boolean(value.fileId) && value.text.length <= 1000 && value.imageModel !== "schnell"),
+    {
+      message:
+        "Editing requires an uploaded image, a Klein model and at most 1000 instruction characters",
+    },
+  )
   .refine((value) => !value.decisionModel || value.kind === "decision", {
     message: "Decision model is only supported for decisions",
   })

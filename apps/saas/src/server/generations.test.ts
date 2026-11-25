@@ -1,5 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { ownedImage } from "./generation-image-input";
+import { generationModel } from "./generation-models";
 import { SPEECH_MODEL } from "./generation-audio";
 import { uploadFile, deleteFile } from "./files";
 const { env, tasks, queue, inference } = vi.hoisted(() => ({
@@ -13,6 +15,10 @@ vi.mock("./data", () => ({ getStore: () => ({ tasks }) }));
 vi.mock("./data/context", () => ({
   withDataContext: (run: () => unknown) => run(),
   deferDataWork: vi.fn(),
+}));
+vi.mock("./generation-image-input", async (original) => ({
+  ...(await original<typeof import("./generation-image-input")>()),
+  ownedImage: vi.fn(),
 }));
 vi.mock("./files", () => ({ uploadFile: vi.fn(), deleteFile: vi.fn(), fileQuota: vi.fn() }));
 import {
@@ -168,6 +174,60 @@ test("invalid speech never creates a file or commits its credit", async () => {
   await processGeneration(task.id);
   expect(uploadFile).not.toHaveBeenCalled();
   expect(tasks.settle).toHaveBeenCalledExactlyOnceWith(
+    task.id,
+    expect.any(String),
+    null,
+    "generation_failed",
+  );
+});
+
+test("edited image uses the chosen model and compensates a file when settlement fails", async () => {
+  const edit = {
+    kind: "edit-image" as const,
+    text: "Keep the boat",
+    fileId: "00000000-0000-4000-8000-000000000002",
+    imageModel: "klein-9b" as const,
+    editStyle: "watercolor" as const,
+  };
+  tasks.claim.mockResolvedValueOnce({
+    ...task,
+    kind: edit.kind,
+    model: generationModel(edit),
+    input: JSON.stringify(edit),
+  });
+  const source = readFileSync(new URL("../../../../tests/fixtures/caption.png", import.meta.url));
+  vi.mocked(ownedImage).mockResolvedValueOnce({
+    bytes: new Uint8Array(source),
+    contentType: "image/png",
+  });
+  const result = readFileSync(
+    new URL("../../../../tests/fixtures/generated-image.jpg", import.meta.url),
+  );
+  inference.mockResolvedValueOnce({ image: result.toString("base64") });
+  vi.mocked(uploadFile).mockResolvedValueOnce({
+    id: "00000000-0000-4000-8000-000000000003",
+    name: "generated-image.jpg",
+    sizeBytes: result.length,
+  });
+  tasks.settle.mockResolvedValueOnce(false);
+  await processGeneration(task.id);
+  expect(inference.mock.calls[0][0]).toBe("@cf/black-forest-labs/flux-2-klein-9b");
+  const { multipart } = inference.mock.calls[0][1];
+  const form = await new Response(multipart.body, {
+    headers: { "content-type": multipart.contentType },
+  }).formData();
+  expect(form.get("prompt")).toContain("watercolor");
+  expect(new Uint8Array(await (form.get("input_image_0") as File).arrayBuffer())).toEqual(
+    new Uint8Array(source),
+  );
+  expect(uploadFile).toHaveBeenCalledOnce();
+  expect(deleteFile).toHaveBeenCalledWith(
+    undefined,
+    undefined,
+    "00000000-0000-4000-8000-000000000003",
+    task.userId,
+  );
+  expect(tasks.settle).toHaveBeenLastCalledWith(
     task.id,
     expect.any(String),
     null,

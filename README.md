@@ -335,3 +335,8 @@ JPEG, PNG or WebP up to 4 MiB, choose brief, detailed or accessible alt text, an
 review the saved result. Source uploads remain in Files until deleted. Caption
 tasks send the selected image to Workers AI and use the same one-credit refund
 contract as other tasks. See `docs/AI-ACCEPTANCE.md` for tested provider boundaries.
+
+Image generation offers Flux Schnell and Flux 2 Klein 4B/9B. Image editing uses
+an owned source, a Klein model and custom, watercolor, studio or illustration
+instructions. The browser resizes edit inputs to fit 511 × 511 pixels before
+upload; new results are saved as separate private files with a preview.
