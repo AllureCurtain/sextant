@@ -1,12 +1,21 @@
 import { siteConfig } from "@sextant/site-config";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "#/components/site-header";
-import { listPosts, formatPostDate } from "#/lib/blog";
+import { getBlogPage, formatPostDate } from "#/lib/blog";
 
-export const Route = createFileRoute("/blog/")({ component: BlogIndex });
+export const Route = createFileRoute("/blog/")({
+  validateSearch: (search: Record<string, unknown>): { page?: number } => ({
+    page:
+      Number.isSafeInteger(Number(search.page)) && Number(search.page) > 0
+        ? Number(search.page)
+        : 1,
+  }),
+  component: BlogIndex,
+});
 
 function BlogIndex() {
-  const posts = listPosts();
+  const { page } = Route.useSearch();
+  const { posts, currentPage, totalPages } = getBlogPage(page ?? 1);
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />
@@ -28,7 +37,16 @@ function BlogIndex() {
                 params={{ slug: post.slug }}
                 className="group block rounded-xl border border-border bg-panel p-6 shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="flex items-center gap-3 text-xs text-ink-3">
+                {post.image && (
+                  <img
+                    src={post.image}
+                    alt={post.imageAlt ?? ""}
+                    loading="lazy"
+                    className="mb-4 aspect-video w-full rounded-lg object-cover"
+                  />
+                )}
+                <div className="flex flex-wrap items-center gap-3 text-xs text-ink-3">
+                  {post.category && <span>{post.category}</span>}
                   <time dateTime={post.date}>{formatPostDate(post.date)}</time>
                   {post.tags.length > 0 && (
                     <span className="flex items-center gap-1.5">
@@ -52,6 +70,29 @@ function BlogIndex() {
             </li>
           ))}
         </ul>
+        {posts.length === 0 && <p>No posts published yet.</p>}
+        <nav
+          aria-label="Blog pages"
+          className="mt-8 flex items-center justify-between gap-4 text-sm"
+        >
+          {currentPage > 1 ? (
+            <Link to="/blog" search={{ page: currentPage - 1 }}>
+              Previous posts
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span>
+            Page {currentPage} of {totalPages}
+          </span>
+          {currentPage < totalPages ? (
+            <Link to="/blog" search={{ page: currentPage + 1 }}>
+              Next posts
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
       </main>
     </div>
   );

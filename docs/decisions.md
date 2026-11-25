@@ -647,3 +647,10 @@ avoiding a schema migration or public folder API. Use creation-time/UUID keyset
 pagination with per-query ownership checks. User upload policy is server-owned,
 fails closed and stays within the existing 10 MiB hard ceiling. AI output and
 image-input validation retain their separate bounded provider contracts.
+
+## 2026-11-25 — Validated English Markdown blog (#110)
+
+Keep the existing author-controlled Vite/Marked pipeline separate from Astro.
+Share one strict frontmatter parser between the application and prebuild, reject
+duplicate slugs and malformed metadata, and add optional covers/categories plus
+stable URL pagination. No Content Collections dependency or CMS is introduced.

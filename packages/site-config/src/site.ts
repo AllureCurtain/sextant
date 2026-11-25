@@ -23,6 +23,7 @@ export const siteConfig = defineSiteConfig({
     discord: null,
   },
   social: [],
+  blog: { pageSize: 2 },
   navigation: {
     public: [
       { to: "/docs", label: "Docs" },

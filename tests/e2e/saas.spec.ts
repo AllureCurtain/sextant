@@ -22,3 +22,23 @@ test.describe("saas app", () => {
     expect(response?.status()).toBe(200);
   });
 });
+
+test("blog URL pagination survives refresh and article navigation", async ({ page }) => {
+  await page.goto("/blog?page=2");
+  await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 2 of 2");
+  await expect(page.locator("main ul > li")).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 2 of 2");
+  await page.getByRole("link", { name: "Previous posts" }).click();
+  await expect(page.locator("main ul > li")).toHaveCount(2);
+  await page.locator("main ul > li a").first().click();
+  await expect(page.locator("article h1")).toBeVisible();
+  await page.getByRole("link", { name: "All posts", exact: false }).click();
+  await page.getByRole("link", { name: "Next posts" }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await page.goto("/blog?page=999");
+  await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 2 of 2");
+  await page.goto("/blog?page=invalid");
+  await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 1 of 2");
+  expect((await page.goto("/blog/missing-acceptance-post"))?.status()).toBe(404);
+});

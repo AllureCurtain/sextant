@@ -1213,3 +1213,9 @@ for private folder fields, pagination cursors, quota semantics and AI exceptions
 
 Run `pnpm test:storage` or `pnpm test:postgres:storage` to verify configured upload
 limits through the actual Worker with isolated storage.
+
+### Blog metadata and pagination (#110)
+
+`pnpm --filter @sextant/saas validate:blog` validates the same English frontmatter
+contract used by the application and runs automatically before a SaaS build.
+Configure `siteConfig.blog.pageSize`; see [Blog authoring](BLOG.md).
