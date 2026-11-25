@@ -1,3 +1,4 @@
+import { adminUsersQuerySchema, adminUserActionSchema } from "./api";
 import { AccountDeletionError, deleteAccount } from "./account-deletion";
 import { generationAvailable, submitGeneration, publicTask } from "./generations";
 import { readiness, authorizedMonitor } from "./readiness";
@@ -145,7 +146,12 @@ const RATE_LIMIT_RULES = [
 ];
 
 app.use("/api/*", async (c, next) => {
-  const rule = RATE_LIMIT_RULES.find((r) => r.match(new URL(c.req.raw.url).pathname));
+  const matched = RATE_LIMIT_RULES.find((r) => r.match(new URL(c.req.raw.url).pathname));
+  // Searching/paging and mutation protection use separate bounded counters.
+  const rule =
+    matched?.key === "admin" && c.req.method === "GET"
+      ? { ...matched, key: "admin-read", limit: 120 }
+      : matched;
   if (rule) {
     const response = await limitOrReply(
       c,
@@ -171,8 +177,8 @@ app.use("/api/*", async (c, next) => {
 // GET (session fetch, OAuth callbacks) and POST (sign-up, sign-in, sign-out)
 // all reach the same handler.
 app.on(["GET", "POST"], "/api/auth/*", (c) => {
-  if (c.req.path === "/api/auth/admin/remove-user")
-    return c.json({ error: "Use the account lifecycle policy" }, 403);
+  if (c.req.path.startsWith("/api/auth/admin/"))
+    return c.json({ error: "Use the application administration policy" }, 403);
   const env = getEnv();
   return handleAuthRequest(
     c.req.raw,
@@ -232,7 +238,13 @@ async function requireUser(request: Request) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return null;
   const user = await getStore().users.find(session.user.id);
-  return user && user.deletionStartedAt === null ? session : null;
+  if (
+    !user ||
+    user.deletionStartedAt !== null ||
+    (user.banned && (!user.banExpires || user.banExpires.getTime() > Date.now()))
+  )
+    return null;
+  return { ...session, user: { ...session.user, role: user.role } };
 }
 
 function isAdmin(session: Awaited<ReturnType<typeof requireUser>>): boolean {
@@ -319,7 +331,12 @@ async function verifyApiKey(request: Request): Promise<string | null> {
   const row = await store.keys.findByHash(await hashApiKey(raw));
   if (!row || row.revokedAt) return null;
   const owner = await store.users.find(row.userId);
-  if (!owner || owner.deletionStartedAt !== null || owner.banned) return null;
+  if (
+    !owner ||
+    owner.deletionStartedAt !== null ||
+    (owner.banned && (!owner.banExpires || owner.banExpires.getTime() > Date.now()))
+  )
+    return null;
 
   await store.keys.touch(row.id);
   return row.userId;
@@ -673,27 +690,45 @@ app.post("/api/notifications/read-all", async (c) => {
 app.get("/api/admin/users", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
-
-  const store = getStore();
-  const users = await store.users.list();
-  const entitlements = await store.credits.accounts();
-  const byUser = new Map(entitlements.map((row) => [row.userId, row]));
-
-  const rows = users.map((u) => {
-    const ent = byUser.get(u.id);
-    return {
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      role: u.role ?? null,
-      banned: u.banned ?? false,
-      plan: ent?.plan ?? null,
-      credits: ent?.credits ?? 0,
-      createdAt: u.createdAt instanceof Date ? u.createdAt.getTime() : Number(u.createdAt),
-    };
-  });
-  return c.json({ users: rows });
+  const input = adminUsersQuerySchema.safeParse(c.req.query());
+  if (!input.success) return c.json({ error: "Invalid search or pagination" }, 400);
+  return c.json(await getStore().admin.list(input.data));
 });
+
+app.get("/api/admin/users/:id", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
+  const user = await getStore().admin.detail(c.req.param("id"));
+  return user ? c.json({ user }) : c.json({ error: "Account not found" }, 404);
+});
+
+app.post(
+  "/api/admin/users/:id/actions",
+  bodyLimit({ maxSize: 4096, onError: (c) => c.json({ error: "request too large" }, 413) }),
+  async (c) => {
+    const session = await requireUser(c.req.raw);
+    if (!session || !isAdmin(session)) return c.json({ error: "forbidden" }, 403);
+    if (c.req.header("origin") !== getEnv().PUBLIC_SITE_URL)
+      return c.json({ error: "invalid origin" }, 403);
+    const input = adminUserActionSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "Confirm a valid action, reason and expiry" }, 400);
+    const changed = await getStore().admin.act(
+      session.user.id,
+      session.session.id,
+      c.req.param("id"),
+      input.data,
+    );
+    if (!changed)
+      return c.json(
+        {
+          error:
+            "Account unavailable or protected. Refresh the list; you cannot modify your own account.",
+        },
+        409,
+      );
+    return c.json({ ok: true });
+  },
+);
 
 // ── Payment webhook ────────────────────────────────────────────────────────
 // Raw body required for signature verification — the provider reads it before

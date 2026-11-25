@@ -1,3 +1,4 @@
+import type { AdminUserRow, AdminUsersQuery, AdminUsersPage, AdminUserAction } from "../api";
 import type { NormalizedPaymentEvent } from "../payments/types";
 
 /** Application records: no database driver or schema types cross this boundary. */
@@ -8,6 +9,7 @@ export interface UserRecord {
   role: string | null;
   deletionStartedAt: number | null;
   banned: boolean | null;
+  banExpires: Date | null;
   createdAt: Date;
 }
 export interface EntitlementRecord {
@@ -175,6 +177,16 @@ export interface TaskStore {
 
 /** Atomic operations include all associated ledger, balance, usage and event writes. */
 export interface AppStore {
+  admin: {
+    list(query: AdminUsersQuery): Promise<AdminUsersPage>;
+    detail(id: string): Promise<AdminUserRow | undefined>;
+    act(
+      actorId: string,
+      sessionId: string,
+      targetId: string,
+      action: AdminUserAction,
+    ): Promise<boolean>;
+  };
   tasks: TaskStore;
   health(): Promise<void>;
   accountDeletion: {
