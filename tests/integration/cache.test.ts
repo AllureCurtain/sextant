@@ -18,7 +18,7 @@ test("cache demo values are private to each user and cannot overwrite internal c
 
   const config = await fetch(`${origin}/api/config`).then((response) => response.json());
   const health = await fetch(`${origin}/api/health`).then((response) => response.json());
-  const configKey = `config:${health.revision}`;
+  const configKey = `server-cache:v1:public-config:${health.revision}:`;
   expect(
     (await api(first, `cache/${configKey}`, "PUT", { value: '{"googleOAuth":true}' })).status,
   ).toBe(200);

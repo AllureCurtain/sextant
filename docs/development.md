@@ -1171,3 +1171,23 @@ The English UI exposes source and target selectors and a swap action. Automatic 
 The implementation uses the existing Workers AI Llama text model, rather than TanStarter's m2m100. The ten languages are interface options, not a guarantee of equal translation quality. Review generated text for the intended audience. No new binding, credential or database migration is required.
 
 `pnpm test:ai:hosted --translate` performs one English-to-French generation on the dedicated staging Worker, checks saved labels, cross-user denial and three requests with one settlement. It does not assess all language pairs.
+
+## Reusable server cache (#102)
+
+`apps/saas/src/server/server-cache.ts` provides `createCacheKey`, `getOrSetCache`, `deleteCache` and `deleteCacheByPrefix`. Pass the existing optional `KV` binding, a Zod result schema, an authoritative fetcher and an integer TTL from 60 to 86400 seconds. `CACHE_TTL` names common durations. `enabled: false` bypasses reads/writes; a missing binding, malformed value or failed cache operation falls back to the original fetcher. Fetcher errors propagate. No new variable or migration is required.
+
+```ts
+const value = await getOrSetCache({
+  kv: env.KV,
+  key: createCacheKey("public-list", revision),
+  ttlSeconds: CACHE_TTL.publicList,
+  schema: resultSchema,
+  fetcher: fetchPublicList,
+});
+```
+
+Only validated JSON values up to 64 KiB are cached. Each KV operation has a one-second waiting budget; Cloudflare may still finish an operation after that deadline. Segment encoding and trailing separators make prefix groups distinct. Keys live under `server-cache:v1:`, separate from the owner-scoped demo and internal maintenance data. Keys must fit 512 UTF-8 bytes. Avoid personal data or secrets in keys and never cache authorization, entitlements or payment decisions.
+
+Exact invalidation reports success/failure. Prefix invalidation lists 100 keys per page and deletes in batches of ten, defaulting to three pages (maximum ten); a returned cursor resumes the sweep. `complete` is false when a listing/deletion fails or the page budget is exhausted. A failed deletion requires another sweep from the beginning. KV is eventually consistent: invalidation is best-effort and concurrent/late writes can repopulate entries. Use short TTLs and deployment/schema version segments instead of relying on an immediate cross-region deletion barrier.
+
+`/api/config` uses the helper with a public response schema and a 60-second TTL. Unavailable/corrupt KV therefore cannot break the public configuration endpoint. The authoritative flags still control actual server operations; cached flags only inform presentation. Existing owner-scoped demo endpoints retain their explicit 503 behavior without a binding.

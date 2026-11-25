@@ -73,6 +73,7 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 50  | Owned image captioning examples (#91)                                          | done     |
 | 51  | Saved image editing examples (#92)                                             | done     |
 | 52  | Source-linked web search examples (#93)                                        | done     |
-| 53  | Complete translation language controls (#94)                                   | active   |
+| 53  | Complete translation language controls (#94)                                   | done     |
 | 54  | Reconcile template claims and benchmark closure (#95)                          | planned  |
 | 55  | Reject stale preview servers in isolated test acceptance (#98)                 | done     |
+| 56  | Reusable bounded server-side KV cache helpers (#102)                           | active   |

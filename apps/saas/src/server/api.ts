@@ -479,3 +479,15 @@ export const newsletterSyncRowSchema = z.object({
   attempts: z.number().int(),
   subscribed: z.boolean(),
 });
+
+/** Public integration availability only; no credentials are cached. */
+export const publicConfigSchema = z.object({
+  aiSearch: z.boolean(),
+  googleOAuth: z.boolean(),
+  githubOAuth: z.boolean(),
+  stripe: z.boolean(),
+  resend: z.boolean(),
+  requireEmailVerification: z.boolean(),
+  crisp: z.string().nullable(),
+  prices: z.object({ pro: z.string().nullable(), creditPack: z.string().nullable() }),
+});
