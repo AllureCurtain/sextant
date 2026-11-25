@@ -27,7 +27,10 @@ PostgreSQL staging with no mail delivery. Probe times were 4,528 ms and 4,964 ms
 The second run downloaded state artifact `15007965975` from the first run before
 probing and publishing its own state. This establishes independent execution and
 state continuity. The first actual `schedule` event remains pending; manual
-workflow dispatch does not establish schedule delivery.
+workflow dispatch does not establish schedule delivery. As of 18:15 Asia/Shanghai
+on 2026-11-25, the workflow is active on default branch main and repository Actions
+is enabled, but the API still reports no scheduled runs. Issue #56 stays open
+until an actual scheduled run passes.
 
 ## Hosted recovery and workload
 
