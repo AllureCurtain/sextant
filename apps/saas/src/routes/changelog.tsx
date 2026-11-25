@@ -9,6 +9,7 @@ type Release = {
   entries: string[];
 };
 
+/** Sample release content; replace versions, dates and entries for your product. */
 const RELEASES: Release[] = [
   {
     version: "0.2.0",
@@ -58,7 +59,8 @@ function Changelog() {
             What's new
           </h1>
           <p className="rise stagger-2 mt-3 text-ink-2">
-            Releases and notable changes to the template.
+            Sample release entries for your product changelog. The versions and dates below are
+            examples, not a published Sextant release history.
           </p>
         </div>
         <ol className="relative space-y-10 border-l border-border pl-8">
@@ -70,7 +72,7 @@ function Changelog() {
               />
               <div className="flex items-baseline gap-3">
                 <h2 className="text-xl font-semibold tracking-tight text-ink-1">
-                  v{release.version}
+                  Example v{release.version}
                 </h2>
                 <time dateTime={release.date} className="text-sm text-ink-3">
                   {formatDate(release.date)}

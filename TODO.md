@@ -10,11 +10,14 @@ see `docs/DATABASE-ACCEPTANCE.md`. The database work is now available on main.
 For #22, real Resend delivery, observed Inbox receipt, verification and password
 recovery passed on dedicated PostgreSQL staging. Old credentials/sessions and
 reset-token replay were rejected; see `docs/AUTH-ACCEPTANCE.md`.
-TanStarter template adoption is the current priority. Shared public configuration
-(#76) and guided new-project creation (#78, PR #79) are complete. Account and
-social navigation (#80, PR #81) is complete. Optional browser analytics (#82, PR #84) is complete. Independent template updates (#83, PR #85) are complete. Launch configuration (#86, PR #87) is complete. Structured AI examples (#88, PR #89) are complete. Speech (#90, PR #96) is complete. Image captioning, editing, search and translation (#91–#94) are complete. ReleaseKit #57 remains a first-party
-validation example; its private CI account limits do not block Sextant work. See
-`docs/TANSTARTER-ALIGNMENT.md` for the comparison and acceptance order.
+TanStarter functional and onboarding alignment is recorded in
+`docs/TANSTARTER-ALIGNMENT.md`. Guided creation, reviewed independent updates,
+launch configuration and the focused capability work are implemented. The final
+closure PR reconciles claims, public acquisition pages and fresh-project evidence;
+see `docs/TEMPLATE-ADOPTION-ACCEPTANCE.md`. Completed status below takes effect
+when the associated PR merges. Real provider acceptance remains explicit in the
+ledger. ReleaseKit #57 is a separate first-party product and does not block the
+template benchmark.
 
 For #23, isolated signed Google callback acceptance is implemented; hosted
 consent is deferred until the owner validates their deployed Cloudflare site.
@@ -53,7 +56,7 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 30  | Hosted hardening evidence and remaining launch gates (#51)                     | done     |
 | 31  | Escape dynamic email template values (#52)                                     | done     |
 | 32  | Reliable AI tasks and atomic credit reservations (#55)                         | done     |
-| 33  | Hosted monitoring, recovery and business-load acceptance (#56)                 | active   |
+| 33  | Hosted monitoring, recovery and business-load acceptance (#56)                 | done     |
 | 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | active   |
 | 35  | TanStarter feature comparison and roadmap reconciliation (#58)                 | done     |
 | 36  | Account lifecycle and private client-state isolation (#59)                     | done     |
@@ -74,17 +77,17 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 51  | Saved image editing examples (#92)                                             | done     |
 | 52  | Source-linked web search examples (#93)                                        | done     |
 | 53  | Complete translation language controls (#94)                                   | done     |
-| 54  | Reconcile template claims and benchmark closure (#95)                          | active   |
+| 54  | Reconcile template claims and benchmark closure (#95)                          | done     |
 | 55  | Reject stale preview servers in isolated test acceptance (#98)                 | done     |
 | 56  | Reusable bounded server-side KV cache helpers (#102)                           | done     |
 | 57  | Durable payment alerts for Discord and Feishu (#101)                           | done     |
 | 58  | Clarify API key lifetime and one-time handling (#107)                          | done     |
-| 59  | Configurable private storage and paginated file management (#106)              | active   |
-| 60  | Validated blog metadata and configurable pagination (#110)                     | active   |
-| 61  | Configurable default theme and brand assets (#111)                             | active   |
-| 62  | Private profile avatars and account navigation (#112)                          | active   |
-| 63  | Production-scoped idempotent optional chat (#116)                              | active   |
-| 64  | Server-authoritative authentication method selection (#118)                    | active   |
-| 65  | SaaS public metadata, sitemap and blog visibility (#117)                       | active   |
-| 66  | Correct dashboard quick-action destinations (#123)                             | active   |
-| 67  | Standalone waitlist and roadmap adoption pages (#125)                          | active   |
+| 59  | Configurable private storage and paginated file management (#106)              | done     |
+| 60  | Validated blog metadata and configurable pagination (#110)                     | done     |
+| 61  | Configurable default theme and brand assets (#111)                             | done     |
+| 62  | Private profile avatars and account navigation (#112)                          | done     |
+| 63  | Production-scoped idempotent optional chat (#116)                              | done     |
+| 64  | Server-authoritative authentication method selection (#118)                    | done     |
+| 65  | SaaS public metadata, sitemap and blog visibility (#117)                       | done     |
+| 66  | Correct dashboard quick-action destinations (#123)                             | done     |
+| 67  | Standalone waitlist and roadmap adoption pages (#125)                          | done     |

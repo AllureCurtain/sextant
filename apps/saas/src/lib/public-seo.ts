@@ -9,12 +9,16 @@ export const publicPages = [
   ["/about", "About", "Learn about the template and its independent applications."],
   ["/contact", "Contact", "Find the published support and community contact details."],
   ["/showcase", "Showcase", "Explore labeled template examples and product ideas."],
-  ["/changelog", "Changelog", "Read changes to the template."],
+  ["/changelog", "Changelog", "Browse editable example release notes for a product changelog."],
   ["/commits", "Commits", "Explore the template's recorded development history."],
   ["/tools", "Free tools", "Try browser-based tools for your next product."],
   ["/tools/logo-icon", "Logo icon tool", "Create a simple icon for your product."],
   ["/tools/og-image", "Social image tool", "Prepare an image for sharing your product."],
-  ["/tools/video-intro", "Video intro tool", "Prepare an introduction for your product."],
+  [
+    "/tools/video-intro",
+    "Video intro tool",
+    "Register interest in a planned video tool; video generation is not available.",
+  ],
   ["/docs", "Documentation", "Set up and customize the template."],
   [
     "/docs/authentication",

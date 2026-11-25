@@ -102,7 +102,7 @@ Never commit real values. Never print a secret in logs.
 
 The SaaS app ships with:
 
-- **Auth** — Better Auth (email/password + Google/GitHub OAuth), sessions on D1
+- **Auth** — Better Auth (email/password + Google/GitHub OAuth), sessions on the selected D1 or PostgreSQL database
 - **Billing** — Stripe checkout, billing portal, webhook → entitlement (test mode)
 - **Usage credits** — integer balances, paywalled action consumes 1 credit
 - **API keys** — `sk_live_` + 32 hex, SHA-256 hashed, Bearer auth on `/api/credits/consume`
@@ -118,7 +118,7 @@ The SaaS app ships with:
 - **AI playground** — Workers AI: summarize, translate, chat, image generation (1 credit per call)
 - **Blog** — markdown posts in `src/content/blog/`, rendered at `/blog` and `/blog/[slug]`
 - **Docs** — `/docs` with quickstart/env vars/structure/troubleshooting plus subpages for authentication, billing, database, storage, and deployment
-- **Changelog** — `/changelog` timeline of releases
+- **Changelog** — `/changelog` timeline with explicitly labeled example releases
 - **Showcase** — `/showcase` grid of sample projects (replace with real ones)
 - **Free tools** — `/tools` hub plus two client-side utilities (`/tools/og-image`, `/tools/logo-icon`: SVG composed in the browser, rasterized to PNG via canvas; no server) and a `/tools/video-intro` coming-soon page that collects interest via `/api/waitlist`
 - **Commits** — `/commits` lists the latest repo commits, baked into the bundle as `src/data/commits.json` by `scripts/generate-commits.mjs` (runs on `predev`/`prebuild`; a Worker cannot shell out to `git`)
@@ -127,7 +127,8 @@ The SaaS app ships with:
 - **i18n** — English-only; typed `t()` + `useLocale()` + `<LocaleProvider>` in `src/lib/i18n.ts` backed by `src/locales/en.ts`, keeping UI copy centralized
 - **Crisp Chat** — optional support widget injected when `CRISP_WEBSITE_ID` is set (see `src/components/crisp-chat.tsx`)
 - **User profile** — settings tab: update name, change password, delete account
-- **Waitlist** — `POST /api/waitlist` public endpoint + homepage signup form
+- **Waitlist** — `POST /api/waitlist` public endpoint, homepage and `/waitlist` forms; saved interest does not send mail
+- **Roadmap** — `/roadmap` renders editable, explicitly labeled sample stages; see [Public pages](PUBLIC-PAGES.md)
 - **Notifications** — `notification` D1 table, `GET /api/notifications` + mark-read endpoints, topbar bell with unread badge and dropdown (`src/components/notification-bell.tsx`); welcome / credits-exhausted / API-key notifications wired in
 - **Analytics** — server-side provider registry `src/server/analytics/` (`ANALYTICS_PROVIDER`, default "cloudflare" writes to the `ANALYTICS_ENGINE` Analytics Engine binding; no-ops when unbound); signup/login/credit/key/upload/AI events fired fire-and-forget
 - **SEO/OG meta** — OpenGraph + Twitter Card tags in root document head

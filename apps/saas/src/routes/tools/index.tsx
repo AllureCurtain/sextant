@@ -42,8 +42,8 @@ function Tools() {
             Small tools, no sign-up
           </h1>
           <p className="rise stagger-2 mt-3 text-ink-2">
-            A few client-side utilities that ship with the template. They run entirely in the
-            browser — no credits, no account, nothing sent to a server.
+            Two working utilities compose images in your browser without an account or credits. The
+            planned video tool is an interest page; its form saves an email with the site owner.
           </p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

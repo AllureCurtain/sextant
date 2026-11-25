@@ -15,7 +15,7 @@ function VideoIntroTool() {
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
-  async function notify(e: React.FormEvent) {
+  async function saveInterest(e: React.FormEvent) {
     e.preventDefault();
     setState("busy");
     setError(null);
@@ -68,12 +68,12 @@ function VideoIntroTool() {
         <div className="mx-auto mt-10 max-w-sm rounded-xl border border-border bg-panel p-6 shadow-xs">
           {state === "done" ? (
             <p className="flex items-center justify-center gap-2 text-sm font-medium text-accent-700">
-              <Check className="h-4 w-4" /> We'll let you know when it ships.
+              <Check className="h-4 w-4" /> Your interest is saved. No email was sent.
             </p>
           ) : (
             <>
-              <p className="text-sm font-medium text-ink-1">Want it? Leave your email.</p>
-              <form onSubmit={notify} className="mt-3 flex gap-2">
+              <p className="text-sm font-medium text-ink-1">Leave your email to record interest.</p>
+              <form onSubmit={saveInterest} className="mt-3 flex gap-2">
                 <input
                   type="email"
                   required
@@ -87,7 +87,7 @@ function VideoIntroTool() {
                   disabled={state === "busy" || !email.trim()}
                   className="inline-flex h-9 items-center justify-center rounded-lg bg-accent-600 px-3.5 text-sm font-medium text-on-accent transition-colors hover:bg-accent-700 disabled:opacity-50"
                 >
-                  {state === "busy" ? "Saving…" : "Notify me"}
+                  {state === "busy" ? "Saving…" : "Save interest"}
                 </button>
               </form>
               {error && <p className="mt-2 text-sm text-down">{error}</p>}
