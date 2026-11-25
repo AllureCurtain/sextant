@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "@sextant/site-config";
 import { cloudflareWebAnalytics } from "@sextant/analytics";
+import SocialLinks from "../components/SocialLinks.astro";
 import { canonical, SITE_NAME } from "../lib/geo";
 import "../styles/global.css";
 
@@ -107,7 +108,7 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
       <slot />
     </main>
     <footer class="relative z-[5] border-t border-border">
-      <div class="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-8 text-sm text-ink-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8 text-sm text-ink-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p>
           Built with{" "}
           <a
@@ -135,6 +136,7 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
             </a>
           ))}
         </nav>
+        <SocialLinks />
       </div>
     </footer>
   </body>

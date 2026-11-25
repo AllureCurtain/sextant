@@ -36,7 +36,8 @@ test("signup verification and password recovery work through the rendered forms"
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL(/\/dashboard/);
-  await page.getByRole("button", { name: "Log out", exact: true }).last().click();
+  await page.getByRole("button", { name: "Account menu", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Log out", exact: true }).click();
   await page.goto("/forgot-password");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("button", { name: "Send reset link", exact: true }).click();

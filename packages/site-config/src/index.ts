@@ -1,2 +1,10 @@
 export { siteConfig } from "./site";
-export { defineSiteConfig, type SiteConfig, type SiteLink, type AppSection } from "./schema";
+export {
+  defineSiteConfig,
+  publicContactLinks,
+  type SiteConfig,
+  type SiteLink,
+  type AppSection,
+  type AccountSection,
+  type SocialLink,
+} from "./schema";

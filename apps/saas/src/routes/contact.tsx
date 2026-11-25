@@ -1,30 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteHeader } from "#/components/site-header";
-import { Mail, MessageSquare, Github } from "lucide-react";
-import { siteConfig } from "@sextant/site-config";
+import { Mail, MessageSquare, Github, ExternalLink } from "lucide-react";
+import { publicContactLinks, siteConfig } from "@sextant/site-config";
 
 export const Route = createFileRoute("/contact")({ component: Contact });
 
-const CHANNELS = [
-  {
-    icon: Mail,
-    title: "Email",
-    description: siteConfig.contact.email,
-    href: siteConfig.contact.email ? `mailto:${siteConfig.contact.email}` : null,
-  },
-  {
-    icon: MessageSquare,
-    title: "Discord",
-    description: "Join the community",
-    href: siteConfig.contact.discord,
-  },
-  {
-    icon: Github,
-    title: "GitHub",
-    description: "Open an issue or PR",
-    href: siteConfig.contact.github,
-  },
-].filter((channel): channel is typeof channel & { href: string } => channel.href !== null);
+const CHANNELS = publicContactLinks(siteConfig).map((link) => ({
+  icon: link.url.startsWith("mailto:")
+    ? Mail
+    : link.label === "GitHub"
+      ? Github
+      : link.label === "Discord"
+        ? MessageSquare
+        : ExternalLink,
+  title: link.label,
+  description: link.url.startsWith("mailto:") ? siteConfig.contact.email : `Visit ${link.label}`,
+  href: link.url,
+}));
 
 function Contact() {
   return (

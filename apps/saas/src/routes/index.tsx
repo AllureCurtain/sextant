@@ -1,4 +1,5 @@
 import { siteConfig } from "@sextant/site-config";
+import { SocialLinks } from "#/components/social-links";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -597,6 +598,7 @@ function Home() {
               </Link>
             ))}
           </nav>
+          <SocialLinks />
         </div>
       </footer>
     </div>

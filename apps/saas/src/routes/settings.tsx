@@ -22,7 +22,14 @@ import { Label } from "#/components/ui/label";
 import { cn } from "#/lib/utils";
 import type { CreateKeyResponse } from "#/server/api";
 
-export const Route = createFileRoute("/settings")({ component: SettingsPage });
+export const Route = createFileRoute("/settings")({
+  validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab } => ({
+    tab: ["profile", "api-keys", "files", "usage"].includes(String(search.tab))
+      ? (search.tab as SettingsTab)
+      : undefined,
+  }),
+  component: SettingsPage,
+});
 
 type SettingsTab = "profile" | "api-keys" | "files" | "usage";
 
@@ -36,7 +43,7 @@ const TABS: { key: SettingsTab; label: string }[] = [
 function SettingsPage() {
   const navigate = useNavigate();
   const { data: session, isPending } = authClient.useSession();
-  const [tab, setTab] = useState<SettingsTab>("profile");
+  const { tab = "profile" } = Route.useSearch();
 
   useEffect(() => {
     if (!isPending && !session) navigate({ to: "/login" });
@@ -63,7 +70,7 @@ function SettingsPage() {
               key={t.key}
               role="tab"
               aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
+              onClick={() => navigate({ to: "/settings", search: { tab: t.key }, replace: true })}
               className={cn(
                 "rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
                 tab === t.key

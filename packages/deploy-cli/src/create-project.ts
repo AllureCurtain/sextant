@@ -256,7 +256,7 @@ export function customizeSite(
     true,
     ts.ScriptKind.TS,
   );
-  const replacements = new Map([
+  const replacements = new Map<string, string | null | []>([
     ["brand.name", options.brand],
     ["brand.tagline", options.tagline],
     ["seo.saasDescription", options.tagline],
@@ -269,19 +269,22 @@ export function customizeSite(
     ["contact.securityEmail", null],
     ["contact.github", options.repo ? `https://github.com/${options.repo}` : null],
     ["contact.discord", null],
+    ["social", []],
   ]);
   const edits: { start: number; end: number; text: string }[] = [];
+  const seen = new Set<string>();
   function object(node: ts.ObjectLiteralExpression, parent = "") {
     for (const property of node.properties) {
       if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) continue;
       const key = parent ? `${parent}.${property.name.text}` : property.name.text;
-      if (replacements.has(key))
+      if (replacements.has(key)) {
+        seen.add(key);
         edits.push({
           start: property.initializer.getStart(ast),
           end: property.initializer.end,
           text: JSON.stringify(replacements.get(key)),
         });
-      else if (ts.isObjectLiteralExpression(property.initializer))
+      } else if (ts.isObjectLiteralExpression(property.initializer))
         object(property.initializer, key);
     }
   }
@@ -297,7 +300,8 @@ export function customizeSite(
     } else ts.forEachChild(node, visit);
   }
   visit(ast);
-  if (edits.length !== replacements.size)
+  // Older public-config revisions predate social links and remain valid export sources.
+  if ([...replacements.keys()].some((key) => key !== "social" && !seen.has(key)))
     throw new Error("Unsupported site configuration shape; use a compatible template revision.");
   for (const edit of edits.sort((a, b) => b.start - a.start))
     source = source.slice(0, edit.start) + edit.text + source.slice(edit.end);

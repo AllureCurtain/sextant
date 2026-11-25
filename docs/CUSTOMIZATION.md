@@ -52,6 +52,15 @@ and `admin`. Keys retain their route and icon; labels and order are configurable
 The admin item is always filtered for non-admin accounts, even when present in
 configuration. Navigation visibility does not grant permission or disable routes.
 
+`navigation.account` controls the account dropdown in authenticated SaaS headers
+and the app shell. Reorder, rename or omit `dashboard`, `profile` and `billing`.
+Profile opens `/settings?tab=profile`, including when another Settings tab was
+selected; billing opens the dashboard billing section. An empty array still
+provides the fixed Log out action. Configuration cannot replace logout, add
+privileged actions or change server authorization. The menu supports keyboard
+navigation, Escape/focus return and narrow screens. Public headers wait for the
+session before choosing guest links or the account menu.
+
 `navigation.content` and `contentFooter` work similarly for Astro. The special
 `"$saas"` destination is supported in the content header and resolves to
 `PUBLIC_SAAS_SITE_URL` (localhost in development).
@@ -64,6 +73,22 @@ replace it for a product. Contact email is not the transactional sender:
 configure the existing `EMAIL_FROM` with your verified provider address. Without
 that override, local development uses the configured name with
 `noreply@example.com`; the fallback is not a verified production sender.
+
+Use `social` for additional named HTTPS destinations, such as a video channel,
+Bluesky, Mastodon, LinkedIn or a community site:
+
+```ts
+social: [
+  { label: "Release videos", url: "https://www.youtube.com/@your-channel" },
+],
+```
+
+The shared list combines configured GitHub/Discord, these social destinations and
+the public support email. It appears in both app footers and the SaaS contact page;
+empty lists render no social section. Security email stays separate on Contact.
+Links use the current tab and readable labels. Duplicate destinations/labels,
+credentials in URLs and non-HTTPS social URLs fail configuration validation.
+New projects clear upstream social destinations as part of rebranding.
 
 ## Optional presentation
 
@@ -111,7 +136,7 @@ emails. Unit tests also check HTML escaping in every transactional template.
 
 ## Recorded local acceptance — 2026-11-25
 
-The Northstar fixture was exercised in both applications with reordered/renamed
+The original Northstar fixture was exercised in both applications with reordered/renamed
 menus, no public contacts, no SEO assets and all presentation switches off. Mobile
 screenshots were reviewed at 390 px. The full browser suite passed 22 tests; the
 newsletter submission test was intentionally skipped because its form was off,
@@ -129,3 +154,20 @@ its remote loader. A dummy analytics token was supplied during the disabled-widg
 run, proving suppression with a configured value rather than an absent provider.
 Welcome messages were read from the disposable local mailbox. HTML escaping is
 covered separately for all seven transactional templates.
+
+### Account and social follow-up — 2026-11-25
+
+Issue #80 extends the fixture with renamed/reordered account destinations and
+two labelled social URLs. Both apps built with the fixture, and all four focused
+browser cases passed. The fixture links are checked without navigating to external
+services. The intended configuration was restored afterward.
+
+Default browser acceptance covers signed-in public navigation, delayed session
+loading, keyboard/Escape focus return, profile-tab URL selection and refresh,
+billing navigation, 390 px menu placement, and a failed sign-out followed by a
+successful retry. Dark sidebar text exceeds 4.5:1 contrast. Existing account-switch
+isolation, email recovery and controlled Google callbacks/logout still pass.
+No real email or identity-provider acceptance is inferred from these local runs.
+New project creation clears source social destinations, while older revisions
+without the social field remain exportable. All newly added menu dependencies
+were checked against their installed licenses and are MIT.

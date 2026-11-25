@@ -2,6 +2,8 @@ import { siteConfig } from "@sextant/site-config";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { AccountMenu } from "#/components/account-menu";
+import { authClient } from "#/lib/auth-client";
 import { ThemeToggle } from "#/components/theme-toggle";
 import { useT } from "#/lib/i18n";
 import { useHydrated } from "#/lib/use-hydrated";
@@ -17,6 +19,7 @@ const NAV_LINKS = siteConfig.navigation.public;
 export function SiteHeader() {
   const t = useT();
   const hydrated = useHydrated();
+  const { data: session, isPending } = authClient.useSession();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -45,7 +48,7 @@ export function SiteHeader() {
         scrolled || open ? "bg-page/80 backdrop-blur-md" : "bg-transparent"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
         <Link
           to="/"
           className="text-[15px] font-semibold tracking-tight text-ink-1 transition-colors hover:opacity-70"
@@ -54,40 +57,50 @@ export function SiteHeader() {
         </Link>
 
         {/* Desktop nav */}
-        <nav aria-label="Public navigation" className="hidden items-center gap-6 text-sm md:flex">
+        <nav
+          aria-label="Public navigation"
+          className="ml-auto hidden items-center gap-6 text-sm md:flex"
+        >
           {NAV_LINKS.map((l) => (
             <Link key={l.to} to={l.to} className="text-ink-2 transition-colors hover:text-ink-1">
               {l.label}
             </Link>
           ))}
           {siteConfig.widgets.themeToggle && <ThemeToggle />}
-          <Link
-            to="/login"
-            className="inline-flex h-8 items-center justify-center rounded-full border border-border-strong px-4 text-sm font-medium text-ink-1 transition-colors hover:bg-panel-2"
-          >
-            {t("nav.login")}
-          </Link>
-          <Link
-            to="/signup"
-            className="inline-flex h-8 items-center justify-center rounded-full bg-ink-1 px-4 text-sm font-semibold text-page shadow-xs transition-all duration-150 hover:opacity-85"
-          >
-            {t("nav.getStarted")}
-          </Link>
+          {!session && !isPending && (
+            <>
+              <Link
+                to="/login"
+                className="inline-flex h-8 items-center justify-center rounded-full border border-border-strong px-4 text-sm font-medium text-ink-1 transition-colors hover:bg-panel-2"
+              >
+                {t("nav.login")}
+              </Link>
+              <Link
+                to="/signup"
+                className="inline-flex h-8 items-center justify-center rounded-full bg-ink-1 px-4 text-sm font-semibold text-page shadow-xs transition-all duration-150 hover:opacity-85"
+              >
+                {t("nav.getStarted")}
+              </Link>
+            </>
+          )}
         </nav>
 
-        {/* Mobile controls */}
-        <div className="flex items-center gap-1 md:hidden">
-          {siteConfig.widgets.themeToggle && <ThemeToggle />}
-          <button
-            type="button"
-            disabled={!hydrated}
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-label={open ? "Close menu" : "Open menu"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
-          >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+        {/* One account trigger remains mounted across viewport changes. */}
+        <div className={`flex items-center gap-1 ${session ? "" : "md:hidden"}`}>
+          {session && <AccountMenu key={session.user.id} email={session.user.email} />}
+          <div className="flex items-center gap-1 md:hidden">
+            {siteConfig.widgets.themeToggle && <ThemeToggle />}
+            <button
+              type="button"
+              disabled={!hydrated}
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-label={open ? "Close menu" : "Open menu"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -109,24 +122,28 @@ export function SiteHeader() {
                 </Link>
               </li>
             ))}
-            <li>
-              <Link
-                to="/login"
-                onClick={() => setOpen(false)}
-                className="block rounded-lg px-3 py-2 text-[15px] text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
-              >
-                {t("nav.login")}
-              </Link>
-            </li>
-            <li className="px-3 pt-2 pb-1">
-              <Link
-                to="/signup"
-                onClick={() => setOpen(false)}
-                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-ink-1 px-4 text-sm font-semibold text-page shadow-xs transition-all duration-150 hover:opacity-85"
-              >
-                {t("nav.getStarted")}
-              </Link>
-            </li>
+            {!isPending && !session && (
+              <>
+                <li>
+                  <Link
+                    to="/login"
+                    onClick={() => setOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-[15px] text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
+                  >
+                    {t("nav.login")}
+                  </Link>
+                </li>
+                <li className="px-3 pt-2 pb-1">
+                  <Link
+                    to="/signup"
+                    onClick={() => setOpen(false)}
+                    className="inline-flex h-10 w-full items-center justify-center rounded-full bg-ink-1 px-4 text-sm font-semibold text-page shadow-xs transition-all duration-150 hover:opacity-85"
+                  >
+                    {t("nav.getStarted")}
+                  </Link>
+                </li>
+              </>
+            )}
           </ul>
         </nav>
       )}

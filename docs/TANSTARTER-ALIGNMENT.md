@@ -25,7 +25,7 @@ acceptance.
 | AI                                | Text, speech, image understanding/generation/editing, search and decision examples | `src/routes/playground.tsx`, `/api/ai/tasks`, `AI-ACCEPTANCE.md`                                          | Reliable persisted generation and reserve/commit/release passed hosted text/image acceptance (#55, PR #63). Speech, captions, search, decision demos and supported image editing are separate gaps. Do not advertise unavailable capabilities.                                                                                                                                     |
 | Content and acquisition           | Landing, pricing, blog, metadata and marketing pages                               | SaaS routes, Markdown blog, Astro keyword pipeline, SEO package, Pagefind                                 | Implemented template content. Astro independently generates 106 pages; sample content/testimonials remain explicitly labeled.                                                                                                                                                                                                                                                      |
 | Configuration and deployment      | Guided CLI provisioning and deployment                                             | `packages/deploy-cli`, `scripts/staging.mjs`, CI                                                          | Setup provisions resources and deploys both apps. Shared public identity, navigation and widget configuration are addressed by #76; see `CUSTOMIZATION.md`. Guided clean export, local install/migration, optional Git/GitHub and deployment are implemented in #78; see `PROJECT-CREATION.md`. Fresh local acceptance and simulated remote orchestration are recorded separately. |
-| Themes, notifications and support | Themes, notifications, analytics and chat                                          | Theme tokens, notification bell, Crisp integration, Cloudflare analytics                                  | Core features exist. Alternative analytics providers and configurable avatar/social menus remain follow-up gaps. English-only UI is intentional.                                                                                                                                                                                                                                   |
+| Themes, notifications and support | Themes, notifications, analytics and chat                                          | Theme tokens, notification bell, Crisp integration, Cloudflare analytics                                  | Core features exist. Account destinations and social links are implemented under #80; alternate labels/order, keyboard/mobile use and logout retry are covered. Alternative analytics providers remain follow-up work. English-only UI is intentional.                                                                                                                             |
 | Operational acceptance            | Public template feature claims                                                     | `OPERATIONS.md`, `HARDENING-ACCEPTANCE.md`                                                                | Observed alert receipt, encrypted hosted D1/R2 restore and bounded business workload passed; independent scheduled execution remains #56. See `HOSTED-OPERATIONS-ACCEPTANCE.md`.                                                                                                                                                                                                   |
 
 Paths beginning `src/` above are relative to `apps/saas/`.
@@ -49,19 +49,20 @@ TanStarter parity.
 
 The owner reaffirmed the complete TanStarter-style template experience as the
 main goal. Shared public configuration #76 is merged (PR #77). Guided creation
-#78 adds immutable clean export, branding, local installation/migration, independent
+#78 merged through PR #79 and adds immutable clean export, branding, local installation/migration, independent
 Git history, optional GitHub publication/deployment, prerequisite checks and safe
 continuation. The creator keeps CI deployment opt-in and does not copy preview
 resources or secrets. See `PROJECT-CREATION.md` for the acceptance boundary.
+Account/social navigation #80 is the current focused follow-up.
 ReleaseKit remains an adoption example; its private CI billing is not a Sextant gate.
 
 ## Remaining work and closure evidence
 
 | Follow-up                              | Closure requirement                                                                                                                                                                                                                                                            |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Guided project creation (#78)          | Fresh branded directory, local installation/migration, both app builds and browser journey; failed-run continuation and isolation tests. Remote orchestration doubles are not a new hosted acceptance claim.                                                                   |
+| Guided project creation (#78)          | Merged in PR #79. Fresh-directory installation/migration, both builds and browser acceptance passed; failure/resume and isolation tests passed. Remote orchestration doubles are not a new hosted acceptance claim.                                                            |
 | Repository/deployment adoption         | Optional reviewed GitHub Actions configuration, a documented custom-domain path and a safe template-update workflow for independent history; preserve product branding, bindings and secrets. Destructive cloud teardown and installing system tools are deliberate omissions. |
-| Account navigation and public links    | Configurable avatar destinations and useful social links, with keyboard/mobile acceptance and protected logout/authorization behavior.                                                                                                                                         |
+| Account navigation and public links    | Implemented under #80. Default and alternate menus/social links, delayed session loading, keyboard/mobile behavior, profile/billing destinations, logout retry and dark sidebar contrast passed local acceptance.                                                              |
 | Analytics choices                      | Optional supported provider scripts with opt-in configuration, disabled/default behavior and browser contract tests. Live dashboards remain provider acceptance.                                                                                                               |
 | AI examples                            | Taglines, speech, captions, image editing, source-linked search and typed decision output through focused contracts; preserve durable task/credit invariants. Verify supported models, credentials and costs per provider.                                                     |
 | Product claims and setup documentation | Align visible features and onboarding instructions with actual behavior; distinguish examples, missing credentials and tested hosted outcomes.                                                                                                                                 |
@@ -104,6 +105,7 @@ Checked on 2026-11-25:
 - [Guided CLI](https://docs.tanstarter.dev/cli)
 - [Template updates](https://docs.tanstarter.dev/updates)
 - [Avatar configuration](https://docs.tanstarter.dev/config/avatar)
+- [Social configuration](https://docs.tanstarter.dev/config/social)
 - [Authentication](https://docs.tanstarter.dev/auth)
 - [User management](https://docs.tanstarter.dev/user-management)
 - [Payments](https://docs.tanstarter.dev/payment)
