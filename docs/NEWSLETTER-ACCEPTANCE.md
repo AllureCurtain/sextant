@@ -98,3 +98,16 @@ subscription. Missing contacts already satisfy unsubscribe. Beehiiv uses POST
 for explicit subscription/reactivation, lookup by encoded email, and PUT with
 `unsubscribe: true` for cancellation. Success payloads are validated; provider
 error bodies and credentials are excluded from application logs.
+
+## Queue timing regression follow-up (#69)
+
+Main CI run `45593712061` stopped deployment because the D1 lease test required
+observing a transient `pending` state even when the queued unsubscribe had already
+reached `synced/unsubscribed`. The other five newsletter fault tests and the
+PostgreSQL job passed. The follow-up asserts that the newer preference retains
+the held lease/version, then accepts pending or already-synchronized progress and
+still requires the final remote unsubscribe. It does not extend timeouts or ignore
+failures. Both corrected fault suites passed all six tests: D1 run
+`1795602405065-d1-integration-c71408` and PostgreSQL run
+`1795602530482-postgres-integration-905d30`. Formatting, lint, typecheck and 130
+unit tests passed. The focused PR must pass complete CI before merge.
