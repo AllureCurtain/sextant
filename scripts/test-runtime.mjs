@@ -1,3 +1,4 @@
+import { assertPortsAvailable, waitForTestServer } from "./test-server.mjs";
 import { startNewsletterDouble } from "./newsletter-double.mjs";
 import { startAiDouble } from "./ai-double.mjs";
 import { jobsConfig } from "./jobs-config.mjs";
@@ -48,6 +49,7 @@ const runDirectory = resolve(
   "test-runs",
   `${Date.now()}-${databaseProvider}-${mode}-${randomBytes(3).toString("hex")}`,
 );
+const testRevision = `${revision()}-test-${randomBytes(16).toString("hex")}`;
 let postgres;
 let stripeDouble;
 let googleDouble;
@@ -55,8 +57,17 @@ let aiDouble;
 let newsletterDouble;
 let env;
 let passed = false;
+let contentStarted = false;
 const children = [];
 try {
+  await assertPortsAvailable([
+    3100,
+    3400,
+    3402,
+    ...(mode === "e2e" ? [4322] : []),
+    ...(newsletterMode ? [3403] : []),
+    ...(authMode === "google" ? [3401] : []),
+  ]);
   postgres =
     databaseProvider === "postgres" ? await startTestPostgres({ migrate: false }) : undefined;
   mkdirSync(runDirectory, { recursive: true });
@@ -86,7 +97,7 @@ try {
       APP_ENV: "test",
       AI_TEST_BASE_URL: "http://127.0.0.1:3402",
       DATABASE_PROVIDER: databaseProvider,
-      APP_REVISION: revision(),
+      APP_REVISION: testRevision,
       NO_INDEX: "true",
       PUBLIC_SITE_URL: "http://localhost:3100",
       EMAIL_PROVIDER: "test",
@@ -152,17 +163,6 @@ try {
     children.push(child);
     return child;
   }
-  async function ready(url) {
-    for (let attempt = 0; attempt < 120; attempt++) {
-      try {
-        if ((await fetch(url)).ok) return;
-      } catch {
-        /* Server is starting. */
-      }
-      await new Promise((done) => setTimeout(done, 500));
-    }
-    throw new Error(`Server did not become ready; inspect ${runDirectory}`);
-  }
   stripeDouble = await startStripeDouble("http://localhost:3100/api/webhooks/stripe", runDirectory);
   aiDouble = await startAiDouble();
   newsletterDouble = newsletterMode ? await startNewsletterDouble() : undefined;
@@ -181,18 +181,22 @@ try {
     });
   }
   run(["db:migrate:local", "--config", config], { env });
-  start(
+  const worker = start(
     ["--filter", "@sextant/saas", "exec", "vite", "dev", "--port", "3100", "--strictPort"],
     "worker.log",
   );
-  await ready("http://localhost:3100/api/health");
+  await waitForTestServer("http://localhost:3100/api/health", {
+    child: worker,
+    revision: testRevision,
+  });
   if (mode === "e2e") {
     // Astro manages its own background process; always stop this test instance.
     run(
       ["--filter", "@sextant/content", "exec", "astro", "dev", "--background", "--port", "4322"],
       { env: { ...env, SEXTANT_WRANGLER_CONFIG: "" } },
     );
-    await ready("http://localhost:4322");
+    contentStarted = true;
+    await waitForTestServer("http://localhost:4322");
   }
   await testCommand(
     authMode
@@ -227,7 +231,7 @@ try {
   stripeDouble?.close();
   googleDouble?.closeAllConnections();
   googleDouble?.close();
-  if (mode === "e2e") {
+  if (contentStarted) {
     try {
       run(["--filter", "@sextant/content", "exec", "astro", "dev", "stop"], { env });
     } catch {
