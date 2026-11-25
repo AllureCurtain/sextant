@@ -670,3 +670,13 @@ Select authentication methods with server variables and derive public availabili
 ## 2026-11-25 — Independent SaaS public discovery (#117)
 
 Use the deployment's validated public origin for canonical URLs and curate an explicit public route catalog. The SaaS sitemap does not depend on the Astro content pipeline or account data. Blog disablement controls both routes and discovery. Staging noindex remains separate from authorization; metadata/crawler files never confer privacy by themselves.
+
+## 2026-11-25 — Evidence-scoped benchmark and onboarding claims (#95)
+
+Keep functional alignment separate from identical providers, implementation and
+commercial offerings. The alignment ledger names retained architecture/model
+choices and external acceptance. Use the guided clean export as the public
+quickstart. Correct sample content and old documentation that promised zero-config
+deployment, unbuffered uploads, absent Node compatibility or silent email success.
+These corrections supersede such historical descriptions; they do not change the
+existing runtime or durable delivery contracts.

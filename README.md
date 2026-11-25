@@ -20,7 +20,7 @@ by that reference, subject to Cloudflare's retention and account limits.
 - `apps/content` — a content / GEO site (Astro). Hundreds of overview + Q&A pages generated from a keyword table, built for search engines and AI answers (SEO + GEO).
 - `apps/saas` — a SaaS app (TanStack Start). Sign-up, login, Stripe billing, usage credits, admin console.
 
-Each app deploys on its own to Cloudflare Workers. They share only the plumbing (`packages/*`): public site configuration, email, analytics, SEO/GEO helpers, deploy scripts. Delete one app and the other still works.
+Each app deploys on its own to Cloudflare Workers. They share only the plumbing (`packages/*`): public site configuration, email, analytics, SEO/GEO helpers, deploy scripts. Their runtime boundaries are independent; removing an app also requires updating shared workspace and deployment commands.
 
 ## Status
 
@@ -32,7 +32,7 @@ for the tested environments and limits.
 The template includes durable AI tasks, account lifecycle, administrator workflows
 and newsletter synchronization. Acceptance records distinguish local contracts,
 hosted execution and observed delivery. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)
-records capabilities, optional gaps and intentional differences; [TODO](TODO.md)
+records implemented capabilities, intentional differences and owner-dependent acceptance; [TODO](TODO.md)
 tracks remaining acceptance work. Hosted Google consent remains owner-deferred.
 ReleaseKit is a first-party adoption example; Sextant's TanStarter alignment is
 the main template roadmap, independent of the product repository's CI account limits.
@@ -386,3 +386,7 @@ Dashboard quick actions open API Keys, Files and Usage directly, with a reloadab
 Standalone `/waitlist` records launch interest with clear save/retry feedback.
 `/roadmap` provides editable, explicitly labeled example stages. Both have public
 metadata and configured footer links; see [Public pages](docs/PUBLIC-PAGES.md).
+
+Public sample release entries and the planned video interest page are explicitly labeled.
+Waitlist forms record interest without promising a message or delivery. See
+[benchmark alignment](docs/TANSTARTER-ALIGNMENT.md) for capability and acceptance boundaries.

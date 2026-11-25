@@ -20,7 +20,7 @@ import { logAuthEvent, type AuthDiagnosticContext } from "./auth-diagnostics";
  *
  * Sessions and accounts live on D1 via the Drizzle adapter. `tanstackStartCookies`
  * bridges Better Auth's Set-Cookie headers into TanStack Start's response.
- * `admin()` adds the role field + `/admin/*` endpoints used by the admin console.
+ * `admin()` adds role/ban fields; generic admin routes are blocked in favor of guarded app APIs.
  *
  * Transactional emails (welcome, password reset) are sent through
  * @sextant/email; both persist to a private outbox so auth
@@ -130,7 +130,7 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
       // dev works without a mail provider.
       requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === "true",
       revokeSessionsOnPasswordReset: true,
-      // Password reset emails are sent via Resend through @sextant/email.
+      // Password reset emails enter the durable outbox for the configured provider.
       sendResetPassword: async ({ user, url }) => {
         await sendPasswordResetEmail(user.email, url, user.name);
       },

@@ -21,7 +21,9 @@ function DocsStorage() {
           metadata (name, key, content type, size) is tracked in the{" "}
           <code className="font-mono text-xs">user_file</code> table. The{" "}
           <code className="font-mono text-xs">/api/files</code> endpoints handle upload, download,
-          and delete.
+          and delete. Downloads require the owner session; settings exposes purpose folders, cursor
+          pagination, per-file policy and the account quota. FILE_MAX_BYTES and
+          FILE_ALLOWED_EXTENSIONS configure uploads. Profile avatars reuse this private storage.
         </p>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
           Provision a bucket and bind it in{" "}
@@ -58,8 +60,11 @@ function DocsStorage() {
         <SectionHeading id="ai-binding">Workers AI binding</SectionHeading>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
           The optional <code className="font-mono text-xs">AI</code> binding powers the playground
-          (summarize, translate, chat, image generation — 1 credit per call). In dev, wrangler stubs
-          canned responses; real inference runs when deployed.
+          with saved text, speech, captions, image generation/editing, search and decision tasks.
+          Tasks reserve one integer credit and either commit on success or release on failure.
+          Ordinary local development does not generate canned AI results. Controlled test fixtures
+          do; real local inference requires SEXTANT_REMOTE_BINDINGS=true and provider access. Search
+          additionally needs a configured AI Gateway with credits or a provider key.
         </p>
         <div className="mt-4">
           <Code>{`# wrangler.jsonc
@@ -92,8 +97,11 @@ function DocsStorage() {
 "send_email": [{ "name": "SEND_EMAIL" }]`}</Code>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          If the binding isn't configured, sends log a warning and no-op — the app never crashes on
-          a missing email binding.
+          Onboard a sending domain in Cloudflare Email Service and configure EMAIL_FROM. The binding
+          accepts the rendered message through send(). A missing binding or provider failure remains
+          a failed/retryable durable job under the bounded recovery policy, never a successful
+          delivery. Resend has observed inbox acceptance; Cloudflare delivery needs the adopting
+          owner's provider acceptance. Local projects use EMAIL_PROVIDER=test.
         </p>
       </section>
     </div>

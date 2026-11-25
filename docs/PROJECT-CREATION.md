@@ -197,3 +197,7 @@ write local public configuration, configure GitHub variables, sync only required
 deployment secrets via stdin, and separately enable the deployment gate.
 [Launch configuration](LAUNCH-CONFIGURATION.md) covers the full order, Worker
 runtime secrets and real-domain/provider acceptance.
+
+The final benchmark pass re-created independent branded projects and exercised a
+real reviewed update. See [template adoption acceptance](TEMPLATE-ADOPTION-ACCEPTANCE.md)
+for revisions, test counts and the separate external-launch boundary.

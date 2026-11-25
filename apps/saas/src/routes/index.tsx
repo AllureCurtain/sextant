@@ -30,14 +30,14 @@ const FEATURES: {
     icon: KeyRound,
     title: "Auth included",
     description:
-      "Email/password, Google and GitHub OAuth on Better Auth. Sessions on D1, no external auth vendor.",
+      "Email/password, Google and GitHub OAuth on Better Auth. Sessions on D1 or PostgreSQL.",
     featured: "auth",
   },
   {
     icon: CreditCard,
     title: "Stripe billing",
     description:
-      "Checkout, webhooks, and a billing portal wired in test mode. Entitlement state on D1.",
+      "Checkout, webhooks, and a billing portal wired in test mode. Integer entitlements in the selected database.",
     featured: "billing",
   },
   {
@@ -55,7 +55,7 @@ const FEATURES: {
   {
     icon: FileUp,
     title: "File storage",
-    description: "R2 bucket with upload/download/delete endpoints and per-user metadata on D1.",
+    description: "R2 bucket with upload/download/delete endpoints and owner-scoped metadata.",
   },
   {
     icon: Gauge,
@@ -66,14 +66,14 @@ const FEATURES: {
 
 const STACK = [
   "TanStack Start + Hono on Cloudflare Workers",
-  "D1 + Drizzle ORM for users, entitlements, API keys, files",
+  "D1 or PostgreSQL + Drizzle for accounts and application data",
   "R2 for file storage with per-user namespacing",
   "Better Auth for sessions, Google OAuth, password reset",
   "Stripe test-mode billing with webhook entitlement sync",
   "Workers AI for summarize, translate, chat, and image",
   "React Hook Form + Zod for forms, TanStack Query for server state",
   "Tailwind CSS v4 + shadcn/ui components",
-  "Newsletter + transactional email via Resend",
+  "Explicit newsletter opt-in and durable transactional email",
   "KV cache, rate limiting, analytics engine bindings",
 ];
 
@@ -107,11 +107,11 @@ const TESTIMONIALS = [
 const FAQ_ITEMS = [
   {
     q: "Is this really production-ready?",
-    a: "The plumbing is — auth, Stripe webhooks, entitlement state, hashed API keys, rate limiting, and D1 migrations all work end to end. It is still a template: review the security surface (session settings, OAuth redirect URIs, CORS), swap in your own copy and branding, and run your own audit before charging real money.",
+    a: "It is an implemented template with isolated regression tests and documented hosted acceptance. Your product still needs its own provider accounts, origins, content, quotas and launch verification. Read the acceptance records for the tested revisions and boundaries.",
   },
   {
     q: "What does the free plan include?",
-    a: "The demo app ships with a free tier: 10 credits on sign-up, access to core features, and community support. It's there to show how entitlements and credit consumption work — tune the numbers in the entitlement code to match your product.",
+    a: "The demo app ships with a free tier: 10 credits on sign-up, access to configured examples, and private file management. It's there to show how entitlements and credit consumption work — tune the numbers in the entitlement code to match your product.",
   },
   {
     q: "Can I use this for commercial projects?",
@@ -119,7 +119,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "How do I deploy?",
-    a: "Each app deploys independently to Cloudflare Workers: pnpm deploy:saas and pnpm deploy:content. You need a Cloudflare account, a D1 database, an R2 bucket, and secrets set via wrangler. docs/development.md walks through the full setup, including Stripe and Resend keys.",
+    a: "Create a clean project with pnpm project:create, then follow deploy:setup for resource provisioning, migrations, build and deployment. project:launch handles reviewed origins and GitHub configuration. Cloudflare capacity and provider credentials are required; see docs/development.md.",
   },
   {
     q: "What if I need a feature that isn't included?",
@@ -134,16 +134,8 @@ const FAQ_ITEMS = [
 const STATS = [
   { value: "2", label: "decoupled apps" },
   { value: "100+", label: "content pages" },
-  { value: "0", label: "config to deploy" },
+  { value: "2", label: "database backends" },
   { value: "MIT", label: "license" },
-];
-
-const AVATARS = [
-  { initials: "AL", color: "#44403c" },
-  { initials: "BK", color: "#6d64f0" },
-  { initials: "CM", color: "#78716c" },
-  { initials: "DJ", color: "#574bd9" },
-  { initials: "ER", color: "#a8a29e" },
 ];
 
 /**
@@ -173,7 +165,7 @@ function DashboardMock() {
         <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
         <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
         <span className="ml-3 rounded-md bg-page px-2 py-0.5 text-[10px] text-ink-3">
-          sextant-saas.workers.dev/dashboard
+          your-project.workers.dev/dashboard
         </span>
       </div>
       <div className="flex">
@@ -297,22 +289,7 @@ function Home() {
               </Link>
             </div>
 
-            {/* Avatar stack social proof. */}
-            <div className="rise stagger-4 mt-12 flex items-center justify-center gap-3">
-              <div className="flex -space-x-2">
-                {AVATARS.map((a) => (
-                  <span
-                    key={a.initials}
-                    aria-hidden="true"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[var(--hb-bg)] text-[10px] font-semibold text-white"
-                    style={{ backgroundColor: a.color }}
-                  >
-                    {a.initials}
-                  </span>
-                ))}
-              </div>
-              <p className="hb-ink-3 text-sm">{t("home.hero.socialProof")}</p>
-            </div>
+            <p className="rise stagger-4 hb-ink-3 mt-12 text-sm">{t("home.hero.socialProof")}</p>
 
             {/* Stats bar. */}
             <dl className="rise stagger-5 hb-panel hb-border mt-14 grid grid-cols-2 divide-x divide-[var(--hb-border)] rounded-2xl border backdrop-blur-sm sm:grid-cols-4">
@@ -343,6 +320,9 @@ function Home() {
             themes. Built from the real KPI tiles / rail / activity table. ── */}
         <section className="relative overflow-hidden pb-20">
           <div className="mx-auto max-w-4xl px-4">
+            <p className="mb-3 text-center text-xs text-ink-3">
+              Illustrative dashboard with sample data
+            </p>
             <DashboardMock />
           </div>
         </section>
@@ -565,8 +545,8 @@ function Home() {
               Start from working code, not a tutorial
             </h2>
             <p className="hb-ink-2 mx-auto mt-4 max-w-xl text-base leading-relaxed">
-              The whole SaaS loop — sign up, subscribe, consume credits, manage keys — runs out of
-              the box on a free Cloudflare account.
+              Start with accounts, billing, credits and private files. Configure your providers,
+              review the sample content, and verify your own deployment before launch.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
