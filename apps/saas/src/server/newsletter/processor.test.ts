@@ -13,7 +13,6 @@ test("configuration loss and destination drift stop claimed work without provide
     email: "fixture@example.test",
     confirmedAt: new Date(),
     unsubscribedAt: null,
-    createdAt: new Date(),
     syncProvider: original.provider,
     syncTarget: original.target,
     syncVersion: 1,

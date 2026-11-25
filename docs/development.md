@@ -81,7 +81,7 @@ The SaaS app ships with:
 - **API keys** — `sk_live_` + 32 hex, SHA-256 hashed, Bearer auth on `/api/credits/consume`
 - **Usage history** — `usage_event` table, last 50 actions in settings
 - **File storage** — R2 bucket, upload/download/delete via `/api/files`
-- **Newsletter** — subscribe/unsubscribe endpoints, D1 table, `src/server/newsletter/` provider registry (`local` default, durable Resend Contacts and Beehiiv synchronization)
+- **Newsletter** — subscribe/unsubscribe endpoints, selected database table, `src/server/newsletter/` provider registry (`local` default, durable Resend Contacts and Beehiiv synchronization)
 - **KV cache** — `KV` binding, user-scoped `GET`/`PUT /api/cache/:key` demo, 60s internal cache on `/api/config`
 - **Rate limiting** — Cloudflare `RATE_LIMITER` binding (prod) + in-memory sliding window (dev)
 - **Payment abstraction** — `src/server/payments/` provider registry, Stripe implemented

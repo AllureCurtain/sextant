@@ -187,24 +187,28 @@ export const usageEvent = sqliteTable(
 );
 
 /** Newsletter subscribers — email + opt-in timestamp. */
-export const newsletterSubscriber = sqliteTable("newsletter_subscriber", {
-  id: text("id").primaryKey(),
-  email: text("email").notNull().unique(),
-  confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
-  unsubscribedAt: integer("unsubscribed_at", { mode: "timestamp_ms" }),
-  syncProvider: text("sync_provider").notNull().default("local"),
-  syncTarget: text("sync_target").notNull().default("local"),
-  syncVersion: integer("sync_version").notNull().default(0),
-  syncStatus: text("sync_status").notNull().default("synced"),
-  syncAttempts: integer("sync_attempts").notNull().default(0),
-  syncAvailableAt: integer("sync_available_at").notNull().default(0),
-  syncLeaseUntil: integer("sync_lease_until").notNull().default(0),
-  syncLease: text("sync_lease"),
-  syncRemoteStatus: text("sync_remote_status"),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull(),
-});
+export const newsletterSubscriber = sqliteTable(
+  "newsletter_subscriber",
+  {
+    id: text("id").primaryKey(),
+    email: text("email").notNull().unique(),
+    confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+    unsubscribedAt: integer("unsubscribed_at", { mode: "timestamp_ms" }),
+    syncProvider: text("sync_provider").notNull().default("local"),
+    syncTarget: text("sync_target").notNull().default("local"),
+    syncVersion: integer("sync_version").notNull().default(0),
+    syncStatus: text("sync_status").notNull().default("synced"),
+    syncAttempts: integer("sync_attempts").notNull().default(0),
+    syncAvailableAt: integer("sync_available_at").notNull().default(0),
+    syncLeaseUntil: integer("sync_lease_until").notNull().default(0),
+    syncLease: text("sync_lease"),
+    syncRemoteStatus: text("sync_remote_status"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+  },
+  (table) => [index("newsletter_sync_due").on(table.syncStatus, table.syncAvailableAt)],
+);
 
 /** Waitlist signups — email + optional acquisition source. */
 export const waitlistEntry = sqliteTable("waitlist_entry", {

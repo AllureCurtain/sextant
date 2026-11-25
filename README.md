@@ -29,12 +29,12 @@ coverage, tested Stripe sandbox billing, real email verification/recovery, durab
 mail delivery, file quotas and recovery checks. See [hosted acceptance](docs/HARDENING-ACCEPTANCE.md)
 for the tested environments and limits.
 
-Template completion is in progress: reliable AI execution, hosted alerting and
-recovery, account lifecycle, administrator workflows and newsletter synchronization
-still have open acceptance work. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)
-records implemented capabilities, gaps and intentional differences. [TODO](TODO.md)
-tracks issue status. The independent ReleaseKit product is deferred while this
-template milestone is completed.
+The template includes durable AI tasks, account lifecycle, administrator workflows
+and newsletter synchronization. Acceptance records distinguish local contracts,
+hosted execution and observed delivery. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)
+records capabilities, optional gaps and intentional differences; [TODO](TODO.md)
+tracks remaining acceptance work. Hosted Google consent and the independent
+ReleaseKit product are deferred by the owner.
 
 ## Stack
 

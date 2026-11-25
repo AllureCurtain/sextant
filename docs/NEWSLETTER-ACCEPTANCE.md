@@ -20,11 +20,12 @@ an active subscriber. Configure the provider's consent requirements before use.
 Subscription preference and synchronization state share the same database row.
 The API returns 202/pending after durable acceptance, or 200/saved for local mode.
 Both subscribe and unsubscribe are idempotent. Repeated identical requests do not
-reset retry counts. A lease serializes provider calls; a newer intent is queued
+reset retry counts. Changing a preference after failure stores the new intent but
+does not bypass operator reconciliation. A lease serializes provider calls; a newer intent is queued
 behind the current attempt rather than sending conflicting requests concurrently.
 Only the completed version is marked synchronized. Queue messages contain UUIDs,
-not email addresses. Cron scans at most 20 due rows and recovers queue publication
-failures. Responses with transient failures back off for at most six attempts.
+not email addresses. Each Cron pass stops at most 20 expired leases and publishes
+at most 20 due rows, recovering queue publication failures. Responses with transient failures back off for at most six attempts.
 
 An interrupted lease/network call has an unknown remote outcome and is stopped
 for explicit reconciliation. This does not claim a transaction spanning the
@@ -32,7 +33,10 @@ provider and database. Review the actual provider state before retrying an
 interrupted job. Do not run migrations or retries that may overlap an unresolved
 external request. Each row is pinned to the original provider/publication/key
 fingerprint; changing providers or rotating keys requires explicit migration and
-reconciliation, never automatic retargeting of an old unsubscribe.
+reconciliation, never automatic retargeting of an old unsubscribe. Migration marks
+legacy rows as local with version zero; there is no bulk replay of historical
+contacts. A later explicit preference can adopt the configured destination for a
+legacy row. Reconcile any historical external audience separately.
 
 Authenticated administrators can inspect at most 50 failed records through
 `GET /api/admin/newsletter` and explicitly retry one through
@@ -50,9 +54,32 @@ from pending synchronization and does not promise that mail was delivered.
 
 ## Validation
 
-Pending final acceptance. `pnpm test:newsletter` and
-`pnpm test:postgres:newsletter` use a fixed loopback provider double with disposable
-D1/PostgreSQL Workers. They never contact Resend or Beehiiv. The test-only
+Validated on 2026-11-25 against the implementation integrated with administrator
+management (base revision `6b20149`, with the final test/schema/doc corrections).
+
+- Formatting, lint, typecheck, both application builds and 130 unit tests passed.
+- Both databases passed all six provider fault tests: normalized/repeated intent,
+  unsubscribe during a held call, bounded failures and retries, destination drift,
+  network interruption, expired leases and scheduled recovery of unpublished work.
+  D1 run: `1795600075942-d1-integration-a8ed97`; PostgreSQL run:
+  `1795599954240-postgres-integration-1f1e26`.
+- Both full integration suites passed 42 tests, with six intentional skips:
+  five remote-newsletter tests run separately above and one opt-in provider suite.
+  D1 run: `1795600280183-d1-integration-a980d9`; PostgreSQL run:
+  `1795600436216-postgres-integration-1f2bcc`.
+- Each browser suite passed 20 tests, including the actual cross-origin content
+  form, account isolation, deletion, administrator workflow and existing billing/AI.
+  D1 run: `1795600468808-d1-e2e-2bf555`; PostgreSQL run:
+  `1795600874677-postgres-e2e-6c18c8`.
+  Two earlier PostgreSQL attempts each passed 19 tests and timed out waiting for
+  the content homepage's `load` event before business interaction. The shared
+  signup fixture now blocks optional external font delivery and waits for DOM
+  readiness; assertions still exercise the actual application.
+
+`pnpm test:newsletter` and `pnpm test:postgres:newsletter` run in CI and use a fixed
+loopback provider double with disposable D1/PostgreSQL Workers. They never
+contact Resend or Beehiiv. Unit contracts also cover Beehiiv confirmation states,
+configuration loss and rotated credentials. The test-only
 `NEWSLETTER_TEST_BASE_URL` is rejected outside the loopback test environment.
 No live subscriber contacts, broadcasts or additional emails were authorized or
 created during this change. Real provider acceptance remains opt-in on explicitly
