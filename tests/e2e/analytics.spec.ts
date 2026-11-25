@@ -105,7 +105,7 @@ for (const app of ["saas", "content"] as const) {
     }
     if (app === "saas") {
       await page.getByRole("link", { name: "Blog", exact: true }).first().click();
-      await expect(page).toHaveURL(`${origin}/blog`);
+      await expect(page).toHaveURL((url) => url.origin === origin && url.pathname === "/blog");
       await expect(script).toHaveCount(1);
       expect(requests()).toBe(1);
       if (manual) {
@@ -139,7 +139,7 @@ test("blocked analytics script leaves SaaS navigation usable", async ({ page }) 
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/pricing");
   await page.getByRole("link", { name: "Blog", exact: true }).first().click();
-  await expect(page).toHaveURL(/\/blog$/);
+  await expect(page).toHaveURL((url) => url.pathname === "/blog");
   expect(errors).toEqual([]);
 });
 
@@ -157,7 +157,7 @@ test("delayed manual provider keeps route attribution without duplicate initiali
     await expect(page.locator("script[data-sextant-analytics]")).toHaveCount(1);
     await expect.poll(() => requests()).toBe(1);
     await page.getByRole("link", { name: "Blog", exact: true }).first().click();
-    await expect(page).toHaveURL(/\/blog$/);
+    await expect(page).toHaveURL((url) => url.pathname === "/blog");
     release();
     await expect.poll(async () => (await events(page)).length).toBe(2);
     const payloads = await events(page);
