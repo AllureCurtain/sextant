@@ -30,6 +30,20 @@ acceptance.
 
 Paths beginning `src/` above are relative to `apps/saas/`.
 
+## Completed template follow-up
+
+The 2026-11-25 follow-up merged comparison/roadmap PR #62, reliable AI PR #63,
+account lifecycle PR #64, hosted operations implementation PR #65, administrator
+management PR #66 and newsletter synchronization PR #67. Issues #55 and #58-#61
+are closed. Each implementation passed its PR CI, with hosted evidence and local
+contract coverage distinguished in the linked acceptance documents.
+
+Issue #56 remains open solely for observed independent scheduled execution;
+manual monitor runs and state continuity, both authorized inbox receipts, hosted
+D1/R2 recovery and bounded workload checks have passed. Ongoing alert emails
+remain disabled. #23 and #57 remain explicitly owner-deferred. Optional benchmark
+features below are separate scope rather than claims of complete TanStarter parity.
+
 ## Work order and closure evidence
 
 1. **#55: reliable AI tasks.** Finish the existing worktree; pass both database

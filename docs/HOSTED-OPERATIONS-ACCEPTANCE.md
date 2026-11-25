@@ -18,8 +18,19 @@ at 16:25 Asia/Shanghai on 2026-11-25:
 The bodies contained status and UTC time only. Private inbox identifiers, sender
 configuration, credentials and provider keys are not reproduced. A dedicated
 persisted test state records exactly two accepted messages. Ongoing email alerts
-remain disabled. The independent scheduled workflow's hosted run is pending;
-local execution and inbox receipt do not establish that schedule's acceptance.
+remain disabled.
+
+The independent GitHub workflow passed manual runs `45583313740` and
+`45583453395` on main revision `91163729e05c8d71742bd7c777254ecbbeaa2ab3`.
+Both checked readiness, sign-in, credits, files and logout against dedicated
+PostgreSQL staging with no mail delivery. Probe times were 4,528 ms and 4,964 ms.
+The second run downloaded state artifact `15007965975` from the first run before
+probing and publishing its own state. This establishes independent execution and
+state continuity. The first actual `schedule` event remains pending; manual
+workflow dispatch does not establish schedule delivery. As of 18:15 Asia/Shanghai
+on 2026-11-25, the workflow is active on default branch main and repository Actions
+is enabled, but the API still reports no scheduled runs. Issue #56 stays open
+until an actual scheduled run passes.
 
 ## Hosted recovery and workload
 
