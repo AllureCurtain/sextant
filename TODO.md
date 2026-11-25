@@ -1,6 +1,6 @@
 # TODO
 
-Index of open issues — one row each. Add a row when work starts; mark it done when the PR merges.
+Issue index — one row per task, retaining completed milestones. Add a row when work starts; mark it done when the PR merges.
 
 The #18 release review includes request-log redaction and a summary-only CI artifact.
 Database adapter and deployment implementation is merged (#35–#37, PRs #38–#40).
@@ -10,6 +10,10 @@ see `docs/DATABASE-ACCEPTANCE.md`. The database work is now available on main.
 For #22, real Resend delivery, observed Inbox receipt, verification and password
 recovery passed on dedicated PostgreSQL staging. Old credentials/sessions and
 reset-token replay were rejected; see `docs/AUTH-ACCEPTANCE.md`.
+Template completion is the current priority; the owner deferred ReleaseKit #57
+on 2026-11-25. See `docs/TANSTARTER-ALIGNMENT.md` for the functional comparison
+and acceptance order.
+
 For #23, isolated signed Google callback acceptance is implemented; hosted
 consent is deferred until the owner validates their deployed Cloudflare site.
 
@@ -46,3 +50,10 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 29  | Owned-product plan and acceptance criteria (#45)                               | done     |
 | 30  | Hosted hardening evidence and remaining launch gates (#51)                     | done     |
 | 31  | Escape dynamic email template values (#52)                                     | done     |
+| 32  | Reliable AI tasks and atomic credit reservations (#55)                         | active   |
+| 33  | Hosted monitoring, recovery and business-load acceptance (#56)                 | planned  |
+| 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | deferred |
+| 35  | TanStarter feature comparison and roadmap reconciliation (#58)                 | done     |
+| 36  | Account lifecycle and private client-state isolation (#59)                     | planned  |
+| 37  | Administrator search and account management (#60)                              | planned  |
+| 38  | Newsletter synchronization and provider configuration (#61)                    | planned  |
