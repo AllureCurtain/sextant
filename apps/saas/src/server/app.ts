@@ -33,11 +33,13 @@ import {
 import { reconcilePaymentEvent } from "./payments/reconcile";
 import { clientIp, rateLimit } from "./rate-limit";
 import { userCacheKey } from "./cache";
+import { CACHE_TTL, createCacheKey, getOrSetCache } from "./server-cache";
 import {
   generationRequestSchema,
   deleteAccountRequestSchema,
   retryJobRequestSchema,
   fileCleanupRequestSchema,
+  publicConfigSchema,
   cacheKeySchema,
   cachePutRequestSchema,
   checkoutRequestSchema,
@@ -369,10 +371,6 @@ app.get("/api/session", async (c) => {
 // Cached in KV for 60s when the binding is present.
 app.get("/api/config", async (c) => {
   const env = getEnv();
-  if (env.KV) {
-    const cached = await env.KV.get(`config:${getRevision()}`);
-    if (cached) return c.json(JSON.parse(cached));
-  }
   const config = {
     aiSearch: searchAvailable(env) && generationAvailable(),
     googleOAuth: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
@@ -388,12 +386,15 @@ app.get("/api/config", async (c) => {
       creditPack: env.STRIPE_CREDIT_PACK_PRICE_ID ?? null,
     },
   };
-  if (env.KV) {
-    await env.KV.put(`config:${getRevision()}`, JSON.stringify(config), {
-      expirationTtl: 60,
-    });
-  }
-  return c.json(config);
+  const key = createCacheKey("public-config", getRevision());
+  const cached = await getOrSetCache({
+    kv: env.KV,
+    key,
+    ttlSeconds: CACHE_TTL.publicConfig,
+    schema: publicConfigSchema,
+    fetcher: async () => config,
+  });
+  return c.json(cached);
 });
 
 // ── Cache demo (KV) ────────────────────────────────────────────────────────

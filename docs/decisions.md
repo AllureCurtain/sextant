@@ -629,3 +629,7 @@ acceptance remain separate evidence.
 ## 2026-11-25 — Saved translation language controls
 
 Keep translation on the existing Workers AI Llama model and durable credit lifecycle while exposing ten validated source/target languages and automatic source detection. Preserve the source text on swap and label saved results with their requested pair, so reversing controls cannot relabel an earlier result. Store versioned metadata inside the existing result field; render older plain-text results unchanged. This avoids a migration and retains source-text erasure after settlement. Model equivalence and multilingual quality are not implied by matching controls.
+
+## 2026-11-25 — Best-effort server caching
+
+Use the existing optional Workers KV binding for reusable validated read-through helpers. Separate server cache keys from private demo values and internal maintenance keys. Cache public configuration for 60 seconds; keep auth, credits, payment and newsletter state authoritative in the database. KV errors must not turn a healthy origin read into an application outage. Invalidation is bounded and explicitly eventual; short TTLs and versioned keys mitigate stale cross-region values without claiming strong consistency.
