@@ -2,6 +2,8 @@ import { privateQueryKey, useAccountId } from "./private-query";
 import { useQuery } from "@tanstack/react-query";
 import type {
   AdminUserRow,
+  AdminUsersQuery,
+  AdminUsersPage,
   ApiKeyRow,
   Entitlement,
   NotificationList,
@@ -114,13 +116,28 @@ export function useFiles() {
   });
 }
 
-export function useAdminUsers(enabled: boolean) {
+export function useAdminUsers(enabled: boolean, query: AdminUsersQuery) {
   const ownerId = useAccountId();
-  return useQuery<{ users: AdminUserRow[] }>({
-    queryKey: privateQueryKey("admin-users", ownerId),
+  return useQuery<AdminUsersPage>({
+    queryKey: [...privateQueryKey("admin-users", ownerId), query],
     meta: { private: true, ownerId },
     enabled: Boolean(ownerId) && enabled,
-    queryFn: ({ signal }) => getJson<{ users: AdminUserRow[] }>("/api/admin/users", signal),
+    queryFn: ({ signal }) =>
+      getJson<AdminUsersPage>(
+        `/api/admin/users?${new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)]))}`,
+        signal,
+      ),
+    retry: false,
+  });
+}
+export function useAdminUser(id: string | null, enabled: boolean) {
+  const ownerId = useAccountId();
+  return useQuery<{ user: AdminUserRow }>({
+    queryKey: [...privateQueryKey("admin-user", ownerId), id],
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId && id) && enabled,
+    queryFn: ({ signal }) =>
+      getJson<{ user: AdminUserRow }>(`/api/admin/users/${encodeURIComponent(id!)}`, signal),
     retry: false,
   });
 }

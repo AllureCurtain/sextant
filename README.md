@@ -251,3 +251,10 @@ link. Cleanup failures can be retried. Private browser state is isolated between
 accounts, and required email verification offers a resend action. See
 [account lifecycle](docs/development.md#account-lifecycle-and-private-browser-state)
 for retention and operational limits.
+
+Administrators can search and filter bounded account pages, inspect profile/status/
+balance details, change roles, ban or unban users and revoke sessions. Every change
+requires confirmation, revokes target sessions and rechecks authority atomically.
+Self-modification is blocked to preserve administrator access. Ban reasons and
+optional expiry are explicit; generic auth admin endpoints cannot bypass these
+rules. See `docs/development.md` for the management contract and acceptance scope.

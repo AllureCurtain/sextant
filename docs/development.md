@@ -86,7 +86,7 @@ The SaaS app ships with:
 - **Rate limiting** — Cloudflare `RATE_LIMITER` binding (prod) + in-memory sliding window (dev)
 - **Payment abstraction** — `src/server/payments/` provider registry, Stripe implemented
 - **Email** — provider switch via `EMAIL_PROVIDER`: Resend (default) or Cloudflare `send_email` binding; welcome, receipt, password-reset templates
-- **Admin** — user list with plan/credits/role
+- **Admin** — bounded search, role/status filters, pagination, account details and guarded role/ban/session actions
 - **Legal pages** — privacy, terms, cookies (both apps)
 - **AI playground** — Workers AI: summarize, translate, chat, image generation (1 credit per call)
 - **Blog** — markdown posts in `src/content/blog/`, rendered at `/blog` and `/blog/[slug]`
@@ -849,3 +849,48 @@ refresh so a response begun before an upload cannot hide the new file.
 Deletion checks cover recent-session/password proof, ownership, active billing,
 pending checkout/generation, credit debt, administrator protection and retryable
 cleanup failure. Both stores retain financial records with null account links.
+
+## Administrator account management
+
+`GET /api/admin/users` accepts `q` (up to 100 characters), `role` (`all`, `user`,
+`admin`), `status` (`all`, `active`, `banned`), `limit` (1–50, default 10) and
+`offset` (0–10,000). Results use stable descending creation time/id ordering and
+one extra row to report `hasMore`; no unbounded account/credit join is loaded.
+Search treats `%` and `_` literally, folds ASCII case, and preserves other
+characters identically on D1 and PostgreSQL. Narrow the search beyond the offset
+cap. Offset pages can move when accounts are created during browsing.
+
+`GET /api/admin/users/:id` returns only the documented profile/status/balance
+fields. `POST /api/admin/users/:id/actions` requires a same-origin administrator
+session and `confirmation: "CONFIRM"`. Supported actions are `set-role`
+(`role: "admin" | "user"`), `ban` (a 1–240-character reason without controls,
+`expiresInDays: 1..365 | null`), `unban` and `revoke-sessions`. Every action revokes
+existing target sessions. An active ban also blocks API-key use; expiry permits
+fresh authentication. Private responses are not cached. Administrator reads use a separate 120/minute
+user limit; mutations retain their 10/minute limit.
+
+The actor cannot modify their own account. Authorization and target availability
+are checked again within the mutation transaction, requiring a different active
+administrator with a valid session. D1 batches and a PostgreSQL user-table lock
+serialize reciprocal demotion/ban attempts, preserving an active administrator.
+Accounts with deletion in progress are excluded from mutation. Generic Better Auth
+`/admin/*` endpoints are disabled at both the application route and normalized auth
+middleware so role updates, impersonation or deletion cannot bypass this policy.
+Manage initial administrator assignment through the existing database setup.
+
+The administrator UI uses the existing component system and account-scoped Query
+cache. It includes explicit confirmation, empty/loading/error states and retries.
+Implementation is independent; official Better Auth admin documentation was
+checked on 2026-11-25 as a contract reference, not copied implementation.
+
+### Administrator acceptance (2026-11-25)
+
+Both disposable database integrations passed 41 cases (one provider-specific
+skip). D1 and PostgreSQL browser suites each passed 19 cases, including actual
+search, filters, page boundaries, safe details, confirmation, ban/unban and
+recoverable read failure. Browser screenshots were visually inspected. The
+120 unit tests, formatting, lint, typechecking and SaaS build passed. Tests also
+cover literal wildcard/long-email searches, generic endpoint bypass rejection,
+non-admin/anonymous/origin/intent denial, session/API-key bans and concurrent
+reciprocal demotion. This is local Worker acceptance; no real customer accounts
+were administratively modified.

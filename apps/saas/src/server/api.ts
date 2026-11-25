@@ -128,12 +128,53 @@ export const adminUserRowSchema = z.object({
   name: z.string(),
   email: z.string(),
   role: z.string().nullable(),
-  banned: z.boolean().nullable(),
+  banned: z.boolean(),
+  banReason: z.string().nullable(),
+  banExpires: z.number().nullable(),
+  emailVerified: z.boolean(),
+  deletionStartedAt: z.number().nullable(),
   plan: z.string().nullable(),
   credits: z.number().int(),
   createdAt: z.number(),
 });
 export type AdminUserRow = z.infer<typeof adminUserRowSchema>;
+
+export const adminUsersQuerySchema = z.strictObject({
+  q: z.string().trim().max(100).default(""),
+  role: z.enum(["all", "admin", "user"]).default("all"),
+  status: z.enum(["all", "active", "banned"]).default("all"),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  offset: z.coerce.number().int().min(0).max(10000).default(0),
+});
+export type AdminUsersQuery = z.infer<typeof adminUsersQuerySchema>;
+export const adminUsersPageSchema = z.object({
+  users: z.array(adminUserRowSchema),
+  hasMore: z.boolean(),
+});
+export type AdminUsersPage = z.infer<typeof adminUsersPageSchema>;
+export const adminUserActionSchema = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("set-role"),
+    role: z.enum(["user", "admin"]),
+    confirmation: z.literal("CONFIRM"),
+  }),
+  z.strictObject({
+    action: z.literal("ban"),
+    reason: z
+      .string()
+      .trim()
+      .min(1)
+      .max(240)
+      .refine((value) =>
+        [...value].every((letter) => letter.charCodeAt(0) >= 32 && letter.charCodeAt(0) !== 127),
+      ),
+    expiresInDays: z.number().int().min(1).max(365).nullable(),
+    confirmation: z.literal("CONFIRM"),
+  }),
+  z.strictObject({ action: z.literal("unban"), confirmation: z.literal("CONFIRM") }),
+  z.strictObject({ action: z.literal("revoke-sessions"), confirmation: z.literal("CONFIRM") }),
+]);
+export type AdminUserAction = z.infer<typeof adminUserActionSchema>;
 
 export const apiErrorSchema = z.object({
   error: z.string(),
@@ -294,6 +335,8 @@ export const API_ROUTES = {
   retryJob: { method: "POST", path: "/api/admin/jobs/:id/retry" },
   deleteAccount: { method: "POST", path: "/api/account/delete" },
   adminUsers: { method: "GET", path: "/api/admin/users" },
+  adminUser: { method: "GET", path: "/api/admin/users/:id" },
+  adminUserAction: { method: "POST", path: "/api/admin/users/:id/actions" },
   stripeWebhook: { method: "POST", path: "/api/webhooks/stripe" },
   newsletterSubscribe: { method: "POST", path: "/api/newsletter/subscribe" },
   newsletterUnsubscribe: { method: "POST", path: "/api/newsletter/unsubscribe" },
