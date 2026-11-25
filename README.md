@@ -382,3 +382,7 @@ Login methods can be disabled independently with `AUTH_CREDENTIALS_ENABLED`, `AU
 The SaaS app publishes curated public routes in its own sitemap and gives public pages/articles distinct metadata and canonical URLs. `NO_INDEX` keeps staging undiscoverable; disabling `siteConfig.blog.enabled` removes blog routes and navigation. Astro retains its separate content sitemap. See `docs/PUBLIC-SEO.md`.
 
 Dashboard quick actions open API Keys, Files and Usage directly, with a reloadable settings URL.
+
+Standalone `/waitlist` records launch interest with clear save/retry feedback.
+`/roadmap` provides editable, explicitly labeled example stages. Both have public
+metadata and configured footer links; see [Public pages](docs/PUBLIC-PAGES.md).
