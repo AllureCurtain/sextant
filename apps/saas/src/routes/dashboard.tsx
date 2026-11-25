@@ -211,6 +211,7 @@ function Dashboard() {
           <div className="grid gap-3 sm:grid-cols-3">
             <Link
               to="/settings"
+              search={{ tab: "api-keys" }}
               className="group flex items-center gap-3 rounded-lg border border-border bg-panel-2 px-4 py-3 transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm"
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-accent-soft text-accent-600">
@@ -224,6 +225,7 @@ function Dashboard() {
             </Link>
             <Link
               to="/settings"
+              search={{ tab: "files" }}
               className="group flex items-center gap-3 rounded-lg border border-border bg-panel-2 px-4 py-3 transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm"
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-coral-100 text-coral-600">
@@ -237,13 +239,14 @@ function Dashboard() {
             </Link>
             <Link
               to="/settings"
+              search={{ tab: "usage" }}
               className="group flex items-center gap-3 rounded-lg border border-border bg-panel-2 px-4 py-3 transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm"
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-panel-2 text-ink-2">
                 <Settings className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-ink-1">Settings</p>
+                <p className="text-sm font-medium text-ink-1">Usage</p>
                 <p className="text-xs text-ink-3">Usage history</p>
               </div>
               <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform group-hover:translate-x-0.5" />
@@ -263,6 +266,7 @@ function Dashboard() {
             {events.length > 0 && (
               <Link
                 to="/settings"
+                search={{ tab: "usage" }}
                 className="text-xs font-medium text-accent-700 transition-colors hover:text-accent-800"
               >
                 View all →
