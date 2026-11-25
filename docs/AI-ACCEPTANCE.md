@@ -257,3 +257,25 @@ and 19.376 seconds, not inference benchmarks. A separate direct 4B contract
 probe was visually checked as a watercolor boat. These bounded samples do not
 establish general image quality; the dedicated acceptance checks bytes/access
 and accounting. The owner's staging Cron pause and test email mode were preserved.
+
+## Source-linked search (#93)
+
+Saved search selects Ceramic, Exa or Linkup through an explicit AI Gateway.
+Configuration availability is exposed without IDs, aliases or keys; missing
+configuration fails before reservation, and execution failures release the credit.
+The adapter bounds query length, response bytes/time and five result entries,
+validates HTTP(S) URLs and renders safe plain-text source links/snippets. Empty
+results are saved explicitly. Result pages are never fetched by the Worker.
+
+Controlled acceptance covers provider selection, missing/invalid configuration,
+unsafe links, malformed/oversized/stalled responses, no results, private task
+persistence, repeated requests, refunds and browser refresh. This does not prove
+real provider results or the presence of usable gateway credits/keys.
+
+Official source: [Cloudflare Web Search usage](https://developers.cloudflare.com/web-search/how-to-use/)
+for `AI.websearch`, gateway prerequisites, the response contract and explicit
+BYOK alias failure behavior. Account/provider billing is separate from internal
+template credits. External acceptance must use bounded real requests and record
+the provider/gateway result without private account data.
+
+The bounded hosted Ceramic search attempt at `2026-11-25T18:03:25.293Z`, source and deployed revision `856c5afc110dc78e5f38d6e2ffd6702785b1ad72`, failed during inference and returned its reserved credit exactly once. A separate one-result provider request returned HTTP 402 with a credits-related error. This is not live search-result acceptance: the owner must supply AI Gateway credits or a provider key before rerunning `pnpm test:ai:hosted --search`. No credits were purchased. The UI now maps HTTP 402 to a safe setup explanation; upstream payloads remain private.

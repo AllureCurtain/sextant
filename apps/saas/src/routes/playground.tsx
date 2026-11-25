@@ -13,9 +13,11 @@ import {
   AudioLines,
   ScanEye,
   Paintbrush,
+  Search,
 } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
-import { useEntitlement } from "#/lib/api";
+import { SEARCH_PROVIDERS, type SearchProvider } from "#/lib/ai-search";
+import { useAppConfig, useEntitlement } from "#/lib/api";
 import { AppShell } from "#/components/app-shell";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
@@ -44,6 +46,7 @@ const TABS = [
   { key: "speech", label: "Speech", icon: AudioLines },
   { key: "caption", label: "Caption", icon: ScanEye },
   { key: "edit-image", label: "Edit image", icon: Paintbrush },
+  { key: "search", label: "Search", icon: Search },
 ] as const;
 const LANGUAGES = [
   ["fr", "French"],
@@ -76,6 +79,8 @@ function Playground() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
+  const { data: appConfig } = useAppConfig();
+  const [searchProvider, setSearchProvider] = useState<SearchProvider>("ceramic");
   const { data: entitlement } = useEntitlement();
   const [kind, setKind] = useState<GenerationRequest["kind"]>("summarize");
   const [text, setText] = useState("");
@@ -128,6 +133,7 @@ function Playground() {
             imageModel: imageModel === "schnell" ? "klein-4b" : imageModel,
           }
         : {}),
+      ...(kind === "search" ? { searchProvider } : {}),
       ...(kind === "translate" ? { targetLang } : {}),
       ...(kind === "decision" ? { decisionModel } : {}),
       ...(kind === "speech" ? { voice } : {}),
@@ -203,24 +209,50 @@ function Playground() {
         <CardHeader>
           <CardTitle>{TABS.find((tab) => tab.key === kind)?.label}</CardTitle>
           <CardDescription>
-            {kind === "edit-image"
-              ? "Upload an image and describe your changes. The edited result is saved separately in your files."
-              : kind === "caption"
-                ? "Describe an uploaded image, or create alt text. Review the output for accuracy."
-                : kind === "image"
-                  ? "Describe an image to create. The result is saved in your files."
-                  : kind === "taglines"
-                    ? "Describe your product to create five distinct marketing taglines."
-                    : kind === "decision"
-                      ? "Evaluate a support ticket for urgency, team and severity. Review the result before taking action."
-                      : kind === "speech"
-                        ? "Turn short English text into saved audio. Choose a voice and listen when it is ready."
-                        : kind === "chat"
-                          ? "Ask a question. Each request is independent."
-                          : "Paste source text to create a saved result."}
+            {kind === "search"
+              ? "Search the web and save up to five source links with snippets."
+              : kind === "edit-image"
+                ? "Upload an image and describe your changes. The edited result is saved separately in your files."
+                : kind === "caption"
+                  ? "Describe an uploaded image, or create alt text. Review the output for accuracy."
+                  : kind === "image"
+                    ? "Describe an image to create. The result is saved in your files."
+                    : kind === "taglines"
+                      ? "Describe your product to create five distinct marketing taglines."
+                      : kind === "decision"
+                        ? "Evaluate a support ticket for urgency, team and severity. Review the result before taking action."
+                        : kind === "speech"
+                          ? "Turn short English text into saved audio. Choose a voice and listen when it is ready."
+                          : kind === "chat"
+                            ? "Ask a question. Each request is independent."
+                            : "Paste source text to create a saved result."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {kind === "search" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="search-provider">Search provider</Label>
+              <select
+                id="search-provider"
+                value={searchProvider}
+                onChange={(event) => setSearchProvider(event.target.value as SearchProvider)}
+                className="h-10 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm"
+              >
+                {SEARCH_PROVIDERS.map((provider) => (
+                  <option key={provider} value={provider}>
+                    {provider === "ceramic" ? "Ceramic" : provider === "exa" ? "Exa" : "Linkup"}
+                  </option>
+                ))}
+              </select>
+              {!appConfig?.aiSearch && (
+                <p role="status" className="text-sm text-ink-3">
+                  Web search is unavailable. The site owner needs to configure an AI Gateway with
+                  search access.
+                </p>
+              )}
+            </div>
+          )}
+
           {(kind === "image" || kind === "edit-image") && (
             <div className="space-y-1.5">
               <Label htmlFor="image-model">Image model</Label>
@@ -282,32 +314,39 @@ function Playground() {
           )}
           <div className="space-y-1.5">
             <Label htmlFor="generation-input">
-              {kind === "edit-image"
-                ? "Edit instructions"
-                : kind === "caption"
-                  ? "Additional instructions (optional)"
-                  : kind === "image"
-                    ? "Image prompt"
-                    : kind === "taglines"
-                      ? "Product description"
-                      : kind === "decision"
-                        ? "Support ticket"
-                        : kind === "speech"
-                          ? "Text to speak"
-                          : "Source or question"}
+              {kind === "search"
+                ? "Search query"
+                : kind === "edit-image"
+                  ? "Edit instructions"
+                  : kind === "caption"
+                    ? "Additional instructions (optional)"
+                    : kind === "image"
+                      ? "Image prompt"
+                      : kind === "taglines"
+                        ? "Product description"
+                        : kind === "decision"
+                          ? "Support ticket"
+                          : kind === "speech"
+                            ? "Text to speak"
+                            : "Source or question"}
             </Label>
             <textarea
               id="generation-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
               maxLength={
-                kind === "image" || kind === "edit-image" || kind === "speech" || kind === "caption"
-                  ? 1000
-                  : kind === "taglines"
-                    ? 2000
-                    : kind === "decision"
-                      ? 4000
-                      : 16000
+                kind === "search"
+                  ? 1024
+                  : kind === "image" ||
+                      kind === "edit-image" ||
+                      kind === "speech" ||
+                      kind === "caption"
+                    ? 1000
+                    : kind === "taglines"
+                      ? 2000
+                      : kind === "decision"
+                        ? 4000
+                        : 16000
               }
               rows={5}
               className="w-full rounded-lg border border-border-strong bg-panel px-3 py-2 text-sm text-ink-1 focus-visible:outline-accent-500"
@@ -392,6 +431,7 @@ function Playground() {
             onClick={() => void submit()}
             disabled={
               submitting ||
+              (kind === "search" && !appConfig?.aiSearch) ||
               (kind === "caption"
                 ? !fileId
                 : kind === "edit-image"
@@ -439,7 +479,10 @@ function Playground() {
               )}
               {task.status === "failed" && (
                 <p className="text-sm text-ink-3">
-                  Generation could not complete. Your reserved credit has been returned.{" "}
+                  {task.error === "search_payment_required"
+                    ? "Search needs provider access. Ask the site owner to configure gateway credits or a provider key."
+                    : "Generation could not complete."}{" "}
+                  Your reserved credit has been returned.{" "}
                   <button
                     className="underline"
                     onClick={() => {

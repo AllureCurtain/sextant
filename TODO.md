@@ -72,7 +72,7 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 49  | Saved text-to-speech examples (#90)                                            | done     |
 | 50  | Owned image captioning examples (#91)                                          | done     |
 | 51  | Saved image editing examples (#92)                                             | done     |
-| 52  | Source-linked web search examples (#93)                                        | planned  |
+| 52  | Source-linked web search examples (#93)                                        | active   |
 | 53  | Complete translation language controls (#94)                                   | planned  |
 | 54  | Reconcile template claims and benchmark closure (#95)                          | planned  |
-| 55  | Reject stale preview servers in isolated test acceptance (#98)                 | active   |
+| 55  | Reject stale preview servers in isolated test acceptance (#98)                 | done     |

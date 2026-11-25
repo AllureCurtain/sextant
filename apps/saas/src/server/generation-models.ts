@@ -8,6 +8,7 @@ export const CAPTION_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 export const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 export const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export function generationModel(input: GenerationRequest) {
+  if (input.kind === "search") return `websearch:${input.searchProvider ?? "ceramic"}`;
   if (input.kind === "speech") return SPEECH_MODEL;
   if (input.kind === "caption") return CAPTION_MODEL;
   if (input.kind === "image" || input.kind === "edit-image")

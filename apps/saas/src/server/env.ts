@@ -40,6 +40,9 @@ export interface Env {
   FILE_QUOTA_COUNT?: string;
   /** Cloudflare Workers AI binding (optional — see wrangler.jsonc). */
   AI?: Ai;
+  /** Explicit gateway opt-in for Web Search; provider credentials live on the gateway. */
+  AI_SEARCH_GATEWAY_ID?: string;
+  AI_SEARCH_BYOK_ALIAS?: string;
   /** Loopback-only deterministic inference fixture; never configure on hosted Workers. */
   AI_TEST_BASE_URL?: string;
   /** Workers KV namespace for cache/demo endpoints (optional — see wrangler.jsonc). */

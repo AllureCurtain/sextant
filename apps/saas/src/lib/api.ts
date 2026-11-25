@@ -78,6 +78,7 @@ export function useNotifications() {
 }
 
 export interface AppConfig {
+  aiSearch: boolean;
   requireEmailVerification: boolean;
   googleOAuth: boolean;
   githubOAuth: boolean;

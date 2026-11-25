@@ -15,7 +15,7 @@ let passed = false;
 let deployedRevision;
 try {
   assert(
-    ["--structured", "--image", "--speech", "--caption", "--edit"].filter((flag) =>
+    ["--structured", "--image", "--speech", "--caption", "--edit", "--search"].filter((flag) =>
       process.argv.includes(flag),
     ).length <= 1,
     "Choose one acceptance mode",
@@ -27,6 +27,10 @@ try {
     assert(["schnell", "klein-4b", "klein-9b"].includes(imageModel));
     assert(!process.argv.includes("--edit") || imageModel !== "schnell");
   }
+  const providerIndex = process.argv.indexOf("--provider");
+  const searchProvider = providerIndex >= 0 ? process.argv[providerIndex + 1] : "ceramic";
+  if (providerIndex >= 0) assert(process.argv.includes("--search"));
+  assert(["ceramic", "exa", "linkup"].includes(searchProvider));
   const origin = new URL(environment.STAGING_SAAS_SITE_URL);
   assert.equal(origin.protocol, "https:");
   assert.match(origin.hostname, /^sextant-staging(?:-postgres)?-saas\.[a-z0-9-]+\.workers\.dev$/);
@@ -54,6 +58,7 @@ try {
   assert.equal(health.headers.get("x-robots-tag"), "noindex, nofollow");
   const config = await (await request("/api/config")).json();
   assert.equal(config.resend, false);
+  if (process.argv.includes("--search")) assert.equal(config.aiSearch, true);
   const stagingConfig = JSON.parse(
     readFileSync(resolve(local, stagingDatabase(environment).directory, "saas.json"), "utf8"),
   );
@@ -82,17 +87,19 @@ try {
   const owner = await register(),
     other = await register();
   assert.equal(await credits(owner), 10);
-  const kinds = process.argv.includes("--edit")
-    ? ["edit-image"]
-    : process.argv.includes("--speech")
-      ? ["speech"]
-      : process.argv.includes("--caption")
-        ? ["caption"]
-        : process.argv.includes("--structured")
-          ? ["taglines", "decision"]
-          : process.argv.includes("--image")
-            ? ["summarize", "image"]
-            : ["summarize"];
+  const kinds = process.argv.includes("--search")
+    ? ["search"]
+    : process.argv.includes("--edit")
+      ? ["edit-image"]
+      : process.argv.includes("--speech")
+        ? ["speech"]
+        : process.argv.includes("--caption")
+          ? ["caption"]
+          : process.argv.includes("--structured")
+            ? ["taglines", "decision"]
+            : process.argv.includes("--image")
+              ? ["summarize", "image"]
+              : ["summarize"];
   for (const kind of kinds) {
     phase = `${kind}-submission`;
     const before = await credits(owner);
@@ -120,23 +127,26 @@ try {
     }
     const input = {
       kind,
+      ...(kind === "search" ? { searchProvider } : {}),
       ...(kind === "caption" ? { fileId, captionStyle: "brief" } : {}),
       ...(kind === "edit-image"
         ? { fileId, editStyle: "watercolor", imageModel: imageModel ?? "klein-4b" }
         : {}),
       ...(kind === "image" && imageModel ? { imageModel } : {}),
       text:
-        kind === "edit-image"
-          ? "Keep the teal boat and red sail from image 0."
-          : kind === "caption"
-            ? "Describe the visible content."
-            : kind === "image"
-              ? "A small teal sailboat on calm water, simple illustration"
-              : kind === "taglines"
-                ? "Sextant helps small teams launch independent websites with shared authentication, billing and content tools."
-                : kind === "decision"
-                  ? "Checkout has failed for every customer for the past hour. Nobody can place orders. Please help restore service."
-                  : "Sextant now stores background generation tasks. Repeated requests share one task. Failed tasks return their reserved credit.",
+        kind === "search"
+          ? "Cloudflare Workers documentation"
+          : kind === "edit-image"
+            ? "Keep the teal boat and red sail from image 0."
+            : kind === "caption"
+              ? "Describe the visible content."
+              : kind === "image"
+                ? "A small teal sailboat on calm water, simple illustration"
+                : kind === "taglines"
+                  ? "Sextant helps small teams launch independent websites with shared authentication, billing and content tools."
+                  : kind === "decision"
+                    ? "Checkout has failed for every customer for the past hour. Nobody can place orders. Please help restore service."
+                    : "Sextant now stores background generation tasks. Repeated requests share one task. Failed tasks return their reserved credit.",
     };
     const responses = await Promise.all(
       Array.from({ length: 2 }, () => request("/api/ai/tasks", owner, input, key)),
@@ -160,9 +170,33 @@ try {
       if (["succeeded", "failed"].includes(task.status)) break;
       await new Promise((done) => setTimeout(done, 2000));
     }
+    if (kind === "search" && task?.status === "failed") {
+      assert.equal(await credits(owner), before);
+      const { entries } = await (await request("/api/credits/ledger", owner)).json();
+      assert.equal(
+        entries.filter((e) => e.id === `settle:${id}` && e.kind === "release").length,
+        1,
+      );
+      checks.push({
+        kind,
+        provider: searchProvider,
+        failedTaskRefunded: true,
+        persistedResult: false,
+      });
+    }
     assert.equal(task?.status, "succeeded");
     assert.equal(typeof task.result, "string");
     assert(task.result.length > 0);
+    if (kind === "search") {
+      const result = JSON.parse(task.result);
+      assert.equal(result.provider, searchProvider);
+      assert(Array.isArray(result.items) && result.items.length <= 5);
+      for (const item of result.items) {
+        const url = new URL(item.url);
+        assert(["http:", "https:"].includes(url.protocol) && !url.username && !url.password);
+        assert(typeof item.title === "string" && item.title.length > 0);
+      }
+    }
     if (kind === "taglines") {
       const result = JSON.parse(task.result);
       assert.equal(result.taglines.length, 5);

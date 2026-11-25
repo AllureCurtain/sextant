@@ -194,3 +194,16 @@ and the dedicated hosted queue/credit run in `AI-ACCEPTANCE.md`.
 Both Klein editing models passed real private-result/idempotent-credit acceptance
 on dedicated PostgreSQL staging. See the exact revisions and UTC receipts in
 `AI-ACCEPTANCE.md`. Image editing still requires its focused PR CI before closure.
+
+between hosted byte/access checks and fixture playback. PR #96 closes #90 after
+both database CI jobs pass.
+
+## Source search follow-up (#93)
+
+Ceramic/Exa/Linkup search is implemented through Cloudflare's Web Search binding
+with an explicit gateway, safe saved source links and durable credit/refund
+semantics. Missing configuration is visible before submission. Controlled
+contracts establish implementation behavior; actual gateway credits/provider
+keys and hosted results need their own acceptance record in `AI-ACCEPTANCE.md`.
+
+The bounded hosted Ceramic search attempt at `2026-11-25T18:03:25.293Z`, source and deployed revision `856c5afc110dc78e5f38d6e2ffd6702785b1ad72`, failed during inference and returned its reserved credit exactly once. A separate one-result provider request returned HTTP 402 with a credits-related error. This is not live search-result acceptance: the owner must supply AI Gateway credits or a provider key before rerunning `pnpm test:ai:hosted --search`. No credits were purchased. The UI now maps HTTP 402 to a safe setup explanation; upstream payloads remain private.
