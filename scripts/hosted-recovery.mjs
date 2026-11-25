@@ -144,18 +144,28 @@ async function provision(label) {
 }
 const authSecret = randomBytes(32).toString("hex"),
   opsToken = randomBytes(32).toString("hex");
+function deployWithSecrets(config, secrets) {
+  const path = resolve(directory, "deployment-secrets.json");
+  writeJson(path, secrets);
+  try {
+    // Code and its credentials become one version; no intermediate unsigned app.
+    command(["deploy", "--config", config, "--secrets-file", path]);
+  } finally {
+    rmSync(path, { force: true });
+  }
+}
 async function deploy(resource) {
   phase(`build-${resource.name.endsWith("-source") ? "source" : "restored"}`);
   run(["build:saas"], {
     env: { ...process.env, SEXTANT_WRANGLER_CONFIG: resource.config },
     stdio: ["ignore", "pipe", "pipe"],
   });
-  command(["deploy", "--config", resolve(saas, "dist/server/wrangler.json")]);
+  deployWithSecrets(resolve(saas, "dist/server/wrangler.json"), {
+    BETTER_AUTH_SECRET: authSecret,
+    OPS_TOKEN: opsToken,
+  });
   resource.worker = true;
   record();
-  command(["secret", "bulk", "--config", resource.config], {
-    input: JSON.stringify({ BETTER_AUTH_SECRET: authSecret, OPS_TOKEN: opsToken }),
-  });
   phase(`health-${resource.name.endsWith("-source") ? "source" : "restored"}`);
   for (let attempt = 1; attempt <= 6; attempt++) {
     let health;
@@ -501,12 +511,9 @@ try {
           observability: { enabled: false },
           r2_buckets: [{ binding: "BUCKET", bucket_name: resource.name }],
         });
-        command(["deploy", "--config", config]);
+        deployWithSecrets(config, { CLEANUP_TOKEN: token });
         resource.worker = true;
         record();
-        command(["secret", "bulk", "--config", config], {
-          input: JSON.stringify({ CLEANUP_TOKEN: token }),
-        });
         for (let attempt = 0; attempt < 3; attempt++) {
           const response = await fetch(
             `https://${resource.name}.${process.env.OPS_WORKERS_SUBDOMAIN}.workers.dev/`,
