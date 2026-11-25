@@ -527,3 +527,17 @@ singleton and pending events bounded; provider failure must not break navigation
 Do not claim third-party recordings or automatic events share template payload
 guarantees. Use isolated browser doubles in CI, with real dashboard receipt and
 provider configuration explicitly left to the adopting owner.
+
+## 2026-11-25 — Review bundles for independent template updates (#83)
+
+Guided exports intentionally start independent Git history. Prepare binary-capable
+patches between the manifest's committed template baseline and a selected descendant
+revision rather than merging unrelated repository histories. Import base Git objects
+only when the operator applies the reviewed patch in a dedicated product worktree.
+
+Protect identity, Wrangler configuration, repository workflows, generated project
+content and database migrations from ordinary patch application. The preparation
+command writes only a new external review directory, rejects dirty product state
+and unsupported links, and never runs selected template code or remote operations.
+Advance the manifest only after source acceptance and protected-file decisions,
+recording intentional skips in the product PR.

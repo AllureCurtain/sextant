@@ -54,7 +54,8 @@
     "test:newsletter": "node scripts/test-runtime.mjs integration --newsletter",
     "test:postgres:newsletter": "node scripts/test-runtime.mjs integration --postgres --newsletter",
     "project:create": "node packages/deploy-cli/src/create.ts",
-    "test:analytics": "node scripts/test-analytics.mjs"
+    "test:analytics": "node scripts/test-analytics.mjs",
+    "project:update": "node packages/deploy-cli/src/update.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
