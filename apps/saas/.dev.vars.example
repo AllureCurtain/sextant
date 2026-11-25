@@ -90,3 +90,8 @@ OPS_TOKEN=""
 # AI_TEST_BASE_URL is reserved for the isolated loopback test harness.
 # AI_TEST_BASE_URL=http://127.0.0.1:3402
 # Never configure it on a hosted Worker.
+
+# Independent monitor and hosted restore are Node tools, not Worker secrets.
+# Configure OPS_MONITOR_URL, OPS_SYNTHETIC_EMAIL/PASSWORD, OPS_ALERTS_ENABLED,
+# OPS_ALERT_FROM/TO, OPS_TEST_ALERTS_AUTHORIZED, OPS_BACKUP_KEY and
+# OPS_WORKERS_SUBDOMAIN in the tooling environment; see the root .env.example.

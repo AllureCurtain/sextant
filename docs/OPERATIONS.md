@@ -10,7 +10,8 @@ queue/email/payment completion. Keep separate synthetic business checks.
 
 Before serving real customers, configure a monitoring service and an alert
 destination, then deliberately fail a disposable check and confirm receipt.
-No alert destination is installed by this template. Start with these actionable
+The optional independent GitHub Actions monitor is described in the development
+guide. Alert delivery is opt-in; a fresh fork has no destination enabled. Start with these actionable
 thresholds and tune from observed traffic:
 
 | Signal                                  | Initial threshold                                        | First response                                                                        |
@@ -71,3 +72,18 @@ uses disposable fixture data and must never receive a production restore target.
 The automated `test:recovery:*` commands never perform these production switches.
 They prove local database export/restore and executable ledger behavior, not
 hosted PITR, object recovery, disaster recovery time or post-restore HTTP login.
+
+## Hosted fixture acceptance
+
+The opt-in `pnpm test:recovery:hosted` command extends the local database drills
+with newly provisioned Cloudflare D1/R2 resources and HTTP acceptance. It encrypts
+a database/object bundle and checks restored login, owned file bytes, ledger
+balances, ownership denial and idempotent/new credit debits. Its eight concurrent
+business writes are a bounded correctness smoke workload, not a capacity claim.
+See `HOSTED-OPERATIONS-ACCEPTANCE.md` for measured results and remaining duties.
+
+The independent staging workflow checks every 15 minutes when explicitly enabled.
+Three failures trigger one notification; recovery triggers one, with a rolling
+maximum of two accepted emails per day. Monitor state loss, GitHub availability,
+missed scheduled runs and alert-provider failures still need an operator. The
+current acceptance permits only two test emails; ongoing alert mail is disabled.

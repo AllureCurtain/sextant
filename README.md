@@ -251,3 +251,9 @@ link. Cleanup failures can be retried. Private browser state is isolated between
 accounts, and required email verification offers a resend action. See
 [account lifecycle](docs/development.md#account-lifecycle-and-private-browser-state)
 for retention and operational limits.
+
+Independent staging monitoring and an opt-in hosted D1/R2 recovery drill are
+available through `pnpm ops:monitor` and `pnpm test:recovery:hosted`. Alert email
+is disabled by default. See [the operations guide](docs/OPERATIONS.md) and
+[development commands](docs/development.md#independent-monitor-and-hosted-recovery)
+for isolated resources, credentials, bounds and evidence limits.
