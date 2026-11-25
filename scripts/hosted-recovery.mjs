@@ -215,7 +215,15 @@ async function request(
       body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
     });
     status = response.status;
-    report.lastRequest = { method, status, expected, path: path.replace(/[a-f0-9-]{36}/g, ":id") };
+    report.lastRequest = {
+      method,
+      status,
+      expected,
+      path: path.replace(/[a-f0-9-]{36}/g, ":id"),
+      appResponse: response.headers.has("x-request-id"),
+      jsonResponse: response.headers.get("content-type")?.includes("application/json") ?? false,
+      noindex: response.headers.get("x-robots-tag") === "noindex, nofollow",
+    };
     assert.equal(status, expected);
     return response;
   } finally {
