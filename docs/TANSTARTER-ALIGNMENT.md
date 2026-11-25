@@ -180,5 +180,5 @@ both database CI jobs pass.
 Private image uploads and three caption presets are implemented in the focused
 caption PR. Owned file validation and complete-result validation reuse durable
 task isolation, idempotency and refunds. Controlled and hosted acceptance evidence
-belongs in `AI-ACCEPTANCE.md`; this entry does not close the issue before CI and
-PR acceptance. Image editing, search and expanded translation remain #92–#94.
+belongs in `AI-ACCEPTANCE.md`; real caption inference, private persistence and one-credit settlement passed
+at `2026-11-25T17:17:12.687Z`. PR #97 still requires final combined CI before merge. Image editing, search and expanded translation remain #92–#94.

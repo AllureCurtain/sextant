@@ -188,3 +188,21 @@ Official contract: [Gemma 4 vision model](https://developers.cloudflare.com/work
 and its synchronous input/output schemas. `pnpm test:ai:hosted --caption` is the
 separate real-provider acceptance entry point. No fixture result is a claim of
 real image understanding or caption accuracy.
+
+### Observed caption acceptance
+
+At `bcddfd016397ceac680ad0ccad964f2bd9937c6f`, format/lint/typechecks and
+the SaaS build passed, along with 213 unit tests, 51 D1 integration tests (six
+expected mode/provider skips) and 29 browser tests (two optional analytics skips).
+The ready-state guard added during review has unit coverage; final combined CI
+includes the pending/deleting-file integration case. Desktop and 390px browser
+review confirmed upload/preset/result behavior and no horizontal overflow.
+
+Real caption inference passed on dedicated PostgreSQL staging at
+`2026-11-25T17:17:12.687Z` using that revision and the original sailboat fixture.
+The caption persisted privately, cross-user file/task access was rejected, and
+three submissions shared one task and exactly one reserved/committed credit.
+The 12.241-second interval includes polling/checks and is not a performance
+benchmark. This run verifies real image processing and task accounting; it does
+not establish caption accuracy for arbitrary user images. The deployment retained
+the owner's empty staging Cron list and sent no external email.
