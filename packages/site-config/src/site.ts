@@ -37,6 +37,8 @@ export const siteConfig = defineSiteConfig({
       { to: "/changelog", label: "Changelog" },
     ],
     footer: [
+      { to: "/roadmap", label: "Roadmap" },
+      { to: "/waitlist", label: "Waitlist" },
       { to: "/tools", label: "Free tools" },
       { to: "/commits", label: "Commits" },
       { to: "/contact", label: "Contact" },

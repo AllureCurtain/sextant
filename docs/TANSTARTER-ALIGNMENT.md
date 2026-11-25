@@ -270,3 +270,10 @@ Public pages/articles receive distinct metadata and deployment-origin canonical 
 ## Dashboard shortcut correction (#123)
 
 Fresh-project acceptance found three shortcuts opening Profile regardless of their label. Explicit validated tab search state now opens API Keys, Files or Usage, with reload and browser-back acceptance. The recent-activity link also targets Usage.
+
+## Public acquisition pages (#125)
+
+The final pages-guide review found missing standalone waitlist and roadmap routes.
+`/waitlist` reuses the validated storage-only endpoint; `/roadmap` shows typed,
+explicitly labeled editorial examples. Both join public metadata/navigation.
+See `PUBLIC-PAGES.md` for the actual save/retry and responsive browser acceptance.

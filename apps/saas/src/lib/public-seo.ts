@@ -4,6 +4,8 @@ export const publicPages = [
   ["/", siteConfig.brand.name, siteConfig.seo.saasDescription],
   ["/pricing", "Pricing", "Compare the template's free plan, subscription and credit pack."],
   ["/blog", "Blog", "English announcements and engineering notes from the template."],
+  ["/waitlist", "Waitlist", "Register interest with the site owner without creating an account."],
+  ["/roadmap", "Roadmap", "Explore a labeled example of a public product roadmap."],
   ["/about", "About", "Learn about the template and its independent applications."],
   ["/contact", "Contact", "Find the published support and community contact details."],
   ["/showcase", "Showcase", "Explore labeled template examples and product ideas."],
