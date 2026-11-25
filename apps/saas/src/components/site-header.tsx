@@ -1,3 +1,4 @@
+import { BrandMark } from "#/components/brand-mark";
 import { siteConfig } from "@sextant/site-config";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -53,7 +54,7 @@ export function SiteHeader() {
           to="/"
           className="text-[15px] font-semibold tracking-tight text-ink-1 transition-colors hover:opacity-70"
         >
-          {siteConfig.brand.name}
+          <BrandMark />
         </Link>
 
         {/* Desktop nav */}

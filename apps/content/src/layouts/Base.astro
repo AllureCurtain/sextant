@@ -80,7 +80,16 @@ const canonicalUrl = canonical(path);
           href="/"
           class="display-type text-lg font-medium tracking-tight text-ink transition-colors hover:text-signal"
         >
-          {SITE_NAME}
+          <span class="inline-flex items-center gap-2">
+            {(siteConfig.brand.logoLight ?? siteConfig.brand.logoDark) && (
+              <img
+                src={siteConfig.brand.logoLight ?? siteConfig.brand.logoDark!}
+                alt=""
+                class="h-7 max-w-28 object-contain"
+              />
+            )}
+            <span>{SITE_NAME}</span>
+          </span>
         </a>
         <nav
           aria-label="Content navigation"

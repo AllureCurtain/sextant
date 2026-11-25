@@ -1,3 +1,4 @@
+import { BrandMark } from "#/components/brand-mark";
 import { siteConfig, type AppSection } from "@sextant/site-config";
 import { Link } from "@tanstack/react-router";
 import { LayoutDashboard, Settings, Sparkles, Users } from "lucide-react";
@@ -48,7 +49,7 @@ export function AppShell({
         <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 bg-ink-1 text-white sm:flex dark:bg-black">
           <div className="flex h-14 items-center px-5">
             <Link to="/" className="text-[15px] font-semibold tracking-tight text-white">
-              {siteConfig.brand.name}
+              <BrandMark darkSurface />
             </Link>
           </div>
           <nav className="flex-1 space-y-1 px-3 py-4">

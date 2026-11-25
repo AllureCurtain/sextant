@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { cn } from "#/lib/utils";
 
-const STORAGE_KEY = "sextant-theme";
-type Theme = "light" | "dark";
+import { THEME_STORAGE_KEY, type Theme } from "#/lib/theme";
 
 function currentTheme(): Theme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
@@ -26,7 +25,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     const next: Theme = currentTheme() === "dark" ? "light" : "dark";
     document.documentElement.classList.toggle("dark", next === "dark");
     try {
-      localStorage.setItem(STORAGE_KEY, next);
+      localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // Private mode / blocked storage — the toggle still works for the session.
     }

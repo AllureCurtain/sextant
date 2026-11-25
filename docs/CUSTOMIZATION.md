@@ -180,3 +180,11 @@ available; the default is disabled. `widgets.contentAnalytics` disables the
 entire content integration. These options do not change server Analytics Engine
 events. See [browser analytics](BROWSER-ANALYTICS.md) for provider setup, manual
 pageviews and the provider-owned collection boundary.
+
+## Default theme and brand assets
+
+`appearance.defaultTheme` is `light`, `dark` or `system` (the optional-field fallback and template default). The SaaS bootstrap applies it before hydration. When `widgets.themeToggle` is enabled, a valid saved light/dark choice takes precedence; blocked browser storage still permits the OS default and a session-only switch. When the switch is disabled, saved preferences are ignored and the configured default applies. System mode is resolved on each page load.
+
+Optional `brand.logoLight` and `brand.logoDark` are local public asset paths. Put the referenced assets into **both** apps' `public/` directories because they deploy separately. If only one is configured it serves both modes. SaaS public and auth headers select the current theme; the always-dark app rail uses the dark asset. Brand text remains visible and accessible if an image fails. Logos are decorative beside that text. No remote asset is fetched by configuration.
+
+Astro deliberately retains its warm, light content palette and uses the light logo (falling back to the dark asset). The SaaS theme preference does not affect the independently deployed content site. Social preview images and favicons remain separately configured under `seo`.

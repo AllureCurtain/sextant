@@ -318,3 +318,30 @@ test("account menu follows configuration with keyboard, profile/billing destinat
   await expect(trigger).toHaveCount(0);
   expect((await page.request.get("/api/session")).status()).toBe(401);
 });
+
+test("theme applies before hydration, persists a choice and tolerates blocked storage", async ({
+  page,
+}) => {
+  test.skip(
+    !siteConfig.widgets.themeToggle ||
+      (siteConfig.appearance?.defaultTheme ?? "system") !== "system",
+  );
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByRole("button", { name: "Switch to light theme", exact: true }).first().click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("Storage blocked");
+      },
+    });
+  });
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByRole("button", { name: "Switch to light theme", exact: true }).first().click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+});

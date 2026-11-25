@@ -5,7 +5,8 @@ export type SocialLink = { label: string; url: string };
 
 /** Public build-time values only. Never put credentials or provider keys here. */
 export interface SiteConfig {
-  brand: { name: string; tagline: string };
+  brand: { name: string; tagline: string; logoLight?: string | null; logoDark?: string | null };
+  appearance?: { defaultTheme: "light" | "dark" | "system" };
   seo: {
     saasDescription: string;
     contentDescription: string;
@@ -78,6 +79,12 @@ export function defineSiteConfig(config: SiteConfig): SiteConfig {
     throw new Error("Invalid site configuration: blog.pageSize must be 1–50");
   text(config.brand.name, "brand.name", 80);
   text(config.brand.tagline, "brand.tagline", 160);
+  for (const key of ["logoLight", "logoDark"] as const) {
+    const path = config.brand[key];
+    if (path != null) localPath(path, `brand.${key}`);
+  }
+  if (config.appearance && !["light", "dark", "system"].includes(config.appearance.defaultTheme))
+    throw new Error("Invalid site configuration: appearance.defaultTheme");
   text(config.seo.saasDescription, "seo.saasDescription", 500);
   text(config.seo.contentDescription, "seo.contentDescription", 500);
   for (const key of ["saasImage", "contentImage", "saasIcon", "contentIcon"] as const) {
