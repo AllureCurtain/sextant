@@ -149,6 +149,7 @@ try {
   env = {
     ...process.env,
     ...analyticsEnv,
+    VITE_CHAT_IN_DEVELOPMENT: process.argv.includes("--chat") ? "true" : "false",
     SEXTANT_ANALYTICS_TEST: analyticsMode ?? "",
     DATABASE_PROVIDER: databaseProvider,
     DATABASE_MIGRATION_URL: postgres?.url ?? "",

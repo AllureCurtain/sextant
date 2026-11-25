@@ -83,3 +83,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 60  | Validated blog metadata and configurable pagination (#110)                     | active   |
 | 61  | Configurable default theme and brand assets (#111)                             | active   |
 | 62  | Private profile avatars and account navigation (#112)                          | active   |
+| 63  | Production-scoped idempotent optional chat (#116)                              | active   |
