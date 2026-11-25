@@ -1,3 +1,4 @@
+import { ProfileAvatarSettings } from "#/components/profile-avatar-settings";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -216,6 +217,8 @@ function ProfileTab() {
               <dd className="mt-1 text-ink-1">{new Date(user.createdAt).toLocaleDateString()}</dd>
             </div>
           </dl>
+
+          <ProfileAvatarSettings />
 
           <form onSubmit={saveName} className="flex items-end gap-3 border-t border-border pt-5">
             <div className="flex-1 space-y-1.5">
@@ -554,6 +557,7 @@ function FilesTab() {
         return;
       }
       await refreshPrivateQuery(queryClient, "files", ownerId);
+      await refreshPrivateQuery(queryClient, "avatar", ownerId);
       setPages([undefined]);
     } catch {
       setMessage("Upload failed. Check your connection and try again.");
@@ -574,6 +578,7 @@ function FilesTab() {
         return;
       }
       await refreshPrivateQuery(queryClient, "files", ownerId);
+      await refreshPrivateQuery(queryClient, "avatar", ownerId);
     } catch {
       setMessage("Deletion failed. Check your connection and try again.");
     } finally {

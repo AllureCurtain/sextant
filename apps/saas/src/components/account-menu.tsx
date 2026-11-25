@@ -1,3 +1,4 @@
+import { ProfileAvatar } from "#/components/profile-avatar";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { siteConfig } from "@sextant/site-config";
 import { useQueryClient } from "@tanstack/react-query";
@@ -53,7 +54,7 @@ export function AccountMenu({ email }: { email: string }) {
           aria-label="Account menu"
           className="h-10 min-w-10 rounded-full px-2.5"
         >
-          <UserRound aria-hidden="true" className="h-4 w-4" />
+          <ProfileAvatar />
           <span className="hidden sm:inline">Account</span>
         </Button>
       </DropdownMenu.Trigger>

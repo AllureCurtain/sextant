@@ -250,3 +250,7 @@ Sextant does not claim the benchmark Content Collections or localized pipeline.
 ## Presentation configuration (#111)
 
 The shared config now supports validated light/dark/system defaults and local light/dark logos. SaaS resolves saved preferences before hydration, including blocked storage and a disabled switch. Public/auth headers and the dark app rail use appropriate assets; Astro deliberately keeps its warm light palette. See `CUSTOMIZATION.md` for the independent asset and theme boundary.
+
+## Profile avatars (#112)
+
+Settings now uploads and assigns owned ready raster files, displays the current private avatar in account navigation and removes selection without deleting user files. Both database adapters guard assignment; display rechecks ownership and current selection. The deliberate difference is an owner-only image endpoint rather than a public avatar URL. See `PROFILE-AVATARS.md` for storage and provider-metadata boundaries.

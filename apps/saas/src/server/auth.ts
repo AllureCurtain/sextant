@@ -31,6 +31,12 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
     logger: { log: authLogger(diagnostics) },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (
+          ["/update-user", "/sign-up/email"].includes(ctx.path) &&
+          ctx.body &&
+          Object.hasOwn(ctx.body, "image")
+        )
+          throw new APIError("BAD_REQUEST", { message: "Use owned profile avatar settings" });
         // Cover normalized auth paths too; generic admin endpoints must not bypass
         // the application's atomic privilege and lifecycle policy.
         if (ctx.path.startsWith("/admin/"))

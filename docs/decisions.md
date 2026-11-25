@@ -658,3 +658,7 @@ stable URL pagination. No Content Collections dependency or CMS is introduced.
 ## 2026-11-25 — Configurable presentation defaults (#111)
 
 Keep theme selection in the SaaS pre-hydration bootstrap and shared branding in public build-time configuration. Optional fields preserve existing exports. Disabled switching honors the configured theme; blocked storage cannot suppress the system preference. Local decorative logos accompany readable brand text, with a dark-rail override. Astro keeps its existing content palette and light asset.
+
+## 2026-11-25 — Owned private profile avatars (#112)
+
+Reuse ready private files and the existing image signature/size checks. Store a typed file marker in the existing user image field and resolve each display against the current account/file records, avoiding stale auth-session images. Generic client image writes cannot bypass this path. Replacing/removing selection preserves user files for explicit cleanup. OAuth remote images remain metadata and are not fetched by the avatar UI.
