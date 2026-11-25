@@ -10,7 +10,7 @@
     "predev": "node scripts/generate-commits.mjs",
     "generate-routes": "vite build",
     "generate:commits": "node scripts/generate-commits.mjs",
-    "prebuild": "node scripts/generate-commits.mjs",
+    "prebuild": "node scripts/generate-commits.mjs && pnpm validate:blog",
     "build": "vite build",
     "check": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
@@ -21,7 +21,8 @@
     "db:migrate:local": "node ../../scripts/migrate-local.mjs",
     "db:migrate:remote": "node ../../scripts/database.mjs migrate",
     "db:generate:postgres": "drizzle-kit generate --config drizzle.postgres.config.ts",
-    "db:migrate:postgres": "node scripts/postgres.mjs"
+    "db:migrate:postgres": "node scripts/postgres.mjs",
+    "validate:blog": "node scripts/validate-blog.ts"
   },
   "dependencies": {
     "@fontsource/space-grotesk": "^5.3.0",

@@ -39,10 +39,18 @@ function BlogPost() {
               </span>
             )}
           </div>
+          {post.category && <p className="mt-2 text-xs text-ink-3">{post.category}</p>}
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl">
             {post.title}
           </h1>
           <p className="mt-2 text-sm text-ink-3">{post.author}</p>
+          {post.image && (
+            <img
+              src={post.image}
+              alt={post.imageAlt ?? ""}
+              className="mt-6 aspect-video w-full rounded-xl object-cover"
+            />
+          )}
           <div className="post-body mt-8" dangerouslySetInnerHTML={{ __html: post.html }} />
         </article>
       </main>

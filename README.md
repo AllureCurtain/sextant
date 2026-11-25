@@ -365,3 +365,8 @@ Private R2 file management supports purpose folders below each owner namespace,
 configurable upload size/extension limits, and cursor pagination in Settings.
 Files retain authenticated downloads and atomic account quotas. See
 [Storage](docs/STORAGE.md) for configuration and API compatibility.
+
+The English Markdown blog validates article metadata during the SaaS build,
+supports optional cover/category fields and paginates through URL state. Configure
+`siteConfig.blog.pageSize` (1–50; the three-post demo uses 2) and follow
+[Blog authoring](docs/BLOG.md) when replacing sample content.

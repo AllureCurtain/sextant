@@ -21,6 +21,7 @@ export interface SiteConfig {
     discord: string | null;
   };
   social: SocialLink[];
+  blog?: { pageSize: number };
   navigation: {
     public: SiteLink[];
     footer: SiteLink[];
@@ -68,6 +69,13 @@ export function publicContactLinks(config: SiteConfig): SocialLink[] {
 
 /** Fail early during builds instead of shipping broken links or email headers. */
 export function defineSiteConfig(config: SiteConfig): SiteConfig {
+  if (
+    config.blog &&
+    (!Number.isInteger(config.blog.pageSize) ||
+      config.blog.pageSize < 1 ||
+      config.blog.pageSize > 50)
+  )
+    throw new Error("Invalid site configuration: blog.pageSize must be 1–50");
   text(config.brand.name, "brand.name", 80);
   text(config.brand.tagline, "brand.tagline", 160);
   text(config.seo.saasDescription, "seo.saasDescription", 500);

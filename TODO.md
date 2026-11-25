@@ -79,5 +79,5 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 56  | Reusable bounded server-side KV cache helpers (#102)                           | done     |
 | 57  | Durable payment alerts for Discord and Feishu (#101)                           | done     |
 | 58  | Clarify API key lifetime and one-time handling (#107)                          | done     |
-
-| 59 | Configurable private storage and paginated file management (#106) | active |
+| 59  | Configurable private storage and paginated file management (#106)              | active   |
+| 60  | Validated blog metadata and configurable pagination (#110)                     | active   |

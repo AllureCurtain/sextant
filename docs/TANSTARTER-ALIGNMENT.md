@@ -239,3 +239,10 @@ and bounded cursor pagination in Settings. Keep the independent quota/recovery
 and private-download contract. See `STORAGE.md`; private grouping intentionally
 differs from arbitrary public folders. New integration/browser tests cover page
 boundaries, deleted cursor rows, ownership and upload feedback.
+
+## Blog adoption (#110)
+
+The existing English Markdown blog now has validated frontmatter, optional
+cover/category metadata, stable ordering and configurable URL pagination.
+`BLOG.md` describes the deliberately limited parser and trusted-author boundary;
+Sextant does not claim the benchmark Content Collections or localized pipeline.
