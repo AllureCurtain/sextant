@@ -774,9 +774,12 @@ for alert thresholds, hosted recovery and launch gates.
 
 ## Durable AI generation
 
-`POST /api/ai/tasks` accepts `{ kind, text, targetLang? }` with a UUID
+`POST /api/ai/tasks` accepts `{ kind, text, targetLang?, decisionModel? }` with a UUID
 `Idempotency-Key`. Kinds are `summarize`, `translate`, `chat` (one independent
-question), and `image`; translation requires a language code. Responses are 202
+question), `image`, `taglines` and `decision`; translation requires a language code.
+Decisions accept `decisionModel: "clef" | "clef-flash"` (default `clef`); other
+kinds reject that option. Taglines accept up to 2,000 characters, and support
+tickets require 10–4,000 characters. Responses are 202
 with a task, 400 for invalid input/key, 402 for insufficient credits, 409 for key
 reuse with different input, 413 for oversized bodies, 429 for capacity and 503
 for unavailable inference/storage. `GET /api/ai/tasks` lists the owner's latest
@@ -797,6 +800,13 @@ cap includes failed tasks and reservations; it bounds attempts, not a promised
 currency budget. Text uses `@cf/meta/llama-3.3-70b-instruct-fp8-fast`; images use
 `@cf/black-forest-labs/flux-1-schnell` with four steps. Images are checked for the
 expected base64/JPEG response and saved as owned R2 files subject to file quotas.
+Taglines use the text model with a JSON schema and require five distinct nonempty
+strings of at most 160 characters. Decisions use `@cf/cloudflare/clef` or
+`@cf/cloudflare/clef-flash` with typed urgency, team and severity questions.
+Provider probabilities, chosen team, score and legend are validated before
+settlement. Both results are JSON strings in the existing task `result` field;
+see `src/lib/ai-results.ts` for the structured schemas. The UI parses and renders
+them without executing generated markup. Malformed results fail/refund.
 Supported image editing, speech and streaming conversations are not included.
 
 Queues carry task IDs only. Each task permits one model attempt under a
@@ -818,7 +828,10 @@ Workers AI explicitly. The local test harness uses `AI_TEST_BASE_URL` with one
 fixed loopback origin in `APP_ENV=test`; never set it on a hosted Worker.
 
 `pnpm test:ai:hosted` verifies real text generation on the configured dedicated
-Sextant staging origin; `--image` adds one image generation. It creates two
+Sextant staging origin; `--image` adds one image generation. `--structured` runs
+only one tagline task and one Clef task instead, and cannot be combined with
+`--image`. This tests real inference only when explicitly run; local fixtures
+do not prove model availability or provider billing. It creates two
 fixture accounts, checks ownership/idempotency/credits and writes sanitized
 results under ignored `.sextant.local/ai-acceptance/`. It requires the deployed
 revision to match the checkout, staging noindex, disabled email verification and

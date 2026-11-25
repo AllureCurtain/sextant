@@ -165,3 +165,68 @@ test("validation and retired endpoints cannot create charges, and task lists are
   expect(await list.json()).toEqual([]);
   expect((await balance(account)).credits).toBe(10);
 });
+
+test.each(["taglines", "decision"])(
+  "saved %s keeps ownership, idempotency and one-credit settlement",
+  async (kind) => {
+    const account = await register(),
+      other = await register(),
+      key = crypto.randomUUID();
+    const input = {
+      kind,
+      text: "SLOW_FIXTURE a launch tool with checkout errors",
+      ...(kind === "decision" ? { decisionModel: "clef-flash" } : {}),
+    };
+    const create = () => api(account, "ai/tasks", "POST", input, { "Idempotency-Key": key });
+    const responses = await Promise.all([create(), create()]);
+    expect(responses.map((r) => r.status)).toEqual([202, 202]);
+    const [first, second] = await Promise.all(responses.map((r) => r.json()));
+    expect(second.id).toBe(first.id);
+    const task = await terminal(account, first.id);
+    expect(task.status).toBe("succeeded");
+    const result = JSON.parse(task.result);
+    if (kind === "taglines") expect(result.taglines).toHaveLength(5);
+    else
+      expect(result).toMatchObject({
+        model: "clef-flash",
+        answers: { team: { choice: "technical" }, severity: { score: 2.7 } },
+      });
+    expect((await api(other, `ai/tasks/${task.id}`)).status).toBe(404);
+    expect((await (await create()).json()).result).toBe(task.result);
+    expect((await balance(account)).credits).toBe(9);
+    const ledger = (await entries(account)).entries;
+    expect(ledger.filter((e: { kind: string }) => e.kind === "reserve")).toHaveLength(1);
+    expect(ledger.filter((e: { kind: string }) => e.kind === "commit")).toHaveLength(1);
+    expect(await sql(`SELECT input FROM generation_task WHERE id='${task.id}'`)).toEqual([
+      { input: "" },
+    ]);
+  },
+  20000,
+);
+
+test.each(["taglines", "decision"])(
+  "malformed %s provider output refunds once",
+  async (kind) => {
+    const account = await register(),
+      key = crypto.randomUUID();
+    const create = () =>
+      api(
+        account,
+        "ai/tasks",
+        "POST",
+        { kind, text: "INVALID_FIXTURE output" },
+        { "Idempotency-Key": key },
+      );
+    const created = await create();
+    expect(created.status).toBe(202);
+    const task = await terminal(account, (await created.json()).id);
+    expect(task.status).toBe("failed");
+    expect(task.result).toBeNull();
+    await create();
+    expect((await balance(account)).credits).toBe(10);
+    expect(
+      (await entries(account)).entries.filter((e: { kind: string }) => e.kind === "release"),
+    ).toHaveLength(1);
+  },
+  20000,
+);

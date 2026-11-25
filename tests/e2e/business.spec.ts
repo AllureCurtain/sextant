@@ -183,6 +183,35 @@ test("failed AI tasks explain recovery and return the reserved credit", async ({
   expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(10);
 });
 
+test("taglines and typed decisions render saved results after refresh", async ({ page }) => {
+  await signup(page);
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Taglines", exact: true }).click();
+  await page
+    .getByLabel("Product description", { exact: true })
+    .fill("A launch tool for small teams");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Five taglines" }).getByRole("listitem")).toHaveCount(
+    5,
+  );
+  await page.getByRole("button", { name: "Decision", exact: true }).click();
+  await page.getByLabel("Support ticket", { exact: true }).fill("short");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("10–4000");
+  await page.getByRole("button", { name: "Load sample ticket", exact: true }).click();
+  await page.getByLabel("Decision model", { exact: true }).selectOption("clef-flash");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByText("decision · succeeded", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Five taglines" }).getByRole("listitem")).toHaveCount(
+    5,
+  );
+  await expect(page.getByText("95.0%", { exact: true })).toBeVisible();
+  await expect(page.getByText("2.70 / 3", { exact: true })).toBeVisible();
+  await expect(page.getByText("Clef Flash model estimates.", { exact: false })).toBeVisible();
+  expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(8);
+});
+
 test("one browser switches accounts without retaining private cache or form values", async ({
   page,
 }) => {

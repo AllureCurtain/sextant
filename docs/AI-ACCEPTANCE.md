@@ -62,3 +62,58 @@ Official provider contracts were checked on 2026-11-25:
 Image editing, speech, captioning and search are not implemented. Real provider
 availability and any hosted service charge are distinct from deterministic
 fixture coverage. Hosted operational recovery remains #56.
+
+## Structured examples (#88)
+
+Taglines and decisions use the same saved task, owner access, integer credit and
+lease machinery. Taglines require exactly five distinct bounded strings. Clef
+and Clef Flash return typed urgency, team probabilities and a four-level severity
+score. Results are suggestions for human review, with no automatic account or
+support actions. The UI shows provider estimates without claiming calibrated
+accuracy. No dependency or database migration is added.
+
+Controlled acceptance covers invalid input before reservation, JSON-mode object
+and string responses, wrong/missing model output, invalid probability ranges/sums,
+chosen-option and weighted-score consistency, persisted private results, duplicate
+requests and one-time refunds. Browser acceptance covers both displays, invalid
+ticket feedback, model selection and refresh persistence. The original hosted
+text/image evidence above does not cover these new models or structured mode.
+
+`pnpm test:ai:hosted --structured` explicitly exercises at most two successful
+provider tasks on dedicated staging (one tagline and one Clef task), checking
+owner isolation and settlement. It neither upgrades plans nor changes credentials.
+Clef Flash needs its own hosted acceptance; fixture coverage proves its request
+selection and output contract only.
+
+Official contracts checked during implementation:
+
+- [Workers AI JSON mode](https://developers.cloudflare.com/workers-ai/features/json-mode/), including object responses and failures when the schema cannot be met.
+- [Clef](https://developers.cloudflare.com/workers-ai/models/clef/) and its input/output schemas: `noul`, `choice` and `score` questions; severity levels start at zero.
+- [Clef Flash](https://developers.cloudflare.com/workers-ai/models/clef-flash/).
+
+Provider terms, model access and real inference charges are the deploying owner's
+responsibility. One template credit is an application accounting unit, not a
+provider price.
+
+### Observed structured acceptance
+
+At source revision `c5bd9f3e413722155a259acc5cfab5880f8d0bec`, the focused
+change passed 208 unit tests after the launch-configuration rebase, format/lint,
+typechecks and the SaaS build. D1 Worker acceptance passed 46 tests with six
+expected mode/provider skips; the browser suite passed 28 with two optional
+analytics skips. Desktop and 390px mobile review confirmed readable structured
+results without horizontal overflow. Both database CI jobs passed on the prior
+source-equivalent feature commit; the rebased PR must also pass before merge.
+
+Dedicated PostgreSQL staging completed real Workers AI acceptance at
+`2026-11-25T16:33:57Z` using that revision. One tagline task and one Clef decision
+task each persisted their result, rejected cross-user access, and returned the
+same task for three submissions with exactly one reserved/committed credit.
+Observed polling/check elapsed times were 11.633 s and 10.919 s respectively,
+not inference benchmarks. Clef Flash remains covered by controlled contracts,
+not this hosted run. No provider plan upgrade or external email was involved.
+
+The staging deployment used a separate generated config with an empty Cron list,
+preserving the owner's PostgreSQL staging pause for ReleaseKit. The desired
+five-minute source configuration stays intact; restoring that schedule still
+requires coordinating the account's existing allocation.

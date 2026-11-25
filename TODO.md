@@ -12,7 +12,7 @@ recovery passed on dedicated PostgreSQL staging. Old credentials/sessions and
 reset-token replay were rejected; see `docs/AUTH-ACCEPTANCE.md`.
 TanStarter template adoption is the current priority. Shared public configuration
 (#76) and guided new-project creation (#78, PR #79) are complete. Account and
-social navigation (#80, PR #81) is complete. Optional browser analytics (#82, PR #84) is complete. Independent updates (#83, PR #85) are complete; launch configuration (#86) is active. ReleaseKit #57 remains a first-party
+social navigation (#80, PR #81) is complete. Optional browser analytics (#82, PR #84) is complete. Independent template updates (#83, PR #85) are complete. Launch configuration (#86, PR #87) is complete. Structured AI examples (#88) are active. ReleaseKit #57 remains a first-party
 validation example; its private CI account limits do not block Sextant work. See
 `docs/TANSTARTER-ALIGNMENT.md` for the comparison and acceptance order.
 
@@ -67,4 +67,11 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 44  | Complete configurable account and social navigation (#80)                      | done     |
 | 45  | Optional browser analytics provider configuration (#82)                        | done     |
 | 46  | Safe template update review for independent project history (#83)              | done     |
-| 47  | Guided origins and GitHub deployment configuration (#86)                       | active   |
+| 47  | Guided origins and GitHub deployment configuration (#86)                       | done     |
+| 48  | Saved taglines and typed AI decisions (#88)                                    | active   |
+| 49  | Saved text-to-speech examples (#90)                                            | planned  |
+| 50  | Owned image captioning examples (#91)                                          | planned  |
+| 51  | Saved image editing examples (#92)                                             | planned  |
+| 52  | Source-linked web search examples (#93)                                        | planned  |
+| 53  | Complete translation language controls (#94)                                   | planned  |
+| 54  | Reconcile template claims and benchmark closure (#95)                          | planned  |

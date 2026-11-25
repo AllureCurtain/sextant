@@ -556,3 +556,17 @@ Public analytics variables flow into the respective CI app build. Repository
 metadata and provider doubles establish configuration contracts, not real DNS,
 certificate, credential permissions or callback acceptance. Those remain the
 adopter's domain/provider acceptance tasks. No domain deletion or Cron reallocation.
+
+## 2026-11-25 — Structured examples on durable AI tasks (#88)
+
+Extend the saved-task contract with taglines and support decisions rather than
+introducing a second synchronous inference path. Keep the existing Llama model
+for taglines with JSON mode; use Workers AI Clef/Clef Flash for typed decisions.
+Validate the returned option probabilities, score/legend and selected model.
+Never invent confidence from free-form text or automatically act on a ticket.
+
+Store bounded validated structured output as JSON within the existing result
+column, preserving both database adapters without a migration. The frontend
+parses saved results and renders text/lists; malformed provider output refunds
+through the existing terminal transition. External model charges and availability
+remain distinct from one internal credit and controlled provider tests.
