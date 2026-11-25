@@ -169,3 +169,22 @@ Generation failures now log only a fixed processing stage, without source,
 provider payload, exception details or user identifiers. The staging deploy kept
 its Cron list empty as allocated by the owner. No external email or plan upgrade
 was involved.
+
+## Image descriptions (#91)
+
+Caption tasks read an owned ready image from R2, with a 4 MiB bound and 10-second
+read deadline. JPEG/PNG/WebP signatures are checked before invoking Workers AI
+Gemma 4; a signature check does not prove the entire file decodes. The model
+receives inline image data and the chosen brief, detailed or alt-text instructions.
+Only complete, non-refused, bounded plain text is saved. Source metadata/input is
+cleared on settlement; the source upload itself remains a user-controlled file.
+
+Controlled acceptance covers missing/deleted/unowned files, mislabeled bytes,
+bounds, schema validation, truncated/refused output, owner access, one-credit
+idempotency, failure refunds, and upload/preset/refresh browser behavior. The
+original sailboat fixture contains no third-party imagery or personal data.
+
+Official contract: [Gemma 4 vision model](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/)
+and its synchronous input/output schemas. `pnpm test:ai:hosted --caption` is the
+separate real-provider acceptance entry point. No fixture result is a claim of
+real image understanding or caption accuracy.

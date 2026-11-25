@@ -329,3 +329,9 @@ section indicated and administrator links shown only to administrators.
 
 Checkout actions wait until authentication has loaded, preventing a signed-in
 visitor from being redirected to signup while their session is still pending.
+
+The saved AI playground also supports private image descriptions (#91): upload a
+JPEG, PNG or WebP up to 4 MiB, choose brief, detailed or accessible alt text, and
+review the saved result. Source uploads remain in Files until deleted. Caption
+tasks send the selected image to Workers AI and use the same one-credit refund
+contract as other tasks. See `docs/AI-ACCEPTANCE.md` for tested provider boundaries.

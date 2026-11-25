@@ -330,3 +330,35 @@ test("checkout waits for the session before choosing the authenticated destinati
   await page.waitForURL(/localhost:3400\/checkout\//);
   await expect(page.getByRole("button", { name: "Pay $9.00", exact: true })).toBeVisible();
 });
+
+test("caption uploads a private image, selects a preset and keeps its result after refresh", async ({
+  page,
+}) => {
+  await signup(page);
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Caption", exact: true }).click();
+  const generate = page.getByRole("button", { name: "Generate · 1 credit", exact: true });
+  await expect(generate).toBeDisabled();
+  await page
+    .getByLabel("Source image", { exact: true })
+    .setInputFiles({ name: "invalid.txt", mimeType: "text/plain", buffer: Buffer.from("invalid") });
+  await expect(page.getByRole("alert")).toContainText("JPEG, PNG or WebP");
+  await expect(generate).toBeDisabled();
+  await page
+    .getByLabel("Source image", { exact: true })
+    .setInputFiles(new URL("../fixtures/caption.png", import.meta.url).pathname);
+  await expect(page.getByRole("status")).toContainText("Ready: caption.png");
+  await page.getByLabel("Description style").selectOption("alt-text");
+  await generate.click();
+  await expect(page.getByText("caption · succeeded", { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(
+    page.getByText("A small teal sailboat sits on calm blue water.", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText("A small teal sailboat sits on calm blue water.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("9 credits available", { exact: true })).toBeVisible();
+});

@@ -583,3 +583,17 @@ and atomic settlement, with file compensation when a result cannot be committed.
 Use a checked-in original silent MP3 for browser decoding/playback acceptance.
 Tests do not depend on paid inference or runtime media tooling. Document real
 provider charges and hosted speech separately from deterministic fixtures.
+
+## 2026-11-25 — Owned image inputs for saved captions (#91)
+
+Reuse the private file store and durable task contract for image descriptions.
+Accept only an owned file ID, never a remote URL or image bytes in the task JSON.
+Check ready ownership again at execution, bound input bytes/read time, check its
+signature and pass inline data to the verified Gemma 4 vision contract. Source
+files remain under the user's existing storage quota and deletion controls.
+
+Offer brief, detailed and accessible alt-text presets with bounded additional
+instructions. Reject truncated, refused, empty or oversized output and release
+the task credit. Signature inspection is deliberately not claimed as full image
+decoding. Text within images and generated descriptions are untrusted content;
+results are text for human review and never trigger actions.

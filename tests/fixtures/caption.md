@@ -1,0 +1,6 @@
+# Caption fixture
+
+`caption.png` is an original 128 × 96 pixel illustration generated for Sextant:
+a teal hull, red triangular sail, blue water and a pale blue sky. It contains no
+photograph, person, text, third-party asset or private data. Its PNG is generated
+with ordinary RGB pixels and zlib; tests do not require an image package.

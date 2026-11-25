@@ -174,3 +174,11 @@ three submissions. The browser suite also decoded/played the original fixture
 after refresh. See `AI-ACCEPTANCE.md` for the exact revision and the distinction
 between hosted byte/access checks and fixture playback. PR #96 closes #90 after
 both database CI jobs pass.
+
+## Image description follow-up (#91)
+
+Private image uploads and three caption presets are implemented in the focused
+caption PR. Owned file validation and complete-result validation reuse durable
+task isolation, idempotency and refunds. Controlled and hosted acceptance evidence
+belongs in `AI-ACCEPTANCE.md`; this entry does not close the issue before CI and
+PR acceptance. Image editing, search and expanded translation remain #92–#94.
