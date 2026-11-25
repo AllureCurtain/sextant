@@ -1,3 +1,4 @@
+import { createAuthMiddleware, APIError } from "better-auth/api";
 import { deferDataWork } from "./data/context";
 import { betterAuth } from "better-auth";
 import { admin } from "better-auth/plugins";
@@ -27,6 +28,14 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
   const env = getEnv();
   return betterAuth({
     logger: { log: authLogger(diagnostics) },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // Cover normalized auth paths too; generic admin endpoints must not bypass
+        // the application's atomic privilege and lifecycle policy.
+        if (ctx.path.startsWith("/admin/"))
+          throw new APIError("FORBIDDEN", { message: "Use application administration" });
+      }),
+    },
     onAPIError: { errorURL: `${env.PUBLIC_SITE_URL}/login` },
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.PUBLIC_SITE_URL,

@@ -412,6 +412,16 @@ Generic auth deletion and administrator removal cannot bypass these checks.
 Keep failed cleanup retryable through Settings. Query cache identity and local
 form state follow the authenticated account, with cancellation at account changes.
 
+## 2026-11-25 — Bounded administration and atomic privilege changes
+
+Keep account management behind explicit application contracts. Read bounded joined
+pages and safe details; serialize role/status updates with session revocation and
+fresh actor authorization. Protect the actor's own account and require another
+active administrator when changing a target, so reciprocal mutations cannot remove
+all administrators. Block generic auth administration, including impersonation, to
+prevent alternate paths around lifecycle and role invariants. D1 uses an atomic
+batch; PostgreSQL uses a short user-table lock for rare administrative writes.
+
 ## 2026-11-25 — Independent monitoring and bounded hosted recovery
 
 Use GitHub Actions outside the Worker runtime for dependency and synthetic-account
