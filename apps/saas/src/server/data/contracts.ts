@@ -246,11 +246,7 @@ export interface AppStore {
     delete(id: string, userId: string): Promise<void>;
   };
   waitlist: { join(email: string, source: string | null): Promise<boolean> };
-  newsletter: {
-    subscribe(email: string): Promise<boolean>;
-    unsubscribe(email: string): Promise<boolean>;
-    list(): Promise<SubscriberRecord[]>;
-  };
+  newsletter: NewsletterStore;
   products: {
     upsertPrice(product: Omit<ProductRecord, "active">): Promise<void>;
     list(): Promise<ProductRecord[]>;
@@ -268,4 +264,38 @@ export interface AppStore {
     eventSeen(id: string): Promise<boolean>;
     applyEvent(event: NormalizedPaymentEvent, requestId: string): Promise<ReconciliationResult>;
   };
+}
+
+export interface NewsletterRecord extends SubscriberRecord {
+  id: string;
+  syncProvider: string;
+  syncTarget: string;
+  syncVersion: number;
+  syncStatus: string;
+  syncAttempts: number;
+  syncAvailableAt: number;
+  syncLeaseUntil: number;
+  syncLease: string | null;
+  syncRemoteStatus: string | null;
+}
+export interface NewsletterStore {
+  intent(
+    email: string,
+    subscribed: boolean,
+    provider: string,
+    target: string,
+  ): Promise<NewsletterRecord>;
+  find(id: string): Promise<NewsletterRecord | undefined>;
+  claim(id: string, lease: string, now: number): Promise<NewsletterRecord | undefined>;
+  settle(
+    id: string,
+    lease: string,
+    version: number,
+    success: boolean,
+    remoteStatus: string | null,
+    permanent?: boolean,
+  ): Promise<void>;
+  due(now: number): Promise<NewsletterRecord[]>;
+  failures(): Promise<NewsletterRecord[]>;
+  retry(id: string): Promise<boolean>;
 }

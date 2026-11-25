@@ -1,3 +1,4 @@
+import { newsletterStore } from "./newsletter";
 import { adminStore } from "./admin";
 import { taskStore } from "./tasks";
 import { accountDeletionStore } from "./account-deletion";
@@ -120,30 +121,7 @@ export function createPostgresStore(): AppStore {
         return created.length > 0;
       },
     },
-    newsletter: {
-      async subscribe(email) {
-        const created = await db
-          .insert(s.newsletterSubscriber)
-          .values({ id: crypto.randomUUID(), email, confirmedAt: new Date() })
-          .onConflictDoNothing()
-          .returning({ id: s.newsletterSubscriber.id });
-        if (!created.length)
-          await db
-            .update(s.newsletterSubscriber)
-            .set({ unsubscribedAt: null })
-            .where(eq(s.newsletterSubscriber.email, email));
-        return created.length > 0;
-      },
-      async unsubscribe(email) {
-        const updated = await db
-          .update(s.newsletterSubscriber)
-          .set({ unsubscribedAt: new Date() })
-          .where(eq(s.newsletterSubscriber.email, email))
-          .returning({ id: s.newsletterSubscriber.id });
-        return updated.length > 0;
-      },
-      list: () => db.select().from(s.newsletterSubscriber),
-    },
+    newsletter: newsletterStore(),
     products: {
       async upsertPrice(item) {
         await db

@@ -1,3 +1,4 @@
+import { startNewsletterDouble } from "./newsletter-double.mjs";
 import { startAiDouble } from "./ai-double.mjs";
 import { jobsConfig } from "./jobs-config.mjs";
 import { startTestPostgres } from "./postgres-test.mjs";
@@ -15,6 +16,7 @@ import { checkout, local, revision, run, saas, writeJson } from "./local-paths.m
 
 const mode = process.argv[2] ?? "integration";
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
+const newsletterMode = process.argv.includes("--newsletter");
 const authMode = mode.startsWith("auth-") ? mode.slice(5) : undefined;
 if (!["integration", "e2e", "auth-email", "auth-google"].includes(mode))
   throw new Error("Unknown test mode");
@@ -27,6 +29,7 @@ let postgres;
 let stripeDouble;
 let googleDouble;
 let aiDouble;
+let newsletterDouble;
 let env;
 let passed = false;
 const children = [];
@@ -64,6 +67,9 @@ try {
       NO_INDEX: "true",
       PUBLIC_SITE_URL: "http://localhost:3100",
       EMAIL_PROVIDER: "test",
+      ...(newsletterMode
+        ? { NEWSLETTER_PROVIDER: "resend", NEWSLETTER_TEST_BASE_URL: "http://127.0.0.1:3403" }
+        : {}),
       FILE_QUOTA_BYTES: "104857600",
       FILE_QUOTA_COUNT: "5",
       REQUIRE_EMAIL_VERIFICATION: authMode === "email" ? "true" : "false",
@@ -72,6 +78,7 @@ try {
   writeFileSync(
     resolve(runDirectory, ".dev.vars"),
     [
+      ...(newsletterMode ? ['NEWSLETTER_RESEND_API_KEY="fixture-newsletter-key"'] : []),
       'OPS_TOKEN="isolated-test-monitor-token-738194720145"',
       'BETTER_AUTH_SECRET="test-only-signing-secret-never-for-deployment-123456"',
       'STRIPE_SECRET_KEY="sk_test_sextantlocalonly"',
@@ -105,6 +112,7 @@ try {
     PUBLIC_SAAS_SITE_URL: "http://localhost:3100",
     PUBLIC_NO_INDEX: "true",
     SEXTANT_AUTH_TEST: authMode ?? "",
+    SEXTANT_NEWSLETTER_TEST: newsletterMode ? "true" : "",
   };
   function start(args, filename) {
     const log = createWriteStream(resolve(runDirectory, filename), { mode: 0o600 });
@@ -132,6 +140,7 @@ try {
   }
   stripeDouble = await startStripeDouble("http://localhost:3100/api/webhooks/stripe", runDirectory);
   aiDouble = await startAiDouble();
+  newsletterDouble = newsletterMode ? await startNewsletterDouble() : undefined;
   googleDouble = authMode === "google" ? await startGoogleDouble() : undefined;
   function testCommand(args) {
     return new Promise((done, reject) => {
@@ -165,13 +174,22 @@ try {
       ? ["exec", "vitest", "run", "--config", "vitest.auth.config.ts"]
       : mode === "e2e"
         ? ["exec", "playwright", "test"]
-        : ["exec", "vitest", "run", "--config", "vitest.integration.config.ts"],
+        : [
+            "exec",
+            "vitest",
+            "run",
+            "--config",
+            "vitest.integration.config.ts",
+            ...(newsletterMode ? ["tests/integration/newsletter.test.ts"] : []),
+          ],
   );
   if (authMode) {
     await testCommand(["exec", "playwright", "test", "--config", "playwright.auth.config.ts"]);
   }
   passed = true;
 } finally {
+  newsletterDouble?.closeAllConnections();
+  newsletterDouble?.close();
   aiDouble?.closeAllConnections();
   aiDouble?.close();
   stripeDouble?.closeAllConnections();

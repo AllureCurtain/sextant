@@ -64,6 +64,13 @@
       "when": 1795592804668,
       "tag": "0008_account-deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795598300000,
+      "tag": "0009_newsletter-sync",
+      "breakpoints": true
     }
   ]
 }

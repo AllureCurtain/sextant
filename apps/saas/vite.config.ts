@@ -6,6 +6,8 @@ import tailwindcss from "@tailwindcss/vite";
 import { revision, state } from "../../scripts/local-paths.mjs";
 
 const config = defineConfig({
+  // Let Hono own preflights for the separately deployed content form.
+  server: { cors: false },
   define: { __SEXTANT_REVISION__: JSON.stringify(revision()) },
   resolve: { tsconfigPaths: true },
   plugins: [

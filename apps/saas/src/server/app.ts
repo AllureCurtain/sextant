@@ -16,7 +16,9 @@ import { sendReceiptEmail } from "./emails";
 import { getEnv, getRevision } from "./env";
 import { handleAuthRequest } from "./auth-diagnostics";
 import { getProvider, WebhookVerificationError } from "./payments";
-import { getNewsletterProvider } from "./newsletter";
+import { requestNewsletter, retryNewsletter } from "./newsletter";
+import { newsletterRequestSchema, newsletterRetrySchema } from "./api";
+import { cors } from "hono/cors";
 import { getAnalytics } from "./analytics";
 import { consumeCredits, getOrCreateEntitlement } from "./entitlements";
 import { getCatalog } from "./payments/catalog";
@@ -66,6 +68,18 @@ app.use("*", async (c, next) => {
   await next();
   console.log(JSON.stringify(requestLogEntry(c, requestId, getRevision())));
 });
+
+for (const path of ["/api/newsletter/subscribe", "/api/newsletter/unsubscribe"]) {
+  app.use(
+    path,
+    cors({
+      origin: "*",
+      allowMethods: ["POST", "OPTIONS"],
+      allowHeaders: ["Content-Type"],
+      credentials: false,
+    }),
+  );
+}
 
 app.get("/api/health", (c) => {
   const env = getEnv();
@@ -763,24 +777,60 @@ app.post("/api/webhooks/stripe", async (c) => {
 
 // ── Newsletter ─────────────────────────────────────────────────────────────
 
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-app.post("/api/newsletter/subscribe", async (c) => {
-  const body = await c.req.json().catch(() => null);
-  const email = body?.email;
-  if (!email || typeof email !== "string" || !emailRegex.test(email)) {
-    return c.json({ error: "invalid email" }, 400);
-  }
-
-  const provider = getNewsletterProvider();
-  const source = typeof body?.source === "string" ? body.source.slice(0, 64) : undefined;
-  await provider.subscribe({ email, source });
-  return c.json({ ok: true });
+// Public opt-in endpoints accept no cookies and expose no account data. CORS is
+// intentionally scoped to these two routes so the independent content app works.
+for (const path of ["/api/newsletter/subscribe", "/api/newsletter/unsubscribe"]) {
+  app.post(
+    path,
+    bodyLimit({ maxSize: 4096, onError: (c) => c.json({ error: "request too large" }, 413) }),
+    async (c) => {
+      const input = newsletterRequestSchema.safeParse(await c.req.json().catch(() => null));
+      if (!input.success) return c.json({ error: "Enter a valid email address" }, 400);
+      try {
+        const result = await requestNewsletter(input.data.email, path.endsWith("/subscribe"));
+        return c.json(result, result.status === "pending" ? 202 : 200);
+      } catch {
+        return c.json(
+          { error: "Newsletter subscription is unavailable. Please try again later." },
+          503,
+        );
+      }
+    },
+  );
+}
+app.get("/api/admin/newsletter", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
+  return c.json({
+    entries: (await getStore().newsletter.failures()).map((row) => ({
+      id: row.id,
+      email: row.email,
+      provider: row.syncProvider,
+      status: row.syncStatus,
+      attempts: row.syncAttempts,
+      subscribed: row.unsubscribedAt === null,
+    })),
+  });
 });
-
-// ── Waitlist ───────────────────────────────────────────────────────────────
-// Public email capture for launch interest. Idempotent on email — rejoining
-// returns the same success shape without touching the row.
+app.post("/api/admin/newsletter/:id/retry", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
+  if (c.req.header("origin") !== getEnv().PUBLIC_SITE_URL)
+    return c.json({ error: "invalid origin" }, 403);
+  const input = newsletterRetrySchema.safeParse(await c.req.json().catch(() => null));
+  if (!input.success || !idempotencyKeySchema.safeParse(c.req.param("id")).success)
+    return c.json({ error: "Confirm retry with RETRY" }, 400);
+  try {
+    return (await retryNewsletter(c.req.param("id")))
+      ? c.json({ ok: true, status: "pending" }, 202)
+      : c.json(
+          { error: "Sync is active, unavailable or belongs to a different provider configuration" },
+          409,
+        );
+  } catch {
+    return c.json({ error: "Newsletter synchronization unavailable" }, 503);
+  }
+});
 
 app.post("/api/waitlist", async (c) => {
   const body = await c.req.json().catch(() => null);
@@ -793,19 +843,6 @@ app.post("/api/waitlist", async (c) => {
 
   const created = await getStore().waitlist.join(email, source);
   return c.json({ ok: true }, created ? 201 : 200);
-});
-
-app.post("/api/newsletter/unsubscribe", async (c) => {
-  const body = await c.req.json().catch(() => null);
-  const email = body?.email;
-  if (!email || typeof email !== "string" || !emailRegex.test(email)) {
-    return c.json({ error: "invalid email" }, 400);
-  }
-
-  const provider = getNewsletterProvider();
-  const result = await provider.unsubscribe({ email });
-  if (!result.ok) return c.json({ error: "not found" }, 404);
-  return c.json({ ok: true });
 });
 
 // ── File storage (R2) ──────────────────────────────────────────────────────

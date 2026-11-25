@@ -8,7 +8,11 @@ test.beforeEach(async ({ context }) => {
 
 async function signup(page: Page) {
   const email = `browser-${crypto.randomUUID()}@example.test`;
-  await page.goto(process.env.CONTENT_SITE_URL ?? "http://localhost:4322");
+  // Business acceptance uses local fixtures; optional font delivery is not part of signup.
+  await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
+  await page.goto(process.env.CONTENT_SITE_URL ?? "http://localhost:4322", {
+    waitUntil: "domcontentloaded",
+  });
   await page.getByRole("link", { name: "Open app", exact: true }).click();
   await page.locator('a[href="/signup"]').first().click();
   await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeEnabled();
