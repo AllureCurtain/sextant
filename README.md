@@ -370,3 +370,5 @@ The English Markdown blog validates article metadata during the SaaS build,
 supports optional cover/category fields and paginates through URL state. Configure
 `siteConfig.blog.pageSize` (1–50; the three-post demo uses 2) and follow
 [Blog authoring](docs/BLOG.md) when replacing sample content.
+
+Public configuration supports a default SaaS light/dark/system theme and local light/dark brand images. Brand text stays accessible; Astro retains its independent content palette. See `docs/CUSTOMIZATION.md` for asset placement and preference behavior.

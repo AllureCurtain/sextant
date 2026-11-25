@@ -5,7 +5,10 @@ export const siteConfig = defineSiteConfig({
   brand: {
     name: "Sextant",
     tagline: "Cloudflare-native outbound site template",
+    logoLight: null,
+    logoDark: null,
   },
+  appearance: { defaultTheme: "system" },
   seo: {
     saasDescription:
       "Cloudflare-native SaaS starter: auth, Stripe billing, usage credits, API keys, and file storage wired up on Workers + D1 + R2.",

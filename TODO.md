@@ -81,3 +81,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 58  | Clarify API key lifetime and one-time handling (#107)                          | done     |
 | 59  | Configurable private storage and paginated file management (#106)              | active   |
 | 60  | Validated blog metadata and configurable pagination (#110)                     | active   |
+| 61  | Configurable default theme and brand assets (#111)                             | active   |

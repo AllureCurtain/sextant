@@ -246,3 +246,7 @@ The existing English Markdown blog now has validated frontmatter, optional
 cover/category metadata, stable ordering and configurable URL pagination.
 `BLOG.md` describes the deliberately limited parser and trusted-author boundary;
 Sextant does not claim the benchmark Content Collections or localized pipeline.
+
+## Presentation configuration (#111)
+
+The shared config now supports validated light/dark/system defaults and local light/dark logos. SaaS resolves saved preferences before hydration, including blocked storage and a disabled switch. Public/auth headers and the dark app rail use appropriate assets; Astro deliberately keeps its warm light palette. See `CUSTOMIZATION.md` for the independent asset and theme boundary.

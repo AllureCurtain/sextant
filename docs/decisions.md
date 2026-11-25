@@ -654,3 +654,7 @@ Keep the existing author-controlled Vite/Marked pipeline separate from Astro.
 Share one strict frontmatter parser between the application and prebuild, reject
 duplicate slugs and malformed metadata, and add optional covers/categories plus
 stable URL pagination. No Content Collections dependency or CMS is introduced.
+
+## 2026-11-25 — Configurable presentation defaults (#111)
+
+Keep theme selection in the SaaS pre-hydration bootstrap and shared branding in public build-time configuration. Optional fields preserve existing exports. Disabled switching honors the configured theme; blocked storage cannot suppress the system preference. Local decorative logos accompany readable brand text, with a dark-rail override. Astro keeps its existing content palette and light asset.

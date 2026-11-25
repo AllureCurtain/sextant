@@ -81,3 +81,25 @@ test("rejects email header injection, unsafe contact URLs and duplicate navigati
   ];
   expect(() => defineSiteConfig(next)).toThrow("duplicate");
 });
+
+test("presentation defaults remain optional and logo paths cannot load remote assets", () => {
+  const next = structuredClone(siteConfig);
+  delete next.appearance;
+  expect(defineSiteConfig(next)).toBe(next);
+  next.brand.logoLight = "/brand/light.svg";
+  next.brand.logoDark = "/brand/dark.png";
+  next.appearance = { defaultTheme: "dark" };
+  expect(defineSiteConfig(next).brand.logoDark).toBe("/brand/dark.png");
+  for (const path of [
+    "//outside.test/a",
+    "https://outside.test/a",
+    "/bad path",
+    "/\\outside.test",
+  ]) {
+    next.brand.logoDark = path;
+    expect(() => defineSiteConfig(next)).toThrow("local path");
+  }
+  next.brand.logoDark = null;
+  Object.assign(next.appearance, { defaultTheme: "unknown" });
+  expect(() => defineSiteConfig(next)).toThrow("defaultTheme");
+});

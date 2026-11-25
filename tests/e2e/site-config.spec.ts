@@ -318,3 +318,70 @@ test("account menu follows configuration with keyboard, profile/billing destinat
   await expect(trigger).toHaveCount(0);
   expect((await page.request.get("/api/session")).status()).toBe(401);
 });
+
+test("theme applies before hydration, persists a choice and tolerates blocked storage", async ({
+  page,
+}) => {
+  test.skip(
+    !siteConfig.widgets.themeToggle ||
+      (siteConfig.appearance?.defaultTheme ?? "system") !== "system",
+  );
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByRole("button", { name: "Switch to light theme", exact: true }).first().click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("Storage blocked");
+      },
+    });
+  });
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByRole("button", { name: "Switch to light theme", exact: true }).first().click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+});
+
+test("configured local logos follow light, dark and fixed sidebar surfaces", async ({ page }) => {
+  test.skip(
+    !siteConfig.brand.logoLight || !siteConfig.brand.logoDark,
+    "Alternate local logo fixture",
+  );
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const brand = page
+    .locator("header")
+    .getByRole("link", { name: siteConfig.brand.name, exact: true });
+  await expect(brand.locator(`img[src="${siteConfig.brand.logoLight}"]`)).toBeVisible();
+  expect(
+    await brand
+      .locator(`img[src="${siteConfig.brand.logoLight}"]`)
+      .evaluate((image) => (image as HTMLImageElement).naturalWidth),
+  ).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Switch to dark theme", exact: true }).first().click();
+  await expect(brand.locator(`img[src="${siteConfig.brand.logoDark}"]`)).toBeVisible();
+  await page.screenshot({ path: `${process.env.SEXTANT_TEST_RUN}/configured-logo-dark.png` });
+  const origin = process.env.SAAS_SITE_URL!;
+  const signup = await page.request.post(`${origin}/api/auth/sign-up/email`, {
+    headers: { Origin: origin, "CF-Connecting-IP": crypto.randomUUID() },
+    data: {
+      name: "Brand fixture",
+      email: `brand-${crypto.randomUUID()}@example.test`,
+      password: "Brand-fixture-7381!",
+    },
+  });
+  expect(signup.ok()).toBe(true);
+  await page.goto("/dashboard");
+  await expect(page.locator(`aside img[src="${siteConfig.brand.logoDark}"]`)).toBeVisible();
+  await page.goto(process.env.CONTENT_SITE_URL!);
+  await expect(
+    page.locator("header").locator(`img[src="${siteConfig.brand.logoLight}"]`),
+  ).toBeVisible();
+  expect(
+    await page.locator("header img").evaluate((image) => (image as HTMLImageElement).naturalWidth),
+  ).toBeGreaterThan(0);
+});

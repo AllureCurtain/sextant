@@ -1,4 +1,4 @@
-import { siteConfig } from "@sextant/site-config";
+import { BrandMark } from "#/components/brand-mark";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -52,7 +52,7 @@ function ForgotPassword() {
         to="/"
         className="mb-6 text-[15px] font-semibold tracking-tight text-ink-1 transition-colors hover:text-accent-700"
       >
-        {siteConfig.brand.name}
+        <BrandMark />
       </Link>
       <Card className="page-in w-full max-w-sm">
         <CardHeader>

@@ -15,15 +15,12 @@ import { CrispChat } from "#/components/crisp-chat";
 import { LocaleProvider } from "#/lib/i18n";
 import { getDocumentLocale, getRequestLocale } from "#/lib/i18n-server";
 
+import { themeBootstrap } from "#/lib/theme";
+
 const SITE_TITLE = siteConfig.brand.name;
 const SITE_DESCRIPTION = siteConfig.seo.saasDescription;
 
-/**
- * Runs before hydration to set the `.dark` class on <html>, avoiding a flash
- * of the wrong theme. Reads the persisted choice ("sextant-theme") and falls
- * back to the OS preference on first visit.
- */
-const themeInitScript = `(function(){try{var t=localStorage.getItem("sextant-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.classList.toggle("dark",t==="dark");}catch(e){}})();`;
+const themeInitScript = themeBootstrap();
 
 export const Route = createRootRoute({
   head: () => ({
