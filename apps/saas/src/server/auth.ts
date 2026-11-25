@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 import { createAuthMiddleware, APIError } from "better-auth/api";
 import { deferDataWork } from "./data/context";
 import { betterAuth } from "better-auth";
@@ -73,7 +74,7 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
                   id: crypto.randomUUID(),
                   userId: user.id,
                   type: "info",
-                  title: "Welcome to Sextant",
+                  title: `Welcome to ${siteConfig.brand.name}`,
                   body: "Your account is ready — grab your API keys and try the playground.",
                 })
                 .catch(() => console.error("welcome notification failed")),

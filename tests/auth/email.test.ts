@@ -1,3 +1,4 @@
+import { siteConfig } from "../../packages/site-config/src/index";
 import { createHmac } from "node:crypto";
 import { expect, test } from "vitest";
 import { sql } from "../integration/helpers";
@@ -17,7 +18,7 @@ test("required verification blocks sessions, delivers both messages and verifies
   const account = await signup();
   expect(cookies(account.response).includes("session_token")).toBe(false);
   expect((await post("sign-in/email", { email: account.email, password })).status).toBe(403);
-  await mailbox(account.email, "Welcome to Sextant");
+  await mailbox(account.email, `Welcome to ${siteConfig.brand.name}`);
   const verify = new URL(link(await mailbox(account.email, "Verify your email address")));
   verify.searchParams.delete("callbackURL");
   expect((await fetch(verify)).status).toBe(200);

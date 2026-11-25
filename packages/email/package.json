@@ -8,6 +8,7 @@
     "./templates/*": "./src/templates/*.ts"
   },
   "dependencies": {
-    "resend": "^6.5.0"
+    "resend": "^6.5.0",
+    "@sextant/site-config": "workspace:*"
   }
 }

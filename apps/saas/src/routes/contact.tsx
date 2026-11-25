@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteHeader } from "#/components/site-header";
 import { Mail, MessageSquare, Github } from "lucide-react";
+import { siteConfig } from "@sextant/site-config";
 
 export const Route = createFileRoute("/contact")({ component: Contact });
 
@@ -8,22 +9,22 @@ const CHANNELS = [
   {
     icon: Mail,
     title: "Email",
-    description: "support@example.com",
-    href: "mailto:support@example.com",
+    description: siteConfig.contact.email,
+    href: siteConfig.contact.email ? `mailto:${siteConfig.contact.email}` : null,
   },
   {
     icon: MessageSquare,
     title: "Discord",
     description: "Join the community",
-    href: "https://discord.gg/REPLACE_ME",
+    href: siteConfig.contact.discord,
   },
   {
     icon: Github,
     title: "GitHub",
     description: "Open an issue or PR",
-    href: "https://github.com/REPLACE_ME/sextant",
+    href: siteConfig.contact.github,
   },
-];
+].filter((channel): channel is typeof channel & { href: string } => channel.href !== null);
 
 function Contact() {
   return (
@@ -35,8 +36,9 @@ function Contact() {
           Get in touch
         </h1>
         <p className="mt-4 text-ink-2">
-          Questions about the template, deployment, or customization? Reach out through any of these
-          channels.
+          {CHANNELS.length || siteConfig.contact.securityEmail
+            ? `Questions about ${siteConfig.brand.name}? Reach out through these channels.`
+            : "Contact details have not been published yet."}
         </p>
         <div className="mt-10 grid gap-4">
           {CHANNELS.map((c) => (
@@ -61,16 +63,18 @@ function Contact() {
             </a>
           ))}
         </div>
-        <p className="mt-8 text-sm text-ink-3">
-          For security issues, email{" "}
-          <a
-            className="font-medium text-accent-700 underline decoration-accent-200 underline-offset-2 transition-colors hover:text-accent-800"
-            href="mailto:security@example.com"
-          >
-            security@example.com
-          </a>{" "}
-          instead of posting publicly.
-        </p>
+        {siteConfig.contact.securityEmail && (
+          <p className="mt-8 text-sm text-ink-3">
+            For security issues, email{" "}
+            <a
+              className="font-medium text-accent-700 underline decoration-accent-200 underline-offset-2 transition-colors hover:text-accent-800"
+              href={`mailto:${siteConfig.contact.securityEmail}`}
+            >
+              {siteConfig.contact.securityEmail}
+            </a>{" "}
+            instead of posting publicly.
+          </p>
+        )}
       </main>
     </div>
   );

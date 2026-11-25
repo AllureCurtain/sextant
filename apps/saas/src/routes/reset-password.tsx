@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -73,7 +74,7 @@ function ResetPassword() {
         to="/"
         className="mb-6 text-[15px] font-semibold tracking-tight text-ink-1 transition-colors hover:text-accent-700"
       >
-        Sextant
+        {siteConfig.brand.name}
       </Link>
       <Card className="page-in w-full max-w-sm">
         <CardHeader>

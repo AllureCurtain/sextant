@@ -10,9 +10,10 @@ see `docs/DATABASE-ACCEPTANCE.md`. The database work is now available on main.
 For #22, real Resend delivery, observed Inbox receipt, verification and password
 recovery passed on dedicated PostgreSQL staging. Old credentials/sessions and
 reset-token replay were rejected; see `docs/AUTH-ACCEPTANCE.md`.
-On 2026-11-25 the owner resumed ReleaseKit #57 as first-party validation of
-a clean Sextant snapshot, with reusable defects fixed upstream. See `docs/TANSTARTER-ALIGNMENT.md` for the functional comparison
-and acceptance order.
+TanStarter template adoption is the current priority. Shared public configuration
+(#76) is complete; guided new-project creation is next. ReleaseKit #57 remains a first-party
+validation example; its private CI account limits do not block Sextant work. See
+`docs/TANSTARTER-ALIGNMENT.md` for the comparison and acceptance order.
 
 For #23, isolated signed Google callback acceptance is implemented; hosted
 consent is deferred until the owner validates their deployed Cloudflare site.
@@ -60,3 +61,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 39  | Deterministic newsletter lease acceptance (#69)                                | done     |
 | 40  | Restore app navigation on small screens (#71)                                  | done     |
 | 41  | Wait for settled authentication before checkout navigation (#73)               | done     |
+| 42  | Centralize public site identity and navigation configuration (#76)             | done     |

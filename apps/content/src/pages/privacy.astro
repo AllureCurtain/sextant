@@ -1,8 +1,13 @@
 ---
+import { siteConfig } from "@sextant/site-config";
 import Base from "../layouts/Base.astro";
 ---
 
-<Base title="Privacy Policy" description="How Sextant handles your data." path="/privacy">
+<Base
+  title="Privacy Policy"
+  description={`How ${siteConfig.brand.name} handles your data.`}
+  path="/privacy"
+>
   <article class="prose">
     <p class="label-caps text-signal">Legal</p>
     <h1 class="display-type mt-3 text-4xl font-medium text-ink sm:text-5xl">Privacy Policy</h1>

@@ -1,8 +1,13 @@
 ---
+import { siteConfig } from "@sextant/site-config";
 import Base from "../layouts/Base.astro";
 ---
 
-<Base title="Cookie Policy" description="How Sextant uses cookies." path="/cookies">
+<Base
+  title="Cookie Policy"
+  description={`How ${siteConfig.brand.name} uses cookies.`}
+  path="/cookies"
+>
   <article class="prose">
     <p class="label-caps text-signal">Legal</p>
     <h1 class="display-type mt-3 text-4xl font-medium text-ink sm:text-5xl">Cookie Policy</h1>

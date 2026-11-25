@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteHeader } from "#/components/site-header";
 
@@ -10,12 +11,12 @@ function About() {
       <main className="page-in mx-auto w-full max-w-2xl flex-1 px-4 py-16">
         <p className="rise label-caps text-signal">About</p>
         <h1 className="rise stagger-1 mt-3 text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl">
-          About Sextant
+          About {siteConfig.brand.name}
         </h1>
         <div className="mt-8 space-y-4 text-ink-2 leading-relaxed">
           <p>
-            Sextant is a Cloudflare-native template for building outbound sites fast. One repo, two
-            decoupled apps, shared plumbing.
+            {siteConfig.brand.name} is a Cloudflare-native template for building outbound sites
+            fast. One repo, two decoupled apps, shared plumbing.
           </p>
           <p>
             The content site is a generated GEO/content machine — every keyword becomes an overview

@@ -460,3 +460,19 @@ the independent ReleaseKit preview. Requests and queue consumers remain active;
 scheduled recovery on PostgreSQL staging is paused. Retain its desired config
 and record the live exception in `RELEASEKIT-VALIDATION.md`. Coordinate the slot
 before staging redeployment or restoration. No paid upgrade was authorized.
+
+## 2026-11-25 — Public site configuration across independent apps
+
+Use a framework-independent `@sextant/site-config` workspace package for public
+identity, metadata defaults, contact destinations, navigation and widget visibility.
+Both apps and email templates import it directly; neither app imports the other's
+pipeline or auth/billing code. Keep runtime origins, credentials and the existing
+price catalogue separate. Widget switches control presentation only; server access
+checks and provider contracts remain authoritative. Missing contact channels render
+no placeholder destinations. Brand text is escaped in HTML emails and JSON-LD.
+
+The owner reaffirmed TanStarter template adoption as the main goal. ReleaseKit
+remains a first-party example for finding reusable defects; its private CI account
+limitation does not block this template work. Guided project/repository creation
+follows public configuration as a separate task. Editorial demo and legal content
+still need product-specific review after a rename.

@@ -1,4 +1,5 @@
 ---
+import { siteConfig } from "@sextant/site-config";
 import { cloudflareWebAnalytics } from "@sextant/analytics";
 import { canonical, SITE_NAME } from "../lib/geo";
 import "../styles/global.css";
@@ -25,8 +26,7 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    {siteConfig.seo.contentIcon && <link rel="icon" href={siteConfig.seo.contentIcon} />}
     <meta name="generator" content={Astro.generator} />
     {import.meta.env.PUBLIC_NO_INDEX === "true" && (
       <meta name="robots" content="noindex, nofollow" />
@@ -47,14 +47,27 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
+    {siteConfig.seo.contentImage && (
+      <meta property="og:image" content={canonical(siteConfig.seo.contentImage)} />
+    )}
 
     <!-- Twitter -->
-    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:card"
+      content={siteConfig.seo.contentImage ? "summary_large_image" : "summary"}
+    />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
 
-    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-    <Fragment set:html={cloudflareWebAnalytics({ token: analyticsToken })} />
+    {jsonLd && (
+      <script
+        type="application/ld+json"
+        set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
+      />
+    )}
+    {siteConfig.widgets.contentAnalytics && (
+      <Fragment set:html={cloudflareWebAnalytics({ token: analyticsToken })} />
+    )}
   </head>
   <body class="bg-paper text-ink antialiased">
     <a
@@ -71,21 +84,22 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
         >
           {SITE_NAME}
         </a>
-        <nav class="flex items-center gap-5 text-sm text-ink-3">
-          <a
-            class="nav-link hover:text-ink"
-            href={import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000"}
-          >
-            Open app
-          </a>
-          <a class="nav-link hover:text-ink" href="/keywords">
-            {" "}
-            Topics{" "}
-          </a>
-          <a class="nav-link hover:text-ink" href="/search">
-            {" "}
-            Search{" "}
-          </a>
+        <nav
+          aria-label="Content navigation"
+          class="flex flex-wrap items-center justify-end gap-5 text-sm text-ink-3"
+        >
+          {siteConfig.navigation.content.map((link) => (
+            <a
+              class="nav-link hover:text-ink"
+              href={
+                link.to === "$saas"
+                  ? (import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000")
+                  : link.to
+              }
+            >
+              {link.label}
+            </a>
+          ))}
         </nav>
       </div>
     </header>
@@ -111,26 +125,16 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
           </a>
           .
         </p>
-        <div class="flex items-center gap-4">
-          <a
-            href="/privacy"
-            class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
-          >
-            Privacy
-          </a>
-          <a
-            href="/terms"
-            class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
-          >
-            Terms
-          </a>
-          <a
-            href="/llms.txt"
-            class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
-          >
-            llms.txt
-          </a>
-        </div>
+        <nav aria-label="Content footer" class="flex flex-wrap items-center gap-4">
+          {siteConfig.navigation.contentFooter.map((link) => (
+            <a
+              href={link.to}
+              class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
       </div>
     </footer>
   </body>

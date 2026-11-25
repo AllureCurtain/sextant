@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -123,7 +124,7 @@ function Login() {
           to="/"
           className="hb-ink-1 text-[15px] font-semibold tracking-tight transition-opacity hover:opacity-70"
         >
-          Sextant
+          {siteConfig.brand.name}
         </Link>
         <p className="hb-ink-3 text-sm">
           No account?{" "}

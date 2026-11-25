@@ -22,7 +22,8 @@
     "@astrojs/cloudflare": "^14.4.8",
     "@tailwindcss/vite": "^4.3.5",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.2",
+    "@sextant/site-config": "workspace:*"
   },
   "devDependencies": {
     "pagefind": "^1.6.0",

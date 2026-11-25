@@ -1,3 +1,4 @@
+import { siteConfig } from "../../packages/site-config/src/index";
 import { expect, test } from "@playwright/test";
 
 test.describe("content site", () => {
@@ -27,6 +28,7 @@ test.describe("content site", () => {
 test("newsletter saves the preference across the independent app origins without claiming delivery", async ({
   page,
 }) => {
+  test.skip(!siteConfig.widgets.newsletter, "Newsletter presentation is disabled by site config");
   await page.goto("/");
   await page
     .getByRole("textbox", { name: "Newsletter email", exact: true })

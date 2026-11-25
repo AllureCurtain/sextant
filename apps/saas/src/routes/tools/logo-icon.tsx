@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Download, ArrowLeft } from "lucide-react";
@@ -74,7 +75,7 @@ function triggerDownload(url: string, filename: string) {
 }
 
 function LogoIconTool() {
-  const [company, setCompany] = useState("Sextant");
+  const [company, setCompany] = useState(siteConfig.brand.name);
   const [initials, setInitials] = useState("");
   const [shape, setShape] = useState<ShapeId>("circle");
   const [color, setColor] = useState<ColorId>("teal");

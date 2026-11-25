@@ -24,7 +24,7 @@ acceptance.
 | Newsletter                        | Provider-backed subscriber management                                              | `src/server/newsletter/`                                                                                  | Durable subscribe/unsubscribe synchronization supports local, Resend Contacts and Beehiiv (#61). Missing configuration fails closed; live provider acceptance remains opt-in. See `NEWSLETTER-ACCEPTANCE.md`.                                  |
 | AI                                | Text, speech, image understanding/generation/editing, search and decision examples | `src/routes/playground.tsx`, `/api/ai/tasks`, `AI-ACCEPTANCE.md`                                          | Reliable persisted generation and reserve/commit/release passed hosted text/image acceptance (#55, PR #63). Speech, captions, search, decision demos and supported image editing are separate gaps. Do not advertise unavailable capabilities. |
 | Content and acquisition           | Landing, pricing, blog, metadata and marketing pages                               | SaaS routes, Markdown blog, Astro keyword pipeline, SEO package, Pagefind                                 | Implemented template content. Astro independently generates 106 pages; sample content/testimonials remain explicitly labeled.                                                                                                                  |
-| Configuration and deployment      | Guided CLI provisioning and deployment                                             | `packages/deploy-cli`, `scripts/staging.mjs`, CI                                                          | Setup provisions resources and deploys both apps. A full clone-to-GitHub workflow and centralized brand/navigation configuration are not equivalent yet.                                                                                       |
+| Configuration and deployment      | Guided CLI provisioning and deployment                                             | `packages/deploy-cli`, `scripts/staging.mjs`, CI                                                          | Setup provisions resources and deploys both apps. Shared public identity, navigation and widget configuration are addressed by #76; see `CUSTOMIZATION.md`. A full clone-to-GitHub workflow remains the next adoption gap.                     |
 | Themes, notifications and support | Themes, notifications, analytics and chat                                          | Theme tokens, notification bell, Crisp integration, Cloudflare analytics                                  | Core features exist. Alternative analytics providers and multi-language UI are outside the current accepted scope.                                                                                                                             |
 | Operational acceptance            | Public template feature claims                                                     | `OPERATIONS.md`, `HARDENING-ACCEPTANCE.md`                                                                | Observed alert receipt, encrypted hosted D1/R2 restore and bounded business workload passed; independent scheduled execution remains #56. See `HOSTED-OPERATIONS-ACCEPTANCE.md`.                                                               |
 
@@ -44,6 +44,15 @@ D1/R2 recovery and bounded workload checks have passed. Ongoing alert emails
 remain disabled. #23 remains explicitly owner-deferred. The owner subsequently resumed #57 for
 first-party ReleaseKit validation; see `RELEASEKIT-VALIDATION.md`. Optional benchmark
 features below are separate scope rather than claims of complete TanStarter parity.
+
+## Current adoption work
+
+The owner reaffirmed the complete TanStarter-style template experience as the
+main goal. Issue #76 centralizes public brand, navigation, metadata, contacts and
+optional widget visibility, with alternate-brand browser acceptance across both
+apps. Guided project creation, prerequisite checks, provisioning/deployment and
+GitHub initialization are next. ReleaseKit remains a real adoption example; its
+private-repository CI billing limitation is not a Sextant acceptance gate.
 
 ## Work order and closure evidence
 

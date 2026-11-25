@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { SiteHeader } from "#/components/site-header";
@@ -48,7 +49,7 @@ function Showcase() {
         <div className="mb-10 max-w-xl">
           <p className="rise label-caps text-signal">Showcase</p>
           <h1 className="rise stagger-1 mt-2 text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl">
-            Built with Sextant
+            Built with {siteConfig.brand.name}
           </h1>
           <p className="rise stagger-2 mt-3 text-ink-2">
             Demo showcase — replace these cards with your projects when you ship.

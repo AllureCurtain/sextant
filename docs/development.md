@@ -44,6 +44,12 @@ The root `pnpm db:migrate:remote` command also supports PostgreSQL and accepts `
 
 ## Environment variables
 
+Public brand, SEO defaults, navigation, contact channels and optional presentation
+are configured in `packages/site-config/src/site.ts`; see
+[customization](CUSTOMIZATION.md). Rebuild both apps after shared changes. This
+module is shipped to browsers: secrets and deployment origins remain in the
+environment variables below. `EMAIL_FROM` still controls the verified mail sender.
+
 Content app: `PUBLIC_SITE_URL` (optional) — sets the canonical origin used for
 `site`, the sitemap, and JSON-LD. Defaults to `https://example.com` when unset.
 

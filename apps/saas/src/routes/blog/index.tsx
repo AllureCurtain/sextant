@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "#/components/site-header";
 import { listPosts, formatPostDate } from "#/lib/blog";
@@ -16,7 +17,7 @@ function BlogIndex() {
             Notes from the build
           </h1>
           <p className="rise stagger-2 mt-3 text-ink-2">
-            Announcements, engineering notes, and the thinking behind Sextant.
+            Announcements, engineering notes, and the thinking behind {siteConfig.brand.name}.
           </p>
         </div>
         <ul className="space-y-5">

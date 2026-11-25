@@ -1,12 +1,13 @@
 ---
+import { siteConfig } from "@sextant/site-config";
 import Base from "../layouts/Base.astro";
 import Newsletter from "../components/Newsletter.astro";
 import { KEYWORDS } from "../data/keywords";
 ---
 
 <Base
-  title="Sextant — Cloudflare-native outbound site template"
-  description="Sextant is a Cloudflare-native template for outbound sites: a content/GEO site and a SaaS app in one repo."
+  title={`${siteConfig.brand.name} — ${siteConfig.brand.tagline}`}
+  description={siteConfig.seo.contentDescription}
   path="/"
 >
   <section>
@@ -15,9 +16,9 @@ import { KEYWORDS } from "../data/keywords";
       One repo for your content site and your SaaS.
     </h1>
     <p class="mt-6 max-w-xl text-lg leading-relaxed text-ink-2">
-      Sextant pairs a generated content site, where every keyword becomes an overview page and a
-      Q&amp;A tuned for search engines and AI answers, with a working SaaS app for auth, billing,
-      and credits. Both deploy to Cloudflare Workers.
+      {siteConfig.brand.name} pairs a generated content site, where every keyword becomes an
+      overview page and a Q&amp;A tuned for search engines and AI answers, with a working SaaS app
+      for auth, billing, and credits. Both deploy to Cloudflare Workers.
     </p>
     <div class="mt-8 flex items-center gap-3">
       <a
@@ -71,5 +72,5 @@ import { KEYWORDS } from "../data/keywords";
 
   <hr class="my-14 border-border" />
 
-  <Newsletter />
+  {siteConfig.widgets.newsletter && <Newsletter />}
 </Base>
