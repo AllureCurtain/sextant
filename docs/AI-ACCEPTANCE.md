@@ -19,11 +19,31 @@ and sanitized errors. Format, lint, typecheck and the SaaS build passed.
 
 ## Hosted acceptance
 
-Real text/image inference acceptance is pending. The opt-in `pnpm test:ai:hosted`
-command checks a committed revision on dedicated, no-index staging with test
-email and at most one text inference; `--image` adds one image inference. It
-checks persisted results, ownership, duplicate submission and credit settlement.
-Only sanitized aggregate results are written to ignored local evidence.
+On 2026-11-25 at 07:34 UTC, dedicated PostgreSQL staging passed real Workers AI
+text and image acceptance at source revision
+`c9bfd1ee57b039f1108ffe2aeb71ff288f941a16`. The final PR rebases the same runtime
+changes onto the roadmap documentation merge; subsequent changes here record
+this evidence. No paid-plan upgrade was made.
+
+| Check                                   | Text           | Image                     |
+| --------------------------------------- | -------------- | ------------------------- |
+| Real inference and persisted output     | Passed         | Passed (owned JPEG in R2) |
+| Repeated requests / actual reservations | 3 / 1          | 3 / 1                     |
+| Committed internal credits              | 1              | 1                         |
+| Cross-user task access rejected         | Passed         | Passed                    |
+| Cross-user result-file access rejected  | Not applicable | Passed                    |
+| Observed poll/result-check elapsed time | 8.721 s        | 29.115 s                  |
+
+These elapsed times include polling and verification, not an inference benchmark.
+The run created two fixture accounts and two successful model tasks. An encrypted
+public/drizzle schema export was taken before applying the staging migration;
+decryption and the archive index were verified. Both local database recovery
+drills also passed. A hosted restore and R2 backup remain separate work in #56.
+
+The opt-in `pnpm test:ai:hosted` command checks a committed revision on dedicated,
+no-index staging with test email and at most one text inference; `--image` adds
+one image inference. Only sanitized aggregate results are written to ignored
+local evidence. Fixture accounts/results remain in the dedicated environment.
 
 ## Limits and sources
 
