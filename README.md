@@ -272,5 +272,8 @@ reports saved or pending state without claiming email delivery. MailCheap's form
 placeholder is unsupported. See `docs/NEWSLETTER-ACCEPTANCE.md` for required
 configuration, recovery and the distinction between local tests and live acceptance.
 
+Application navigation remains available on small screens, with the current
+section indicated and administrator links shown only to administrators.
+
 Checkout actions wait until authentication has loaded, preventing a signed-in
 visitor from being redirected to signup while their session is still pending.
