@@ -40,8 +40,8 @@
   // local namespace for any id. First-deploy setup replaces the public-preview
   // namespace below with the destination project's namespace.
   "kv_namespaces": [{ "binding": "KV", "id": "a2f229b641c544ff99860cf43090aacc" }],
-  // Cloudflare Workers AI binding. In dev, wrangler provides a local stub that
-  // returns canned responses; real model inference runs when deployed.
+  // Cloudflare Workers AI binding. Vite disables remote bindings by default;
+  // export SEXTANT_REMOTE_BINDINGS=true to opt into real inference during dev.
   "ai": {
     "binding": "AI",
   },

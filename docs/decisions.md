@@ -476,3 +476,26 @@ remains a first-party example for finding reusable defects; its private CI accou
 limitation does not block this template work. Guided project/repository creation
 follows public configuration as a separate task. Editorial demo and legal content
 still need product-specific review after a rename.
+
+## 2026-11-25 — Independent project export and resumable adoption
+
+Add a local-first `project:create` command for #78. Export tracked regular files
+from an immutable template commit, apply public identity and replace deployment
+configuration with isolated local defaults. Keep the source revision in a public
+manifest and optional new Git history; never inherit source secrets, resource IDs,
+history or state through a parent repository. Run the TypeScript entry point with
+the supported Node runtime so dry run does not emit build products.
+
+Installation and local migrations are the default. Git initialization, GitHub
+publication and Cloudflare deployment require explicit flags. Reuse `deploy:setup`
+for provisioning, migrations and hosted verification; leave provider credentials
+and GitHub Actions secrets with the operator. Persist private step completion and
+verify identity on resume. Stop ambiguous repository creation rather than adopting
+an unproven existing remote. Never force-push, delete resources, pause another
+service's Cron or upgrade account capacity as part of project creation.
+
+Fresh-project acceptance exposed remote Workers AI initialization and a debugger
+port collision when both dev apps start together. Disable remote bindings in Vite
+unless the operator explicitly exports `SEXTANT_REMOTE_BINDINGS=true`, and allocate
+a free SaaS inspector port. Hosted Worker bindings are unchanged; local AI doubles
+remain test fixtures rather than claims of real inference.

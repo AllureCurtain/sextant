@@ -66,6 +66,27 @@ the main template roadmap, independent of the product repository's CI account li
 
 ## Quickstart
 
+For an independent product with fresh local resources and your own brand:
+
+```bash
+git clone https://github.com/AllureCurtain/sextant.git sextant-template
+cd sextant-template
+pnpm install --frozen-lockfile
+pnpm project:create --target ../my-product --name my-product --brand "My Product" --yes
+cd ../my-product
+pnpm dev:content
+pnpm dev:saas
+```
+
+Run the two development servers in separate terminals. Creation defaults to local
+D1 and test email, with a fresh private auth secret. Optional `--git`, `--repo`
+and `--deploy` flags enable independent history, GitHub publication and Cloudflare
+setup. `--dry-run` previews the plan; `--resume` continues saved work. See the
+[project creation guide](docs/PROJECT-CREATION.md) for prerequisites, provider
+setup, failure handling and the remaining launch checklist.
+
+To work on the template itself:
+
 ```bash
 git clone https://github.com/AllureCurtain/sextant.git
 cd sextant

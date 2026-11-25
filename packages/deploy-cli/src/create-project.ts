@@ -1,0 +1,632 @@
+import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmdirSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, isAbsolute, resolve } from "node:path";
+import { createRequire } from "node:module";
+import ts from "typescript";
+import { jobsConfig } from "../../../scripts/jobs-config.mjs";
+import { pnpmCommand } from "../../../scripts/pnpm-command.mjs";
+import { rateLimitBindings } from "../../../scripts/rate-limit-config.mjs";
+import { projectSettings } from "./setup.ts";
+
+export interface CreateOptions {
+  source: string;
+  target: string;
+  ref: string;
+  name: string;
+  brand: string;
+  tagline: string;
+  install: boolean;
+  git: boolean;
+  repo?: string;
+  visibility: "private" | "public";
+  deploy: boolean;
+  subdomain?: string;
+  accountId?: string;
+  database: "d1" | "postgres";
+  hyperdrive?: string;
+  dryRun: boolean;
+  resume: boolean;
+}
+export class RepositoryNotFound extends Error {}
+
+export type Command = (tool: "git" | "pnpm" | "gh", args: string[], cwd: string) => string;
+export const command: Command = (tool, args, cwd) => {
+  const invocation = tool === "pnpm" ? pnpmCommand(args) : { executable: tool, args };
+  const env = { ...process.env };
+  if (tool === "pnpm") {
+    delete env.SEXTANT_STATE_DIR;
+    delete env.SEXTANT_WRANGLER_CONFIG;
+    if (args[0] === "db:migrate:local") env.DATABASE_PROVIDER = "d1";
+  }
+  try {
+    return execFileSync(invocation.executable, invocation.args, {
+      cwd,
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+  } catch (error) {
+    const output =
+      error && typeof error === "object" && "stderr" in error ? String(error.stderr) : "";
+    if (tool === "gh" && args[0] === "api" && /HTTP 404/.test(output))
+      throw new RepositoryNotFound();
+    const guidance = /cron.*(?:limit|maximum)|(?:limit|maximum).*cron/i.test(output)
+      ? "Cloudflare Cron capacity is exhausted. Resolve account capacity and resume; existing schedules were not changed."
+      : "Check the tool, authentication and connectivity; command output was omitted to protect provider data.";
+    throw new Error(`${tool} ${args.slice(0, 2).join(" ")} failed. ${guidance}`);
+  }
+};
+
+type Step = "install" | "migrate" | "deploy" | "git" | "repository" | "push";
+interface State {
+  version: 1;
+  id: string;
+  target: string;
+  revision: string;
+  options: Omit<CreateOptions, "dryRun" | "resume" | "source" | "ref">;
+  files: string[];
+  completed: Step[];
+  repositoryId?: string;
+  repositoryAttempted?: boolean;
+}
+const STATE = ".sextant.local/create-state.json";
+const MANIFEST = "sextant.project.json";
+
+export function validateOptions(options: CreateOptions) {
+  if (!/^[a-z0-9][a-z0-9-]{0,49}$/.test(options.name))
+    throw new Error("Use a project name of 1–50 lowercase letters, digits or hyphens.");
+  for (const [value, max] of [
+    [options.brand, 80],
+    [options.tagline, 160],
+  ] as const)
+    if (!value.trim() || value.length > max || /[\r\n]/.test(value) || value.includes("\u0000"))
+      throw new Error("Brand and tagline must be nonempty single-line text (80/160 characters).");
+  if (options.repo && !/^[a-zA-Z0-9][a-zA-Z0-9-]*\/[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(options.repo))
+    throw new Error("Use --repo owner/name for the new GitHub repository.");
+  if (!["private", "public"].includes(options.visibility))
+    throw new Error("Invalid repository visibility.");
+  if (!["d1", "postgres"].includes(options.database))
+    throw new Error("Choose --database d1 or postgres.");
+  if (options.deploy) {
+    if (!options.install) throw new Error("Deployment requires dependency installation.");
+    projectSettings(options.name, options.subdomain ?? "");
+    if (!/^[a-f0-9]{32}$/i.test(options.accountId ?? ""))
+      throw new Error("Deployment requires --account-id or CLOUDFLARE_ACCOUNT_ID.");
+    if (options.database === "postgres" && !/^[a-f0-9]{32}$/i.test(options.hyperdrive ?? ""))
+      throw new Error("PostgreSQL deployment requires --hyperdrive-id or HYPERDRIVE_ID.");
+  }
+}
+
+export function checkTools(
+  options: CreateOptions,
+  run = command,
+  nodeVersion = process.versions.node,
+) {
+  const [major, minor, patch] = nodeVersion.split(".").map(Number);
+  if (major < 22 || (major === 22 && (minor < 23 || (minor === 23 && patch < 4))))
+    throw new Error("Install Node 22.23.4 or newer before creating a project.");
+  run("git", ["--version"], options.source);
+  const pnpm = run("pnpm", ["--version"], options.source).trim();
+  if (!/^\d+\.\d+\.\d+/.test(pnpm) || Number(pnpm.split(".")[0]) < 12)
+    throw new Error("Install pnpm 12 or newer (the template pins its packageManager version).");
+  if (options.dryRun) return;
+  if (options.git || options.repo) {
+    for (const field of ["user.name", "user.email"]) {
+      try {
+        if (run("git", ["config", "--global", "--get", field], options.source).trim()) continue;
+      } catch {
+        // A template checkout's local identity is not inherited by the new repository.
+      }
+      throw new Error(
+        `Configure git config --global ${field} before requesting repository initialization.`,
+      );
+    }
+  }
+  if (options.repo) {
+    run("gh", ["auth", "status"], options.source);
+    if (!options.resume) {
+      try {
+        run("gh", ["api", `repos/${options.repo}`], options.source);
+      } catch (error) {
+        if (error instanceof RepositoryNotFound) return;
+        throw error;
+      }
+      throw new Error(
+        "GitHub repository already exists; choose a new --repo. No project files were written.",
+      );
+    }
+  }
+}
+
+/** Copy tracked regular source files only, never local state or secrets. */
+export function allowedTemplatePath(path: string) {
+  const parts = path.split("/");
+  if (
+    !path ||
+    isAbsolute(path) ||
+    path.includes("\\") ||
+    [...path].some((char) => char.charCodeAt(0) < 32) ||
+    parts.some((part) => !part || part === "." || part === "..")
+  )
+    return false;
+  if (
+    parts.some((part) =>
+      [
+        ".git",
+        ".worktrees",
+        ".sextant.local",
+        "node_modules",
+        "dist",
+        ".astro",
+        ".wrangler",
+        ".output",
+        ".vercel",
+        ".finesse",
+        "coverage",
+        "test-results",
+        "playwright-report",
+      ].includes(part),
+    )
+  )
+    return false;
+  const file = parts.at(-1)!;
+  if (
+    (file.startsWith(".env") || file.startsWith(".dev.vars")) &&
+    ![".env.example", ".dev.vars.example"].includes(file)
+  )
+    return false;
+  if (/\.(?:pem|key|p12|pfx|sqlite|sqlite3|db|log|local)$/.test(file)) return false;
+  return path !== MANIFEST;
+}
+
+export function readTemplate(
+  source: string,
+  ref: string,
+): { revision: string; files: Map<string, Buffer> } {
+  const revision = command(
+    "git",
+    ["rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`],
+    source,
+  ).trim();
+  const entries = command("git", ["ls-tree", "-rz", "--full-tree", revision], source)
+    .split("\u0000")
+    .filter(Boolean)
+    .map((line) => {
+      const separator = line.indexOf("\t");
+      const header = line.slice(0, separator);
+      const path = line.slice(separator + 1);
+      const [mode, type, oid] = header.split(" ");
+      return { mode, type, oid, path };
+    })
+    .filter(({ path }) => allowedTemplatePath(path));
+  if (entries.some(({ mode, type }) => type !== "blob" || !["100644", "100755"].includes(mode)))
+    throw new Error(
+      "Template contains a symlink or submodule; only regular source files are supported.",
+    );
+  const blobs = execFileSync("git", ["cat-file", "--batch"], {
+    cwd: source,
+    input: entries.map(({ oid }) => oid).join("\n") + "\n",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  let offset = 0;
+  const files = new Map<string, Buffer>();
+  for (const entry of entries) {
+    const end = blobs.indexOf(10, offset);
+    const [oid, type, length] = blobs.subarray(offset, end).toString().split(" ");
+    const size = Number(length);
+    if (oid !== entry.oid || type !== "blob" || !Number.isSafeInteger(size) || size < 0)
+      throw new Error("Invalid template object stream.");
+    offset = end + 1;
+    files.set(entry.path, blobs.subarray(offset, offset + size));
+    offset += size + 1;
+  }
+  for (const path of [
+    "package.json",
+    "pnpm-lock.yaml",
+    "packages/site-config/src/site.ts",
+    "apps/saas/wrangler.jsonc",
+    "apps/content/wrangler.toml",
+  ])
+    if (!files.has(path)) throw new Error(`Template revision is missing ${path}.`);
+  return { revision, files };
+}
+
+/** Edit literal public fields without evaluating TypeScript from the template. */
+export function customizeSite(
+  source: string,
+  options: Pick<CreateOptions, "brand" | "tagline" | "repo">,
+) {
+  const ast = ts.createSourceFile(
+    "site.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const replacements = new Map([
+    ["brand.name", options.brand],
+    ["brand.tagline", options.tagline],
+    ["seo.saasDescription", options.tagline],
+    ["seo.contentDescription", options.tagline],
+    ["seo.saasImage", null],
+    ["seo.contentImage", null],
+    ["seo.saasIcon", null],
+    ["seo.contentIcon", null],
+    ["contact.email", null],
+    ["contact.securityEmail", null],
+    ["contact.github", options.repo ? `https://github.com/${options.repo}` : null],
+    ["contact.discord", null],
+  ]);
+  const edits: { start: number; end: number; text: string }[] = [];
+  function object(node: ts.ObjectLiteralExpression, parent = "") {
+    for (const property of node.properties) {
+      if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) continue;
+      const key = parent ? `${parent}.${property.name.text}` : property.name.text;
+      if (replacements.has(key))
+        edits.push({
+          start: property.initializer.getStart(ast),
+          end: property.initializer.end,
+          text: JSON.stringify(replacements.get(key)),
+        });
+      else if (ts.isObjectLiteralExpression(property.initializer))
+        object(property.initializer, key);
+    }
+  }
+  function visit(node: ts.Node) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      node.name.getText(ast) === "siteConfig" &&
+      node.initializer &&
+      ts.isCallExpression(node.initializer)
+    ) {
+      const argument = node.initializer.arguments[0];
+      if (argument && ts.isObjectLiteralExpression(argument)) object(argument);
+    } else ts.forEachChild(node, visit);
+  }
+  visit(ast);
+  if (edits.length !== replacements.size)
+    throw new Error("Unsupported site configuration shape; use a compatible template revision.");
+  for (const edit of edits.sort((a, b) => b.start - a.start))
+    source = source.slice(0, edit.start) + edit.text + source.slice(edit.end);
+  return source;
+}
+
+export function prepareFiles(
+  files: Map<string, Buffer>,
+  options: CreateOptions,
+  revision: string,
+  id: string,
+) {
+  const set = (path: string, text: string) => files.set(path, Buffer.from(text));
+  const settings = projectSettings(options.name, "your-subdomain");
+  set(
+    "packages/site-config/src/site.ts",
+    customizeSite(files.get("packages/site-config/src/site.ts")!.toString(), options),
+  );
+  // A fresh configuration cannot retain source accounts, named environments or optional remote bindings.
+  set(
+    "apps/saas/wrangler.jsonc",
+    JSON.stringify(
+      {
+        $schema: "node_modules/wrangler/config-schema.json",
+        name: settings.saasName,
+        main: "./src/server-entry.ts",
+        compatibility_date: "2025-09-02",
+        compatibility_flags: ["nodejs_compat"],
+        observability: {
+          enabled: true,
+          redact_query_string: true,
+          logs: { enabled: true, persist: true, invocation_logs: false },
+          traces: { enabled: false },
+        },
+        d1_databases: [
+          {
+            binding: "DB",
+            database_name: settings.databaseName,
+            database_id: "00000000-0000-4000-8000-000000000001",
+            migrations_dir: "drizzle",
+          },
+        ],
+        r2_buckets: [{ binding: "BUCKET", bucket_name: settings.bucketName }],
+        kv_namespaces: [{ binding: "KV", id: "0".repeat(32) }],
+        ai: { binding: "AI" },
+        ratelimits: rateLimitBindings(settings.saasName),
+        queues: jobsConfig(settings.saasName),
+        triggers: { crons: ["*/5 * * * *"] },
+        vars: {
+          APP_ENV: "development",
+          DATABASE_PROVIDER: "d1",
+          PUBLIC_SITE_URL: "http://localhost:3000",
+        },
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  set(
+    "apps/content/wrangler.toml",
+    `name = "${settings.contentName}"\ncompatibility_date = "2025-09-02"\ncompatibility_flags = ["nodejs_compat"]\n`,
+  );
+  set(
+    "apps/saas/.dev.vars",
+    `APP_ENV=development\nPUBLIC_SITE_URL=http://localhost:3000\nDATABASE_PROVIDER=d1\nEMAIL_PROVIDER=test\nBETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}\n`,
+  );
+  set("apps/saas/src/data/commits.json", "[]\n");
+  const pkg = JSON.parse(files.get("package.json")!.toString());
+  pkg.name = options.name;
+  set("package.json", JSON.stringify(pkg, null, 2) + "\n");
+  const ci = files.get(".github/workflows/ci.yml")?.toString();
+  if (ci)
+    set(
+      ".github/workflows/ci.yml",
+      ci.replace(
+        "if: github.ref == 'refs/heads/main' && github.event_name == 'push'",
+        "if: vars.SEXTANT_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'push'",
+      ),
+    );
+  set(
+    MANIFEST,
+    JSON.stringify({ version: 1, id, name: options.name, templateRevision: revision }, null, 2) +
+      "\n",
+  );
+  set(
+    "GETTING-STARTED.md",
+    `# ${options.brand}\n\nCreated from Sextant revision \`${revision}\`.\n\nRun \`pnpm dev:saas\` and \`pnpm dev:content\` in separate terminals.\nThe SaaS app uses a disposable local D1 database and private test mailbox.\nNo cloud resources or provider credentials are inherited from the template.\n\nEdit \`packages/site-config/src/site.ts\` for public settings. Review sample\neditorial/legal content, replace brand assets, and configure payment/email/OAuth\nproviders before launch. See \`docs/CUSTOMIZATION.md\` and \`docs/PROJECT-CREATION.md\`.\n\nProduction deployment uses \`pnpm deploy:setup\`. Local PostgreSQL setup is a\nseparate choice; a requested PostgreSQL deployment does not copy hosted credentials\nto local development. GitHub CI deployment is off until the documented repository\nsecrets/variables and \`SEXTANT_DEPLOY_ENABLED=true\` are configured.\n`,
+  );
+  // Format the two rewritten source files through stdin, before the target exists.
+  const prettier = createRequire(import.meta.url).resolve("prettier/bin/prettier.cjs");
+  const creatorRoot = resolve(import.meta.dirname, "../../..");
+  for (const path of ["packages/site-config/src/site.ts", "apps/saas/wrangler.jsonc"])
+    set(
+      path,
+      execFileSync(
+        process.execPath,
+        [
+          prettier,
+          "--config",
+          resolve(creatorRoot, "prettier.config.mjs"),
+          "--stdin-filepath",
+          path,
+        ],
+        {
+          cwd: creatorRoot,
+          input: files.get(path),
+          encoding: "utf8",
+          stdio: ["pipe", "pipe", "pipe"],
+        },
+      ),
+    );
+  return files;
+}
+
+function save(state: State) {
+  const path = resolve(state.target, STATE);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path + ".tmp", JSON.stringify(state, null, 2) + "\n", { mode: 0o600 });
+  renameSync(path + ".tmp", path);
+}
+export function resumeOptions(target: string): CreateOptions {
+  const state = loadState(resolve(target));
+  return {
+    ...state.options,
+    source: state.target,
+    ref: state.revision,
+    resume: true,
+    dryRun: false,
+  };
+}
+function loadState(target: string): State {
+  if (lstatSync(target).isSymbolicLink()) throw new Error("Project target must not be a symlink.");
+  const state = JSON.parse(readFileSync(resolve(target, STATE), "utf8")) as State;
+  const manifest = JSON.parse(readFileSync(resolve(target, MANIFEST), "utf8"));
+  if (
+    state.version !== 1 ||
+    !/^[a-f0-9]{32}$/.test(state.id) ||
+    !/^[a-f0-9]{40,64}$/.test(state.revision) ||
+    state.target !== realpathSync(target) ||
+    manifest.id !== state.id ||
+    manifest.templateRevision !== state.revision ||
+    !Array.isArray(state.completed) ||
+    state.completed.some(
+      (step) => !["install", "migrate", "deploy", "git", "repository", "push"].includes(step),
+    ) ||
+    !Array.isArray(state.files) ||
+    state.files.some((file) => typeof file !== "string" || !allowedTemplatePath(file)) ||
+    state.options?.target !== state.target ||
+    state.options?.name !== manifest.name ||
+    [state.options?.install, state.options?.git, state.options?.deploy].some(
+      (value) => typeof value !== "boolean",
+    )
+  )
+    throw new Error("Cannot prove this directory belongs to the saved creation run.");
+  return state;
+}
+
+export function createProject(options: CreateOptions, run: Command = command, log = console.log) {
+  validateOptions(options);
+  let state: State;
+  const target = resolve(options.target);
+  if (options.resume) {
+    state = loadState(target);
+    options = { ...options, ...state.options, target };
+    validateOptions(options);
+    checkTools(options, run);
+    if (options.dryRun) {
+      log(
+        `Resume ${target}; completed: ${state.completed.join(", ") || "export"}. No changes made.`,
+      );
+      return;
+    }
+  } else {
+    if (
+      existsSync(target) &&
+      (lstatSync(target).isSymbolicLink() ||
+        !lstatSync(target).isDirectory() ||
+        readdirSync(target).length)
+    )
+      throw new Error(
+        "Target must be absent or empty. To continue this CLI's project, use --resume.",
+      );
+    if (target === resolve(options.source))
+      throw new Error("Target cannot be the template checkout.");
+    checkTools(options, run);
+    const template = readTemplate(options.source, options.ref);
+    log(`Template: ${template.revision}\nProject: ${target}\nBrand: ${options.brand}`);
+    log(
+      `Plan: export → ${options.install ? "install → local migrations" : "leave dependencies for later"}${options.deploy ? " → Cloudflare deployment" : ""}${options.git || options.repo ? " → new Git history" : ""}${options.repo ? ` → ${options.visibility} GitHub repository ${options.repo}` : ""}`,
+    );
+    if (options.dryRun) {
+      log("Dry run: no files, network requests or resources changed.");
+      return;
+    }
+    mkdirSync(dirname(target), { recursive: true });
+    const id = randomBytes(16).toString("hex");
+    const files = prepareFiles(template.files, options, template.revision, id);
+    const temp = mkdtempSync(resolve(dirname(target), ".sextant-create-"));
+    try {
+      for (const [path, contents] of files) {
+        const destination = resolve(temp, path);
+        mkdirSync(dirname(destination), { recursive: true });
+        writeFileSync(destination, contents, {
+          flag: "wx",
+          mode: path.endsWith(".dev.vars") ? 0o600 : 0o644,
+        });
+      }
+      if (existsSync(target)) rmdirSync(target); // Fails if another writer added files.
+      renameSync(temp, target);
+    } catch {
+      throw new Error(
+        `Could not finish export. Partial files are preserved at ${temp}; inspect them and retry with an empty target.`,
+      );
+    }
+    const saved = { ...options };
+    for (const key of ["source", "ref", "dryRun", "resume"] as const)
+      Reflect.deleteProperty(saved, key);
+    state = {
+      version: 1,
+      id,
+      target: realpathSync(target),
+      revision: template.revision,
+      options: { ...saved, target: realpathSync(target) },
+      files: [...files.keys()].filter(allowedTemplatePath),
+      completed: [],
+    };
+    save(state);
+  }
+  const step = (name: Step, action: () => void) => {
+    if (state.completed.includes(name)) return;
+    log(`Starting ${name}…`);
+    action();
+    state.completed.push(name);
+    save(state);
+    log(`Completed ${name}.`);
+  };
+  try {
+    if (options.install) {
+      step("install", () => {
+        run("pnpm", ["install", "--frozen-lockfile"], target);
+      });
+      step("migrate", () => {
+        run("pnpm", ["db:migrate:local"], target);
+      });
+    }
+    if (options.deploy)
+      step("deploy", () => {
+        run("pnpm", ["--filter", "@sextant/saas", "exec", "wrangler", "whoami"], target);
+        log(
+          "Deployment needs Cloudflare Queue/Cron capacity. Existing services and schedules are never paused automatically.",
+        );
+        run(
+          "pnpm",
+          [
+            "deploy:setup",
+            "--name",
+            options.name,
+            "--subdomain",
+            options.subdomain!,
+            "--account-id",
+            options.accountId!,
+            "--database",
+            options.database,
+            ...(options.hyperdrive ? ["--hyperdrive-id", options.hyperdrive] : []),
+            "--yes",
+          ],
+          target,
+        );
+      });
+    if (options.git || options.repo)
+      step("git", () => {
+        if (
+          existsSync(resolve(target, ".git")) &&
+          !lstatSync(resolve(target, ".git")).isDirectory()
+        )
+          throw new Error("Generated project Git directory was replaced; refusing initialization.");
+        if (!existsSync(resolve(target, ".git"))) run("git", ["init", "-b", "main"], target);
+        const paths = [...state.files, MANIFEST];
+        for (let offset = 0; offset < paths.length; offset += 50)
+          run("git", ["add", "--", ...paths.slice(offset, offset + 50)], target);
+        const staged = run("git", ["diff", "--cached", "--name-only", "-z"], target)
+          .split("\u0000")
+          .filter(Boolean);
+        if (staged.some((path) => !paths.includes(path)))
+          throw new Error(
+            "Unexpected staged files; unstage them before resuming project initialization.",
+          );
+        if (staged.length)
+          run("git", ["commit", "-m", "Initialize independent Sextant project"], target);
+      });
+    if (options.repo) {
+      step("repository", () => {
+        if (state.repositoryAttempted)
+          throw new Error(
+            "A previous repository creation ended ambiguously. Verify the remote manually before retrying; no existing repository will be overwritten.",
+          );
+        state.repositoryAttempted = true;
+        save(state);
+        run("gh", ["repo", "create", options.repo!, `--${options.visibility}`], target);
+        const repo = JSON.parse(
+          run("gh", ["repo", "view", options.repo!, "--json", "id,nameWithOwner"], target),
+        );
+        if (repo.nameWithOwner.toLowerCase() !== options.repo!.toLowerCase())
+          throw new Error("Unexpected GitHub repository identity.");
+        state.repositoryId = repo.id;
+      });
+      step("push", () => {
+        const repo = JSON.parse(
+          run("gh", ["repo", "view", options.repo!, "--json", "id,nameWithOwner"], target),
+        );
+        if (repo.id !== state.repositoryId)
+          throw new Error("GitHub repository identity changed; refusing push.");
+        const url = `https://github.com/${options.repo}.git`;
+        const remotes = run("git", ["remote"], target).trim().split(/\s+/);
+        if (remotes.includes("origin")) {
+          if (run("git", ["remote", "get-url", "origin"], target).trim() !== url)
+            throw new Error("Unexpected origin; refusing push.");
+        } else run("git", ["remote", "add", "origin", url], target);
+        run("git", ["push", "-u", "origin", "main"], target);
+      });
+    }
+    log(
+      `Project ready: ${target}\n${options.install ? "Run pnpm dev:saas and pnpm dev:content in separate terminals." : "Run pnpm install and pnpm db:migrate:local before development."}\nRead GETTING-STARTED.md before publishing.`,
+    );
+    return state;
+  } catch (error) {
+    log(
+      `Preserved project: ${target}\nCompleted: ${state.completed.join(", ") || "export"}\nResume from this template checkout: pnpm project:create --target ${JSON.stringify(target)} --resume\nIf Cloudflare reports a quota or Cron limit, resolve it in the account; this tool does not change other services.`,
+    );
+    throw error;
+  }
+}

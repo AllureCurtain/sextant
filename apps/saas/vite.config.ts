@@ -13,6 +13,10 @@ const config = defineConfig({
   plugins: [
     cloudflare({
       configPath: process.env.SEXTANT_WRANGLER_CONFIG,
+      // Both apps run Workers locally; choose a free debugger port for this app.
+      inspectorPort: 0,
+      // A new project must start without Cloudflare authentication or remote AI.
+      remoteBindings: process.env.SEXTANT_REMOTE_BINDINGS === "true",
       persistState: { path: state },
       viteEnvironment: { name: "ssr" },
     }),

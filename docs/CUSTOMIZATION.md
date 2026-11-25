@@ -1,5 +1,11 @@
 # Customize a new Sextant project
 
+Start with `pnpm project:create` from an installed template checkout to generate
+a clean directory, apply brand/tagline and create isolated local configuration.
+The [creation guide](PROJECT-CREATION.md) covers optional repository/deployment
+steps and continuation. Generated projects clear the template's contacts and SEO
+assets until you supply product-specific values.
+
 Edit `packages/site-config/src/site.ts`. This typed, public module is shared by
 the SaaS app, content app and email templates. It has no framework, database,
 authentication or content-pipeline dependencies. Both apps still build and deploy
