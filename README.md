@@ -347,3 +347,7 @@ The saved search example supports Ceramic, Exa and Linkup through an explicitly
 configured Cloudflare AI Gateway. It returns up to five source links and snippets,
 including an explicit empty state, and retains results privately after refresh.
 Search stays unavailable until the site owner supplies gateway access.
+
+### Saved translations
+
+The AI playground offers ten source/target languages plus automatic source detection. Swap changes the selected pair while preserving source text and saved results. Each new pair is an independent one-credit task; repeats with the same request key reuse the saved task. Results retain language labels after refresh. See `docs/AI-ACCEPTANCE.md` for controlled and live evidence.

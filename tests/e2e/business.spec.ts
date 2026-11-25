@@ -461,3 +461,39 @@ test("search funding failures explain setup, refund credits and allow a fresh at
   await expect(page.getByRole("list", { name: "Search sources" })).toBeVisible();
   expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(9);
 });
+
+test("translation pairs swap independently and saved results retain their language labels", async ({
+  page,
+}) => {
+  await signup(page);
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Translate", exact: true }).click();
+  const source = page.getByLabel("Source language", { exact: true });
+  const target = page.getByLabel("Target language", { exact: true });
+  const swap = page.getByRole("button", { name: "Swap languages", exact: true });
+  const generate = page.getByRole("button", { name: "Generate · 1 credit", exact: true });
+  await expect(source.locator("option")).toHaveCount(11);
+  await expect(target.locator("option")).toHaveCount(10);
+  await expect(swap).toBeDisabled();
+  await page.getByLabel("Source or question", { exact: true }).fill("A small boat.");
+  await source.selectOption("en");
+  await target.selectOption("en");
+  await expect(generate).toBeDisabled();
+  await expect(page.getByRole("alert")).toContainText("different source");
+  await target.selectOption("fr");
+  await generate.click();
+  await expect(page.getByText("English → French", { exact: true })).toBeVisible();
+  await generate.click();
+  await expect(page.getByText("translate · succeeded", { exact: true })).toHaveCount(1);
+  await swap.click();
+  await expect(source).toHaveValue("fr");
+  await expect(target).toHaveValue("en");
+  await expect(page.getByLabel("Source or question", { exact: true })).toHaveValue("A small boat.");
+  await page.getByLabel("Source or question", { exact: true }).fill("Un petit bateau.");
+  await generate.click();
+  await expect(page.getByText("French → English", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("English → French", { exact: true })).toBeVisible();
+  await expect(page.getByText("French → English", { exact: true })).toBeVisible();
+  expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(8);
+});

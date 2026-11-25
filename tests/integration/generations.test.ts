@@ -472,3 +472,62 @@ test("empty search saves an explicit no-results response", async () => {
   expect(task.status).toBe("succeeded");
   expect(JSON.parse(task.result)).toEqual({ provider: "ceramic", items: [] });
 });
+test("translation language changes have independent tasks and invalid pairs never reserve", async () => {
+  const account = await register(),
+    other = await register(),
+    key = crypto.randomUUID();
+  const input = { kind: "translate", text: "A small boat.", sourceLang: "en", targetLang: "fr" };
+  for (const pair of [
+    { sourceLang: "en", targetLang: "en" },
+    { sourceLang: "auto", targetLang: "xx" },
+  ]) {
+    expect(
+      (
+        await api(
+          account,
+          "ai/tasks",
+          "POST",
+          { ...input, ...pair },
+          { "Idempotency-Key": crypto.randomUUID() },
+        )
+      ).status,
+    ).toBe(400);
+  }
+  expect((await balance(account)).credits).toBe(10);
+  const create = await api(account, "ai/tasks", "POST", input, { "Idempotency-Key": key });
+  expect(create.status).toBe(202);
+  const { id } = await create.json();
+  const task = await terminal(account, id);
+  expect(task.status).toBe("succeeded");
+  expect(JSON.parse(task.result)).toMatchObject({ version: 1, sourceLang: "en", targetLang: "fr" });
+  expect((await api(other, `ai/tasks/${id}`)).status).toBe(404);
+  expect(
+    (
+      await api(
+        account,
+        "ai/tasks",
+        "POST",
+        { ...input, targetLang: "de" },
+        { "Idempotency-Key": key },
+      )
+    ).status,
+  ).toBe(409);
+  expect(
+    (await (await api(account, "ai/tasks", "POST", input, { "Idempotency-Key": key })).json()).id,
+  ).toBe(id);
+  const second = await api(
+    account,
+    "ai/tasks",
+    "POST",
+    { ...input, targetLang: "de" },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(second.status).toBe(202);
+  expect((await terminal(account, (await second.json()).id)).status).toBe("succeeded");
+  expect((await balance(account)).credits).toBe(8);
+  expect(
+    (await entries(account)).entries.filter((e: { kind: string }) => e.kind === "commit"),
+  ).toHaveLength(2);
+  const rows = await sql(`SELECT input FROM generation_task WHERE id='${id}'`);
+  expect(rows[0].input).toBe("");
+}, 20000);

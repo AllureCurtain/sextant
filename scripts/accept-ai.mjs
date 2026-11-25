@@ -15,9 +15,15 @@ let passed = false;
 let deployedRevision;
 try {
   assert(
-    ["--structured", "--image", "--speech", "--caption", "--edit", "--search"].filter((flag) =>
-      process.argv.includes(flag),
-    ).length <= 1,
+    [
+      "--structured",
+      "--image",
+      "--speech",
+      "--caption",
+      "--edit",
+      "--search",
+      "--translate",
+    ].filter((flag) => process.argv.includes(flag)).length <= 1,
     "Choose one acceptance mode",
   );
   const modelIndex = process.argv.indexOf("--model");
@@ -89,17 +95,19 @@ try {
   assert.equal(await credits(owner), 10);
   const kinds = process.argv.includes("--search")
     ? ["search"]
-    : process.argv.includes("--edit")
-      ? ["edit-image"]
-      : process.argv.includes("--speech")
-        ? ["speech"]
-        : process.argv.includes("--caption")
-          ? ["caption"]
-          : process.argv.includes("--structured")
-            ? ["taglines", "decision"]
-            : process.argv.includes("--image")
-              ? ["summarize", "image"]
-              : ["summarize"];
+    : process.argv.includes("--translate")
+      ? ["translate"]
+      : process.argv.includes("--edit")
+        ? ["edit-image"]
+        : process.argv.includes("--speech")
+          ? ["speech"]
+          : process.argv.includes("--caption")
+            ? ["caption"]
+            : process.argv.includes("--structured")
+              ? ["taglines", "decision"]
+              : process.argv.includes("--image")
+                ? ["summarize", "image"]
+                : ["summarize"];
   for (const kind of kinds) {
     phase = `${kind}-submission`;
     const before = await credits(owner);
@@ -128,6 +136,7 @@ try {
     const input = {
       kind,
       ...(kind === "search" ? { searchProvider } : {}),
+      ...(kind === "translate" ? { sourceLang: "en", targetLang: "fr" } : {}),
       ...(kind === "caption" ? { fileId, captionStyle: "brief" } : {}),
       ...(kind === "edit-image"
         ? { fileId, editStyle: "watercolor", imageModel: imageModel ?? "klein-4b" }
@@ -206,6 +215,12 @@ try {
         ),
       );
       assert.equal(new Set(result.taglines.map((line) => line.toLowerCase())).size, 5);
+    }
+    if (kind === "translate") {
+      const result = JSON.parse(task.result);
+      assert.equal(result.sourceLang, "en");
+      assert.equal(result.targetLang, "fr");
+      assert(result.text.length > 0 && result.text.length <= 32000);
     }
     if (kind === "decision") {
       const result = JSON.parse(task.result);

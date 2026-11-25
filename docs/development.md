@@ -776,7 +776,7 @@ for alert thresholds, hosted recovery and launch gates.
 
 `POST /api/ai/tasks` accepts `{ kind, text, targetLang?, decisionModel?, voice? }` with a UUID
 `Idempotency-Key`. Kinds are `summarize`, `translate`, `chat` (one independent
-question), `image`, `taglines`, `decision` and `speech`; translation requires a language code.
+question), `image`, `taglines`, `decision` and `speech`; translation requires a supported target language; see Translation controls below.
 Decisions accept `decisionModel: "clef" | "clef-flash"` (default `clef`); other
 kinds reject that option. Taglines accept up to 2,000 characters, and support
 tickets require 10–4,000 characters. Responses are 202
@@ -1161,3 +1161,13 @@ keys. An unavailable provider run remains failed acceptance even when its refund
 is verified; successful source delivery needs a separate receipt.
 
 A search-provider HTTP 402 settles the task with `search_payment_required`, returns its credit and tells the user to ask the site owner for provider access. Other upstream payloads remain private. Configure gateway funding or a provider key before preparing a new attempt.
+
+## Translation controls (#94)
+
+`translate` accepts `sourceLang` (`auto` by default) and required `targetLang`: `en`, `es`, `fr`, `de`, `pt`, `ru`, `zh`, `ja`, `ko`, or `ar`. Explicit identical pairs, unknown languages and language fields on other task kinds are rejected before credit reservation. Existing requests that omit `sourceLang` continue to auto-detect.
+
+The English UI exposes source and target selectors and a swap action. Automatic source detection cannot be swapped. Swapping preserves typed source text and existing results; change the source text when reversing the translation. Persisted version-1 results contain the requested pair and translated text; older plain-text results remain readable. Selecting a different pair creates a new request fingerprint. Each generation retains the shared one-credit settlement and private-result rules.
+
+The implementation uses the existing Workers AI Llama text model, rather than TanStarter's m2m100. The ten languages are interface options, not a guarantee of equal translation quality. Review generated text for the intended audience. No new binding, credential or database migration is required.
+
+`pnpm test:ai:hosted --translate` performs one English-to-French generation on the dedicated staging Worker, checks saved labels, cross-user denial and three requests with one settlement. It does not assess all language pairs.

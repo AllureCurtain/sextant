@@ -207,3 +207,7 @@ contracts establish implementation behavior; actual gateway credits/provider
 keys and hosted results need their own acceptance record in `AI-ACCEPTANCE.md`.
 
 The bounded hosted Ceramic search attempt at `2026-11-25T18:03:25.293Z`, source and deployed revision `856c5afc110dc78e5f38d6e2ffd6702785b1ad72`, failed during inference and returned its reserved credit exactly once. A separate one-result provider request returned HTTP 402 with a credits-related error. This is not live search-result acceptance: the owner must supply AI Gateway credits or a provider key before rerunning `pnpm test:ai:hosted --search`. No credits were purchased. The UI now maps HTTP 402 to a safe setup explanation; upstream payloads remain private.
+
+## Translation controls follow-up (#94)
+
+The focused translation work adds ten source/target languages, automatic detection and one-click pair swapping with clear source/result behavior. Saved results retain pair labels, and invalid pairs fail before credits. Llama replaces the benchmark's m2m100 as an intentional model choice; the English interface remains unchanged in language. Controlled and hosted evidence belongs in `AI-ACCEPTANCE.md`.
