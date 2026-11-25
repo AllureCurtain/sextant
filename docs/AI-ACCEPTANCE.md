@@ -206,3 +206,10 @@ The 12.241-second interval includes polling/checks and is not a performance
 benchmark. This run verifies real image processing and task accounting; it does
 not establish caption accuracy for arbitrary user images. The deployment retained
 the owner's empty staging Cron list and sent no external email.
+
+After rebasing onto speech PR #96, 220 units and 30 browser tests passed (two
+optional analytics skips), together with format/lint/typechecks and the SaaS
+build. The combined browser run includes both speech playback and image upload/
+caption persistence. An earlier local run connected to a leftover review server
+and is invalid evidence; #98 tracks rejecting such stale servers. The clean run
+used fresh state after the stale process was stopped.

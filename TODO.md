@@ -12,7 +12,7 @@ recovery passed on dedicated PostgreSQL staging. Old credentials/sessions and
 reset-token replay were rejected; see `docs/AUTH-ACCEPTANCE.md`.
 TanStarter template adoption is the current priority. Shared public configuration
 (#76) and guided new-project creation (#78, PR #79) are complete. Account and
-social navigation (#80, PR #81) is complete. Optional browser analytics (#82, PR #84) is complete. Independent template updates (#83, PR #85) are complete. Launch configuration (#86, PR #87) is complete. Structured AI examples (#88, PR #89) are complete. Speech (#90) is active. ReleaseKit #57 remains a first-party
+social navigation (#80, PR #81) is complete. Optional browser analytics (#82, PR #84) is complete. Independent template updates (#83, PR #85) are complete. Launch configuration (#86, PR #87) is complete. Structured AI examples (#88, PR #89) are complete. Speech (#90, PR #96) is complete. Image captioning (#91) is active. ReleaseKit #57 remains a first-party
 validation example; its private CI account limits do not block Sextant work. See
 `docs/TANSTARTER-ALIGNMENT.md` for the comparison and acceptance order.
 

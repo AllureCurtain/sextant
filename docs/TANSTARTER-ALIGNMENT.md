@@ -172,8 +172,7 @@ Speech acceptance passed on dedicated PostgreSQL staging at
 `2026-11-25T17:05:34.924Z`, with owned MP3 output and exactly one credit across
 three submissions. The browser suite also decoded/played the original fixture
 after refresh. See `AI-ACCEPTANCE.md` for the exact revision and the distinction
-between hosted byte/access checks and fixture playback. PR #96 closes #90 after
-both database CI jobs pass.
+between hosted byte/access checks and fixture playback. PR #96 merged after both database CI jobs passed.
 
 ## Image description follow-up (#91)
 
