@@ -52,7 +52,8 @@
     "ops:monitor": "node scripts/monitor.mjs",
     "test:recovery:hosted": "node scripts/hosted-recovery.mjs",
     "test:newsletter": "node scripts/test-runtime.mjs integration --newsletter",
-    "test:postgres:newsletter": "node scripts/test-runtime.mjs integration --postgres --newsletter"
+    "test:postgres:newsletter": "node scripts/test-runtime.mjs integration --postgres --newsletter",
+    "project:create": "node packages/deploy-cli/src/create.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

@@ -1,16 +1,18 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { pnpmCommand } from "./pnpm-command.mjs";
 
 export const checkout = resolve(import.meta.dirname, "..");
-export const primary = dirname(
-  execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
-    cwd: checkout,
-    encoding: "utf8",
-  }).trim(),
-);
+export const primary = existsSync(resolve(checkout, ".git"))
+  ? dirname(
+      execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
+        cwd: checkout,
+        encoding: "utf8",
+      }).trim(),
+    )
+  : checkout;
 export const local = resolve(primary, ".sextant.local");
 export const state = process.env.SEXTANT_STATE_DIR ?? resolve(local, "worker-state");
 export const saas = resolve(checkout, "apps/saas");
@@ -58,5 +60,21 @@ export function writeJson(path, value) {
 }
 
 export function revision() {
-  return execFileSync("git", ["rev-parse", "HEAD"], { cwd: checkout, encoding: "utf8" }).trim();
+  if (!existsSync(resolve(checkout, ".git"))) {
+    try {
+      return JSON.parse(readFileSync(resolve(checkout, "sextant.project.json"), "utf8"))
+        .templateRevision;
+    } catch {
+      return "unversioned";
+    }
+  }
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: checkout,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+  } catch {
+    return "unversioned";
+  }
 }

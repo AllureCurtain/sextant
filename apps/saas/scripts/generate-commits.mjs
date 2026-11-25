@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..", "..", "..");
@@ -16,9 +16,11 @@ const FORMAT = "%H%x1f%s%x1f%cI%x1e"; // hash, subject, ISO date, record sep
 
 let commits = [];
 try {
+  if (!existsSync(join(repoRoot, ".git"))) throw new Error("No project Git history");
   const raw = execFileSync("git", ["log", "-20", `--pretty=format:${FORMAT}`], {
     cwd: repoRoot,
     encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
   });
   commits = raw
     .split("\x1e")

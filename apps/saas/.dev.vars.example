@@ -7,6 +7,10 @@ DATABASE_URL=
 # Tooling environment only: export these to pnpm, never upload as Worker secrets.
 DATABASE_MIGRATION_URL=
 HYPERDRIVE_ID=
+# Tooling environment only: export to pnpm to opt into remote bindings in Vite.
+# Default false permits local development without Cloudflare authentication.
+# Real Workers AI inference requires credentials and consumes provider usage.
+SEXTANT_REMOTE_BINDINGS=false
 # When the Wrangler config has a Hyperdrive binding, export the local URL here too.
 CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=
 # Root .env staging tooling only; these are not application bindings.

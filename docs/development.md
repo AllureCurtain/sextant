@@ -2,12 +2,25 @@
 
 ## Prerequisites
 
-- Node 22 LTS or newer
-- pnpm
+- Node 22.23.4 or newer
+- pnpm 12.16.1 (the version pinned in `package.json`)
 - A Cloudflare account (free tier is enough to start)
 - Wrangler (installed as a dev dependency; run via pnpm)
 
+Vite disables remote bindings during local development by default, so starting
+the SaaS app does not require Cloudflare authentication. Export the tooling
+environment variable `SEXTANT_REMOTE_BINDINGS=true` to opt into remote resources,
+including actual Workers AI usage. Merely adding it to `.dev.vars` does not change
+the Vite tooling environment. Hosted builds retain their configured bindings.
+The SaaS debugger uses a free port so the Astro and SaaS servers can run together.
+
 ## Setup
+
+To start an independent product, use `pnpm project:create` after installing this
+checkout. It prompts for a destination and brand, creates local configuration and
+installs/migrates the new project. See [project creation](PROJECT-CREATION.md) for
+noninteractive flags, read-only preview, optional GitHub/Cloudflare setup and safe
+resume. The setup below is for working on the template checkout itself.
 
 ```bash
 pnpm install
@@ -29,6 +42,7 @@ cp apps/saas/.dev.vars.example apps/saas/.dev.vars   # fill in your own values; 
 | `pnpm test:e2e`                            | Playwright smoke tests                                                                                       |
 | `pnpm deploy:content` / `pnpm deploy:saas` | Deploy one app to Workers                                                                                    |
 | `pnpm deploy:setup`                        | Configure both apps for a named project, provision/reuse selected database/R2/KV, migrate, deploy and verify |
+| `pnpm project:create`                      | Create a clean branded project; optional GitHub/Cloudflare setup, dry run and saved continuation             |
 
 SaaS database (run inside `apps/saas`):
 
