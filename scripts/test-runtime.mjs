@@ -23,6 +23,7 @@ const alertConfigMode = alertConfigIndex >= 0 ? process.argv[alertConfigIndex + 
 if (alertConfigIndex >= 0 && !["none", "missing"].includes(alertConfigMode))
   throw new Error("Choose a supported payment alert configuration fixture");
 const alertMode = process.argv.includes("--payment-alerts");
+const storagePolicy = process.argv.includes("--storage-policy");
 const newsletterMode = process.argv.includes("--newsletter");
 const siteConfigMode = process.argv.includes("--site-config");
 const analyticsIndex = process.argv.indexOf("--analytics");
@@ -118,6 +119,7 @@ try {
       ...(newsletterMode
         ? { NEWSLETTER_PROVIDER: "resend", NEWSLETTER_TEST_BASE_URL: "http://127.0.0.1:3403" }
         : {}),
+      ...(storagePolicy ? { FILE_MAX_BYTES: "16", FILE_ALLOWED_EXTENSIONS: "txt,png" } : {}),
       FILE_QUOTA_BYTES: "104857600",
       FILE_QUOTA_COUNT: "5",
       REQUIRE_EMAIL_VERIFICATION: authMode === "email" ? "true" : "false",
@@ -162,6 +164,7 @@ try {
     PUBLIC_SAAS_SITE_URL: "http://localhost:3100",
     PUBLIC_NO_INDEX: "true",
     SEXTANT_AUTH_TEST: authMode ?? "",
+    SEXTANT_STORAGE_POLICY: storagePolicy ? "true" : "",
     SEXTANT_NEWSLETTER_TEST: newsletterMode ? "true" : "",
     SEXTANT_PAYMENT_ALERT_CONFIG: alertConfigMode ?? "",
   };
@@ -234,6 +237,7 @@ try {
             ...(newsletterMode ? ["tests/integration/newsletter.test.ts"] : []),
             ...(alertMode ? ["tests/integration/payment-alerts.test.ts"] : []),
             ...(alertConfigMode ? ["tests/integration/payment-alert-config.test.ts"] : []),
+            ...(storagePolicy ? ["tests/integration/storage-policy.test.ts"] : []),
           ],
   );
   if (authMode) {

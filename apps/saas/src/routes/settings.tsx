@@ -524,7 +524,15 @@ function ApiKeysTab() {
 function FilesTab() {
   const ownerId = useAccountId();
   const queryClient = useQueryClient();
-  const { data: filesData, isLoading: filesLoading } = useFiles();
+  const [pages, setPages] = useState<(string | undefined)[]>([undefined]);
+  const [folder, setFolder] = useState("");
+  const {
+    data: filesData,
+    isLoading: filesLoading,
+    isFetching,
+    error: filesError,
+    refetch,
+  } = useFiles(pages.at(-1));
 
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -538,6 +546,7 @@ function FilesTab() {
     try {
       const form = new FormData();
       form.append("file", file);
+      if (folder) form.append("folder", folder);
       const res = await fetch("/api/files/upload", { method: "POST", body: form });
       const data = (await res.json()) as { id?: string; error?: string };
       if (!res.ok) {
@@ -545,6 +554,9 @@ function FilesTab() {
         return;
       }
       await refreshPrivateQuery(queryClient, "files", ownerId);
+      setPages([undefined]);
+    } catch {
+      setMessage("Upload failed. Check your connection and try again.");
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -562,6 +574,8 @@ function FilesTab() {
         return;
       }
       await refreshPrivateQuery(queryClient, "files", ownerId);
+    } catch {
+      setMessage("Deletion failed. Check your connection and try again.");
     } finally {
       setDeleting(null);
     }
@@ -573,28 +587,69 @@ function FilesTab() {
     <Card className="mt-6">
       <CardHeader>
         <CardTitle>Files</CardTitle>
-        <CardDescription>Stored in Cloudflare R2, 10 MB max per file</CardDescription>
+        <CardDescription>
+          Private files in Cloudflare R2.
+          {filesData &&
+            ` Up to ${filesData.policy.maxBytes.toLocaleString("en-US")} bytes per file. ${filesData.policy.extensions.length ? `Allowed extensions: ${filesData.policy.extensions.join(", ")}.` : "All extensions allowed."}`}
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        <div className="flex items-center gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="upload-folder">Folder for new uploads</Label>
+          <Input
+            id="upload-folder"
+            value={folder}
+            onChange={(e) => setFolder(e.target.value)}
+            maxLength={120}
+            placeholder="e.g. product/images"
+            pattern="[a-z0-9-]+(/[a-z0-9-]+){0,3}"
+          />
+          <p className="text-xs text-ink-3">
+            Optional. Up to four lowercase folder segments. Files always remain private to your
+            account.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border-strong bg-panel px-4 py-2 text-sm font-medium text-ink-1 shadow-xs transition-all duration-150 hover:-translate-y-px hover:bg-panel-2">
             <Upload className="h-4 w-4" />
             {uploading ? "Uploading…" : "Upload file"}
-            <input type="file" className="hidden" onChange={uploadFile} disabled={uploading} />
+            <input
+              type="file"
+              className="hidden"
+              onChange={uploadFile}
+              disabled={uploading || !filesData}
+              accept={
+                filesData?.policy.extensions.map((extension) => `.${extension}`).join(",") ||
+                undefined
+              }
+            />
           </label>
-          {message && <p className="text-sm text-down">{message}</p>}
+          {message && (
+            <p role="alert" className="text-sm text-down">
+              {message}
+            </p>
+          )}
         </div>
 
+        {filesError && (
+          <div role="alert">
+            <p>Could not load files. Try again.</p>
+            <Button variant="outline" onClick={() => void refetch()}>
+              Retry files
+            </Button>
+          </div>
+        )}
         {filesLoading && <p className="text-sm text-ink-3">Loading files…</p>}
-        {!filesLoading && files.length === 0 && (
-          <p className="text-sm text-ink-3">No files uploaded yet.</p>
+        {!filesLoading && !filesError && files.length === 0 && (
+          <p className="text-sm text-ink-3">No files on this page.</p>
         )}
         {files.length > 0 && (
           <div className="-mx-6 overflow-x-auto">
-            <table className="w-full min-w-[480px] text-sm">
+            <table aria-label="Private files" className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-y border-border bg-panel-2 text-left text-xs font-medium tracking-wide text-ink-3 uppercase">
                   <th className="px-6 py-2.5">Name</th>
+                  <th className="px-4 py-2.5">Folder</th>
                   <th className="px-4 py-2.5">Type</th>
                   <th className="px-4 py-2.5 text-right">Size</th>
                   <th className="px-4 py-2.5">Uploaded</th>
@@ -610,6 +665,7 @@ function FilesTab() {
                         {f.name}
                       </span>
                     </td>
+                    <td className="px-4 py-3 text-ink-3">{f.folder || "Root"}</td>
                     <td className="px-4 py-3 font-mono text-xs text-ink-2">{f.contentType}</td>
                     <td className="px-4 py-3 text-right tabular-nums text-ink-2">
                       {f.sizeBytes < 1024
@@ -647,6 +703,25 @@ function FilesTab() {
             </table>
           </div>
         )}
+        <nav aria-label="File pages" className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            disabled={pages.length === 1 || isFetching}
+            onClick={() => setPages((current) => current.slice(0, -1))}
+          >
+            Previous files
+          </Button>
+          <span className="text-sm text-ink-3">Page {pages.length}</span>
+          <Button
+            variant="outline"
+            disabled={!filesData?.nextCursor || isFetching}
+            onClick={() => {
+              if (filesData?.nextCursor) setPages((current) => [...current, filesData.nextCursor!]);
+            }}
+          >
+            Next files
+          </Button>
+        </nav>
       </CardContent>
     </Card>
   );

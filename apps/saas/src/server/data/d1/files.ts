@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, ne } from "drizzle-orm";
+import { and, desc, eq, lt, ne, or } from "drizzle-orm";
 import { userFile } from "../../../db/schema";
 import { getDb } from "./client";
 import { requireD1 } from "./binding";
@@ -75,6 +75,24 @@ export function fileStore(): AppStore["files"] {
         .where(and(eq(userFile.userId, userId), eq(userFile.status, "ready")))
         .orderBy(desc(userFile.createdAt))
         .limit(100),
+    page: (userId, limit, after) =>
+      db
+        .select()
+        .from(userFile)
+        .where(
+          and(
+            eq(userFile.userId, userId),
+            eq(userFile.status, "ready"),
+            after
+              ? or(
+                  lt(userFile.createdAt, new Date(after.createdAt)),
+                  and(eq(userFile.createdAt, new Date(after.createdAt)), lt(userFile.id, after.id)),
+                )
+              : undefined,
+          ),
+        )
+        .orderBy(desc(userFile.createdAt), desc(userFile.id))
+        .limit(limit + 1),
     findOwned: (id, userId) =>
       db.query.userFile.findFirst({ where: and(eq(userFile.id, id), eq(userFile.userId, userId)) }),
     async delete(id, userId) {

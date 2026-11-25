@@ -6,7 +6,16 @@ import { generationAvailable, submitGeneration, publicTask } from "./generations
 import { readiness, authorizedMonitor } from "./readiness";
 import { retryJob } from "./jobs";
 
-import { cleanupFiles, deleteFile, FileError, fileQuota, readUpload, uploadFile } from "./files";
+import {
+  cleanupFiles,
+  deleteFile,
+  FileError,
+  fileQuota,
+  readUpload,
+  uploadFile,
+  uploadPolicy,
+  listFilePage,
+} from "./files";
 import { deferDataWork } from "./data/context";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -858,13 +867,14 @@ app.post("/api/files/upload", async (c) => {
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
   try {
-    const file = await readUpload(c.req.raw);
+    const { file, folder } = await readUpload(c.req.raw, uploadPolicy(getEnv()));
     const result = await uploadFile(
       getStore().files,
       getEnv().BUCKET,
       session.user.id,
       file,
       fileQuota(getEnv()),
+      folder,
     );
     track("file.upload", { userId: session.user.id, props: { contentType: file.type } });
     return c.json(result, 201);
@@ -878,17 +888,14 @@ app.get("/api/files", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
-  const rows = await getStore().files.list(session.user.id);
-
-  return c.json({
-    files: rows.map((f) => ({
-      id: f.id,
-      name: f.name,
-      contentType: f.contentType,
-      sizeBytes: f.sizeBytes,
-      createdAt: f.createdAt instanceof Date ? f.createdAt.getTime() : Number(f.createdAt),
-    })),
-  });
+  try {
+    return c.json(
+      await listFilePage(getStore().files, session.user.id, c.req.query(), uploadPolicy(getEnv())),
+    );
+  } catch (error) {
+    if (error instanceof FileError) return c.json({ error: error.message }, error.status);
+    throw error;
+  }
 });
 
 app.get("/api/files/:id/download", async (c) => {

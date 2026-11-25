@@ -497,3 +497,39 @@ test("translation pairs swap independently and saved results retain their langua
   await expect(page.getByText("French → English", { exact: true })).toBeVisible();
   expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(8);
 });
+
+test("private files show upload policy, purpose folders and stable page navigation", async ({
+  page,
+}) => {
+  await signup(page);
+  await page.goto("/settings?tab=files");
+  await expect(page.getByText("All extensions allowed.", { exact: false })).toBeVisible();
+  await page.getByLabel("Folder for new uploads").fill("../other");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
+  await expect(page.getByRole("alert")).toContainText("invalid folder");
+  await page.getByLabel("Folder for new uploads").fill("product/images");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
+  const table = page.getByRole("table", { name: "Private files" });
+  await expect(table).toContainText("product/images");
+  const session = await (await page.request.get("/api/session")).json();
+  const createdAt =
+    process.env.SEXTANT_TEST_DATABASE === "postgres" ? "'2023-11-14T22:13:20Z'" : "1700000000000";
+  const values = Array.from({ length: 20 }, (_, i) => {
+    const id = crypto.randomUUID();
+    return `('${id}','${session.user.id}','page-${i}.txt','files/v1/${session.user.id}/${id}','text/plain',1,'ready',0,${createdAt})`;
+  });
+  await sql(
+    `INSERT INTO user_file (id,user_id,name,key,content_type,size_bytes,status,updated_at,created_at) VALUES ${values.join(",")}`,
+  );
+  await page.reload();
+  await expect(table.locator("tbody tr")).toHaveCount(20);
+  await page.getByRole("button", { name: "Next files", exact: true }).click();
+  await expect(table.locator("tbody tr")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Next files", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Previous files", exact: true }).click();
+  await expect(table).toContainText("notes.txt");
+});

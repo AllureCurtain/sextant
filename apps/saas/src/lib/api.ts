@@ -1,3 +1,4 @@
+import { filePageSchema, type FilePage } from "./file-contract";
 import { privateQueryKey, useAccountId } from "./private-query";
 import { useQuery } from "@tanstack/react-query";
 import type {
@@ -98,21 +99,20 @@ export function useAppConfig() {
   });
 }
 
-export interface UserFileRow {
-  id: string;
-  name: string;
-  contentType: string;
-  sizeBytes: number;
-  createdAt: number;
-}
-
-export function useFiles() {
+export type UserFileRow = FilePage["files"][number];
+export function useFiles(cursor?: string) {
   const ownerId = useAccountId();
-  return useQuery<{ files: UserFileRow[] }>({
-    queryKey: privateQueryKey("files", ownerId),
+  return useQuery<FilePage>({
+    queryKey: privateQueryKey("files", ownerId, cursor ?? ""),
     meta: { private: true, ownerId },
     enabled: Boolean(ownerId),
-    queryFn: ({ signal }) => getJson<{ files: UserFileRow[] }>("/api/files", signal),
+    queryFn: async ({ signal }) =>
+      filePageSchema.parse(
+        await getJson<FilePage>(
+          `/api/files${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+          signal,
+        ),
+      ),
     retry: false,
   });
 }

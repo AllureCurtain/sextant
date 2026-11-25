@@ -48,6 +48,8 @@ jobs:
 
       - name: Disabled and missing payment alert configuration
         run: pnpm test:payment-alerts:config
+      - name: Configured private upload policy
+        run: pnpm test:storage
 
       - name: Newsletter provider failure acceptance
         run: pnpm test:newsletter
@@ -113,6 +115,8 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: PostgreSQL disabled and missing payment alert configuration
         run: pnpm test:postgres:payment-alerts:config
+      - name: PostgreSQL configured private upload policy
+        run: pnpm test:postgres:storage
       - name: PostgreSQL newsletter provider failure acceptance
         run: pnpm test:postgres:newsletter
       - name: PostgreSQL browser regression

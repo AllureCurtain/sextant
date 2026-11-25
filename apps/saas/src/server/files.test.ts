@@ -1,5 +1,13 @@
 import { expect, test, vi } from "vitest";
-import { cleanupFiles, deleteFile, fileQuota, readUpload, uploadFile } from "./files";
+import {
+  cleanupFiles,
+  deleteFile,
+  fileQuota,
+  uploadPolicy,
+  listFilePage,
+  readUpload,
+  uploadFile,
+} from "./files";
 import type { AppStore, FileRecord } from "./data/contracts";
 
 function fixture() {
@@ -97,4 +105,50 @@ test("multipart validation rejects text fields, duplicate files and oversized st
       }),
     ),
   ).rejects.toMatchObject({ status: 413 });
+});
+
+test("upload policies fail closed and enforce size, extension and private folder bounds", async () => {
+  expect(uploadPolicy({ FILE_MAX_BYTES: "20", FILE_ALLOWED_EXTENSIONS: ".TXT,png,txt" })).toEqual({
+    maxBytes: 20,
+    extensions: ["txt", "png"],
+  });
+  for (const env of [
+    { FILE_MAX_BYTES: "0" },
+    { FILE_MAX_BYTES: "10485761" },
+    { FILE_ALLOWED_EXTENSIONS: "image/png" },
+    { FILE_ALLOWED_EXTENSIONS: "txt,,png" },
+  ])
+    expect(() => uploadPolicy(env)).toThrow();
+  const request = (name = "file.txt", folder = "product/images", content = "hello") => {
+    const form = new FormData();
+    form.set("file", new File([content], name, { type: "text/plain" }));
+    form.set("folder", folder);
+    return new Request("http://local", { method: "POST", body: form });
+  };
+  const policy = uploadPolicy({ FILE_MAX_BYTES: "5", FILE_ALLOWED_EXTENSIONS: "txt" });
+  expect((await readUpload(request("FILE.TXT"), policy)).folder).toBe("product/images");
+  await expect(readUpload(request("file.exe"), policy)).rejects.toMatchObject({ status: 400 });
+  await expect(readUpload(request("file.txt", "../other"), policy)).rejects.toMatchObject({
+    status: 400,
+  });
+  await expect(readUpload(request("file.txt", "", "123456"), policy)).rejects.toMatchObject({
+    status: 413,
+  });
+  const f = fixture();
+  await uploadFile(f.fs, f.r2, "owner", file(), { bytes: 100, files: 5 }, "product/images");
+  expect(f.rows()?.key).toMatch(/^files\/v1\/owner\/product\/images\/[a-f0-9-]+$/);
+});
+test("file cursors are bounded and cannot introduce an owner or arbitrary query", async () => {
+  const page = vi.fn().mockResolvedValue([]),
+    store = { page } as unknown as AppStore["files"];
+  for (const query of [{ limit: 51 }, { limit: 0 }, { cursor: "invalid" }, { owner: "other" }])
+    await expect(listFilePage(store, "owner", query, uploadPolicy({}))).rejects.toMatchObject({
+      status: 400,
+    });
+  expect(page).not.toHaveBeenCalled();
+  expect(await listFilePage(store, "owner", {}, uploadPolicy({}))).toMatchObject({
+    files: [],
+    nextCursor: null,
+  });
+  expect(page).toHaveBeenCalledWith("owner", 20, undefined);
 });

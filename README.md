@@ -360,3 +360,8 @@ API keys show their value only at creation, support copying/dismissing that valu
 and list masked keys with creation, last use and expiry (`Never`). Keys stay valid
 until revoked; revocation immediately disables bearer access. The template uses
 an application-specific hash verifier for its supported credit endpoint.
+
+Private R2 file management supports purpose folders below each owner namespace,
+configurable upload size/extension limits, and cursor pagination in Settings.
+Files retain authenticated downloads and atomic account quotas. See
+[Storage](docs/STORAGE.md) for configuration and API compatibility.
