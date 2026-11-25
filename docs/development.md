@@ -849,3 +849,58 @@ refresh so a response begun before an upload cannot hide the new file.
 Deletion checks cover recent-session/password proof, ownership, active billing,
 pending checkout/generation, credit debt, administrator protection and retryable
 cleanup failure. Both stores retain financial records with null account links.
+
+## Independent monitor and hosted recovery
+
+`pnpm ops:monitor --state <private-state.json>` checks authenticated readiness,
+then signs into a dedicated synthetic account, reads credits/files, and signs out.
+Provide `OPS_MONITOR_URL` (HTTPS origin), `OPS_TOKEN`, `OPS_SYNTHETIC_EMAIL` and
+`OPS_SYNTHETIC_PASSWORD` through the process environment. It logs fixed status
+labels and latency only. Never use a customer account for this probe.
+
+`.github/workflows/monitor.yml` runs independently of Cloudflare every 15 minutes
+when repository variable `OPS_MONITOR_ENABLED=true`; configure `OPS_MONITOR_URL`
+and secrets `OPS_MONITOR_TOKEN`, `OPS_SYNTHETIC_EMAIL`, `OPS_SYNTHETIC_PASSWORD`.
+Manual dispatch uses the same checks and serialized state. Only completed main
+schedule/manual runs supply state; PR artifacts cannot replace it. State artifacts
+contain counters/event hashes only and expire after seven days. Scheduling may be
+delayed, and GitHub outages, disabled workflows, missing secrets or missing state
+require operator attention. This is not a one-minute availability SLA.
+
+Mail remains off unless `OPS_ALERTS_ENABLED=true`. Enabling ongoing delivery also
+requires repository secrets `OPS_ALERT_FROM`, `OPS_ALERT_TO`, `OPS_RESEND_API_KEY`
+(the CLI uses `RESEND_API_KEY`). Three consecutive failed checks create a failure
+notification; recovery creates one transition notification. There are at most two
+accepted messages per rolling 24 hours, with no repeated failure reminders.
+Provider idempotency and bounded retries protect ambiguous sends. Keep the state;
+deleting it loses the local rolling history. Do not enable delivery without the
+owner's approval of its inbox and ongoing messages.
+
+For an expressly authorized two-message staging test only, set
+`OPS_TEST_ALERTS_AUTHORIZED=two-staging-messages` and run
+`pnpm ops:monitor --state <dedicated-test-state.json> --test-alerts`. It observes
+three readiness failures using an invalid test credential, restores the valid
+credential and checks the actual business paths. It sends the fixed Failure test
+and Recovery test subjects, with status/time only. Preserve the test state and do
+not reuse it for regular monitoring. Provider acceptance and actual inbox receipt
+must be recorded separately.
+
+`pnpm test:recovery:hosted` provisions a fresh D1 database, R2 bucket, KV namespace
+and Worker for fixtures, and another fresh set for recovery. It accepts no existing
+resource or restore destination. Run from a clean committed worktree with Wrangler
+authentication, `CLOUDFLARE_ACCOUNT_ID`, `OPS_WORKERS_SUBDOMAIN` and a separately
+stored random 32-byte `OPS_BACKUP_KEY` encoded as 64 lowercase hex characters.
+It performs eight credit requests at concurrency four across two fixture users,
+asserts ownership and idempotency, freezes fixture writes, encrypts SQL and owned
+object copies with AES-256-GCM, and restores into the new resources. Post-restore
+HTTP sign-in, checksums, credit state and fresh/idempotent debits must agree.
+
+The drill creates no queues, Cron, model calls or payments. Private auth outbox
+objects are excluded from backups and removed with the disposable buckets. A
+short-lived cleanup Worker with a per-run bearer secret empties only newly created
+buckets, then the drill deletes its Workers/databases/namespaces. Inspect cleanup
+results, especially after interruption. `.sextant.local/hosted-recovery/` retains
+the encrypted archive, safe result and private resource/command diagnostics;
+plaintext SQL/object scratch files are removed. Keep the key in separate secure
+storage. This fixture drill does not install a production backup schedule, prove
+PostgreSQL hosted restore, or establish production traffic capacity or an RPO/RTO.

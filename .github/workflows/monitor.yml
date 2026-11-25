@@ -1,0 +1,56 @@
+name: Staging monitor
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: staging-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    if: vars.OPS_MONITOR_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Find previous monitor state
+        id: history
+        run: node scripts/monitor-history.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: steps.history.outputs.run_id != ''
+        with:
+          name: ops-monitor-state
+          path: .monitor
+          run-id: ${{ steps.history.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Probe staging dependencies and synthetic account
+        run: node scripts/monitor.mjs --state .monitor/state.json
+        env:
+          OPS_MONITOR_URL: ${{ vars.OPS_MONITOR_URL }}
+          OPS_TOKEN: ${{ secrets.OPS_MONITOR_TOKEN }}
+          OPS_SYNTHETIC_EMAIL: ${{ secrets.OPS_SYNTHETIC_EMAIL }}
+          OPS_SYNTHETIC_PASSWORD: ${{ secrets.OPS_SYNTHETIC_PASSWORD }}
+          OPS_ALERTS_ENABLED: ${{ vars.OPS_ALERTS_ENABLED }}
+          OPS_ALERT_FROM: ${{ secrets.OPS_ALERT_FROM }}
+          OPS_ALERT_TO: ${{ secrets.OPS_ALERT_TO }}
+          RESEND_API_KEY: ${{ secrets.OPS_RESEND_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ops-monitor-state
+          path: .monitor/state.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
