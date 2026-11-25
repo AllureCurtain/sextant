@@ -375,3 +375,16 @@ Append-only log. Newest at the bottom. Read this before changing a technology ch
   Treat local restore, hosted recovery and object recovery as separate evidence.
 - Keep alert destinations and hosted backup schedules explicit deployment gates;
   implementing probes does not mean an operator has received an alert.
+
+## 2026-11-25 — Public TanStarter feature benchmark and template priority
+
+The owner explicitly selected tanstarter.dev as the functional benchmark and
+prioritized finishing Sextant before the independent ReleaseKit product (#57).
+Public documentation and visible workflows may be used to identify missing
+capabilities. This clarifies the earlier restriction against third-party
+reference templates: implementation remains independent, and no proprietary
+source, branding or assets are reused. Astro, TanStack Start, Hono, English-only
+UI and the tested Stripe default remain the accepted architecture. Comparison,
+source dates and closure evidence live in `TANSTARTER-ALIGNMENT.md`; #58 tracks
+the roadmap reconciliation and #59-#61 track newly identified existing-feature
+gaps. A completed product plan does not establish template or product acceptance.

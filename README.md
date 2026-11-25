@@ -24,34 +24,44 @@ Each app deploys on its own to Cloudflare Workers. They share only the plumbing 
 
 ## Status
 
-Working scaffold. The build in [`docs/PLAN.md`](docs/PLAN.md) is implemented and verified locally — both apps build, typecheck, lint, and the content site generates 100+ pages with SEO/GEO outputs. Live deploys to `*.workers.dev` require your own Cloudflare account (`wrangler login` or a `CLOUDFLARE_API_TOKEN`); see [`docs/BUILD-REPORT.md`](docs/BUILD-REPORT.md) for the verification matrix.
+The two-app template is implemented and deployed, with D1/PostgreSQL regression
+coverage, tested Stripe sandbox billing, real email verification/recovery, durable
+mail delivery, file quotas and recovery checks. See [hosted acceptance](docs/HARDENING-ACCEPTANCE.md)
+for the tested environments and limits.
+
+Template completion is in progress: reliable AI execution, hosted alerting and
+recovery, account lifecycle, administrator workflows and newsletter synchronization
+still have open acceptance work. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)
+records implemented capabilities, gaps and intentional differences. [TODO](TODO.md)
+tracks issue status. The independent ReleaseKit product is deferred while this
+template milestone is completed.
 
 ## Stack
 
-| Layer           | Choice                                 |
-| --------------- | -------------------------------------- |
-| Language        | TypeScript                             |
-| Content site    | Astro + `@astrojs/cloudflare`          |
-| SaaS app        | TanStack Start + Hono, React 19        |
-| Runtime         | Cloudflare Workers (Wrangler)          |
-| Database        | Cloudflare D1 + Drizzle ORM            |
-| Files           | Cloudflare R2                          |
-| Auth            | Better Auth                            |
-| Payments        | Stripe (test mode by default)          |
-| Email           | Resend (free tier) or Cloudflare Email |
-| Analytics       | Cloudflare Web Analytics               |
-| Styling         | Tailwind CSS v4                        |
-| Components      | shadcn/ui (SaaS app)                   |
-| Icons           | lucide-react                           |
-| Forms           | React Hook Form + Zod                  |
-| Server state    | TanStack Query                         |
-| Validation      | Zod                                    |
-| Jobs            | Cloudflare Queues                      |
-| Cron            | Cloudflare Cron Triggers               |
-| Content search  | Pagefind                               |
-| Testing         | Vitest + Playwright smoke              |
-| Lint/format     | ESLint + Prettier                      |
-| Package manager | pnpm workspaces                        |
+| Layer           | Choice                                    |
+| --------------- | ----------------------------------------- |
+| Language        | TypeScript                                |
+| Content site    | Astro + `@astrojs/cloudflare`             |
+| SaaS app        | TanStack Start + Hono, React 19           |
+| Runtime         | Cloudflare Workers (Wrangler)             |
+| Database        | Cloudflare D1 or PostgreSQL + Drizzle ORM |
+| Files           | Cloudflare R2                             |
+| Auth            | Better Auth                               |
+| Payments        | Stripe (test mode by default)             |
+| Email           | Resend (free tier) or Cloudflare Email    |
+| Analytics       | Cloudflare Web Analytics                  |
+| Styling         | Tailwind CSS v4                           |
+| Components      | shadcn/ui (SaaS app)                      |
+| Icons           | lucide-react                              |
+| Forms           | React Hook Form + Zod                     |
+| Server state    | TanStack Query                            |
+| Validation      | Zod                                       |
+| Jobs            | Cloudflare Queues                         |
+| Cron            | Cloudflare Cron Triggers                  |
+| Content search  | Pagefind                                  |
+| Testing         | Vitest + Playwright smoke                 |
+| Lint/format     | ESLint + Prettier                         |
+| Package manager | pnpm workspaces                           |
 
 ## Quickstart
 
