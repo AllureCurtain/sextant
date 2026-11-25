@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sql } from "../integration/helpers";
 
+test.beforeEach(async ({ context }) => {
+  // Separate fixture visitors in the loopback harness without disabling abuse controls.
+  await context.setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
+});
+
 async function signup(page: Page) {
   const email = `browser-${crypto.randomUUID()}@example.test`;
   await page.goto(process.env.CONTENT_SITE_URL ?? "http://localhost:4322");
@@ -127,4 +132,30 @@ test("database-seeded admin role opens the actual account and balance view", asy
   await expect(row.getByRole("cell", { name: "admin", exact: true })).toBeVisible();
   await expect(row.getByRole("cell", { name: "10", exact: true })).toBeVisible();
   expect((await page.request.get("/api/admin/users")).status()).toBe(200);
+});
+
+test("AI tasks survive refresh and duplicate submission charges once", async ({ page }) => {
+  await signup(page);
+  await page.goto("/playground");
+  await page.getByLabel("Source or question", { exact: true }).fill("SLOW_FIXTURE browser source");
+  const generate = page.getByRole("button", { name: "Generate · 1 credit", exact: true });
+  await generate.click();
+  await expect(page.getByText("summarize · succeeded", { exact: true })).toBeVisible();
+  await generate.click();
+  await expect(page.getByText("summarize · succeeded", { exact: true })).toHaveCount(1);
+  await page.reload();
+  await expect(
+    page.getByText("Fixture summary: SLOW_FIXTURE browser source", { exact: true }),
+  ).toBeVisible();
+  expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(9);
+});
+
+test("failed AI tasks explain recovery and return the reserved credit", async ({ page }) => {
+  await signup(page);
+  await page.goto("/playground");
+  await page.getByLabel("Source or question", { exact: true }).fill("FAIL_FIXTURE browser failure");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByText("summarize · failed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Generation could not complete.", { exact: false })).toBeVisible();
+  expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(10);
 });

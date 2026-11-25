@@ -1,3 +1,4 @@
+import { consumeGenerations, maintainGenerations } from "./server/generations";
 import { cleanupFiles } from "./server/files";
 import { getStore } from "./server/data";
 import { consumeJobs, maintainJobs } from "./server/jobs";
@@ -39,10 +40,20 @@ const entry = createServerEntry({
 
 export default {
   ...entry,
-  queue: consumeJobs,
+  async queue(batch: MessageBatch<unknown>) {
+    // Keep legacy UUID-only mail messages compatible with already queued deliveries.
+    const generation = batch.messages.filter(
+      (m) =>
+        m.body && typeof m.body === "object" && "kind" in m.body && m.body.kind === "generation",
+    );
+    const mail = batch.messages.filter((m) => !generation.includes(m));
+    if (generation.length) await consumeGenerations({ ...batch, messages: generation });
+    if (mail.length) await consumeJobs({ ...batch, messages: mail });
+  },
   async scheduled() {
     const result = await Promise.allSettled([
       maintainJobs(),
+      withDataContext(maintainGenerations),
       withDataContext(async () => {
         const env = getEnv();
         const cursor = (await env.KV?.get("maintenance:files:cursor")) ?? undefined;

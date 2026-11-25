@@ -235,3 +235,11 @@ verification and password recovery with old-session revocation. See
 [authentication acceptance](docs/AUTH-ACCEPTANCE.md) and
 [hardening acceptance](docs/HARDENING-ACCEPTANCE.md) for tested revisions,
 observations and remaining external-service gates.
+
+AI playground requests now create durable, owner-scoped tasks with saved results.
+One credit is reserved at submission, committed with the result or returned on
+failure. Repeated submissions share a task and charge; queued work survives page
+refresh and queue publication failures. Text and image generation are bounded;
+image editing is unavailable. See [AI acceptance](docs/AI-ACCEPTANCE.md) and the
+[development guide](docs/development.md#durable-ai-generation) for API migration,
+limits and opt-in hosted verification.

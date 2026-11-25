@@ -744,3 +744,57 @@ Artifacts stay under `.sextant.local/recovery/`; only `result.json` is publishab
 These drills establish local database recovery, not hosted PITR, R2 object backup,
 or successful HTTP login after restore. See [the operations runbook](OPERATIONS.md)
 for alert thresholds, hosted recovery and launch gates.
+
+## Durable AI generation
+
+`POST /api/ai/tasks` accepts `{ kind, text, targetLang? }` with a UUID
+`Idempotency-Key`. Kinds are `summarize`, `translate`, `chat` (one independent
+question), and `image`; translation requires a language code. Responses are 202
+with a task, 400 for invalid input/key, 402 for insufficient credits, 409 for key
+reuse with different input, 413 for oversized bodies, 429 for capacity and 503
+for unavailable inference/storage. `GET /api/ai/tasks` lists the owner's latest
+50 tasks; `GET /api/ai/tasks/:id` returns an owned task or 404. Both require a
+session and use no-store caching. Legacy synchronous AI POST routes return 410.
+
+A reservation atomically creates the task and debits one available credit. A
+successful result commits with a zero-amount ledger marker and one usage event;
+a terminal failure releases the credit once. Retries with the same key return
+the same task, even after settlement. Result persistence and settlement share a
+database statement/transaction on both D1 and PostgreSQL. The playground retains
+results across refresh and polls queued/running tasks through TanStack Query.
+
+Limits are 64 KiB per request body, 16,000 text characters (1,000 for images),
+1,024 generated text tokens, 32,000 output characters, three pending tasks per
+user and 100 accepted tasks per deployment over a rolling 24 hours. The daily
+cap includes failed tasks and reservations; it bounds attempts, not a promised
+currency budget. Text uses `@cf/meta/llama-3.3-70b-instruct-fp8-fast`; images use
+`@cf/black-forest-labs/flux-1-schnell` with four steps. Images are checked for the
+expected base64/JPEG response and saved as owned R2 files subject to file quotas.
+Supported image editing, speech and streaming conversations are not included.
+
+Queues carry task IDs only. Each task permits one model attempt under a
+three-minute lease with a 90-second invocation deadline. Queued work expires
+after 15 minutes. Five-minute Cron maintenance republishes unpublished tasks
+and releases expired queued/running reservations. Provider timeout or ambiguous
+persistence does not automatically invoke the model again; the user may submit
+a new key after the task settles. External computation cannot be guaranteed to
+cancel on timeout. Exactly-once external model execution is not claimed.
+Raw source is cleared on terminal settlement; output remains in the account's
+recent task history. Changing a saved model configuration fails/refunds pending
+work rather than silently changing its model. Infrastructure failures log fixed
+event labels only. Review provider pricing and account limits before opening a
+public workload; no paid-plan upgrade is performed by these commands.
+
+Hosted Workers require both `AI` and `JOBS` bindings. Add `--ai` to each staging
+command that regenerates configuration, including `staging:deploy`, to enable
+Workers AI explicitly. The local test harness uses `AI_TEST_BASE_URL` with one
+fixed loopback origin in `APP_ENV=test`; never set it on a hosted Worker.
+
+`pnpm test:ai:hosted` verifies real text generation on the configured dedicated
+Sextant staging origin; `--image` adds one image generation. It creates two
+fixture accounts, checks ownership/idempotency/credits and writes sanitized
+results under ignored `.sextant.local/ai-acceptance/`. It requires the deployed
+revision to match the checkout, staging noindex, disabled email verification and
+the private test-mailbox configuration. Fixture accounts/results remain in the
+dedicated test environment. The script never changes plans or production data.
+See `docs/AI-ACCEPTANCE.md` for observed results and remaining scope.

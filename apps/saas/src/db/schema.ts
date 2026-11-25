@@ -342,3 +342,33 @@ export const creditLedger = sqliteTable(
   },
   (table) => [index("credit_ledger_user_idx").on(table.userId, table.createdAt)],
 );
+
+/** Durable work and its credit hold share one database transaction. */
+export const generationTask = sqliteTable(
+  "generation_task",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    requestKey: text("request_key").notNull(),
+    inputHash: text("input_hash").notNull(),
+    kind: text("kind").notNull(),
+    model: text("model").notNull(),
+    input: text("input").notNull(),
+    status: text("status").notNull(),
+    result: text("result"),
+    error: text("error"),
+    lease: text("lease"),
+    cost: integer("cost").notNull(),
+    attempts: integer("attempts").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+    leaseUntil: integer("lease_until").notNull(),
+  },
+  (t) => [
+    uniqueIndex("generation_task_user_request").on(t.userId, t.requestKey),
+    index("generation_task_pending").on(t.status, t.createdAt),
+  ],
+);

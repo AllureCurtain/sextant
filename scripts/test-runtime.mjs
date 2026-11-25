@@ -1,3 +1,4 @@
+import { startAiDouble } from "./ai-double.mjs";
 import { jobsConfig } from "./jobs-config.mjs";
 import { startTestPostgres } from "./postgres-test.mjs";
 import { spawn } from "node:child_process";
@@ -25,6 +26,7 @@ const runDirectory = resolve(
 let postgres;
 let stripeDouble;
 let googleDouble;
+let aiDouble;
 let env;
 let passed = false;
 const children = [];
@@ -56,6 +58,7 @@ try {
     kv_namespaces: [{ binding: "KV", id: "00000000000000000000000000000001" }],
     vars: {
       APP_ENV: "test",
+      AI_TEST_BASE_URL: "http://127.0.0.1:3402",
       DATABASE_PROVIDER: databaseProvider,
       APP_REVISION: revision(),
       NO_INDEX: "true",
@@ -128,6 +131,7 @@ try {
     throw new Error(`Server did not become ready; inspect ${runDirectory}`);
   }
   stripeDouble = await startStripeDouble("http://localhost:3100/api/webhooks/stripe", runDirectory);
+  aiDouble = await startAiDouble();
   googleDouble = authMode === "google" ? await startGoogleDouble() : undefined;
   function testCommand(args) {
     return new Promise((done, reject) => {
@@ -168,6 +172,8 @@ try {
   }
   passed = true;
 } finally {
+  aiDouble?.closeAllConnections();
+  aiDouble?.close();
   stripeDouble?.closeAllConnections();
   stripeDouble?.close();
   googleDouble?.closeAllConnections();

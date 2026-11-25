@@ -348,3 +348,33 @@ export const creditLedger = pgTable(
   },
   (table) => [index("credit_ledger_user_idx").on(table.userId, table.createdAt)],
 ).enableRLS();
+
+/** Durable work and its credit hold share one database transaction. */
+export const generationTask = pgTable(
+  "generation_task",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    requestKey: text("request_key").notNull(),
+    inputHash: text("input_hash").notNull(),
+    kind: text("kind").notNull(),
+    model: text("model").notNull(),
+    input: text("input").notNull(),
+    status: text("status").notNull(),
+    result: text("result"),
+    error: text("error"),
+    lease: text("lease"),
+    cost: bigint("cost", { mode: "number" }).notNull(),
+    attempts: bigint("attempts", { mode: "number" }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    leaseUntil: bigint("lease_until", { mode: "number" }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("generation_task_user_request").on(t.userId, t.requestKey),
+    index("generation_task_pending").on(t.status, t.createdAt),
+  ],
+);

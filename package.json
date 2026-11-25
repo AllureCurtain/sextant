@@ -47,7 +47,8 @@
     "ops:check": "node scripts/ops-check.mjs",
     "test:recovery:d1": "node scripts/recovery.mjs --database d1",
     "test:recovery:postgres": "node scripts/recovery.mjs --database postgres",
-    "jobs:setup": "node scripts/jobs-setup.mjs"
+    "jobs:setup": "node scripts/jobs-setup.mjs",
+    "test:ai:hosted": "node scripts/accept-ai.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

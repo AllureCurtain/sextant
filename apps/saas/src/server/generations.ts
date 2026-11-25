@@ -1,0 +1,195 @@
+import { z } from "zod";
+import { uploadFile, deleteFile, fileQuota } from "./files";
+import { getEnv } from "./env";
+import { getStore } from "./data";
+import { withDataContext, deferDataWork } from "./data/context";
+import { localRateLimits } from "./rate-limit";
+import { generationRequestSchema, type GenerationRequest } from "./api";
+import type { TaskRecord } from "./data/contracts";
+
+export const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+export const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+export const generationMessageSchema = z.strictObject({
+  version: z.literal(1),
+  kind: z.literal("generation"),
+  id: z.uuid(),
+});
+const outputSchema = z.object({ response: z.string().trim().min(1).max(32000) });
+export const publicTask = (task: TaskRecord) => ({
+  id: task.id,
+  kind: task.kind,
+  status: task.status,
+  cost: task.cost,
+  result: task.result,
+  error: task.error,
+  createdAt: task.createdAt,
+});
+
+export function generationAvailable() {
+  const env = getEnv();
+  if (!env.JOBS && !localRateLimits(env)) return false;
+  return Boolean(
+    env.AI?.run ||
+    (env.APP_ENV === "test" &&
+      localRateLimits(env) &&
+      env.AI_TEST_BASE_URL === "http://127.0.0.1:3402"),
+  );
+}
+async function invoke(input: GenerationRequest): Promise<unknown> {
+  const env = getEnv();
+  const instructions =
+    input.kind === "summarize"
+      ? "Summarize the source in 1-2 concise sentences."
+      : input.kind === "translate"
+        ? `Translate the source into language code ${input.targetLang}. Return only the translation.`
+        : "Answer the user request concisely.";
+  const payload =
+    input.kind === "image"
+      ? { prompt: input.text, steps: 4 }
+      : {
+          messages: [
+            { role: "system", content: instructions },
+            { role: "user", content: input.text },
+          ],
+          max_tokens: 1024,
+          temperature: 0.2,
+        };
+  let out: unknown;
+  if (env.AI_TEST_BASE_URL) {
+    if (
+      env.APP_ENV !== "test" ||
+      !localRateLimits(env) ||
+      env.AI_TEST_BASE_URL !== "http://127.0.0.1:3402"
+    )
+      throw new Error("Invalid test provider");
+    const response = await fetch(env.AI_TEST_BASE_URL + "/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(90000),
+    });
+    if (!response.ok) throw new Error("Inference unavailable");
+    out = await response.json();
+  } else {
+    if (!env.AI) throw new Error("Inference unavailable");
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      // A timeout bounds the job; it cannot promise cancellation of provider compute.
+      out = await Promise.race([
+        env.AI.run(input.kind === "image" ? IMAGE_MODEL : TEXT_MODEL, payload),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Inference timed out")), 90000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return out;
+}
+
+export async function submitGeneration(
+  userId: string,
+  input: GenerationRequest,
+  requestKey: string,
+) {
+  const model = input.kind === "image" ? IMAGE_MODEL : TEXT_MODEL;
+  const hash = new Uint8Array(
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(JSON.stringify({ input, model, version: 1 })),
+    ),
+  );
+  const inputHash = Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
+  const result = await getStore().tasks.reserve({
+    id: crypto.randomUUID(),
+    userId,
+    requestKey,
+    inputHash,
+    kind: input.kind,
+    model,
+    input: JSON.stringify(input),
+    cost: 1,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 15 * 60 * 1000,
+  });
+  if (result.task && result.task.inputHash !== inputHash) return { conflict: true as const };
+  if (result.task?.status === "queued") await publishGeneration(result.task.id);
+  return result;
+}
+async function publishGeneration(id: string) {
+  const env = getEnv();
+  try {
+    if (env.JOBS) await env.JOBS.send({ version: 1, kind: "generation", id });
+    else if (localRateLimits(env)) deferDataWork(processGeneration(id));
+    else console.error(JSON.stringify({ event: "generation_publish_unavailable" }));
+  } catch {
+    console.error(JSON.stringify({ event: "generation_publish_unavailable" }));
+  }
+}
+
+/** A lease is attempted once. Ambiguous provider outcomes are never automatically re-billed. */
+export async function processGeneration(id: string) {
+  const store = getStore().tasks;
+  const lease = crypto.randomUUID();
+  const task = await store.claim(id, lease, Date.now());
+  if (!task) return;
+  let fileId: string | undefined;
+  try {
+    const input = generationRequestSchema.parse(JSON.parse(task.input));
+    if (task.model !== (input.kind === "image" ? IMAGE_MODEL : TEXT_MODEL))
+      throw new Error("Generation model configuration changed");
+    const output = await invoke(input);
+    let result: string;
+    if (input.kind === "image") {
+      const { image } = z
+        .object({
+          image: z
+            .string()
+            .min(4)
+            .max(14000000)
+            .regex(/^[A-Za-z0-9+/]*={0,2}$/),
+        })
+        .parse(output);
+      const bytes = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
+      if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff)
+        throw new Error("Invalid image output");
+      const file = await uploadFile(
+        getStore().files,
+        getEnv().BUCKET,
+        task.userId,
+        new File([bytes], "generated-image.jpg", { type: "image/jpeg" }),
+        fileQuota(getEnv()),
+      );
+      fileId = file.id;
+      result = `/api/files/${file.id}/download`;
+    } else result = outputSchema.parse(output).response;
+    if (!(await store.settle(id, lease, result, null))) throw new Error("Generation lease expired");
+  } catch {
+    console.error(JSON.stringify({ event: "generation_failed" }));
+    // An ambiguous successful commit must preserve its result object.
+    if ((await store.find(id))?.status === "succeeded") return;
+    if (fileId) await deleteFile(getStore().files, getEnv().BUCKET, fileId, task.userId);
+    await store.settle(id, lease, null, "generation_failed");
+  }
+}
+export async function consumeGenerations(batch: MessageBatch<unknown>) {
+  for (const message of batch.messages) {
+    const parsed = generationMessageSchema.safeParse(message.body);
+    if (!parsed.success) {
+      message.ack();
+      continue;
+    }
+    try {
+      await withDataContext(() => processGeneration(parsed.data.id));
+      message.ack();
+    } catch {
+      console.error(JSON.stringify({ event: "generation_storage_unavailable" }));
+      message.retry({ delaySeconds: 60 });
+    }
+  }
+}
+export async function maintainGenerations() {
+  const tasks = await getStore().tasks.maintain(Date.now());
+  for (const task of tasks) await publishGeneration(task.id);
+}

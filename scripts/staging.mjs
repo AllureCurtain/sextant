@@ -177,6 +177,7 @@ writeJson(saasConfig, {
           },
         ]
       : undefined,
+  ai: process.argv.includes("--ai") ? { binding: "AI" } : undefined,
   queues: jobsConfig(`${prefix}-saas`),
   triggers: { crons: ["*/5 * * * *"] },
 

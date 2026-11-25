@@ -50,7 +50,7 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 29  | Owned-product plan and acceptance criteria (#45)                               | done     |
 | 30  | Hosted hardening evidence and remaining launch gates (#51)                     | done     |
 | 31  | Escape dynamic email template values (#52)                                     | done     |
-| 32  | Reliable AI tasks and atomic credit reservations (#55)                         | active   |
+| 32  | Reliable AI tasks and atomic credit reservations (#55)                         | done     |
 | 33  | Hosted monitoring, recovery and business-load acceptance (#56)                 | planned  |
 | 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | deferred |
 | 35  | TanStarter feature comparison and roadmap reconciliation (#58)                 | done     |
