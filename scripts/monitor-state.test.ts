@@ -64,3 +64,22 @@ test("disabled alerts and obsolete pending failure cannot send unexpected messag
   state = advanceMonitor(state, true, start + 4, "staging", false);
   expect(state.pending).toBeNull();
 });
+
+test("ambiguous sends reserve the rolling budget before delivery and recovery cannot bypass it", async () => {
+  let state = failure();
+  const config = { apiKey: "fixture", from: "fixture", to: "fixture" };
+  const persisted: unknown[] = [];
+  const ambiguous = async () => {
+    expect(persisted.length).toBeGreaterThan(0);
+    throw new Error("accepted remotely but response lost");
+  };
+  const save = () => persisted.push(structuredClone(state));
+  await expect(deliverMonitorAlert(state, config, ambiguous, save)).rejects.toThrow();
+  expect(state.sent).toHaveLength(0);
+  expect(state.attempted).toHaveLength(1);
+  state = advanceMonitor(state, true, Date.now(), "staging", true);
+  await expect(deliverMonitorAlert(state, config, ambiguous, save)).rejects.toThrow();
+  expect(state.attempted).toHaveLength(2);
+  for (let i = 0; i < 3; i++) state = advanceMonitor(state, false, Date.now(), "staging", true);
+  expect(state.pending).toBeNull();
+});

@@ -49,7 +49,7 @@ try {
     }
     save();
     if (state.pending?.kind === "failure") {
-      await deliverMonitorAlert(state, delivery);
+      await deliverMonitorAlert(state, delivery, fetch, save);
       save();
     }
     if (state.sent.length === 1 && state.unhealthy) {
@@ -58,7 +58,7 @@ try {
     }
     save();
     if (state.pending?.kind === "recovery") {
-      await deliverMonitorAlert(state, delivery);
+      await deliverMonitorAlert(state, delivery, fetch, save);
       save();
     }
     console.log(
@@ -76,7 +76,7 @@ try {
     let deliveryFailed = false;
     if (alerts && state.pending) {
       try {
-        await deliverMonitorAlert(state, delivery);
+        await deliverMonitorAlert(state, delivery, fetch, save);
         save();
       } catch {
         deliveryFailed = true;

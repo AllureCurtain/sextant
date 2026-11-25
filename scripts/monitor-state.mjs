@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 export function initialMonitorState() {
-  return { version: 1, failures: 0, unhealthy: false, sent: [], pending: null };
+  return { version: 1, failures: 0, unhealthy: false, sent: [], attempted: [], pending: null };
 }
 export function validMonitorState(value) {
   return (
@@ -14,6 +14,12 @@ export function validMonitorState(value) {
     value.sent.every(
       (entry) => Number.isSafeInteger(entry.at) && /^[a-f0-9]{64}$/.test(entry.key),
     ) &&
+    (value.attempted === undefined ||
+      (Array.isArray(value.attempted) &&
+        value.attempted.length <= 2 &&
+        value.attempted.every(
+          (entry) => Number.isSafeInteger(entry.at) && /^[a-f0-9]{64}$/.test(entry.key),
+        ))) &&
     (value.pending === null ||
       (["failure", "recovery"].includes(value.pending.kind) &&
         Number.isSafeInteger(value.pending.at) &&
@@ -25,6 +31,7 @@ export function advanceMonitor(previous, healthy, now, identity, alertsEnabled) 
   if (!validMonitorState(previous)) throw new Error("Invalid monitor state");
   const state = structuredClone(previous);
   state.sent = state.sent.filter((entry) => now - entry.at < 86400000);
+  state.attempted = (state.attempted ?? previous.sent).filter((entry) => now - entry.at < 86400000);
   if (state.pending && now - state.pending.at >= 23 * 3600000) state.pending = null;
   state.failures = healthy ? 0 : Math.min(3, state.failures + 1);
   const kind =
@@ -37,7 +44,7 @@ export function advanceMonitor(previous, healthy, now, identity, alertsEnabled) 
     state.unhealthy = kind === "failure";
     // A recovered service must never send an obsolete pending failure.
     state.pending = null;
-    if (alertsEnabled && state.sent.length < 2) {
+    if (alertsEnabled && state.attempted.length < 2) {
       const key = createHash("sha256")
         .update(`${identity}:${new Date(now).toISOString().slice(0, 10)}:${kind}`)
         .digest("hex");
@@ -46,10 +53,19 @@ export function advanceMonitor(previous, healthy, now, identity, alertsEnabled) 
   }
   return state;
 }
-export async function deliverMonitorAlert(state, config, fetcher = fetch) {
+export async function deliverMonitorAlert(state, config, fetcher = fetch, persist = () => {}) {
   if (!state.pending) return false;
   if (!config.apiKey || !config.from || !config.to) throw new Error("Missing alert configuration");
   const pending = state.pending;
+  const now = Date.now();
+  state.attempted = (state.attempted ?? state.sent).filter((entry) => now - entry.at < 86400000);
+  const previous = state.attempted.find((entry) => entry.key === pending.key);
+  if (!previous && state.attempted.length >= 2) return false;
+  if (previous) previous.at = now;
+  else state.attempted.push({ key: pending.key, at: now });
+  // Reserve the budget durably before the external call. An ambiguous send
+  // counts too, even when recovery replaces its pending failure notification.
+  persist();
   const label = pending.kind === "failure" ? "Failure" : "Recovery";
   const response = await fetcher("https://api.resend.com/emails", {
     method: "POST",
@@ -70,7 +86,7 @@ export async function deliverMonitorAlert(state, config, fetcher = fetch) {
   if (!response.ok) throw new Error("Alert provider did not accept the message");
   const result = await response.json();
   if (typeof result.id !== "string") throw new Error("Invalid alert receipt");
-  state.sent.push({ key: pending.key, at: pending.at });
+  state.sent.push({ key: pending.key, at: now });
   state.pending = null;
   return true;
 }

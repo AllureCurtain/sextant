@@ -870,9 +870,10 @@ require operator attention. This is not a one-minute availability SLA.
 Mail remains off unless `OPS_ALERTS_ENABLED=true`. Enabling ongoing delivery also
 requires repository secrets `OPS_ALERT_FROM`, `OPS_ALERT_TO`, `OPS_RESEND_API_KEY`
 (the CLI uses `RESEND_API_KEY`). Three consecutive failed checks create a failure
-notification; recovery creates one transition notification. There are at most two
-accepted messages per rolling 24 hours, with no repeated failure reminders.
-Provider idempotency and bounded retries protect ambiguous sends. Keep the state;
+notification; recovery creates one transition notification. The monitor reserves at most two notification events per rolling 24 hours,
+counting ambiguous sends against that budget, with no repeated failure reminders.
+Provider idempotency and bounded retries protect ambiguous sends. The budget is
+persisted before each delivery attempt; retrying extends that event's reservation. Keep the state;
 deleting it loses the local rolling history. Do not enable delivery without the
 owner's approval of its inbox and ongoing messages.
 
