@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, appendFileSync, rmSync } from "
 import { resolve } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
+import { setTimeout as delay } from "node:timers/promises";
 import { checkout, local, saas, revision, run, wrangler, writeJson } from "./local-paths.mjs";
 import { rateLimitBindings } from "./rate-limit-config.mjs";
 import { encryptBundle, decryptBundle, checksum } from "./recovery-bundle.mjs";
@@ -136,6 +137,7 @@ async function provision(label) {
 const authSecret = randomBytes(32).toString("hex"),
   opsToken = randomBytes(32).toString("hex");
 async function deploy(resource) {
+  phase(`build-${resource.name.endsWith("-source") ? "source" : "restored"}`);
   run(["build:saas"], {
     env: { ...process.env, SEXTANT_WRANGLER_CONFIG: resource.config },
     stdio: ["ignore", "pipe", "pipe"],
@@ -146,12 +148,30 @@ async function deploy(resource) {
   command(["secret", "bulk", "--config", resource.config], {
     input: JSON.stringify({ BETTER_AUTH_SECRET: authSecret, OPS_TOKEN: opsToken }),
   });
-  const health = await fetch(`${resource.origin}/api/health`, {
-    signal: AbortSignal.timeout(15000),
-  });
-  assert.equal(health.status, 200);
-  assert.equal((await health.json()).revision, revision());
-  assert.equal(health.headers.get("x-robots-tag"), "noindex, nofollow");
+  phase(`health-${resource.name.endsWith("-source") ? "source" : "restored"}`);
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    let health;
+    try {
+      const response = await fetch(`${resource.origin}/api/health`, {
+        signal: AbortSignal.timeout(15000),
+      });
+      const body = await response.json().catch(() => null);
+      health = {
+        attempt,
+        status: response.status,
+        revisionMatches: body?.revision === revision(),
+        noindex: response.headers.get("x-robots-tag") === "noindex, nofollow",
+      };
+    } catch {
+      health = { attempt, status: 0, revisionMatches: false, noindex: false };
+    }
+    // Fixed labels/booleans only: never retain remote response bodies or headers.
+    report.health = health;
+    console.log(JSON.stringify({ phase: report.phase, ...health }));
+    if (health.status === 200 && health.revisionMatches && health.noindex) return;
+    if (attempt < 6) await delay(3000);
+  }
+  throw new Error("Deployment health did not become ready within the bounded wait");
 }
 const metrics = [];
 async function request(
@@ -409,8 +429,16 @@ try {
     "restored-trigger-debit",
   ];
   report.passed = true;
-} catch {
+} catch (error) {
   report.passed = false;
+  report.failure = {
+    kind: error instanceof assert.AssertionError ? "assertion" : "operation",
+    // Stack locations identify the assertion without copying its private values.
+    locations: String(error.stack ?? "")
+      .split("\n")
+      .filter((line) => /^\s+at .*hosted-recovery\.mjs:\d+:\d+\)?$/.test(line))
+      .map((line) => line.trim()),
+  };
   console.error(`Hosted drill failed at ${report.phase}; private diagnostics retained.`);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
