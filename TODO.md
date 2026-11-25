@@ -75,4 +75,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 52  | Source-linked web search examples (#93)                                        | active   |
 | 53  | Complete translation language controls (#94)                                   | planned  |
 | 54  | Reconcile template claims and benchmark closure (#95)                          | planned  |
-| 55  | Reject stale preview servers in isolated test acceptance (#98)                 | done   |
+| 55  | Reject stale preview servers in isolated test acceptance (#98)                 | done     |
