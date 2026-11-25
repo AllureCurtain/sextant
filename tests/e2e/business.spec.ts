@@ -232,3 +232,25 @@ test("account deletion cleans files and signs out through settings", async ({ pa
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByText("Invalid email or password", { exact: true })).toBeVisible();
 });
+
+test("checkout waits for the session before choosing the authenticated destination", async ({
+  page,
+}) => {
+  await signup(page);
+  let releaseSession!: () => void;
+  const held = new Promise<void>((done) => {
+    releaseSession = done;
+  });
+  await page.route("**/api/auth/get-session", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/pricing", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "Sign up & buy", exact: true })).toBeDisabled();
+  releaseSession();
+  const buy = page.getByRole("button", { name: "Buy credits", exact: true });
+  await expect(buy).toBeEnabled();
+  await buy.click();
+  await page.waitForURL(/localhost:3400\/checkout\//);
+  await expect(page.getByRole("button", { name: "Pay $9.00", exact: true })).toBeVisible();
+});
