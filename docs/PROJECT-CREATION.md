@@ -178,3 +178,13 @@ TanStarter's public CLI also describes custom-domain/payment automation,
 repository secret synchronization, updateable upstream history and resource
 deletion. Those are not claims of this entry point. Follow the alignment ledger
 for subsequent adoption work; keep the existing Astro + Start/Hono architecture.
+
+## Receive later template updates
+
+Keep the public `sextant.project.json` manifest in the product repository. Run
+`pnpm project:update` from a current local template checkout to prepare an update
+review bundle between its recorded baseline and a selected new template commit.
+The workflow preserves independent product history, separates protected
+configuration/migrations, and leaves application to a dedicated product worktree.
+Follow [template updates](TEMPLATE-UPDATES.md); do not merge unrelated template
+histories or replace project bindings to get an update to apply.

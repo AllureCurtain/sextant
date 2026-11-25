@@ -58,15 +58,15 @@ ReleaseKit remains an adoption example; its private CI billing is not a Sextant 
 
 ## Remaining work and closure evidence
 
-| Follow-up                              | Closure requirement                                                                                                                                                                                                                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Guided project creation (#78)          | Merged in PR #79. Fresh-directory installation/migration, both builds and browser acceptance passed; failure/resume and isolation tests passed. Remote orchestration doubles are not a new hosted acceptance claim.                                                            |
-| Repository/deployment adoption         | Optional reviewed GitHub Actions configuration, a documented custom-domain path and a safe template-update workflow for independent history; preserve product branding, bindings and secrets. Destructive cloud teardown and installing system tools are deliberate omissions. |
-| Account navigation and public links    | Implemented under #80. Default and alternate menus/social links, delayed session loading, keyboard/mobile behavior, profile/billing destinations, logout retry and dark sidebar contrast passed local acceptance.                                                              |
-| Analytics choices                      | Implemented in #82 with independent app build variables, validated IDs, one loader, manual sanitized pageviews and disabled/development guards. Browser doubles verify contracts; live dashboards remain owner acceptance. See `BROWSER-ANALYTICS.md`.                         |
-| AI examples                            | Taglines, speech, captions, image editing, source-linked search and typed decision output through focused contracts; preserve durable task/credit invariants. Verify supported models, credentials and costs per provider.                                                     |
-| Product claims and setup documentation | Align visible features and onboarding instructions with actual behavior; distinguish examples, missing credentials and tested hosted outcomes.                                                                                                                                 |
-| Independent monitoring (#56)           | Observe a scheduled run independent of manual dispatch, with continuity evidence. No additional email send is authorized by this item.                                                                                                                                         |
+| Follow-up                              | Closure requirement                                                                                                                                                                                                                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guided project creation (#78)          | Merged in PR #79. Fresh-directory installation/migration, both builds and browser acceptance passed; failure/resume and isolation tests passed. Remote orchestration doubles are not a new hosted acceptance claim.                                                                                         |
+| Repository/deployment adoption         | Optional reviewed GitHub Actions configuration, a documented custom-domain path and a safe template-update workflow for independent history (#83; `TEMPLATE-UPDATES.md`); preserve product branding, bindings and secrets. Destructive cloud teardown and installing system tools are deliberate omissions. |
+| Account navigation and public links    | Implemented under #80. Default and alternate menus/social links, delayed session loading, keyboard/mobile behavior, profile/billing destinations, logout retry and dark sidebar contrast passed local acceptance.                                                                                           |
+| Analytics choices                      | Implemented in #82 with independent app build variables, validated IDs, one loader, manual sanitized pageviews and disabled/development guards. Browser doubles verify contracts; live dashboards remain owner acceptance. See `BROWSER-ANALYTICS.md`.                                                      |
+| AI examples                            | Taglines, speech, captions, image editing, source-linked search and typed decision output through focused contracts; preserve durable task/credit invariants. Verify supported models, credentials and costs per provider.                                                                                  |
+| Product claims and setup documentation | Align visible features and onboarding instructions with actual behavior; distinguish examples, missing credentials and tested hosted outcomes.                                                                                                                                                              |
+| Independent monitoring (#56)           | Observe a scheduled run independent of manual dispatch, with continuity evidence. No additional email send is authorized by this item.                                                                                                                                                                      |
 
 A feature is handled only when implemented and verified, an intentional difference
 is documented, or its remaining external acceptance is explicitly owner-dependent.
@@ -118,7 +118,7 @@ The public AI documentation is more detailed than the homepage. Treat specific
 model availability and provider contracts as time-sensitive; verify official
 provider documentation during implementation.
 
-## Analytics follow-up (#82)
+## Analytics follow-up (#82, merged PR #84)
 
 Both apps now support opt-in Cloudflare Web Analytics, GA4, Umami, current
 Plausible and Clarity loaders. Defaults remain disabled; server business events
@@ -126,3 +126,14 @@ are separate. Isolated provider browser acceptance checks initialization and
 navigation without external telemetry. This does not claim real dashboard receipt
 or complete control of third-party SDK collection. Account/social navigation
 #80 is merged in PR #81 after both D1 and PostgreSQL CI passed.
+
+## Independent project updates (#83)
+
+`project:update` prepares source and protected-change review bundles from the
+project manifest's baseline to a selected descendant template commit. Git
+three-way application in a dedicated product worktree preserves independent
+history and surfaces local conflicts. Protected configuration and migrations
+require explicit review before the manifest advances. A real Northstar upgrade
+passed 154 unit tests, both builds and 25 browser regressions while retaining its
+identity and original private configuration. See `TEMPLATE-UPDATES.md`.
+Repository CI configuration and custom-domain onboarding remain separate work.

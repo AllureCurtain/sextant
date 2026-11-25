@@ -42,6 +42,11 @@ Providers are disabled by default and do not change server business events. See
 [browser analytics](docs/BROWSER-ANALYTICS.md) for setup, navigation behavior and
 the boundary between isolated browser tests and live dashboard acceptance.
 
+Independent projects can prepare reviewable template updates with
+`pnpm project:update`. The command produces source/protected patches and a
+revision report; application happens in a separate product worktree after review.
+See the [template update guide](docs/TEMPLATE-UPDATES.md).
+
 ## Stack
 
 | Layer           | Choice                                                |

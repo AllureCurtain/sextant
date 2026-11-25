@@ -1009,3 +1009,12 @@ not Worker secrets. Rebuild the affected app after a change.
 [Browser analytics](BROWSER-ANALYTICS.md) documents all keys, production-only
 defaults, independent app configuration, provider dashboard requirements and
 remaining live-provider acceptance. Server `ANALYTICS_PROVIDER` is unchanged.
+
+## Independent-project template updates
+
+`pnpm project:update --target PATH --ref REVISION --output PATH` prepares a local
+revision-to-revision review bundle. `--dry-run` previews without writes, and
+`--verify --output PATH` checks bundle completeness and SHA-256 hashes. The command
+does not fetch, apply, commit, push, install, migrate or deploy. No new environment
+variables are required. See [template updates](TEMPLATE-UPDATES.md) for independent
+Git history, protected configuration/migrations, three-way conflicts and acceptance.
