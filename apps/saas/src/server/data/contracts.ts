@@ -131,8 +131,50 @@ export interface ReconciliationResult {
   order: OrderRecord | undefined;
 }
 
+export interface TaskRecord {
+  id: string;
+  userId: string;
+  requestKey: string;
+  inputHash: string;
+  kind: string;
+  model: string;
+  input: string;
+  status: "queued" | "running" | "succeeded" | "failed";
+  result: string | null;
+  error: string | null;
+  lease: string | null;
+  cost: number;
+  attempts: number;
+  createdAt: number;
+  updatedAt: number;
+  expiresAt: number;
+  leaseUntil: number;
+}
+export type NewTask = Pick<
+  TaskRecord,
+  | "id"
+  | "userId"
+  | "requestKey"
+  | "inputHash"
+  | "kind"
+  | "model"
+  | "input"
+  | "cost"
+  | "createdAt"
+  | "expiresAt"
+>;
+export interface TaskStore {
+  reserve(input: NewTask): Promise<{ task?: TaskRecord; reason?: "credits" | "capacity" }>;
+  find(id: string, userId?: string): Promise<TaskRecord | undefined>;
+  list(userId: string): Promise<TaskRecord[]>;
+  claim(id: string, lease: string, now: number): Promise<TaskRecord | undefined>;
+  settle(id: string, lease: string, result: string | null, error: string | null): Promise<boolean>;
+  maintain(now: number): Promise<TaskRecord[]>;
+}
+
 /** Atomic operations include all associated ledger, balance, usage and event writes. */
 export interface AppStore {
+  tasks: TaskStore;
   health(): Promise<void>;
   users: {
     find(id: string): Promise<UserRecord | undefined>;

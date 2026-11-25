@@ -231,41 +231,33 @@ export const notificationListSchema = z.object({
 });
 export type NotificationList = z.infer<typeof notificationListSchema>;
 
-// ── AI playground ─────────────────────────────────────────────────────────
-// Requests to /api/ai/*; each consumes 1 credit on success.
-
-export const summarizeRequestSchema = z.object({
-  text: z.string().min(1).max(10_000),
+// Durable generation jobs cost one reserved credit; terminal failure releases it.
+export const generationRequestSchema = z
+  .strictObject({
+    kind: z.enum(["summarize", "translate", "chat", "image"]),
+    text: z.string().trim().min(1).max(16000),
+    targetLang: z
+      .string()
+      .regex(/^[a-z]{2,3}$/)
+      .optional(),
+  })
+  .refine((value) => value.kind !== "image" || value.text.length <= 1000, {
+    message: "Image prompt is too long",
+  })
+  .refine((value) => value.kind !== "translate" || Boolean(value.targetLang), {
+    message: "Translation requires a target language",
+  });
+export type GenerationRequest = z.infer<typeof generationRequestSchema>;
+export const generationTaskSchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(["summarize", "translate", "chat", "image"]),
+  status: z.enum(["queued", "running", "succeeded", "failed"]),
+  cost: z.literal(1),
+  result: z.string().nullable(),
+  error: z.string().nullable(),
+  createdAt: z.number().int(),
 });
-export type SummarizeRequest = z.infer<typeof summarizeRequestSchema>;
-
-export const translateRequestSchema = z.object({
-  text: z.string().min(1).max(10_000),
-  targetLang: z.enum(["french", "spanish", "german", "chinese", "japanese"]),
-});
-export type TranslateRequest = z.infer<typeof translateRequestSchema>;
-
-export const chatMessageSchema = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.string().min(1).max(4_000),
-});
-
-export const chatRequestSchema = z.object({
-  messages: z.array(chatMessageSchema).min(1).max(20),
-});
-export type ChatRequest = z.infer<typeof chatRequestSchema>;
-
-export const imageRequestSchema = z.object({
-  prompt: z.string().min(1).max(1_000),
-});
-export type ImageRequest = z.infer<typeof imageRequestSchema>;
-
-export const editImageRequestSchema = z.object({
-  /** Base64 data URI of the source image, e.g. "data:image/png;base64,…". */
-  image: z.string().min(1).max(15_000_000),
-  prompt: z.string().min(1).max(1_000),
-});
-export type EditImageRequest = z.infer<typeof editImageRequestSchema>;
+export type GenerationTask = z.infer<typeof generationTaskSchema>;
 
 // ── Routes table ──────────────────────────────────────────────────────────
 //
@@ -306,6 +298,9 @@ export const API_ROUTES = {
   listFiles: { method: "GET", path: "/api/files" },
   downloadFile: { method: "GET", path: "/api/files/:id/download" },
   deleteFile: { method: "DELETE", path: "/api/files/:id" },
+  createGeneration: { method: "POST", path: "/api/ai/tasks" },
+  listGenerations: { method: "GET", path: "/api/ai/tasks" },
+  getGeneration: { method: "GET", path: "/api/ai/tasks/:id" },
   aiSummarize: { method: "POST", path: "/api/ai/summarize" },
   aiTranslate: { method: "POST", path: "/api/ai/translate" },
   aiChat: { method: "POST", path: "/api/ai/chat" },

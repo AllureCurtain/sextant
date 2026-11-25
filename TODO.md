@@ -57,3 +57,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 36  | Account lifecycle and private client-state isolation (#59)                     | planned  |
 | 37  | Administrator search and account management (#60)                              | planned  |
 | 38  | Newsletter synchronization and provider configuration (#61)                    | planned  |
+

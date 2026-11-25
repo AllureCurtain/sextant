@@ -28,7 +28,7 @@ export interface Env {
   HYPERDRIVE?: Hyperdrive;
   /** R2 bucket for user file storage. */
   BUCKET: R2Bucket;
-  JOBS?: Queue<{ version: 1; id: string }>;
+  JOBS?: Queue<{ version: 1; id: string; kind?: "generation" }>;
 
   /** Required on hosted deployments; approximate per-location abuse controls. */
   RATE_LIMIT_10?: RateLimit;
@@ -40,6 +40,8 @@ export interface Env {
   FILE_QUOTA_COUNT?: string;
   /** Cloudflare Workers AI binding (optional — see wrangler.jsonc). */
   AI?: Ai;
+  /** Loopback-only deterministic inference fixture; never configure on hosted Workers. */
+  AI_TEST_BASE_URL?: string;
   /** Workers KV namespace for cache/demo endpoints (optional — see wrangler.jsonc). */
   KV?: KVNamespace;
   /** Analytics Engine dataset for server-side event tracking (optional — see wrangler.jsonc). */

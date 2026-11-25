@@ -388,3 +388,16 @@ UI and the tested Stripe default remain the accepted architecture. Comparison,
 source dates and closure evidence live in `TANSTARTER-ALIGNMENT.md`; #58 tracks
 the roadmap reconciliation and #59-#61 track newly identified existing-feature
 gaps. A completed product plan does not establish template or product acceptance.
+
+## 2026-11-25 — Durable generation tasks and credit reservations
+
+Replace synchronous playground debits with persisted, owner-scoped generation
+tasks on D1 and PostgreSQL. The existing queue transports a versioned generation
+message distinct from mail; database leases and terminal transitions control
+execution. A single model attempt, bounded input/output, three pending tasks per
+user and 100 accepted tasks per rolling day constrain external work. Store result
+and credit settlement atomically; expired/failed reservations release once.
+Ambiguous attempts are not retried automatically against the model. Cron recovers
+unpublished work and expired leases. Unsupported image editing is explicitly
+retired, and image generation validates the documented base64 JPEG contract.
+TanStack Query polls saved task state; refresh does not lose completed results.

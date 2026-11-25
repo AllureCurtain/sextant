@@ -86,3 +86,7 @@ FILE_QUOTA_COUNT="100"
 
 # Optional dedicated bearer token for /api/ready. Use 32+ random characters.
 OPS_TOKEN=""
+
+# AI_TEST_BASE_URL is reserved for the isolated loopback test harness.
+# AI_TEST_BASE_URL=http://127.0.0.1:3402
+# Never configure it on a hosted Worker.

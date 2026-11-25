@@ -1,9 +1,11 @@
+import { generationAvailable, submitGeneration, publicTask } from "./generations";
 import { readiness, authorizedMonitor } from "./readiness";
 import { retryJob } from "./jobs";
 
 import { cleanupFiles, deleteFile, FileError, fileQuota, readUpload, uploadFile } from "./files";
 import { deferDataWork } from "./data/context";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { requestLogEntry } from "./request-log";
 import type { Context } from "hono";
 import { getAuth } from "./auth";
@@ -14,7 +16,7 @@ import { handleAuthRequest } from "./auth-diagnostics";
 import { getProvider, WebhookVerificationError } from "./payments";
 import { getNewsletterProvider } from "./newsletter";
 import { getAnalytics } from "./analytics";
-import { consumeCredits, getOrCreateEntitlement, grantCredits } from "./entitlements";
+import { consumeCredits, getOrCreateEntitlement } from "./entitlements";
 import { getCatalog } from "./payments/catalog";
 import {
   CheckoutConflict,
@@ -27,18 +29,14 @@ import { reconcilePaymentEvent } from "./payments/reconcile";
 import { clientIp, rateLimit } from "./rate-limit";
 import { userCacheKey } from "./cache";
 import {
+  generationRequestSchema,
   retryJobRequestSchema,
   fileCleanupRequestSchema,
   cacheKeySchema,
   cachePutRequestSchema,
-  chatRequestSchema,
   checkoutRequestSchema,
   idempotencyKeySchema,
   createKeyRequestSchema,
-  editImageRequestSchema,
-  imageRequestSchema,
-  summarizeRequestSchema,
-  translateRequestSchema,
   waitlistRequestSchema,
 } from "./api";
 import type { Env } from "./env";
@@ -113,6 +111,7 @@ const RATE_LIMIT_RULES = [
     user: true,
   },
   { match: (p: string) => p === "/api/credits/consume", key: "credits", limit: 10, user: true },
+  { match: (p: string) => p.startsWith("/api/ai/tasks"), key: "ai-poll", limit: 120, user: true },
   { match: (p: string) => p.startsWith("/api/ai/"), key: "ai", limit: 20, user: true },
   {
     match: (p: string) => p === "/api/waitlist" || p.startsWith("/api/newsletter/"),
@@ -819,154 +818,78 @@ app.post("/api/admin/jobs/:id/retry", async (c) => {
   }
 });
 
-// ── AI playground (Workers AI) ─────────────────────────────────────────────
-// Each endpoint consumes 1 credit and records a usage_event. The `Ai` binding
-// is optional: when absent (e.g. a fresh dev clone without wrangler.jsonc
-// changes applied) handlers return 503 instead of a cryptic TypeError.
-
-type AiRun = (model: string, inputs: Record<string, unknown>) => Promise<unknown>;
-
-function aiBinding(): AiRun | null {
-  const ai = getEnv().AI;
-  if (!ai || typeof ai.run !== "function") return null;
-  return (model, inputs) => ai.run(model, inputs);
-}
-
-/**
- * Shared flow for /api/ai/*: require session → charge 1 credit → run model →
- * record usage. `action` is the usage_event label; `model` is the Workers AI
- * model id for analytics; `run` shapes the response.
- */
-async function runAiEndpoint(
-  c: Context,
-  action: string,
-  model: string,
-  run: (ai: AiRun) => Promise<Record<string, unknown>>,
-) {
+// Durable tasks require caller-generated UUID keys; retries return the same job.
+app.post(
+  "/api/ai/tasks",
+  bodyLimit({
+    maxSize: 65536,
+    onError: (c) => c.json({ error: "generation request too large" }, 413),
+  }),
+  async (c) => {
+    const session = await requireUser(c.req.raw);
+    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const key = idempotencyKeySchema.safeParse(c.req.header("Idempotency-Key"));
+    const input = generationRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!key.success || !input.success) return c.json({ error: "invalid request" }, 400);
+    if (!generationAvailable()) return c.json({ error: "AI binding not configured" }, 503);
+    c.header("Cache-Control", "no-store");
+    let result;
+    try {
+      result = await submitGeneration(session.user.id, input.data, key.data);
+    } catch {
+      console.error(JSON.stringify({ event: "generation_submit_unavailable" }));
+      return c.json({ error: "generation temporarily unavailable" }, 503);
+    }
+    if ("conflict" in result)
+      return c.json({ error: "idempotency key already used for different input" }, 409);
+    if (!result.task)
+      return c.json(
+        {
+          error:
+            result.reason === "credits" ? "insufficient credits" : "generation capacity reached",
+        },
+        result.reason === "credits" ? 402 : 429,
+      );
+    return c.json(publicTask(result.task), 202);
+  },
+);
+app.get("/api/ai/tasks", async (c) => {
   const session = await requireUser(c.req.raw);
   if (!session) return c.json({ error: "unauthorized" }, 401);
-
-  const ai = aiBinding();
-  if (!ai) return c.json({ error: "AI binding not configured" }, 503);
-
-  const charged = await consumeCredits(session.user.id, 1, action);
-  if (!charged.ok) {
-    return c.json({ error: "insufficient credits", credits: charged.credits }, 402);
-  }
-
+  c.header("Cache-Control", "no-store");
   try {
-    const payload = await run(ai);
-    track("ai.call", { userId: session.user.id, props: { model, action } });
-    if (charged.credits === 0) {
-      notifyLater(
-        session.user.id,
-        "warning",
-        "Credits exhausted",
-        "You've used all your credits. Upgrade to keep going.",
-      );
-    }
-    return c.json(payload);
-  } catch (err) {
-    // Refund on model failure so users don't pay for errors.
-    await grantCredits(session.user.id, 1, `compensate:${charged.ledgerId}`);
-    console.error(`AI endpoint ${action} failed`, err);
-    return c.json({ error: "AI request failed" }, 500);
-  }
-}
-
-app.post("/api/ai/summarize", async (c) => {
-  const body = await c.req.json().catch(() => null);
-  const parsed = summarizeRequestSchema.safeParse(body);
-  if (!parsed.success) return c.json({ error: "invalid request" }, 400);
-  const text = parsed.data.text;
-
-  return runAiEndpoint(c, "ai-summarize", "@cf/meta/llama-3.2-3b-instruct", async (ai) => {
-    // No dedicated summarization model on Workers AI — use an instruct LLM
-    // with a fixed summarization prompt.
-    const out = (await ai("@cf/meta/llama-3.2-3b-instruct", {
-      messages: [
-        {
-          role: "user",
-          content: `Summarize the following text in 1-2 concise sentences.\n\n${text}`,
-        },
-      ],
-    })) as { response?: string };
-    return { summary: out.response ?? "" };
-  });
-});
-
-app.post("/api/ai/translate", async (c) => {
-  const body = await c.req.json().catch(() => null);
-  const parsed = translateRequestSchema.safeParse(body);
-  if (!parsed.success) return c.json({ error: "invalid request" }, 400);
-  const { text, targetLang } = parsed.data;
-
-  return runAiEndpoint(c, "ai-translate", "@cf/meta/m2m100-1.2b", async (ai) => {
-    const out = (await ai("@cf/meta/m2m100-1.2b", { text, target_lang: targetLang })) as {
-      translated_text?: string;
-    };
-    return { translated: out.translated_text ?? "" };
-  });
-});
-
-app.post("/api/ai/chat", async (c) => {
-  const body = await c.req.json().catch(() => null);
-  const parsed = chatRequestSchema.safeParse(body);
-  if (!parsed.success) return c.json({ error: "invalid request" }, 400);
-  const messages = parsed.data.messages;
-
-  return runAiEndpoint(c, "ai-chat", "@cf/meta/llama-3.2-3b-instruct", async (ai) => {
-    const out = (await ai("@cf/meta/llama-3.2-3b-instruct", { messages })) as {
-      response?: string;
-    };
-    return { response: out.response ?? "" };
-  });
-});
-
-app.post("/api/ai/image", async (c) => {
-  const body = await c.req.json().catch(() => null);
-  const parsed = imageRequestSchema.safeParse(body);
-  if (!parsed.success) return c.json({ error: "invalid request" }, 400);
-  const { prompt } = parsed.data;
-
-  return runAiEndpoint(c, "ai-image", "@cf/black-forest-labs/flux-1-schnell", async (ai) => {
-    // flux-1-schnell returns { image: "<base64>" } for PNG bytes.
-    const out = (await ai("@cf/black-forest-labs/flux-1-schnell", { prompt })) as {
-      image?: string;
-    };
-    const b64 = out.image ?? "";
-    return { image: b64.startsWith("data:") ? b64 : `data:image/png;base64,${b64}` };
-  });
-});
-
-app.post("/api/ai/edit-image", async (c) => {
-  const body = await c.req.json().catch(() => null);
-  const parsed = editImageRequestSchema.safeParse(body);
-  if (!parsed.success) return c.json({ error: "invalid request" }, 400);
-  const { image, prompt } = parsed.data;
-
-  // Decode the base64 data URI ("data:<mime>;base64,<data>") into raw bytes.
-  // For img2img, flux-1-schnell accepts `image` as an array of byte values.
-  const comma = image.indexOf(",");
-  const b64Payload = comma === -1 ? image : image.slice(comma + 1);
-  let bytes: Uint8Array;
-  try {
-    const bin = atob(b64Payload);
-    bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return c.json((await getStore().tasks.list(session.user.id)).map(publicTask));
   } catch {
-    return c.json({ error: "invalid image data" }, 400);
+    console.error(JSON.stringify({ event: "generation_read_unavailable" }));
+    return c.json({ error: "generation temporarily unavailable" }, 503);
   }
-
-  return runAiEndpoint(c, "ai-edit-image", "@cf/black-forest-labs/flux-1-schnell", async (ai) => {
-    const out = (await ai("@cf/black-forest-labs/flux-1-schnell", {
-      prompt,
-      image: Array.from(bytes),
-    })) as { image?: string };
-    const b64 = out.image ?? "";
-    return { image: b64.startsWith("data:") ? b64 : `data:image/png;base64,${b64}` };
-  });
 });
+app.get("/api/ai/tasks/:id", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+  const id = idempotencyKeySchema.safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "not found" }, 404);
+  c.header("Cache-Control", "no-store");
+  try {
+    const task = await getStore().tasks.find(id.data, session.user.id);
+    return task ? c.json(publicTask(task)) : c.json({ error: "not found" }, 404);
+  } catch {
+    console.error(JSON.stringify({ event: "generation_read_unavailable" }));
+    return c.json({ error: "generation temporarily unavailable" }, 503);
+  }
+});
+
+// Legacy synchronous calls cannot bypass task reservations or the inference budget.
+for (const path of ["summarize", "translate", "chat", "image", "edit-image"]) {
+  app.post(`/api/ai/${path}`, async (c) => {
+    const session = await requireUser(c.req.raw);
+    if (!session) return c.json({ error: "unauthorized" }, 401);
+    return c.json(
+      { error: "Use /api/ai/tasks with an Idempotency-Key. Image editing is not supported." },
+      410,
+    );
+  });
+}
 
 export default app;
 export type { Env };

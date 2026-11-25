@@ -1,0 +1,150 @@
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { local, revision, rootEnv, writeJson } from "./local-paths.mjs";
+import { stagingDatabase } from "./database-config.mjs";
+
+// Opt-in hosted acceptance: two fixture accounts and at most two inference jobs.
+// No test account passwords, cookies, provider output or source text enter reports.
+const environment = { ...rootEnv(), ...process.env };
+const directory = resolve(local, "ai-acceptance", `${Date.now()}-${randomUUID()}`);
+const checks = [];
+let phase = "configuration";
+let passed = false;
+let deployedRevision;
+try {
+  const origin = new URL(environment.STAGING_SAAS_SITE_URL);
+  assert.equal(origin.protocol, "https:");
+  assert.match(origin.hostname, /^sextant-staging(?:-postgres)?-saas\.[a-z0-9-]+\.workers\.dev$/);
+  assert.equal(origin.pathname, "/");
+  assert(!origin.username && !origin.password && !origin.search && !origin.hash);
+  const request = (path, account, body, key) =>
+    fetch(new URL(path, origin), {
+      method: body === undefined ? "GET" : "POST",
+      redirect: "error",
+      headers: {
+        Origin: origin.origin,
+        ...(account ? { Cookie: account.cookie } : {}),
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(key ? { "Idempotency-Key": key } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    });
+  const health = await request("/api/health");
+  const metadata = await health.json();
+  assert.equal(health.status, 200);
+  assert.equal(metadata.environment, "staging");
+  assert.equal(metadata.revision, revision());
+  deployedRevision = metadata.revision;
+  assert.equal(health.headers.get("x-robots-tag"), "noindex, nofollow");
+  const config = await (await request("/api/config")).json();
+  assert.equal(config.resend, false);
+  const stagingConfig = JSON.parse(
+    readFileSync(resolve(local, stagingDatabase(environment).directory, "saas.json"), "utf8"),
+  );
+  assert.equal(stagingConfig.vars.EMAIL_PROVIDER, "test");
+  assert.equal(stagingConfig.vars.REQUIRE_EMAIL_VERIFICATION, "false");
+  assert.equal(stagingConfig.vars.PUBLIC_SITE_URL, origin.origin);
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  async function register() {
+    const credentials = {
+      name: "AI Acceptance",
+      email: `ai-${randomUUID()}@example.test`,
+      password: randomBytes(24).toString("base64url"),
+    };
+    const response = await request("/api/auth/sign-up/email", null, credentials);
+    assert.equal(response.status, 200);
+    return {
+      cookie: response.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; "),
+    };
+  }
+  const credits = async (account) =>
+    (await (await request("/api/entitlement", account)).json()).credits;
+  phase = "registration";
+  const owner = await register(),
+    other = await register();
+  assert.equal(await credits(owner), 10);
+  for (const kind of process.argv.includes("--image") ? ["summarize", "image"] : ["summarize"]) {
+    phase = `${kind}-submission`;
+    const before = await credits(owner);
+    const key = randomUUID();
+    const input = {
+      kind,
+      text:
+        kind === "image"
+          ? "A small teal sailboat on calm water, simple illustration"
+          : "Sextant now stores background generation tasks. Repeated requests share one task. Failed tasks return their reserved credit.",
+    };
+    const responses = await Promise.all(
+      Array.from({ length: 2 }, () => request("/api/ai/tasks", owner, input, key)),
+    );
+    assert(responses.every((r) => r.status === 202));
+    const tasks = await Promise.all(responses.map((r) => r.json()));
+    assert.equal(tasks[0].id, tasks[1].id);
+    const id = tasks[0].id;
+    assert.equal((await request(`/api/ai/tasks/${id}`, other)).status, 404);
+    assert.equal(
+      (await request("/api/ai/tasks", owner, { ...input, text: "Different source" }, key)).status,
+      409,
+    );
+    phase = `${kind}-inference`;
+    const began = Date.now();
+    let task;
+    for (let attempt = 0; attempt < 90; attempt++) {
+      const response = await request(`/api/ai/tasks/${id}`, owner);
+      assert.equal(response.status, 200);
+      task = await response.json();
+      if (["succeeded", "failed"].includes(task.status)) break;
+      await new Promise((done) => setTimeout(done, 2000));
+    }
+    assert.equal(task?.status, "succeeded");
+    assert.equal(typeof task.result, "string");
+    assert(task.result.length > 0);
+    if (kind === "image") {
+      assert.match(task.result, /^\/api\/files\/[0-9a-f-]+\/download$/);
+      const file = await request(task.result, owner);
+      assert.equal(file.status, 200);
+      assert.equal(file.headers.get("content-type"), "image/jpeg");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      assert.deepEqual([...bytes.slice(0, 3)], [255, 216, 255]);
+      assert.equal((await request(task.result, other)).status, 404);
+    }
+    const retry = await request("/api/ai/tasks", owner, input, key);
+    assert.equal((await retry.json()).id, id);
+    assert.equal(await credits(owner), before - 1);
+    const { entries } = await (await request("/api/credits/ledger", owner)).json();
+    assert.equal(entries.filter((e) => e.id === `reserve:${id}`).length, 1);
+    assert.equal(entries.filter((e) => e.id === `settle:${id}` && e.kind === "commit").length, 1);
+    const listing = await (await request("/api/ai/tasks", owner)).json();
+    assert(listing.some((row) => row.id === id && row.result === task.result));
+    checks.push({
+      kind,
+      repeatedRequests: 3,
+      reservedCredits: 1,
+      settledCredits: 1,
+      crossUserDenied: true,
+      persistedResult: true,
+      elapsedMs: Date.now() - began,
+    });
+  }
+  passed = true;
+} catch {
+  console.error(`Hosted AI acceptance failed at ${phase}; private details omitted.`);
+  process.exitCode = 1;
+} finally {
+  const report = {
+    passed,
+    revision: revision(),
+    deployedRevision,
+    phase,
+    completedAt: new Date().toISOString(),
+    checks,
+  };
+  writeJson(resolve(directory, "result.json"), report);
+  console.log(JSON.stringify(report, null, 2));
+}

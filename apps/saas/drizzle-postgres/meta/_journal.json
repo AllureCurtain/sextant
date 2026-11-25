@@ -29,6 +29,13 @@
       "when": 1795441656095,
       "tag": "0003_file-lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795449720834,
+      "tag": "0004_generation-tasks",
+      "breakpoints": true
     }
   ]
 }

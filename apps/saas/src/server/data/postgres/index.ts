@@ -1,3 +1,4 @@
+import { taskStore } from "./tasks";
 import { fileStore } from "./files";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import * as s from "../../../db/postgres-schema";
@@ -9,6 +10,7 @@ import type { AppStore } from "../contracts";
 export function createPostgresStore(): AppStore {
   const db = getDb();
   return {
+    tasks: taskStore(),
     async health() {
       await db.select({ id: s.user.id }).from(s.user).limit(1);
     },

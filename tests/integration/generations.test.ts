@@ -1,0 +1,167 @@
+import { expect, test } from "vitest";
+import { api, balance, entries, register, sql, origin, type Account } from "./helpers";
+const start = (account: Account, text: string, key = crypto.randomUUID()) =>
+  api(account, "ai/tasks", "POST", { kind: "summarize", text }, { "Idempotency-Key": key });
+async function terminal(account: Account, id: string) {
+  for (let i = 0; i < 40; i++) {
+    const response = await api(account, `ai/tasks/${id}`);
+    if (response.status === 429) {
+      await new Promise((r) => setTimeout(r, 200));
+      continue;
+    }
+    const task = await response.json();
+    if (task.status === "succeeded" || task.status === "failed") return task;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("Generation did not settle");
+}
+test("concurrent duplicate submissions reserve once, persist output and remain owner-scoped", async () => {
+  const account = await register(),
+    other = await register(),
+    key = crypto.randomUUID();
+  const results = await Promise.all(
+    Array.from({ length: 5 }, () => start(account, "SLOW_FIXTURE source", key)),
+  );
+  expect(results.every((r) => r.status === 202)).toBe(true);
+  const tasks = await Promise.all(results.map((r) => r.json()));
+  expect(new Set(tasks.map((t) => t.id)).size).toBe(1);
+  const id = tasks[0].id;
+  expect((await api(other, `ai/tasks/${id}`)).status).toBe(404);
+  expect((await start(account, "Different source", key)).status).toBe(409);
+  const final = await terminal(account, id);
+  expect(final.status).toBe("succeeded");
+  expect(final.result).toContain("Fixture summary");
+  expect((await balance(account)).credits).toBe(9);
+  const ledger = (await entries(account)).entries;
+  expect(ledger.filter((e: { kind: string }) => e.kind === "reserve")).toHaveLength(1);
+  expect(ledger.filter((e: { kind: string }) => e.kind === "commit")).toHaveLength(1);
+  const rows = await sql(`SELECT input,attempts FROM generation_task WHERE id='${id}'`);
+  expect(rows[0]).toMatchObject({ input: "", attempts: 1 });
+  const again = await start(account, "SLOW_FIXTURE source", key);
+  expect((await again.json()).id).toBe(id);
+  expect((await balance(account)).credits).toBe(9);
+}, 20000);
+test.each(["FAIL_FIXTURE", "EMPTY_FIXTURE"])(
+  "invalid inference releases credit exactly once: %s",
+  async (text) => {
+    const account = await register(),
+      key = crypto.randomUUID();
+    const created = await start(account, text, key);
+    expect(created.status).toBe(202);
+    const { id } = await created.json();
+    const task = await terminal(account, id);
+    expect(task.status).toBe("failed");
+    expect(task.result).toBeNull();
+    expect((await balance(account)).credits).toBe(10);
+    await start(account, text, key);
+    expect(
+      (await entries(account)).entries.filter((e: { kind: string }) => e.kind === "release"),
+    ).toHaveLength(1);
+  },
+  20000,
+);
+test("reservation races cannot overspend the final credit", async () => {
+  const account = await register();
+  await balance(account);
+  await sql(`UPDATE entitlement SET credits=1 WHERE user_id='${account.userId}'`);
+  const responses = await Promise.all(
+    Array.from({ length: 4 }, () => start(account, "SLOW_FIXTURE last credit")),
+  );
+  expect(responses.filter((r) => r.status === 202)).toHaveLength(1);
+  expect(responses.filter((r) => r.status === 402)).toHaveLength(3);
+  const created = await responses.find((r) => r.status === 202)!.json();
+  await terminal(account, created.id);
+  expect((await balance(account)).credits).toBe(0);
+}, 20000);
+test("database transitions reject stale leases and terminal mutation", async () => {
+  const account = await register();
+  const response = await start(account, "SLOW_FIXTURE lease");
+  const { id } = await response.json();
+  await terminal(account, id);
+  await expect(
+    sql(`UPDATE generation_task SET status='failed' WHERE id='${id}'`),
+  ).rejects.toThrow();
+  expect((await balance(account)).credits).toBe(9);
+});
+
+const maintenance = async () => {
+  const response = await fetch(
+    `${origin}/cdn-cgi/handler/scheduled?cron=${encodeURIComponent("*/5 * * * *")}`,
+  );
+  expect(response.status).toBe(200);
+};
+async function unpublished(account: Account, expired = false) {
+  await balance(account);
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  const input = JSON.stringify({ kind: "summarize", text: "Recovered fixture" });
+  await sql(`INSERT INTO generation_task
+    (id,user_id,request_key,input_hash,kind,model,input,status,cost,attempts,created_at,updated_at,expires_at,lease_until)
+    VALUES ('${id}','${account.userId}','${crypto.randomUUID()}','fixture','summarize','@cf/meta/llama-3.3-70b-instruct-fp8-fast','${input}','queued',1,0,${now},${now},${expired ? now - 1 : now + 900000},0)`);
+  return id;
+}
+
+test("scheduled recovery publishes persisted work without another reservation", async () => {
+  const account = await register();
+  const id = await unpublished(account);
+  expect((await balance(account)).credits).toBe(9);
+  await maintenance();
+  expect((await terminal(account, id)).status).toBe("succeeded");
+  await maintenance();
+  const ledger = (await entries(account)).entries;
+  expect(ledger.filter((e: { kind: string }) => e.kind === "reserve")).toHaveLength(1);
+  expect(ledger.filter((e: { kind: string }) => e.kind === "commit")).toHaveLength(1);
+  expect((await balance(account)).credits).toBe(9);
+}, 20000);
+
+test.each(["queued", "running"])(
+  "expired %s work releases once and fences late completion",
+  async (status) => {
+    const account = await register();
+    const id = await unpublished(account, status === "queued");
+    if (status === "running")
+      await sql(
+        `UPDATE generation_task SET status='running',lease='old-lease',attempts=1,lease_until=1 WHERE id='${id}'`,
+      );
+    await maintenance();
+    expect((await terminal(account, id)).status).toBe("failed");
+    expect((await balance(account)).credits).toBe(10);
+    expect(
+      await sql(
+        `UPDATE generation_task SET status='succeeded',result='late result' WHERE id='${id}' AND status='running' AND lease='old-lease' AND lease_until>${Date.now()} RETURNING id`,
+      ),
+    ).toEqual([]);
+    await maintenance();
+    expect(
+      (await entries(account)).entries.filter((e: { kind: string }) => e.kind === "release"),
+    ).toHaveLength(1);
+  },
+  20000,
+);
+
+test("concurrent submissions respect the per-user pending limit", async () => {
+  const account = await register();
+  const responses = await Promise.all(
+    Array.from({ length: 4 }, () => start(account, "SLOW_FIXTURE capacity")),
+  );
+  expect(responses.filter((r) => r.status === 202)).toHaveLength(3);
+  expect(responses.filter((r) => r.status === 429)).toHaveLength(1);
+  for (const response of responses.filter((r) => r.status === 202))
+    await terminal(account, (await response.json()).id);
+  expect((await balance(account)).credits).toBe(7);
+}, 20000);
+
+test("validation and retired endpoints cannot create charges, and task lists are private", async () => {
+  const account = await register();
+  expect(
+    (await api(account, "ai/tasks", "POST", { kind: "summarize", text: "source" })).status,
+  ).toBe(400);
+  expect((await start(account, "x".repeat(16001))).status).toBe(400);
+  expect((await start(account, "x".repeat(70000))).status).toBe(413);
+  expect((await api(account, "ai/edit-image", "POST", {})).status).toBe(410);
+  expect((await fetch(`${origin}/api/ai/tasks`)).status).toBe(401);
+  const list = await api(account, "ai/tasks");
+  expect(list.headers.get("cache-control")).toBe("no-store");
+  expect(await list.json()).toEqual([]);
+  expect((await balance(account)).credits).toBe(10);
+});
