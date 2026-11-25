@@ -122,6 +122,12 @@ export async function startAiDouble() {
           },
         ],
       };
+    } else if (input.messages?.[0]?.content?.startsWith("Translate the source")) {
+      structured = {
+        response: text.includes("EMPTY_FIXTURE")
+          ? ""
+          : `Fixture translation: ${input.messages[0].content.split(". Return")[0]}`,
+      };
     } else if (input.questions) {
       if (
         !["clef", "clef-flash"].includes(input.model) ||

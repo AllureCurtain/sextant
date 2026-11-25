@@ -2,6 +2,7 @@ import { z } from "zod";
 import { IMAGE_MODEL_VALUES, EDIT_STYLE_VALUES } from "../lib/ai-image";
 
 import { searchProviderSchema } from "../lib/ai-search";
+import { translationLanguageSchema, sourceLanguageSchema } from "../lib/ai-translation";
 import { speechTextLimit, speechVoiceSchema } from "../lib/ai-speech";
 
 import { CAPTION_STYLE_VALUES } from "../lib/ai-caption";
@@ -311,10 +312,8 @@ export const generationRequestSchema = z
 
     searchProvider: searchProviderSchema.optional(),
     decisionModel: z.enum(["clef", "clef-flash"]).optional(),
-    targetLang: z
-      .string()
-      .regex(/^[a-z]{2,3}$/)
-      .optional(),
+    targetLang: translationLanguageSchema.optional(),
+    sourceLang: sourceLanguageSchema.optional(),
   })
   .refine((value) => value.kind !== "image" || value.text.length <= 1000, {
     message: "Image prompt is too long",
@@ -322,6 +321,17 @@ export const generationRequestSchema = z
   .refine((value) => value.kind !== "translate" || Boolean(value.targetLang), {
     message: "Translation requires a target language",
   })
+  .refine((value) => value.kind === "translate" || (!value.sourceLang && !value.targetLang), {
+    message: "Language controls are only supported for translation",
+  })
+  .refine(
+    (value) =>
+      value.kind !== "translate" ||
+      !value.sourceLang ||
+      value.sourceLang === "auto" ||
+      value.sourceLang !== value.targetLang,
+    { message: "Choose different source and target languages" },
+  )
   .refine((value) => value.kind !== "taglines" || value.text.length <= 2000, {
     message: "Product description must contain at most 2000 characters",
   })

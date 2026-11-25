@@ -14,6 +14,7 @@ import {
   ScanEye,
   Paintbrush,
   Search,
+  ArrowLeftRight,
 } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
 import { SEARCH_PROVIDERS, type SearchProvider } from "#/lib/ai-search";
@@ -27,6 +28,11 @@ import { Label } from "#/components/ui/label";
 import { CAPTION_STYLES, type CAPTION_STYLE_VALUES } from "#/lib/ai-caption";
 import { IMAGE_MODELS, EDIT_STYLES, type ImageModel, type EditStyle } from "#/lib/ai-image";
 import { GenerationImageUpload } from "#/components/generation-image-upload";
+import {
+  TRANSLATION_LANGUAGES,
+  type TranslationLanguage,
+  type SourceLanguage,
+} from "#/lib/ai-translation";
 import { GenerationResult } from "#/components/generation-result";
 import {
   generationRequestSchema,
@@ -48,13 +54,6 @@ const TABS = [
   { key: "edit-image", label: "Edit image", icon: Paintbrush },
   { key: "search", label: "Search", icon: Search },
 ] as const;
-const LANGUAGES = [
-  ["fr", "French"],
-  ["es", "Spanish"],
-  ["de", "German"],
-  ["zh", "Chinese"],
-  ["ja", "Japanese"],
-];
 const pending = (task: GenerationTask) => task.status === "queued" || task.status === "running";
 
 async function request(path: string, init?: RequestInit) {
@@ -84,7 +83,8 @@ function Playground() {
   const { data: entitlement } = useEntitlement();
   const [kind, setKind] = useState<GenerationRequest["kind"]>("summarize");
   const [text, setText] = useState("");
-  const [targetLang, setTargetLang] = useState("fr");
+  const [targetLang, setTargetLang] = useState<TranslationLanguage>("fr");
+  const [sourceLang, setSourceLang] = useState<SourceLanguage>("auto");
   const [voice, setVoice] = useState<z.infer<typeof speechVoiceSchema>>("luna");
   const [decisionModel, setDecisionModel] = useState<"clef" | "clef-flash">("clef");
   const [imageModel, setImageModel] = useState<ImageModel>("schnell");
@@ -134,7 +134,7 @@ function Playground() {
           }
         : {}),
       ...(kind === "search" ? { searchProvider } : {}),
-      ...(kind === "translate" ? { targetLang } : {}),
+      ...(kind === "translate" ? { targetLang, sourceLang } : {}),
       ...(kind === "decision" ? { decisionModel } : {}),
       ...(kind === "speech" ? { voice } : {}),
     };
@@ -358,20 +358,62 @@ function Playground() {
             />
           </div>
           {kind === "translate" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="generation-language">Target language</Label>
-              <select
-                id="generation-language"
-                value={targetLang}
-                onChange={(event) => setTargetLang(event.target.value)}
-                className="h-10 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm"
+            <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="generation-source-language">Source language</Label>
+                  <select
+                    id="generation-source-language"
+                    value={sourceLang}
+                    onChange={(event) => setSourceLang(event.target.value as SourceLanguage)}
+                    className="h-10 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm"
+                  >
+                    <option value="auto">Auto-detect</option>
+                    {TRANSLATION_LANGUAGES.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="generation-language">Target language</Label>
+                  <select
+                    id="generation-language"
+                    value={targetLang}
+                    onChange={(event) => setTargetLang(event.target.value as TranslationLanguage)}
+                    className="h-10 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm"
+                  >
+                    {TRANSLATION_LANGUAGES.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                disabled={sourceLang === "auto"}
+                onClick={() => {
+                  if (sourceLang === "auto") return;
+                  setSourceLang(targetLang);
+                  setTargetLang(sourceLang);
+                  setError(null);
+                }}
               >
-                {LANGUAGES.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                <ArrowLeftRight className="h-4 w-4" />
+                Swap languages
+              </Button>
+              <p className="text-xs text-ink-3">
+                Choose a source language to enable swapping. Swap changes the language pair; it
+                keeps your source text and saved results.
+              </p>
+              {sourceLang === targetLang && (
+                <p role="alert" className="text-sm text-red-700">
+                  Choose different source and target languages.
+                </p>
+              )}
             </div>
           )}
           {kind === "decision" && (
@@ -436,7 +478,8 @@ function Playground() {
                 ? !fileId
                 : kind === "edit-image"
                   ? !fileId || !text.trim()
-                  : !text.trim())
+                  : !text.trim()) ||
+              (kind === "translate" && sourceLang === targetLang)
             }
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}

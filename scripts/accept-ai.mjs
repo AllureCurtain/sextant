@@ -13,11 +13,19 @@ const checks = [];
 let phase = "configuration";
 let passed = false;
 let deployedRevision;
+let responseStatuses;
+let failureKind;
 try {
   assert(
-    ["--structured", "--image", "--speech", "--caption", "--edit", "--search"].filter((flag) =>
-      process.argv.includes(flag),
-    ).length <= 1,
+    [
+      "--structured",
+      "--image",
+      "--speech",
+      "--caption",
+      "--edit",
+      "--search",
+      "--translate",
+    ].filter((flag) => process.argv.includes(flag)).length <= 1,
     "Choose one acceptance mode",
   );
   const modelIndex = process.argv.indexOf("--model");
@@ -89,17 +97,19 @@ try {
   assert.equal(await credits(owner), 10);
   const kinds = process.argv.includes("--search")
     ? ["search"]
-    : process.argv.includes("--edit")
-      ? ["edit-image"]
-      : process.argv.includes("--speech")
-        ? ["speech"]
-        : process.argv.includes("--caption")
-          ? ["caption"]
-          : process.argv.includes("--structured")
-            ? ["taglines", "decision"]
-            : process.argv.includes("--image")
-              ? ["summarize", "image"]
-              : ["summarize"];
+    : process.argv.includes("--translate")
+      ? ["translate"]
+      : process.argv.includes("--edit")
+        ? ["edit-image"]
+        : process.argv.includes("--speech")
+          ? ["speech"]
+          : process.argv.includes("--caption")
+            ? ["caption"]
+            : process.argv.includes("--structured")
+              ? ["taglines", "decision"]
+              : process.argv.includes("--image")
+                ? ["summarize", "image"]
+                : ["summarize"];
   for (const kind of kinds) {
     phase = `${kind}-submission`;
     const before = await credits(owner);
@@ -128,6 +138,7 @@ try {
     const input = {
       kind,
       ...(kind === "search" ? { searchProvider } : {}),
+      ...(kind === "translate" ? { sourceLang: "en", targetLang: "fr" } : {}),
       ...(kind === "caption" ? { fileId, captionStyle: "brief" } : {}),
       ...(kind === "edit-image"
         ? { fileId, editStyle: "watercolor", imageModel: imageModel ?? "klein-4b" }
@@ -151,11 +162,15 @@ try {
     const responses = await Promise.all(
       Array.from({ length: 2 }, () => request("/api/ai/tasks", owner, input, key)),
     );
+    responseStatuses = responses.map((r) => r.status);
     assert(responses.every((r) => r.status === 202));
+    phase = `${kind}-deduplication`;
     const tasks = await Promise.all(responses.map((r) => r.json()));
     assert.equal(tasks[0].id, tasks[1].id);
     const id = tasks[0].id;
+    phase = `${kind}-isolation`;
     assert.equal((await request(`/api/ai/tasks/${id}`, other)).status, 404);
+    phase = `${kind}-conflict`;
     assert.equal(
       (await request("/api/ai/tasks", owner, { ...input, text: "Different source" }, key)).status,
       409,
@@ -207,6 +222,12 @@ try {
       );
       assert.equal(new Set(result.taglines.map((line) => line.toLowerCase())).size, 5);
     }
+    if (kind === "translate") {
+      const result = JSON.parse(task.result);
+      assert.equal(result.sourceLang, "en");
+      assert.equal(result.targetLang, "fr");
+      assert(result.text.length > 0 && result.text.length <= 32000);
+    }
     if (kind === "decision") {
       const result = JSON.parse(task.result);
       assert.equal(result.model, "clef");
@@ -254,7 +275,13 @@ try {
     });
   }
   passed = true;
-} catch {
+} catch (cause) {
+  failureKind =
+    cause instanceof assert.AssertionError
+      ? "assertion"
+      : cause instanceof TypeError
+        ? "network-or-type"
+        : "unclassified";
   console.error(`Hosted AI acceptance failed at ${phase}; private details omitted.`);
   process.exitCode = 1;
 } finally {
@@ -263,6 +290,8 @@ try {
     revision: revision(),
     deployedRevision,
     phase,
+    responseStatuses,
+    failureKind,
     completedAt: new Date().toISOString(),
     checks,
   };

@@ -279,3 +279,13 @@ template credits. External acceptance must use bounded real requests and record
 the provider/gateway result without private account data.
 
 The bounded hosted Ceramic search attempt at `2026-11-25T18:03:25.293Z`, source and deployed revision `856c5afc110dc78e5f38d6e2ffd6702785b1ad72`, failed during inference and returned its reserved credit exactly once. A separate one-result provider request returned HTTP 402 with a credits-related error. This is not live search-result acceptance: the owner must supply AI Gateway credits or a provider key before rerunning `pnpm test:ai:hosted --search`. No credits were purchased. The UI now maps HTTP 402 to a safe setup explanation; upstream payloads remain private.
+
+## Translation controls (#94)
+
+Ten explicit source/target options, automatic source detection and swap reuse the existing durable translation task. Invalid or identical explicit pairs fail before credits; pair changes use independent request fingerprints. Saved results retain their pair labels, while older plain translations remain readable. The Llama text model is an intentional provider/model difference from TanStarter's m2m100.
+
+Controlled tests cover all language contracts, automatic source compatibility, invalid input/output, pair conflicts, private persistence and repeated-request settlement. Browser acceptance checks swap, unchanged source text, both saved pair labels after refresh and one credit per distinct request. A live `--translate` run establishes only its selected English-to-French example; do not infer linguistic quality across all ten languages from mocks or schema validation.
+
+Hosted English-to-French translation passed at `2026-11-25T18:13:32.514Z`, with both source and deployed revision `465a45a2b0fc08e7f2bf3ef65eefc7f9b9532fbe`. Three submissions reused one private saved result and exactly one reserved/committed credit; cross-user access was denied. The inference/persistence checks took 9.966 seconds. This verifies task plumbing and pair labels, not linguistic quality across the full language list.
+
+An earlier attempt at `2026-11-25T18:12:06.247Z` failed during submission before detailed diagnostics; its cause was not established. The passing retry used the same deployment. Acceptance reporting now includes only fixed phases, response status codes and a broad failure category, never credentials or source/provider text. Controlled acceptance passed 223 unit tests, 55 D1 integration cases (six optional provider cases skipped) and 31 browser cases (two optional analytics cases skipped) before combining later feature branches.

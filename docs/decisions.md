@@ -625,3 +625,7 @@ claims of source verification. Validate safe URL schemes/credentials and drop
 provider metadata. Empty results are a complete response; malformed or unavailable
 responses fail and refund. Configuration, controlled contracts and actual gateway
 acceptance remain separate evidence.
+
+## 2026-11-25 — Saved translation language controls
+
+Keep translation on the existing Workers AI Llama model and durable credit lifecycle while exposing ten validated source/target languages and automatic source detection. Preserve the source text on swap and label saved results with their requested pair, so reversing controls cannot relabel an earlier result. Store versioned metadata inside the existing result field; render older plain-text results unchanged. This avoids a migration and retains source-text erasure after settlement. Model equivalence and multilingual quality are not implied by matching controls.
