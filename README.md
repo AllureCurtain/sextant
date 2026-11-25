@@ -355,3 +355,8 @@ The AI playground offers ten source/target languages plus automatic source detec
 Public runtime configuration uses validated, best-effort KV caching. Reusable server helpers provide bounded TTLs, unambiguous keys, read-through fallback and paginated invalidation; authentication and billing decisions stay on the authoritative database. See `docs/development.md` for usage and consistency limits.
 
 Operator payment alerts can be enabled for Discord or Feishu. Successful settlements create durable notification work in the same database transaction; repeated payment events reuse it. Admin lists failed alerts and requires acknowledgement before replaying an uncertain delivery. Defaults send nothing. See `docs/PAYMENT-ALERTS.md` for setup and delivery boundaries.
+
+API keys show their value only at creation, support copying/dismissing that value,
+and list masked keys with creation, last use and expiry (`Never`). Keys stay valid
+until revoked; revocation immediately disables bearer access. The template uses
+an application-specific hash verifier for its supported credit endpoint.
