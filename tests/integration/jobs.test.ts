@@ -1,3 +1,4 @@
+import { siteConfig } from "../../packages/site-config/src/index";
 import { expect, test } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -6,7 +7,7 @@ import { api, register } from "./helpers";
 
 test("actual Worker queue delivers an outbox job and scheduled maintenance runs", async () => {
   const account = await signup();
-  const mail = await mailbox(account.email, "Welcome to Sextant");
+  const mail = await mailbox(account.email, `Welcome to ${siteConfig.brand.name}`);
   expect(mail.to).toBe(account.email);
   const directory = resolve(process.env.SEXTANT_TEST_RUN!, "state/v3/r2");
   const snapshots = () =>

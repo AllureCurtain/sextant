@@ -1,3 +1,4 @@
+import { siteConfig, type AppSection } from "@sextant/site-config";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { LayoutDashboard, LogOut, Settings, Sparkles, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -15,14 +16,13 @@ import { NotificationBell } from "#/components/notification-bell";
  * heading. Pages render their own content as `children`.
  */
 
-type Section = "dashboard" | "playground" | "settings" | "admin";
-
-const NAV_ITEMS: { key: Section; label: string; to: string; icon: typeof LayoutDashboard }[] = [
-  { key: "dashboard", label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-  { key: "playground", label: "Playground", to: "/playground", icon: Sparkles },
-  { key: "settings", label: "Settings", to: "/settings", icon: Settings },
-  { key: "admin", label: "Admin", to: "/admin", icon: Users },
-];
+type Section = AppSection;
+const APP_ROUTES = {
+  dashboard: { to: "/dashboard", icon: LayoutDashboard },
+  playground: { to: "/playground", icon: Sparkles },
+  settings: { to: "/settings", icon: Settings },
+  admin: { to: "/admin", icon: Users },
+} as const;
 
 export function AppShell({
   active,
@@ -43,7 +43,9 @@ export function AppShell({
   const [logoutError, setLogoutError] = useState<string>();
   // Non-admins never see the Admin rail entry (the API still 403s regardless —
   // this is about not surfacing a dead-end link).
-  const navItems = NAV_ITEMS.filter((i) => i.key !== "admin" || isAdmin);
+  const navItems = siteConfig.navigation.app
+    .filter((item) => item.key !== "admin" || isAdmin)
+    .map((item) => ({ ...item, ...APP_ROUTES[item.key] }));
 
   async function logout() {
     setLogoutError(undefined);
@@ -64,7 +66,7 @@ export function AppShell({
         <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 bg-ink-1 text-page sm:flex dark:bg-black">
           <div className="flex h-14 items-center px-5">
             <Link to="/" className="text-[15px] font-semibold tracking-tight text-page">
-              Sextant
+              {siteConfig.brand.name}
             </Link>
           </div>
           <nav className="flex-1 space-y-1 px-3 py-4">
@@ -107,8 +109,8 @@ export function AppShell({
               <span className="font-medium text-ink-1">{title}</span>
             </div>
             <div className="flex items-center gap-3">
-              <ThemeToggle />
-              <NotificationBell />
+              {siteConfig.widgets.themeToggle && <ThemeToggle />}
+              {siteConfig.widgets.notifications && <NotificationBell />}
               <span className="hidden text-sm text-ink-3 sm:block">{email}</span>
               <Button variant="outline" size="sm" onClick={logout}>
                 <LogOut className="h-3.5 w-3.5" /> Log out

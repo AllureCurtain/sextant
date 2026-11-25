@@ -1,3 +1,4 @@
+import { siteConfig, type AppSection } from "../../packages/site-config/src/index";
 import { expect, test, type Page } from "@playwright/test";
 import { sql } from "../integration/helpers";
 
@@ -6,6 +7,15 @@ test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
 });
 
+async function openSection(page: Page, key: AppSection) {
+  if (siteConfig.navigation.app.some((item) => item.key === key)) {
+    await page.locator(`aside a[href="/${key}"]`).click();
+  } else {
+    // Hiding a navigation item does not disable its authenticated route.
+    await page.goto(`/${key}`);
+  }
+}
+
 async function signup(page: Page) {
   const email = `browser-${crypto.randomUUID()}@example.test`;
   // Business acceptance uses local fixtures; optional font delivery is not part of signup.
@@ -13,7 +23,15 @@ async function signup(page: Page) {
   await page.goto(process.env.CONTENT_SITE_URL ?? "http://localhost:4322", {
     waitUntil: "domcontentloaded",
   });
-  await page.getByRole("link", { name: "Open app", exact: true }).click();
+  const contentEntry = siteConfig.navigation.content.find((link) => link.to === "$saas");
+  if (contentEntry) {
+    await page
+      .getByRole("navigation", { name: "Content navigation", exact: true })
+      .getByRole("link", { name: contentEntry.label, exact: true })
+      .click();
+  } else {
+    await page.goto(process.env.SAAS_SITE_URL ?? "http://localhost:3100");
+  }
   await page.locator('a[href="/signup"]').first().click();
   await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeEnabled();
   await page.getByLabel("Name", { exact: true }).fill("Browser Acceptance");
@@ -71,7 +89,7 @@ test("cancelled checkout, current-order isolation, login, files and non-admin na
   await expect(page.getByRole("status")).toHaveText("Waiting for payment confirmation");
   await expect(page.getByTestId("credit-balance")).toHaveText("10");
   const orderUrl = page.url();
-  await expect(page.getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
+  await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Log out", exact: true }).last().click();
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -171,7 +189,7 @@ test("one browser switches accounts without retaining private cache or form valu
   await signup(page);
   await page.getByRole("button", { name: "Run action", exact: true }).click();
   await expect(page.getByTestId("credit-balance")).toHaveText("9");
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await openSection(page, "settings");
   await page.getByRole("tab", { name: "Files", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "account-a-only.txt",
@@ -183,7 +201,7 @@ test("one browser switches accounts without retaining private cache or form valu
   await page.getByLabel("Key name", { exact: true }).fill("account-a-only-key");
   await page.getByRole("button", { name: "Create key", exact: true }).click();
   await expect(page.getByText("account-a-only-key", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Playground", exact: true }).click();
+  await openSection(page, "playground");
   await page.getByLabel("Source or question", { exact: true }).fill("account-a-only-source");
   await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
   await expect(page.getByText("summarize · succeeded", { exact: true })).toBeVisible();
@@ -200,20 +218,20 @@ test("one browser switches accounts without retaining private cache or form valu
   await page.waitForURL(/\/dashboard/);
   await expect(page.getByTestId("credit-balance")).toHaveText("10");
   await expect(page.getByText("consume · paywalled-action", { exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await openSection(page, "settings");
   await page.getByRole("tab", { name: "Files", exact: true }).click();
   await expect(page.getByText("account-a-only.txt", { exact: true })).toHaveCount(0);
   await page.getByRole("tab", { name: "API Keys", exact: true }).click();
   await expect(page.getByText("No API keys yet.", { exact: true })).toBeVisible();
   await expect(page.getByText("account-a-only-key", { exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Playground", exact: true }).click();
+  await openSection(page, "playground");
   await expect(page.getByLabel("Source or question", { exact: true })).toHaveValue("");
   await expect(page.getByText("summarize · succeeded", { exact: true })).toHaveCount(0);
 });
 
 test("account deletion cleans files and signs out through settings", async ({ page }) => {
   const email = await signup(page);
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await openSection(page, "settings");
   await page.getByRole("tab", { name: "Files", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "delete-owned.txt",

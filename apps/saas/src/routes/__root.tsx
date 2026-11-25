@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 import {
   HeadContent,
   Scripts,
@@ -13,9 +14,8 @@ import { CrispChat } from "#/components/crisp-chat";
 import { LocaleProvider } from "#/lib/i18n";
 import { getDocumentLocale, getRequestLocale } from "#/lib/i18n-server";
 
-const SITE_TITLE = "Sextant";
-const SITE_DESCRIPTION =
-  "Cloudflare-native SaaS starter: auth, Stripe billing, usage credits, API keys, and file storage wired up on Workers + D1 + R2.";
+const SITE_TITLE = siteConfig.brand.name;
+const SITE_DESCRIPTION = siteConfig.seo.saasDescription;
 
 /**
  * Runs before hydration to set the `.dark` class on <html>, avoiding a flash
@@ -34,12 +34,20 @@ export const Route = createRootRoute({
       { property: "og:title", content: SITE_TITLE },
       { property: "og:description", content: SITE_DESCRIPTION },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "/og-image.png" },
-      { name: "twitter:card", content: "summary_large_image" },
+      ...(siteConfig.seo.saasImage
+        ? [{ property: "og:image", content: siteConfig.seo.saasImage }]
+        : []),
+      {
+        name: "twitter:card",
+        content: siteConfig.seo.saasImage ? "summary_large_image" : "summary",
+      },
       { name: "twitter:title", content: SITE_TITLE },
       { name: "twitter:description", content: SITE_DESCRIPTION },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      ...(siteConfig.seo.saasIcon ? [{ rel: "icon", href: siteConfig.seo.saasIcon }] : []),
+    ],
   }),
   loader: async () => ({ locale: await getRequestLocale() }),
   shellComponent: RootDocument,
@@ -92,7 +100,7 @@ function RootComponent() {
         <AccountBoundary>
           <Outlet />
         </AccountBoundary>
-        <CrispChat />
+        {siteConfig.widgets.chat && <CrispChat />}
       </LocaleProvider>
     </QueryClientProvider>
   );

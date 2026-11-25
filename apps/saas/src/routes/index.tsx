@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -177,7 +178,7 @@ function DashboardMock() {
       <div className="flex">
         {/* Ink rail */}
         <div className="hidden w-28 shrink-0 flex-col gap-1 border-r border-border bg-ink-1 p-3 dark:bg-black sm:flex">
-          <div className="mb-2 text-[10px] font-semibold text-page">Sextant</div>
+          <div className="mb-2 text-[10px] font-semibold text-page">{siteConfig.brand.name}</div>
           {["Dashboard", "Playground", "Settings", "Admin"].map((n, i) => (
             <div
               key={n}
@@ -580,27 +581,22 @@ function Home() {
                 See pricing
               </Link>
             </div>
-            <WaitlistForm />
+            {siteConfig.widgets.waitlist && <WaitlistForm />}
           </div>
         </section>
       </main>
       <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-6 text-sm text-ink-3">
-          <p>Sextant, a Cloudflare-native template.</p>
-          <div className="flex items-center gap-5">
-            <Link to="/tools" className="transition-colors hover:text-ink-1">
-              Free tools
-            </Link>
-            <Link to="/commits" className="transition-colors hover:text-ink-1">
-              Commits
-            </Link>
-            <Link to="/contact" className="transition-colors hover:text-ink-1">
-              Contact
-            </Link>
-            <Link to="/about" className="transition-colors hover:text-ink-1">
-              About
-            </Link>
-          </div>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-ink-3">
+          <p>
+            {siteConfig.brand.name} — {siteConfig.brand.tagline}
+          </p>
+          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-5">
+            {siteConfig.navigation.footer.map((link) => (
+              <Link key={link.to} to={link.to} className="transition-colors hover:text-ink-1">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </footer>
     </div>

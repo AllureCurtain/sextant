@@ -1,8 +1,13 @@
 ---
+import { siteConfig } from "@sextant/site-config";
 import Base from "../layouts/Base.astro";
 ---
 
-<Base title="Terms of Service" description="Terms of service for Sextant." path="/terms">
+<Base
+  title="Terms of Service"
+  description={`Terms of service for ${siteConfig.brand.name}.`}
+  path="/terms"
+>
   <article class="prose">
     <p class="label-caps text-signal">Legal</p>
     <h1 class="display-type mt-3 text-4xl font-medium text-ink sm:text-5xl">Terms of Service</h1>

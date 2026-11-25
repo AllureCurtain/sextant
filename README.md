@@ -20,7 +20,7 @@ by that reference, subject to Cloudflare's retention and account limits.
 - `apps/content` — a content / GEO site (Astro). Hundreds of overview + Q&A pages generated from a keyword table, built for search engines and AI answers (SEO + GEO).
 - `apps/saas` — a SaaS app (TanStack Start). Sign-up, login, Stripe billing, usage credits, admin console.
 
-Each app deploys on its own to Cloudflare Workers. They share only the plumbing (`packages/*`): email, analytics, SEO/GEO helpers, deploy scripts. Delete one app and the other still works.
+Each app deploys on its own to Cloudflare Workers. They share only the plumbing (`packages/*`): public site configuration, email, analytics, SEO/GEO helpers, deploy scripts. Delete one app and the other still works.
 
 ## Status
 
@@ -33,8 +33,9 @@ The template includes durable AI tasks, account lifecycle, administrator workflo
 and newsletter synchronization. Acceptance records distinguish local contracts,
 hosted execution and observed delivery. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)
 records capabilities, optional gaps and intentional differences; [TODO](TODO.md)
-tracks remaining acceptance work. Hosted Google consent and the independent
-ReleaseKit product are deferred by the owner.
+tracks remaining acceptance work. Hosted Google consent remains owner-deferred.
+ReleaseKit is a first-party adoption example; Sextant's TanStarter alignment is
+the main template roadmap, independent of the product repository's CI account limits.
 
 ## Stack
 
@@ -74,6 +75,13 @@ pnpm dev:saas      # SaaS app at http://localhost:3000
 ```
 
 Copy `apps/saas/.dev.vars.example` to `apps/saas/.dev.vars` and fill in your own keys. Never commit `.dev.vars`.
+
+Customize `packages/site-config/src/site.ts` to change the public brand, SEO
+defaults, navigation, contact links and optional widgets across both apps and
+transactional email. Unconfigured contacts are hidden. See
+[customization](docs/CUSTOMIZATION.md) for examples, asset locations and the
+editorial content that still needs review. Widget visibility never replaces
+server authorization or provider configuration.
 
 For a new deployment, authenticate Wrangler in your Cloudflare account and
 preview setup with your project name and workers.dev subdomain:

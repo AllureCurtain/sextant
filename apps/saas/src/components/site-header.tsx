@@ -1,17 +1,12 @@
+import { siteConfig } from "@sextant/site-config";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "#/components/theme-toggle";
 import { useT } from "#/lib/i18n";
+import { useHydrated } from "#/lib/use-hydrated";
 
-const NAV_LINKS = [
-  { to: "/docs", key: "nav.docs" },
-  { to: "/pricing", key: "nav.pricing" },
-  { to: "/blog", key: "nav.blog" },
-  { to: "/showcase", key: "nav.showcase" },
-  { to: "/tools", key: "nav.tools" },
-  { to: "/changelog", key: "nav.changelog" },
-] as const;
+const NAV_LINKS = siteConfig.navigation.public;
 
 /**
  * Shared top navigation for the public site — borderless glass bar like
@@ -21,6 +16,7 @@ const NAV_LINKS = [
  */
 export function SiteHeader() {
   const t = useT();
+  const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -54,17 +50,17 @@ export function SiteHeader() {
           to="/"
           className="text-[15px] font-semibold tracking-tight text-ink-1 transition-colors hover:opacity-70"
         >
-          Sextant
+          {siteConfig.brand.name}
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-6 text-sm md:flex">
+        <nav aria-label="Public navigation" className="hidden items-center gap-6 text-sm md:flex">
           {NAV_LINKS.map((l) => (
             <Link key={l.to} to={l.to} className="text-ink-2 transition-colors hover:text-ink-1">
-              {t(l.key)}
+              {l.label}
             </Link>
           ))}
-          <ThemeToggle />
+          {siteConfig.widgets.themeToggle && <ThemeToggle />}
           <Link
             to="/login"
             className="inline-flex h-8 items-center justify-center rounded-full border border-border-strong px-4 text-sm font-medium text-ink-1 transition-colors hover:bg-panel-2"
@@ -81,9 +77,10 @@ export function SiteHeader() {
 
         {/* Mobile controls */}
         <div className="flex items-center gap-1 md:hidden">
-          <ThemeToggle />
+          {siteConfig.widgets.themeToggle && <ThemeToggle />}
           <button
             type="button"
+            disabled={!hydrated}
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -96,7 +93,10 @@ export function SiteHeader() {
 
       {/* Mobile menu panel */}
       {open && (
-        <nav className="border-t border-border bg-page px-4 py-3 md:hidden">
+        <nav
+          aria-label="Mobile navigation"
+          className="border-t border-border bg-page px-4 py-3 md:hidden"
+        >
           <ul className="space-y-1">
             {NAV_LINKS.map((l) => (
               <li key={l.to}>
@@ -105,7 +105,7 @@ export function SiteHeader() {
                   onClick={() => setOpen(false)}
                   className="block rounded-lg px-3 py-2 text-[15px] text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
                 >
-                  {t(l.key)}
+                  {l.label}
                 </Link>
               </li>
             ))}

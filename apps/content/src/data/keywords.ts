@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 /**
  * The keyword table — single source of truth for the content site.
  *
@@ -27,7 +28,7 @@ export interface KeywordRow {
   overview: string;
 }
 
-export const SITE_NAME = "Sextant";
+export const SITE_NAME = siteConfig.brand.name;
 
 function faq(question: string, answer: string): FaqEntry {
   return { question, answer };

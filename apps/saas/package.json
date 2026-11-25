@@ -45,7 +45,8 @@
     "react-hook-form": "^7.68.0",
     "stripe": "^23.1.0",
     "tailwind-merge": "^3.4.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@sextant/site-config": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.69.1",

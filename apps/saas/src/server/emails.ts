@@ -1,6 +1,10 @@
+import { siteConfig } from "@sextant/site-config";
+import { escapeHtml } from "@sextant/email/templates/escape-html";
 import { enqueueMail } from "./jobs";
 import { getEnv } from "./env";
-const FROM = "Sextant <noreply@sextant.dev>";
+// EMAIL_FROM overrides this development-only fallback in the durable outbox.
+const senderName = siteConfig.brand.name.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+const FROM = `"${senderName}" <noreply@example.com>`;
 
 /** Await durable outbox persistence without exposing account existence or provider errors. */
 async function sendLater(task: Promise<unknown>) {
@@ -48,7 +52,7 @@ export function sendVerificationEmail(to: string, verifyUrl: string, name?: stri
     (async () => {
       const greeting = name ? `Hi ${name},` : "Hi,";
       const subject = "Verify your email address";
-      const text = `${greeting}\n\nConfirm your email address using this link: ${verifyUrl}\n\nIf you did not create an account, you can ignore this email.\n\n— The Sextant team`;
+      const text = `${greeting}\n\nConfirm your email address using this link: ${verifyUrl}\n\nIf you did not create an account, you can ignore this email.\n\n— The ${siteConfig.brand.name} team`;
       const safeGreeting = greeting.replace(
         /[&<>"']/g,
         (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!,
@@ -57,7 +61,7 @@ export function sendVerificationEmail(to: string, verifyUrl: string, name?: stri
         .replace(/&/g, "&amp;")
         .replace(/"/g, "&quot;")
         .replace(/</g, "&lt;");
-      const html = `<p>${safeGreeting}</p><p>Confirm your email address using this link: <a href="${safeUrl}">${safeUrl}</a></p><p>If you did not create an account, you can ignore this email.</p><p>— The Sextant team</p>`;
+      const html = `<p>${safeGreeting}</p><p>Confirm your email address using this link: <a href="${safeUrl}">${safeUrl}</a></p><p>If you did not create an account, you can ignore this email.</p><p>— The ${escapeHtml(siteConfig.brand.name)} team</p>`;
       await enqueueMail({ from: FROM, to, subject, html, text });
     })(),
   );

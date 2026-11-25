@@ -1,3 +1,4 @@
+import { siteConfig } from "@sextant/site-config";
 /**
  * Build-time SEO/GEO helpers for the content site.
  *
@@ -46,9 +47,8 @@ export function allPages(): SeoPage[] {
   const pages: SeoPage[] = [
     {
       path: "/",
-      title: `${SITE_NAME} — Cloudflare-native outbound site template`,
-      description:
-        "Sextant is a Cloudflare-native template for outbound sites: a content/GEO site and a SaaS app in one repo.",
+      title: `${SITE_NAME} — ${siteConfig.brand.tagline}`,
+      description: siteConfig.seo.contentDescription,
     },
   ];
   for (const row of KEYWORDS) {

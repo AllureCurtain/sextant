@@ -17,6 +17,7 @@ import { checkout, local, revision, run, saas, writeJson } from "./local-paths.m
 const mode = process.argv[2] ?? "integration";
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
 const newsletterMode = process.argv.includes("--newsletter");
+const siteConfigMode = process.argv.includes("--site-config");
 const authMode = mode.startsWith("auth-") ? mode.slice(5) : undefined;
 if (!["integration", "e2e", "auth-email", "auth-google"].includes(mode))
   throw new Error("Unknown test mode");
@@ -173,7 +174,12 @@ try {
     authMode
       ? ["exec", "vitest", "run", "--config", "vitest.auth.config.ts"]
       : mode === "e2e"
-        ? ["exec", "playwright", "test"]
+        ? [
+            "exec",
+            "playwright",
+            "test",
+            ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
+          ]
         : [
             "exec",
             "vitest",
