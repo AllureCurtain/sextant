@@ -1,3 +1,4 @@
+import { consumePaymentAlerts, maintainPaymentAlerts } from "./server/payment-alerts";
 import { consumeNewsletters, maintainNewsletters } from "./server/newsletter";
 import { consumeGenerations, maintainGenerations } from "./server/generations";
 import { cleanupFiles } from "./server/files";
@@ -51,7 +52,14 @@ export default {
       (m) =>
         m.body && typeof m.body === "object" && "kind" in m.body && m.body.kind === "newsletter",
     );
-    const mail = batch.messages.filter((m) => !generation.includes(m) && !newsletter.includes(m));
+    const alerts = batch.messages.filter(
+      (m) =>
+        m.body && typeof m.body === "object" && "kind" in m.body && m.body.kind === "payment-alert",
+    );
+    if (alerts.length) await consumePaymentAlerts({ ...batch, messages: alerts });
+    const mail = batch.messages.filter(
+      (m) => !generation.includes(m) && !newsletter.includes(m) && !alerts.includes(m),
+    );
     if (newsletter.length) await consumeNewsletters({ ...batch, messages: newsletter });
     if (generation.length) await consumeGenerations({ ...batch, messages: generation });
     if (mail.length) await consumeJobs({ ...batch, messages: mail });
@@ -61,6 +69,7 @@ export default {
       maintainJobs(),
       withDataContext(maintainGenerations),
       withDataContext(maintainNewsletters),
+      withDataContext(maintainPaymentAlerts),
       withDataContext(async () => {
         const env = getEnv();
         const cursor = (await env.KV?.get("maintenance:files:cursor")) ?? undefined;

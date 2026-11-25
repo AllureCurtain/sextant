@@ -386,3 +386,26 @@ export const generationTask = sqliteTable(
     index("generation_task_pending").on(t.status, t.createdAt),
   ],
 );
+
+/** One durable operator alert per newly settled payment; webhook secrets stay in env. */
+export const paymentAlert = sqliteTable(
+  "payment_alert",
+  {
+    id: text("id")
+      .primaryKey()
+      .references(() => settledPayment.id),
+    provider: text("provider").notNull(),
+    target: text("target").notNull(),
+    productName: text("product_name").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull(),
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    availableAt: integer("available_at").notNull(),
+    leaseUntil: integer("lease_until").notNull().default(0),
+    lease: text("lease"),
+    error: text("error"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("payment_alert_due_idx").on(table.status, table.availableAt)],
+);

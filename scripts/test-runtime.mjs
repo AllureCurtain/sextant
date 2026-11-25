@@ -1,4 +1,5 @@
 import { assertPortsAvailable, waitForTestServer } from "./test-server.mjs";
+import { startPaymentAlertDouble } from "./payment-alert-double.mjs";
 import { startNewsletterDouble } from "./newsletter-double.mjs";
 import { startAiDouble } from "./ai-double.mjs";
 import { jobsConfig } from "./jobs-config.mjs";
@@ -17,6 +18,11 @@ import { checkout, local, revision, run, saas, writeJson } from "./local-paths.m
 
 const mode = process.argv[2] ?? "integration";
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
+const alertConfigIndex = process.argv.indexOf("--payment-alerts-config");
+const alertConfigMode = alertConfigIndex >= 0 ? process.argv[alertConfigIndex + 1] : undefined;
+if (alertConfigIndex >= 0 && !["none", "missing"].includes(alertConfigMode))
+  throw new Error("Choose a supported payment alert configuration fixture");
+const alertMode = process.argv.includes("--payment-alerts");
 const newsletterMode = process.argv.includes("--newsletter");
 const siteConfigMode = process.argv.includes("--site-config");
 const analyticsIndex = process.argv.indexOf("--analytics");
@@ -55,6 +61,7 @@ let stripeDouble;
 let googleDouble;
 let aiDouble;
 let newsletterDouble;
+let paymentAlertDouble;
 let env;
 let passed = false;
 let contentStarted = false;
@@ -64,6 +71,7 @@ try {
     3100,
     3400,
     3402,
+    3404,
     ...(mode === "e2e" ? [4322] : []),
     ...(newsletterMode ? [3403] : []),
     ...(authMode === "google" ? [3401] : []),
@@ -95,6 +103,11 @@ try {
     kv_namespaces: [{ binding: "KV", id: "00000000000000000000000000000001" }],
     vars: {
       APP_ENV: "test",
+      PAYMENT_ALERT_PROVIDER: alertConfigMode === "none" ? "none" : "discord",
+      ...(alertConfigMode === "missing"
+        ? {}
+        : { DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/123/fixture" }),
+      PAYMENT_ALERT_TEST_BASE_URL: "http://127.0.0.1:3404",
       AI_TEST_BASE_URL: "http://127.0.0.1:3402",
       AI_SEARCH_GATEWAY_ID: "fixture",
       DATABASE_PROVIDER: databaseProvider,
@@ -150,6 +163,7 @@ try {
     PUBLIC_NO_INDEX: "true",
     SEXTANT_AUTH_TEST: authMode ?? "",
     SEXTANT_NEWSLETTER_TEST: newsletterMode ? "true" : "",
+    SEXTANT_PAYMENT_ALERT_CONFIG: alertConfigMode ?? "",
   };
   function start(args, filename) {
     const log = createWriteStream(resolve(runDirectory, filename), { mode: 0o600 });
@@ -166,6 +180,7 @@ try {
   }
   stripeDouble = await startStripeDouble("http://localhost:3100/api/webhooks/stripe", runDirectory);
   aiDouble = await startAiDouble();
+  paymentAlertDouble = await startPaymentAlertDouble();
   newsletterDouble = newsletterMode ? await startNewsletterDouble() : undefined;
   googleDouble = authMode === "google" ? await startGoogleDouble() : undefined;
   function testCommand(args) {
@@ -217,6 +232,8 @@ try {
             "--config",
             "vitest.integration.config.ts",
             ...(newsletterMode ? ["tests/integration/newsletter.test.ts"] : []),
+            ...(alertMode ? ["tests/integration/payment-alerts.test.ts"] : []),
+            ...(alertConfigMode ? ["tests/integration/payment-alert-config.test.ts"] : []),
           ],
   );
   if (authMode) {
@@ -224,6 +241,8 @@ try {
   }
   passed = true;
 } finally {
+  paymentAlertDouble?.closeAllConnections();
+  paymentAlertDouble?.close();
   newsletterDouble?.closeAllConnections();
   newsletterDouble?.close();
   aiDouble?.closeAllConnections();

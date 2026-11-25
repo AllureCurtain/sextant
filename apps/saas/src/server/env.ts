@@ -28,7 +28,7 @@ export interface Env {
   HYPERDRIVE?: Hyperdrive;
   /** R2 bucket for user file storage. */
   BUCKET: R2Bucket;
-  JOBS?: Queue<{ version: 1; id: string; kind?: "generation" | "newsletter" }>;
+  JOBS?: Queue<{ version: 1; id: string; kind?: "generation" | "newsletter" | "payment-alert" }>;
 
   /** Required on hosted deployments; approximate per-location abuse controls. */
   RATE_LIMIT_10?: RateLimit;
@@ -73,6 +73,14 @@ export interface Env {
 
   /** Active payment provider for the payments abstraction (default "stripe"). */
   PAYMENT_PROVIDER?: string;
+
+  /** Operator payment alerts are disabled unless a provider is explicitly selected. */
+  PAYMENT_ALERT_PROVIDER?: string;
+  DISCORD_WEBHOOK_URL?: string;
+  FEISHU_WEBHOOK_URL?: string;
+  FEISHU_WEBHOOK_SECRET?: string;
+  /** Loopback-only provider double, never use in hosted deployments. */
+  PAYMENT_ALERT_TEST_BASE_URL?: string;
 
   /** Newsletter desired-state sync: local (default), resend or beehiiv. */
   NEWSLETTER_PROVIDER?: string;

@@ -1,9 +1,11 @@
+import type { PaymentAlertTarget } from "../contracts";
 import { eq, sql } from "drizzle-orm";
 import {
   billingOrder,
   creditLedger,
   entitlement,
   settledPayment,
+  paymentAlert,
   stripeEvent,
 } from "../../../db/postgres-schema";
 import { refundCredits } from "../../../config/products";
@@ -12,7 +14,11 @@ import { applyReconciliation } from "../reconciliation";
 import { getDb } from "./client";
 import { ensureCredits } from "./credits";
 
-export async function reconcilePaymentEvent(event: NormalizedPaymentEvent, requestId: string) {
+export async function reconcilePaymentEvent(
+  event: NormalizedPaymentEvent,
+  requestId: string,
+  alert?: PaymentAlertTarget,
+) {
   return getDb().transaction(async (tx) => {
     // Event locks avoid duplicate deliveries; account locks serialize related events.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`event:${event.id}`},0))`);
@@ -62,6 +68,20 @@ export async function reconcilePaymentEvent(event: NormalizedPaymentEvent, reque
           .onConflictDoNothing({ target: settledPayment.id })
           .returning({ id: settledPayment.id });
         grantApplied = inserted.length > 0;
+        if (grantApplied && alert)
+          await tx
+            .insert(paymentAlert)
+            .values({
+              id: payment.id,
+              provider: alert.provider,
+              target: alert.target,
+              productName: row.productName,
+              amountCents: payment.amountCents,
+              currency: payment.currency,
+              availableAt: now,
+              createdAt: now,
+            })
+            .onConflictDoNothing();
         await tx
           .insert(creditLedger)
           .values({
