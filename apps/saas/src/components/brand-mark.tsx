@@ -11,7 +11,7 @@ export function BrandMark({ darkSurface = false }: { darkSurface?: boolean }) {
         alt=""
         className={`h-7 max-w-28 object-contain ${className}`}
         onError={(event) => {
-          event.currentTarget.hidden = true;
+          event.currentTarget.style.display = "none";
         }}
       />
     ) : null;
