@@ -10,8 +10,8 @@ see `docs/DATABASE-ACCEPTANCE.md`. The database work is now available on main.
 For #22, real Resend delivery, observed Inbox receipt, verification and password
 recovery passed on dedicated PostgreSQL staging. Old credentials/sessions and
 reset-token replay were rejected; see `docs/AUTH-ACCEPTANCE.md`.
-Template completion is the current priority; the owner deferred ReleaseKit #57
-on 2026-11-25. See `docs/TANSTARTER-ALIGNMENT.md` for the functional comparison
+On 2026-11-25 the owner resumed ReleaseKit #57 as first-party validation of
+a clean Sextant snapshot, with reusable defects fixed upstream. See `docs/TANSTARTER-ALIGNMENT.md` for the functional comparison
 and acceptance order.
 
 For #23, isolated signed Google callback acceptance is implemented; hosted
@@ -52,7 +52,7 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 31  | Escape dynamic email template values (#52)                                     | done     |
 | 32  | Reliable AI tasks and atomic credit reservations (#55)                         | done     |
 | 33  | Hosted monitoring, recovery and business-load acceptance (#56)                 | active   |
-| 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | deferred |
+| 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | active   |
 | 35  | TanStarter feature comparison and roadmap reconciliation (#58)                 | done     |
 | 36  | Account lifecycle and private client-state isolation (#59)                     | done     |
 | 37  | Administrator search and account management (#60)                              | done     |
