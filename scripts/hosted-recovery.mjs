@@ -164,11 +164,16 @@ async function deploy(resource) {
         signal: AbortSignal.timeout(15000),
       });
       const body = await response.json().catch(() => null);
+      const ready = await fetch(`${resource.origin}/api/ready`, {
+        headers: { Authorization: `Bearer ${opsToken}` },
+        signal: AbortSignal.timeout(15000),
+      });
       health = {
         attempt,
         status: response.status,
         revisionMatches: body?.revision === revision(),
         noindex: response.headers.get("x-robots-tag") === "noindex, nofollow",
+        dependenciesReady: ready.ok && (await ready.json()).ready === true,
       };
     } catch {
       health = { attempt, status: 0, revisionMatches: false, noindex: false };
@@ -176,7 +181,13 @@ async function deploy(resource) {
     // Fixed labels/booleans only: never retain remote response bodies or headers.
     report.health = health;
     console.log(JSON.stringify({ phase: report.phase, ...health }));
-    if (health.status === 200 && health.revisionMatches && health.noindex) return;
+    if (
+      health.status === 200 &&
+      health.revisionMatches &&
+      health.noindex &&
+      health.dependenciesReady
+    )
+      return;
     if (attempt < 6) await delay(3000);
   }
   throw new Error("Deployment health did not become ready within the bounded wait");
@@ -204,6 +215,7 @@ async function request(
       body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
     });
     status = response.status;
+    report.lastRequest = { method, status, expected, path: path.replace(/[a-f0-9-]{36}/g, ":id") };
     assert.equal(status, expected);
     return response;
   } finally {
