@@ -421,3 +421,14 @@ active administrator when changing a target, so reciprocal mutations cannot remo
 all administrators. Block generic auth administration, including impersonation, to
 prevent alternate paths around lifecycle and role invariants. D1 uses an atomic
 batch; PostgreSQL uses a short user-table lock for rare administrative writes.
+
+## 2026-11-25 — Independent monitoring and bounded hosted recovery
+
+Use GitHub Actions outside the Worker runtime for dependency and synthetic-account
+monitoring. Keep mail explicitly opt-in, transition-based, rate-bounded and
+idempotent; preserve non-sensitive counters across runs. A real inbox receipt is
+separate evidence from provider acceptance. Exercise encrypted D1 and owned R2
+recovery using newly provisioned fixture resources only, with application-level
+sign-in/checksum/credit assertions. Export tables/data before restoring triggers
+so credit ledger imports do not replay balance mutations. Keep PostgreSQL hosted
+recovery and actual production backup scheduling as separate deployment duties.
