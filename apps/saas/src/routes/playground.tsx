@@ -11,6 +11,7 @@ import {
   ListChecks,
   Megaphone,
   AudioLines,
+  ScanEye,
 } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
 import { useEntitlement } from "#/lib/api";
@@ -20,6 +21,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/com
 import { speechVoices, type speechVoiceSchema } from "#/lib/ai-speech";
 import type { z } from "zod";
 import { Label } from "#/components/ui/label";
+import { CAPTION_STYLES, type CAPTION_STYLE_VALUES } from "#/lib/ai-caption";
+import { GenerationImageUpload } from "#/components/generation-image-upload";
 import { GenerationResult } from "#/components/generation-result";
 import {
   generationRequestSchema,
@@ -37,6 +40,7 @@ const TABS = [
   { key: "taglines", label: "Taglines", icon: Megaphone },
   { key: "decision", label: "Decision", icon: ListChecks },
   { key: "speech", label: "Speech", icon: AudioLines },
+  { key: "caption", label: "Caption", icon: ScanEye },
 ] as const;
 const LANGUAGES = [
   ["fr", "French"],
@@ -75,6 +79,8 @@ function Playground() {
   const [targetLang, setTargetLang] = useState("fr");
   const [voice, setVoice] = useState<z.infer<typeof speechVoiceSchema>>("luna");
   const [decisionModel, setDecisionModel] = useState<"clef" | "clef-flash">("clef");
+  const [fileId, setFileId] = useState<string | null>(null);
+  const [captionStyle, setCaptionStyle] = useState<(typeof CAPTION_STYLE_VALUES)[number]>("brief");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submission = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -98,10 +104,17 @@ function Playground() {
   }, [tasks.data, queryClient]);
 
   async function submit() {
-    if (!text.trim() || submitting || !session) return;
+    if (
+      (kind !== "caption" && !text.trim()) ||
+      (kind === "caption" && !fileId) ||
+      submitting ||
+      !session
+    )
+      return;
     const input: GenerationRequest = {
       kind,
-      text: text.trim(),
+      text: text.trim() || "Describe this image.",
+      ...(kind === "caption" ? { fileId: fileId!, captionStyle } : {}),
       ...(kind === "translate" ? { targetLang } : {}),
       ...(kind === "decision" ? { decisionModel } : {}),
       ...(kind === "speech" ? { voice } : {}),
@@ -162,6 +175,7 @@ function Playground() {
             key={tab.key}
             aria-pressed={kind === tab.key}
             onClick={() => {
+              if (tab.key !== kind) setFileId(null);
               setKind(tab.key);
               setError(null);
             }}
@@ -176,38 +190,62 @@ function Playground() {
         <CardHeader>
           <CardTitle>{TABS.find((tab) => tab.key === kind)?.label}</CardTitle>
           <CardDescription>
-            {kind === "image"
-              ? "Describe an image to create. The result is saved in your files."
-              : kind === "taglines"
-                ? "Describe your product to create five distinct marketing taglines."
-                : kind === "decision"
-                  ? "Evaluate a support ticket for urgency, team and severity. Review the result before taking action."
-                  : kind === "speech"
-                    ? "Turn short English text into saved audio. Choose a voice and listen when it is ready."
-                    : kind === "chat"
-                      ? "Ask a question. Each request is independent."
-                      : "Paste source text to create a saved result."}
+            {kind === "caption"
+              ? "Describe an uploaded image, or create alt text. Review the output for accuracy."
+              : kind === "image"
+                ? "Describe an image to create. The result is saved in your files."
+                : kind === "taglines"
+                  ? "Describe your product to create five distinct marketing taglines."
+                  : kind === "decision"
+                    ? "Evaluate a support ticket for urgency, team and severity. Review the result before taking action."
+                    : kind === "speech"
+                      ? "Turn short English text into saved audio. Choose a voice and listen when it is ready."
+                      : kind === "chat"
+                        ? "Ask a question. Each request is independent."
+                        : "Paste source text to create a saved result."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {kind === "caption" && (
+            <>
+              <GenerationImageUpload onChange={setFileId} />
+              <div className="space-y-1.5">
+                <Label htmlFor="caption-style">Description style</Label>
+                <select
+                  id="caption-style"
+                  value={captionStyle}
+                  onChange={(event) => setCaptionStyle(event.target.value as typeof captionStyle)}
+                  className="h-10 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm"
+                >
+                  {CAPTION_STYLES.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="generation-input">
-              {kind === "image"
-                ? "Image prompt"
-                : kind === "taglines"
-                  ? "Product description"
-                  : kind === "decision"
-                    ? "Support ticket"
-                    : kind === "speech"
-                      ? "Text to speak"
-                      : "Source or question"}
+              {kind === "caption"
+                ? "Additional instructions (optional)"
+                : kind === "image"
+                  ? "Image prompt"
+                  : kind === "taglines"
+                    ? "Product description"
+                    : kind === "decision"
+                      ? "Support ticket"
+                      : kind === "speech"
+                        ? "Text to speak"
+                        : "Source or question"}
             </Label>
             <textarea
               id="generation-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
               maxLength={
-                kind === "image" || kind === "speech"
+                kind === "image" || kind === "speech" || kind === "caption"
                   ? 1000
                   : kind === "taglines"
                     ? 2000
@@ -296,7 +334,7 @@ function Playground() {
           <Button
             variant="primary"
             onClick={() => void submit()}
-            disabled={submitting || !text.trim()}
+            disabled={submitting || (kind === "caption" ? !fileId : !text.trim())}
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? "Submitting…" : "Generate · 1 credit"}

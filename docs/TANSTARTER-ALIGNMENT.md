@@ -172,5 +172,12 @@ Speech acceptance passed on dedicated PostgreSQL staging at
 `2026-11-25T17:05:34.924Z`, with owned MP3 output and exactly one credit across
 three submissions. The browser suite also decoded/played the original fixture
 after refresh. See `AI-ACCEPTANCE.md` for the exact revision and the distinction
-between hosted byte/access checks and fixture playback. PR #96 closes #90 after
-both database CI jobs pass.
+between hosted byte/access checks and fixture playback. PR #96 merged after both database CI jobs passed.
+
+## Image description follow-up (#91)
+
+Private image uploads and three caption presets are implemented in the focused
+caption PR. Owned file validation and complete-result validation reuse durable
+task isolation, idempotency and refunds. Controlled and hosted acceptance evidence
+belongs in `AI-ACCEPTANCE.md`; real caption inference, private persistence and one-credit settlement passed
+at `2026-11-25T17:17:12.687Z`. PR #97 still requires final combined CI before merge. Image editing, search and expanded translation remain #92–#94.

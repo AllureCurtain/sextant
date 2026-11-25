@@ -169,3 +169,47 @@ Generation failures now log only a fixed processing stage, without source,
 provider payload, exception details or user identifiers. The staging deploy kept
 its Cron list empty as allocated by the owner. No external email or plan upgrade
 was involved.
+
+## Image descriptions (#91)
+
+Caption tasks read an owned ready image from R2, with a 4 MiB bound and 10-second
+read deadline. JPEG/PNG/WebP signatures are checked before invoking Workers AI
+Gemma 4; a signature check does not prove the entire file decodes. The model
+receives inline image data and the chosen brief, detailed or alt-text instructions.
+Only complete, non-refused, bounded plain text is saved. Source metadata/input is
+cleared on settlement; the source upload itself remains a user-controlled file.
+
+Controlled acceptance covers missing/deleted/unowned files, mislabeled bytes,
+bounds, schema validation, truncated/refused output, owner access, one-credit
+idempotency, failure refunds, and upload/preset/refresh browser behavior. The
+original sailboat fixture contains no third-party imagery or personal data.
+
+Official contract: [Gemma 4 vision model](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/)
+and its synchronous input/output schemas. `pnpm test:ai:hosted --caption` is the
+separate real-provider acceptance entry point. No fixture result is a claim of
+real image understanding or caption accuracy.
+
+### Observed caption acceptance
+
+At `bcddfd016397ceac680ad0ccad964f2bd9937c6f`, format/lint/typechecks and
+the SaaS build passed, along with 213 unit tests, 51 D1 integration tests (six
+expected mode/provider skips) and 29 browser tests (two optional analytics skips).
+The ready-state guard added during review has unit coverage; final combined CI
+includes the pending/deleting-file integration case. Desktop and 390px browser
+review confirmed upload/preset/result behavior and no horizontal overflow.
+
+Real caption inference passed on dedicated PostgreSQL staging at
+`2026-11-25T17:17:12.687Z` using that revision and the original sailboat fixture.
+The caption persisted privately, cross-user file/task access was rejected, and
+three submissions shared one task and exactly one reserved/committed credit.
+The 12.241-second interval includes polling/checks and is not a performance
+benchmark. This run verifies real image processing and task accounting; it does
+not establish caption accuracy for arbitrary user images. The deployment retained
+the owner's empty staging Cron list and sent no external email.
+
+After rebasing onto speech PR #96, 220 units and 30 browser tests passed (two
+optional analytics skips), together with format/lint/typechecks and the SaaS
+build. The combined browser run includes both speech playback and image upload/
+caption persistence. An earlier local run connected to a leftover review server
+and is invalid evidence; #98 tracks rejecting such stale servers. The clean run
+used fresh state after the stale process was stopped.

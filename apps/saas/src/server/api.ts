@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { speechTextLimit, speechVoiceSchema } from "../lib/ai-speech";
 
+import { CAPTION_STYLE_VALUES } from "../lib/ai-caption";
+
 /**
  * API contract for the SaaS app's own JSON endpoints (auth lives under
  * `/api/auth/*` and is owned by Better Auth; the Stripe webhook is a special
@@ -287,12 +289,17 @@ export const generationKindSchema = z.enum([
   "taglines",
   "decision",
   "speech",
+
+  "caption",
 ]);
 export const generationRequestSchema = z
   .strictObject({
     kind: generationKindSchema,
     text: z.string().trim().min(1).max(16000),
     voice: speechVoiceSchema.optional(),
+
+    fileId: z.uuid().optional(),
+    captionStyle: z.enum(CAPTION_STYLE_VALUES).optional(),
     decisionModel: z.enum(["clef", "clef-flash"]).optional(),
     targetLang: z
       .string()
@@ -314,6 +321,15 @@ export const generationRequestSchema = z
       message: "Support ticket must contain 10–4000 characters",
     },
   )
+  .refine(
+    (value) => value.kind !== "caption" || (Boolean(value.fileId) && value.text.length <= 1000),
+    {
+      message: "Caption requires an uploaded image and at most 1000 instruction characters",
+    },
+  )
+  .refine((value) => value.kind === "caption" || (!value.fileId && !value.captionStyle), {
+    message: "Image input and caption style are only supported for captions",
+  })
   .refine((value) => !value.decisionModel || value.kind === "decision", {
     message: "Decision model is only supported for decisions",
   })

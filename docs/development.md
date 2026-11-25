@@ -1055,3 +1055,27 @@ from Worker runtime secrets and from server Analytics Engine configuration.
 Generated projects also require `SEXTANT_DEPLOY_ENABLED=true`; missing that explicit
 opt-in skips deployment while checks continue. PRs run checks and do not create
 preview deployments in this workflow.
+
+### Owned image caption tasks
+
+`POST /api/ai/tasks` accepts `kind: "caption"`, an owned uploaded `fileId`, a
+`captionStyle` of `brief` (default), `detailed` or `alt-text`, and `text` containing
+1–1000 characters of additional instructions (use `Describe this image.` when
+none are needed). External image URLs are not accepted. Upload through the existing
+file endpoint, then submit only the file ID. The worker rechecks ownership, ready
+metadata, size and file signature at execution; missing/deleted/unowned/malformed
+files fail and release the reservation. Replaying a completed request still returns
+its saved result if its source file has since been deleted.
+
+Inputs support JPEG, PNG and WebP up to 4 MiB, with a 10-second storage-read bound.
+Signature checks are not a full decoder; the provider can reject unsupported or
+corrupt image content. Gemma 4 captions use at most 1024 completion tokens and must
+finish normally, return nonempty text of at most 8000 characters and no refusal.
+Output is rendered as plain text. Uploaded images remain private user files and
+count against storage quota until deleted. No schema migration, dependency or
+additional environment variable is required.
+
+`pnpm test:ai:hosted --caption` uploads the original sailboat fixture and runs one
+real caption task on dedicated no-index staging. It verifies private files/tasks
+and one credit across repeated requests; use independently of other acceptance
+modes. Controlled model doubles and real inference are recorded separately.

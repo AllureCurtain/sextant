@@ -230,3 +230,92 @@ test.each(["taglines", "decision"])(
   },
   20000,
 );
+
+async function uploadCaptionImage(account: Account, valid = true) {
+  const { readFileSync } = await import("node:fs");
+  const form = new FormData();
+  form.set(
+    "file",
+    new Blob(
+      [
+        valid
+          ? readFileSync(new URL("../fixtures/caption.png", import.meta.url))
+          : new Uint8Array(100),
+      ],
+      { type: "image/png" },
+    ),
+    "caption.png",
+  );
+  const { "Content-Type": _type, ...headers } = account.headers;
+  const response = await fetch(`${origin}/api/files/upload`, {
+    method: "POST",
+    headers,
+    body: form,
+  });
+  expect(response.status).toBe(201);
+  return (await response.json()).id as string;
+}
+test("captioning uses owned images, persists text and replays after source deletion", async () => {
+  const owner = await register(),
+    other = await register();
+  const fileId = await uploadCaptionImage(owner),
+    key = crypto.randomUUID();
+  const input = {
+    kind: "caption",
+    text: "SLOW_FIXTURE describe this image",
+    fileId,
+    captionStyle: "alt-text",
+  };
+  const create = () => api(owner, "ai/tasks", "POST", input, { "Idempotency-Key": key });
+  const responses = await Promise.all([create(), create()]);
+  expect(responses.map((r) => r.status)).toEqual([202, 202]);
+  const tasks = await Promise.all(responses.map((r) => r.json()));
+  expect(tasks[0].id).toBe(tasks[1].id);
+  const task = await terminal(owner, tasks[0].id);
+  expect(task.status).toBe("succeeded");
+  expect(task.result).toContain("teal sailboat");
+  expect((await api(other, `ai/tasks/${task.id}`)).status).toBe(404);
+  expect((await api(other, `files/${fileId}/download`)).status).toBe(404);
+  expect((await api(owner, `files/${fileId}`, "DELETE")).status).toBe(200);
+  expect((await (await create()).json()).result).toBe(task.result);
+  expect((await balance(owner)).credits).toBe(9);
+  const ledger = (await entries(owner)).entries;
+  expect(ledger.filter((e: { kind: string }) => e.kind === "reserve")).toHaveLength(1);
+  expect(ledger.filter((e: { kind: string }) => e.kind === "commit")).toHaveLength(1);
+  expect(await sql(`SELECT input FROM generation_task WHERE id='${task.id}'`)).toEqual([
+    { input: "" },
+  ]);
+}, 20000);
+test.each(["missing", "unowned", "malformed", "truncated", "unready"])(
+  "caption %s input or output fails and refunds once",
+  async (mode) => {
+    const owner = await register();
+    const fileId =
+      mode === "missing"
+        ? crypto.randomUUID()
+        : await uploadCaptionImage(
+            mode === "unowned" ? await register() : owner,
+            mode !== "malformed",
+          );
+    if (mode === "unready")
+      await sql(`UPDATE user_file SET status='deleting' WHERE id='${fileId}'`);
+    const input = {
+      kind: "caption",
+      fileId,
+      text: mode === "truncated" ? "INVALID_FIXTURE" : "Describe this image.",
+    };
+    const key = crypto.randomUUID();
+    const create = () => api(owner, "ai/tasks", "POST", input, { "Idempotency-Key": key });
+    const first = await create();
+    expect(first.status).toBe(202);
+    const task = await terminal(owner, (await first.json()).id);
+    expect(task.status).toBe("failed");
+    expect(task.result).toBeNull();
+    await create();
+    expect((await balance(owner)).credits).toBe(10);
+    expect(
+      (await entries(owner)).entries.filter((e: { kind: string }) => e.kind === "release"),
+    ).toHaveLength(1);
+  },
+  20000,
+);

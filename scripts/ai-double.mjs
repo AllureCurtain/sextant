@@ -22,7 +22,13 @@ export async function startAiDouble() {
     }
     const input = JSON.parse(body);
     calls++;
-    const text = input.text ?? input.state ?? input.prompt ?? input.messages.at(-1).content;
+    const content = input.messages?.at(-1)?.content;
+    const text =
+      input.text ??
+      input.state ??
+      input.prompt ??
+      (Array.isArray(content) ? content.find((part) => part.type === "text")?.text : content) ??
+      "";
     if (text.includes("FAIL_FIXTURE")) {
       res.writeHead(502).end();
       return;
@@ -38,7 +44,30 @@ export async function startAiDouble() {
       return;
     }
     let structured;
-    if (input.questions) {
+    if (Array.isArray(content)) {
+      if (
+        !content.some(
+          (part) =>
+            part.type === "image_url" &&
+            /^data:image\/(png|jpeg|webp);base64,/.test(part.image_url?.url),
+        )
+      ) {
+        res.writeHead(400).end();
+        return;
+      }
+      structured = {
+        choices: [
+          {
+            finish_reason: text.includes("INVALID_FIXTURE") ? "length" : "stop",
+            message: {
+              role: "assistant",
+              content: "A small teal sailboat sits on calm blue water.",
+              refusal: null,
+            },
+          },
+        ],
+      };
+    } else if (input.questions) {
       if (
         !["clef", "clef-flash"].includes(input.model) ||
         input.questions.team.type !== "choice" ||

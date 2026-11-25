@@ -15,8 +15,9 @@ let passed = false;
 let deployedRevision;
 try {
   assert(
-    ["--structured", "--image", "--speech"].filter((flag) => process.argv.includes(flag)).length <=
-      1,
+    ["--structured", "--image", "--speech", "--caption"].filter((flag) =>
+      process.argv.includes(flag),
+    ).length <= 1,
     "Choose one acceptance mode",
   );
   const origin = new URL(environment.STAGING_SAAS_SITE_URL);
@@ -76,25 +77,51 @@ try {
   assert.equal(await credits(owner), 10);
   const kinds = process.argv.includes("--speech")
     ? ["speech"]
-    : process.argv.includes("--structured")
-      ? ["taglines", "decision"]
-      : process.argv.includes("--image")
-        ? ["summarize", "image"]
-        : ["summarize"];
+    : process.argv.includes("--caption")
+      ? ["caption"]
+      : process.argv.includes("--structured")
+        ? ["taglines", "decision"]
+        : process.argv.includes("--image")
+          ? ["summarize", "image"]
+          : ["summarize"];
   for (const kind of kinds) {
     phase = `${kind}-submission`;
     const before = await credits(owner);
     const key = randomUUID();
+    let fileId;
+    if (kind === "caption") {
+      const form = new FormData();
+      form.set(
+        "file",
+        new Blob([readFileSync(new URL("../tests/fixtures/caption.png", import.meta.url))], {
+          type: "image/png",
+        }),
+        "caption.png",
+      );
+      const upload = await fetch(new URL("/api/files/upload", origin), {
+        method: "POST",
+        headers: { Origin: origin.origin, Cookie: owner.cookie },
+        body: form,
+        redirect: "error",
+        signal: AbortSignal.timeout(30000),
+      });
+      assert.equal(upload.status, 201);
+      fileId = (await upload.json()).id;
+      assert.equal((await request(`/api/files/${fileId}/download`, other)).status, 404);
+    }
     const input = {
       kind,
+      ...(kind === "caption" ? { fileId, captionStyle: "brief" } : {}),
       text:
-        kind === "image"
-          ? "A small teal sailboat on calm water, simple illustration"
-          : kind === "taglines"
-            ? "Sextant helps small teams launch independent websites with shared authentication, billing and content tools."
-            : kind === "decision"
-              ? "Checkout has failed for every customer for the past hour. Nobody can place orders. Please help restore service."
-              : "Sextant now stores background generation tasks. Repeated requests share one task. Failed tasks return their reserved credit.",
+        kind === "caption"
+          ? "Describe the visible content."
+          : kind === "image"
+            ? "A small teal sailboat on calm water, simple illustration"
+            : kind === "taglines"
+              ? "Sextant helps small teams launch independent websites with shared authentication, billing and content tools."
+              : kind === "decision"
+                ? "Checkout has failed for every customer for the past hour. Nobody can place orders. Please help restore service."
+                : "Sextant now stores background generation tasks. Repeated requests share one task. Failed tasks return their reserved credit.",
     };
     const responses = await Promise.all(
       Array.from({ length: 2 }, () => request("/api/ai/tasks", owner, input, key)),

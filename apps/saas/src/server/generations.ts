@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ownedImageDataUrl } from "./generation-image-input";
 import { uploadFile, deleteFile, fileQuota } from "./files";
 import { getEnv } from "./env";
 import { getStore } from "./data";
@@ -39,9 +40,13 @@ export function generationAvailable() {
       env.AI_TEST_BASE_URL === "http://127.0.0.1:3402"),
   );
 }
-async function invoke(input: GenerationRequest): Promise<unknown> {
+async function invoke(input: GenerationRequest, userId: string): Promise<unknown> {
   const env = getEnv();
-  const payload = generationPayload(input);
+  const image =
+    input.kind === "caption"
+      ? await ownedImageDataUrl(getStore().files, env.BUCKET, userId, input.fileId!)
+      : undefined;
+  const payload = generationPayload(input, image);
   let out: unknown;
   if (env.AI_TEST_BASE_URL) {
     if (
@@ -129,7 +134,7 @@ export async function processGeneration(id: string) {
     if (task.model !== generationModel(input))
       throw new Error("Generation model configuration changed");
     stage = "inference";
-    const output = await invoke(input);
+    const output = await invoke(input, task.userId);
     stage = "output";
     let result: string;
     if (input.kind === "speech") {
