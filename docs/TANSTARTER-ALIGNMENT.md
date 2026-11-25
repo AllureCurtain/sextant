@@ -41,7 +41,8 @@ contract coverage distinguished in the linked acceptance documents.
 Issue #56 remains open solely for observed independent scheduled execution;
 manual monitor runs and state continuity, both authorized inbox receipts, hosted
 D1/R2 recovery and bounded workload checks have passed. Ongoing alert emails
-remain disabled. #23 and #57 remain explicitly owner-deferred. Optional benchmark
+remain disabled. #23 remains explicitly owner-deferred. The owner subsequently resumed #57 for
+first-party ReleaseKit validation; see `RELEASEKIT-VALIDATION.md`. Optional benchmark
 features below are separate scope rather than claims of complete TanStarter parity.
 
 ## Work order and closure evidence
@@ -64,9 +65,10 @@ features below are separate scope rather than claims of complete TanStarter pari
 **#23 stays open** until the owner performs actual Google consent. Existing
 signed-provider CI coverage and safe diagnostics remain useful but do not close it.
 
-**#57 is deferred by the owner on 2026-11-25.** ReleaseKit remains a proposed
-independent product and a later test of the template. The current milestone is
-Sextant template completion, not simultaneous product development.
+**#57 resumed later on 2026-11-25.** After the template follow-up, the owner selected
+ReleaseKit as an independent first-party product. Its code and resources live in
+`AllureCurtain/releasekit`; reusable defects return through template PRs. Product
+acceptance and commercial launch remain separate milestones.
 
 At review start there were four open issues (#23, #55, #56 and #57), no open PRs,
 and uncommitted AI work. #58 tracks this reconciliation; #59-#61 record newly

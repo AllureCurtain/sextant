@@ -443,3 +443,20 @@ and keep unsubscribe consistent with the latest intent. Support current Resend
 Contacts and Beehiiv contracts, remove unsupported MailCheap behavior, and keep
 local mode the default. No broadcast or remote acceptance is implied. Scope CORS
 to public preference endpoints for the independently deployed Astro form.
+
+## 2026-11-25 — First-party ReleaseKit validation resumes
+
+After the template follow-up merged, the owner explicitly selected ReleaseKit
+as a real overseas website built with Sextant. Resume #57 in the independent
+private AllureCurtain/releasekit repository, starting with clean revision b61ad4a.
+Product-specific code stays there; reusable setup/runtime defects return here
+through focused issues and PRs. #56 remains open for real scheduled execution.
+
+## 2026-11-25 — Temporary staging Cron allocation
+
+The owner approved pausing the five-minute schedule on
+`sextant-staging-postgres-saas` to free one of the account's five Cron slots for
+the independent ReleaseKit preview. Requests and queue consumers remain active;
+scheduled recovery on PostgreSQL staging is paused. Retain its desired config
+and record the live exception in `RELEASEKIT-VALIDATION.md`. Coordinate the slot
+before staging redeployment or restoration. No paid upgrade was authorized.
