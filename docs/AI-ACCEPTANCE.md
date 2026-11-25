@@ -94,3 +94,26 @@ Official contracts checked during implementation:
 Provider terms, model access and real inference charges are the deploying owner's
 responsibility. One template credit is an application accounting unit, not a
 provider price.
+
+### Observed structured acceptance
+
+At source revision `c5bd9f3e413722155a259acc5cfab5880f8d0bec`, the focused
+change passed 208 unit tests after the launch-configuration rebase, format/lint,
+typechecks and the SaaS build. D1 Worker acceptance passed 46 tests with six
+expected mode/provider skips; the browser suite passed 28 with two optional
+analytics skips. Desktop and 390px mobile review confirmed readable structured
+results without horizontal overflow. Both database CI jobs passed on the prior
+source-equivalent feature commit; the rebased PR must also pass before merge.
+
+Dedicated PostgreSQL staging completed real Workers AI acceptance at
+`2026-11-25T16:33:57Z` using that revision. One tagline task and one Clef decision
+task each persisted their result, rejected cross-user access, and returned the
+same task for three submissions with exactly one reserved/committed credit.
+Observed polling/check elapsed times were 11.633 s and 10.919 s respectively,
+not inference benchmarks. Clef Flash remains covered by controlled contracts,
+not this hosted run. No provider plan upgrade or external email was involved.
+
+The staging deployment used a separate generated config with an empty Cron list,
+preserving the owner's PostgreSQL staging pause for ReleaseKit. The desired
+five-minute source configuration stays intact; restoring that schedule still
+requires coordinating the account's existing allocation.

@@ -69,3 +69,9 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 46  | Safe template update review for independent project history (#83)              | done     |
 | 47  | Guided origins and GitHub deployment configuration (#86)                       | done     |
 | 48  | Saved taglines and typed AI decisions (#88)                                    | active   |
+| 49  | Saved text-to-speech examples (#90)                                            | planned  |
+| 50  | Owned image captioning examples (#91)                                          | planned  |
+| 51  | Saved image editing examples (#92)                                             | planned  |
+| 52  | Source-linked web search examples (#93)                                        | planned  |
+| 53  | Complete translation language controls (#94)                                   | planned  |
+| 54  | Reconcile template claims and benchmark closure (#95)                          | planned  |
