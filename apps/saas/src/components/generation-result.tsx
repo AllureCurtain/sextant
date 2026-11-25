@@ -6,16 +6,24 @@ const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 export function GenerationResult({ task }: { task: GenerationTask }) {
   if (!task.result) return null;
   if (task.kind === "speech") return <SpeechResult url={task.result} />;
-  if (task.kind === "image")
+  if (task.kind === "image" || task.kind === "edit-image")
     return (
-      <a
-        href={task.result}
-        className="text-sm text-accent-700 underline"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Open saved image
-      </a>
+      <div className="space-y-3">
+        <img
+          src={task.result}
+          alt="Saved generated image"
+          loading="lazy"
+          className="max-h-96 max-w-full rounded-lg border border-border object-contain"
+        />
+        <a
+          href={task.result}
+          className="text-sm text-accent-700 underline"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open saved image
+        </a>
+      </div>
     );
   if (task.kind === "taglines" || task.kind === "decision") {
     try {

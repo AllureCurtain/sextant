@@ -12,15 +12,33 @@ export async function startAiDouble() {
       res.writeHead(404).end();
       return;
     }
-    let body = "";
+    const chunks = [];
+    let bodyLength = 0;
     for await (const chunk of req) {
-      body += chunk;
-      if (body.length > 100000) {
+      chunks.push(chunk);
+      bodyLength += chunk.length;
+      if (bodyLength > 6000000) {
         res.writeHead(413).end();
         return;
       }
     }
-    const input = JSON.parse(body);
+    const body = Buffer.concat(chunks);
+    let input;
+    if (req.headers["content-type"]?.startsWith("multipart/form-data;")) {
+      const form = await new Response(body, {
+        headers: { "content-type": req.headers["content-type"] },
+      }).formData();
+      const source = form.get("input_image_0");
+      if (
+        form.get("width") !== "512" ||
+        form.get("height") !== "512" ||
+        (source && !(source instanceof File))
+      ) {
+        res.writeHead(400).end();
+        return;
+      }
+      input = { prompt: form.get("prompt") };
+    } else input = JSON.parse(body.toString());
     calls++;
     const content = input.messages?.at(-1)?.content;
     const text =
@@ -116,7 +134,13 @@ export async function startAiDouble() {
       JSON.stringify(
         structured ??
           (input.prompt
-            ? { image: "/9j/2Q==" }
+            ? {
+                image: text.includes("INVALID_FIXTURE")
+                  ? "/9j/2Q=="
+                  : readFileSync(
+                      new URL("../tests/fixtures/generated-image.jpg", import.meta.url),
+                    ).toString("base64"),
+              }
             : text.includes("EMPTY_FIXTURE")
               ? { response: "" }
               : { response: "Fixture summary: " + text.slice(0, 80) }),

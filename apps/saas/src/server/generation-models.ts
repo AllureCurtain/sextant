@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { imageModelName, imageForm, multipartImagePayload } from "./generation-image-edit";
 import { SPEECH_MODEL } from "./generation-audio";
 import { decisionResultSchema, severityLevels, taglinesResultSchema } from "../lib/ai-results";
 import type { GenerationRequest } from "./api";
@@ -9,11 +10,11 @@ export const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export function generationModel(input: GenerationRequest) {
   if (input.kind === "speech") return SPEECH_MODEL;
   if (input.kind === "caption") return CAPTION_MODEL;
-  return input.kind === "image"
-    ? IMAGE_MODEL
-    : input.kind === "decision"
-      ? `@cf/cloudflare/${input.decisionModel ?? "clef"}`
-      : TEXT_MODEL;
+  if (input.kind === "image" || input.kind === "edit-image")
+    return imageModelName(
+      input.imageModel ?? (input.kind === "edit-image" ? "klein-4b" : "schnell"),
+    );
+  return input.kind === "decision" ? `@cf/cloudflare/${input.decisionModel ?? "clef"}` : TEXT_MODEL;
 }
 export function generationPayload(input: GenerationRequest, imageDataUrl?: string) {
   if (input.kind === "caption") {
@@ -48,7 +49,11 @@ export function generationPayload(input: GenerationRequest, imageDataUrl?: strin
   }
   if (input.kind === "speech")
     return { text: input.text, speaker: input.voice ?? "luna", encoding: "mp3" as const };
-  if (input.kind === "image") return { prompt: input.text, steps: 4 };
+  if (input.kind === "edit-image") throw new Error("Owned image is required for editing");
+  if (input.kind === "image")
+    return input.imageModel && input.imageModel !== "schnell"
+      ? multipartImagePayload(imageForm(input.text))
+      : { prompt: input.text, steps: 4 };
   if (input.kind === "decision")
     return {
       model: input.decisionModel ?? "clef",

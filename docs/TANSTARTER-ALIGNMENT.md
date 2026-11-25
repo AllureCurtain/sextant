@@ -181,3 +181,12 @@ caption PR. Owned file validation and complete-result validation reuse durable
 task isolation, idempotency and refunds. Controlled and hosted acceptance evidence
 belongs in `AI-ACCEPTANCE.md`; real caption inference, private persistence and one-credit settlement passed
 at `2026-11-25T17:17:12.687Z`. PR #97 still requires final combined CI before merge. Image editing, search and expanded translation remain #92–#94.
+
+## Image editing and model choice follow-up (#92)
+
+The focused editing work adds private single-image edits, style presets, saved
+preview/download and Flux 2 Klein 4B/9B model choices. Flux Schnell remains the
+generation default. Workers AI supplies the editing capability; fal-specific
+provider integration is an intentional difference, not implemented support.
+Acceptance must distinguish contract probes, controlled browser/database tests
+and the dedicated hosted queue/credit run in `AI-ACCEPTANCE.md`.

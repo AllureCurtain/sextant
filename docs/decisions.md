@@ -597,3 +597,17 @@ instructions. Reject truncated, refused, empty or oversized output and release
 the task credit. Signature inspection is deliberately not claimed as full image
 decoding. Text within images and generated descriptions are untrusted content;
 results are text for human review and never trigger actions.
+
+## 2026-11-25 — Private reference images and Klein model choice (#92)
+
+Implement editing through the documented Workers AI Flux 2 Klein multipart
+contract, reusing owned image input and durable settlement. Keep Schnell as the
+generation default and offer Klein 4B/9B for generation or single-reference edits.
+The template intentionally uses Cloudflare for editing rather than adding a fal
+account dependency; this is capability equivalence, not a claim of fal support.
+
+Resize local edit inputs in the browser before upload, and enforce provider input
+dimensions on the server. Use a fixed 512-square output to bound example work.
+Validate JPEG/PNG result size and dimension headers before storage; keep source
+files and result files separate. Private downloads, quota limits, cleanup and
+one integer credit per task remain unchanged across model choices.

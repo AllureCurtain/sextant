@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { ownedImageDataUrl } from "./generation-image-input";
+import { imageForm, multipartImagePayload } from "./generation-image-edit";
+import { generatedImage } from "./generation-image-output";
+import { ownedImage, ownedImageDataUrl } from "./generation-image-input";
 import { uploadFile, deleteFile, fileQuota } from "./files";
 import { getEnv } from "./env";
 import { getStore } from "./data";
@@ -46,7 +48,16 @@ async function invoke(input: GenerationRequest, userId: string): Promise<unknown
     input.kind === "caption"
       ? await ownedImageDataUrl(getStore().files, env.BUCKET, userId, input.fileId!)
       : undefined;
-  const payload = generationPayload(input, image);
+  const payload =
+    input.kind === "edit-image"
+      ? multipartImagePayload(
+          imageForm(
+            input.text,
+            await ownedImage(getStore().files, env.BUCKET, userId, input.fileId!),
+            input.editStyle,
+          ),
+        )
+      : generationPayload(input, image);
   let out: unknown;
   if (env.AI_TEST_BASE_URL) {
     if (
@@ -57,8 +68,10 @@ async function invoke(input: GenerationRequest, userId: string): Promise<unknown
       throw new Error("Invalid test provider");
     const response = await fetch(env.AI_TEST_BASE_URL + "/run", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      headers: {
+        "Content-Type": "multipart" in payload ? payload.multipart.contentType : "application/json",
+      },
+      body: "multipart" in payload ? payload.multipart.body : JSON.stringify(payload),
       signal: AbortSignal.timeout(90000),
     });
     if (!response.ok) throw new Error("Inference unavailable");
@@ -149,25 +162,14 @@ export async function processGeneration(id: string) {
       );
       fileId = file.id;
       result = `/api/files/${file.id}/download`;
-    } else if (input.kind === "image") {
-      const { image } = z
-        .object({
-          image: z
-            .string()
-            .min(4)
-            .max(14000000)
-            .regex(/^[A-Za-z0-9+/]*={0,2}$/),
-        })
-        .parse(output);
-      const bytes = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
-      if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff)
-        throw new Error("Invalid image output");
+    } else if (input.kind === "image" || input.kind === "edit-image") {
+      const image = generatedImage(output);
       stage = "storage";
       const file = await uploadFile(
         getStore().files,
         getEnv().BUCKET,
         task.userId,
-        new File([bytes], "generated-image.jpg", { type: "image/jpeg" }),
+        new File([image.bytes], `generated-image.${image.extension}`, { type: image.contentType }),
         fileQuota(getEnv()),
       );
       fileId = file.id;

@@ -15,11 +15,18 @@ let passed = false;
 let deployedRevision;
 try {
   assert(
-    ["--structured", "--image", "--speech", "--caption"].filter((flag) =>
+    ["--structured", "--image", "--speech", "--caption", "--edit"].filter((flag) =>
       process.argv.includes(flag),
     ).length <= 1,
     "Choose one acceptance mode",
   );
+  const modelIndex = process.argv.indexOf("--model");
+  const imageModel = modelIndex >= 0 ? process.argv[modelIndex + 1] : undefined;
+  if (modelIndex >= 0) {
+    assert(process.argv.includes("--edit") || process.argv.includes("--image"));
+    assert(["schnell", "klein-4b", "klein-9b"].includes(imageModel));
+    assert(!process.argv.includes("--edit") || imageModel !== "schnell");
+  }
   const origin = new URL(environment.STAGING_SAAS_SITE_URL);
   assert.equal(origin.protocol, "https:");
   assert.match(origin.hostname, /^sextant-staging(?:-postgres)?-saas\.[a-z0-9-]+\.workers\.dev$/);
@@ -75,21 +82,23 @@ try {
   const owner = await register(),
     other = await register();
   assert.equal(await credits(owner), 10);
-  const kinds = process.argv.includes("--speech")
-    ? ["speech"]
-    : process.argv.includes("--caption")
-      ? ["caption"]
-      : process.argv.includes("--structured")
-        ? ["taglines", "decision"]
-        : process.argv.includes("--image")
-          ? ["summarize", "image"]
-          : ["summarize"];
+  const kinds = process.argv.includes("--edit")
+    ? ["edit-image"]
+    : process.argv.includes("--speech")
+      ? ["speech"]
+      : process.argv.includes("--caption")
+        ? ["caption"]
+        : process.argv.includes("--structured")
+          ? ["taglines", "decision"]
+          : process.argv.includes("--image")
+            ? ["summarize", "image"]
+            : ["summarize"];
   for (const kind of kinds) {
     phase = `${kind}-submission`;
     const before = await credits(owner);
     const key = randomUUID();
     let fileId;
-    if (kind === "caption") {
+    if (kind === "caption" || kind === "edit-image") {
       const form = new FormData();
       form.set(
         "file",
@@ -112,16 +121,22 @@ try {
     const input = {
       kind,
       ...(kind === "caption" ? { fileId, captionStyle: "brief" } : {}),
+      ...(kind === "edit-image"
+        ? { fileId, editStyle: "watercolor", imageModel: imageModel ?? "klein-4b" }
+        : {}),
+      ...(kind === "image" && imageModel ? { imageModel } : {}),
       text:
-        kind === "caption"
-          ? "Describe the visible content."
-          : kind === "image"
-            ? "A small teal sailboat on calm water, simple illustration"
-            : kind === "taglines"
-              ? "Sextant helps small teams launch independent websites with shared authentication, billing and content tools."
-              : kind === "decision"
-                ? "Checkout has failed for every customer for the past hour. Nobody can place orders. Please help restore service."
-                : "Sextant now stores background generation tasks. Repeated requests share one task. Failed tasks return their reserved credit.",
+        kind === "edit-image"
+          ? "Keep the teal boat and red sail from image 0."
+          : kind === "caption"
+            ? "Describe the visible content."
+            : kind === "image"
+              ? "A small teal sailboat on calm water, simple illustration"
+              : kind === "taglines"
+                ? "Sextant helps small teams launch independent websites with shared authentication, billing and content tools."
+                : kind === "decision"
+                  ? "Checkout has failed for every customer for the past hour. Nobody can place orders. Please help restore service."
+                  : "Sextant now stores background generation tasks. Repeated requests share one task. Failed tasks return their reserved credit.",
     };
     const responses = await Promise.all(
       Array.from({ length: 2 }, () => request("/api/ai/tasks", owner, input, key)),
@@ -166,7 +181,7 @@ try {
       assert.equal(result.answers.severity.type, "score");
       assert(result.answers.urgent.noul >= 0 && result.answers.urgent.noul <= 1);
     }
-    if (kind === "image" || kind === "speech") {
+    if (kind === "image" || kind === "speech" || kind === "edit-image") {
       assert.match(task.result, /^\/api\/files\/[0-9a-f-]+\/download$/);
       const file = await request(task.result, owner);
       assert.equal(file.status, 200);
@@ -195,6 +210,7 @@ try {
     assert(listing.some((row) => row.id === id && row.result === task.result));
     checks.push({
       kind,
+      ...(kind === "edit-image" ? { model: imageModel ?? "klein-4b" } : {}),
       repeatedRequests: 3,
       reservedCredits: 1,
       settledCredits: 1,

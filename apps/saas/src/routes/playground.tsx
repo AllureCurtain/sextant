@@ -12,6 +12,7 @@ import {
   Megaphone,
   AudioLines,
   ScanEye,
+  Paintbrush,
 } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
 import { useEntitlement } from "#/lib/api";
@@ -22,6 +23,7 @@ import { speechVoices, type speechVoiceSchema } from "#/lib/ai-speech";
 import type { z } from "zod";
 import { Label } from "#/components/ui/label";
 import { CAPTION_STYLES, type CAPTION_STYLE_VALUES } from "#/lib/ai-caption";
+import { IMAGE_MODELS, EDIT_STYLES, type ImageModel, type EditStyle } from "#/lib/ai-image";
 import { GenerationImageUpload } from "#/components/generation-image-upload";
 import { GenerationResult } from "#/components/generation-result";
 import {
@@ -41,6 +43,7 @@ const TABS = [
   { key: "decision", label: "Decision", icon: ListChecks },
   { key: "speech", label: "Speech", icon: AudioLines },
   { key: "caption", label: "Caption", icon: ScanEye },
+  { key: "edit-image", label: "Edit image", icon: Paintbrush },
 ] as const;
 const LANGUAGES = [
   ["fr", "French"],
@@ -79,6 +82,8 @@ function Playground() {
   const [targetLang, setTargetLang] = useState("fr");
   const [voice, setVoice] = useState<z.infer<typeof speechVoiceSchema>>("luna");
   const [decisionModel, setDecisionModel] = useState<"clef" | "clef-flash">("clef");
+  const [imageModel, setImageModel] = useState<ImageModel>("schnell");
+  const [editStyle, setEditStyle] = useState<EditStyle>("custom");
   const [fileId, setFileId] = useState<string | null>(null);
   const [captionStyle, setCaptionStyle] = useState<(typeof CAPTION_STYLE_VALUES)[number]>("brief");
   const [submitting, setSubmitting] = useState(false);
@@ -106,7 +111,7 @@ function Playground() {
   async function submit() {
     if (
       (kind !== "caption" && !text.trim()) ||
-      (kind === "caption" && !fileId) ||
+      ((kind === "caption" || kind === "edit-image") && !fileId) ||
       submitting ||
       !session
     )
@@ -115,6 +120,14 @@ function Playground() {
       kind,
       text: text.trim() || "Describe this image.",
       ...(kind === "caption" ? { fileId: fileId!, captionStyle } : {}),
+      ...(kind === "image" ? { imageModel } : {}),
+      ...(kind === "edit-image"
+        ? {
+            fileId: fileId!,
+            editStyle,
+            imageModel: imageModel === "schnell" ? "klein-4b" : imageModel,
+          }
+        : {}),
       ...(kind === "translate" ? { targetLang } : {}),
       ...(kind === "decision" ? { decisionModel } : {}),
       ...(kind === "speech" ? { voice } : {}),
@@ -190,22 +203,63 @@ function Playground() {
         <CardHeader>
           <CardTitle>{TABS.find((tab) => tab.key === kind)?.label}</CardTitle>
           <CardDescription>
-            {kind === "caption"
-              ? "Describe an uploaded image, or create alt text. Review the output for accuracy."
-              : kind === "image"
-                ? "Describe an image to create. The result is saved in your files."
-                : kind === "taglines"
-                  ? "Describe your product to create five distinct marketing taglines."
-                  : kind === "decision"
-                    ? "Evaluate a support ticket for urgency, team and severity. Review the result before taking action."
-                    : kind === "speech"
-                      ? "Turn short English text into saved audio. Choose a voice and listen when it is ready."
-                      : kind === "chat"
-                        ? "Ask a question. Each request is independent."
-                        : "Paste source text to create a saved result."}
+            {kind === "edit-image"
+              ? "Upload an image and describe your changes. The edited result is saved separately in your files."
+              : kind === "caption"
+                ? "Describe an uploaded image, or create alt text. Review the output for accuracy."
+                : kind === "image"
+                  ? "Describe an image to create. The result is saved in your files."
+                  : kind === "taglines"
+                    ? "Describe your product to create five distinct marketing taglines."
+                    : kind === "decision"
+                      ? "Evaluate a support ticket for urgency, team and severity. Review the result before taking action."
+                      : kind === "speech"
+                        ? "Turn short English text into saved audio. Choose a voice and listen when it is ready."
+                        : kind === "chat"
+                          ? "Ask a question. Each request is independent."
+                          : "Paste source text to create a saved result."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {(kind === "image" || kind === "edit-image") && (
+            <div className="space-y-1.5">
+              <Label htmlFor="image-model">Image model</Label>
+              <select
+                id="image-model"
+                value={kind === "edit-image" && imageModel === "schnell" ? "klein-4b" : imageModel}
+                onChange={(event) => setImageModel(event.target.value as ImageModel)}
+                className="h-10 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm"
+              >
+                {IMAGE_MODELS.filter(([key]) => kind !== "edit-image" || key !== "schnell").map(
+                  ([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+          )}
+          {kind === "edit-image" && (
+            <>
+              <GenerationImageUpload key="edit" onChange={setFileId} maxDimension={511} />
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-style">Edit style</Label>
+                <select
+                  id="edit-style"
+                  value={editStyle}
+                  onChange={(event) => setEditStyle(event.target.value as EditStyle)}
+                  className="h-10 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm"
+                >
+                  {EDIT_STYLES.map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
           {kind === "caption" && (
             <>
               <GenerationImageUpload onChange={setFileId} />
@@ -228,24 +282,26 @@ function Playground() {
           )}
           <div className="space-y-1.5">
             <Label htmlFor="generation-input">
-              {kind === "caption"
-                ? "Additional instructions (optional)"
-                : kind === "image"
-                  ? "Image prompt"
-                  : kind === "taglines"
-                    ? "Product description"
-                    : kind === "decision"
-                      ? "Support ticket"
-                      : kind === "speech"
-                        ? "Text to speak"
-                        : "Source or question"}
+              {kind === "edit-image"
+                ? "Edit instructions"
+                : kind === "caption"
+                  ? "Additional instructions (optional)"
+                  : kind === "image"
+                    ? "Image prompt"
+                    : kind === "taglines"
+                      ? "Product description"
+                      : kind === "decision"
+                        ? "Support ticket"
+                        : kind === "speech"
+                          ? "Text to speak"
+                          : "Source or question"}
             </Label>
             <textarea
               id="generation-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
               maxLength={
-                kind === "image" || kind === "speech" || kind === "caption"
+                kind === "image" || kind === "edit-image" || kind === "speech" || kind === "caption"
                   ? 1000
                   : kind === "taglines"
                     ? 2000
@@ -334,14 +390,21 @@ function Playground() {
           <Button
             variant="primary"
             onClick={() => void submit()}
-            disabled={submitting || (kind === "caption" ? !fileId : !text.trim())}
+            disabled={
+              submitting ||
+              (kind === "caption"
+                ? !fileId
+                : kind === "edit-image"
+                  ? !fileId || !text.trim()
+                  : !text.trim())
+            }
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? "Submitting…" : "Generate · 1 credit"}
           </Button>
           <p className="text-xs text-ink-3">
             Up to three active tasks. Repeating the same submission returns its saved result; change
-            your input to create another. Image editing is not available.
+            your input to create another. Review generated images before publishing.
           </p>
         </CardContent>
       </Card>
