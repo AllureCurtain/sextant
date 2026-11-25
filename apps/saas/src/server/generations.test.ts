@@ -108,7 +108,7 @@ test("model failures do not disclose source or provider credentials", async () =
   inference.mockRejectedValueOnce(new Error("private source and provider-secret"));
   await processGeneration(task.id);
   expect(vi.mocked(console.error).mock.calls).toEqual([
-    [JSON.stringify({ event: "generation_failed" })],
+    [JSON.stringify({ event: "generation_failed", stage: "inference" })],
   ]);
   expect(tasks.settle).toHaveBeenCalledExactlyOnceWith(
     task.id,
