@@ -1203,3 +1203,13 @@ and `pnpm test:postgres:payment-alerts:config` (PostgreSQL). These start isolate
 Workers with alerts disabled and with missing provider configuration, proving
 settlement still succeeds without an alert or duplicate grant.
 Use `pnpm test:integration --payment-alerts` for focused delivery/recovery checks.
+
+### Private file upload policy and pages (#106)
+
+`FILE_MAX_BYTES` sets a positive user-upload byte limit up to 10485760 (default).
+`FILE_ALLOWED_EXTENSIONS` is an optional comma-separated extension list; empty
+allows every extension. Invalid policy fails closed. See [Storage](STORAGE.md)
+for private folder fields, pagination cursors, quota semantics and AI exceptions.
+
+Run `pnpm test:storage` or `pnpm test:postgres:storage` to verify configured upload
+limits through the actual Worker with isolated storage.

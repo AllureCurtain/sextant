@@ -1,3 +1,11 @@
+import {
+  fileFolderSchema,
+  filePageQuerySchema,
+  filePositionSchema,
+  filePolicySchema,
+  HARD_FILE_BYTES,
+  type FilePolicy,
+} from "../lib/file-contract";
 import type { AppStore, FileQuota, FileRecord } from "./data/contracts";
 import { uploadMetadataSchema } from "./api";
 import type { Env } from "./env";
@@ -10,8 +18,71 @@ export class FileError extends Error {
     super(message);
   }
 }
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024;
+export function uploadPolicy(
+  env: Pick<Env, "FILE_MAX_BYTES" | "FILE_ALLOWED_EXTENSIONS">,
+): FilePolicy {
+  const raw = env.FILE_MAX_BYTES;
+  if (raw !== undefined && !/^[1-9]\d*$/.test(raw))
+    throw new FileError(503, "storage configuration unavailable");
+  const extensions = env.FILE_ALLOWED_EXTENSIONS?.trim()
+    ? env.FILE_ALLOWED_EXTENSIONS.split(",").map((value) =>
+        value.trim().toLowerCase().replace(/^\./, ""),
+      )
+    : [];
+  const parsed = filePolicySchema.safeParse({
+    maxBytes: raw === undefined ? HARD_FILE_BYTES : Number(raw),
+    extensions: [...new Set(extensions)],
+  });
+  if (!parsed.success) throw new FileError(503, "storage configuration unavailable");
+  return parsed.data;
+}
+export async function listFilePage(
+  store: AppStore["files"],
+  userId: string,
+  query: unknown,
+  policy: FilePolicy,
+) {
+  const parsed = filePageQuerySchema.safeParse(query);
+  if (!parsed.success) throw new FileError(400, "invalid file page");
+  let after;
+  try {
+    after = parsed.data.cursor
+      ? filePositionSchema.parse(
+          JSON.parse(atob(parsed.data.cursor.replace(/-/g, "+").replace(/_/g, "/"))),
+        )
+      : undefined;
+  } catch {
+    throw new FileError(400, "invalid file cursor");
+  }
+  const rows = await store.page(userId, parsed.data.limit, after);
+  const visible = rows.slice(0, parsed.data.limit),
+    last = visible.at(-1);
+  return {
+    files: visible.map((f) => ({
+      id: f.id,
+      name: f.name,
+      folder: fileFolder(f.key, userId),
+      contentType: f.contentType,
+      sizeBytes: f.sizeBytes,
+      createdAt: Number(f.createdAt),
+    })),
+    nextCursor:
+      rows.length > visible.length && last
+        ? btoa(JSON.stringify({ createdAt: Number(last.createdAt), id: last.id }))
+            .replace(/\+/g, "-")
+            .replace(/\//g, "_")
+            .replace(/=+$/, "")
+        : null,
+    policy,
+  };
+}
+function fileFolder(key: string, userId: string) {
+  const prefix = `files/v1/${userId}/`;
+  const value = key.startsWith(prefix)
+    ? key.slice(prefix.length).split("/").slice(0, -1).join("/")
+    : "";
+  return fileFolderSchema.safeParse(value).success ? value : "";
+}
 
 export function fileQuota(env: Pick<Env, "FILE_QUOTA_BYTES" | "FILE_QUOTA_COUNT">): FileQuota {
   const number = (value: string | undefined, fallback: number) => {
@@ -27,11 +98,15 @@ export function fileQuota(env: Pick<Env, "FILE_QUOTA_BYTES" | "FILE_QUOTA_COUNT"
 }
 
 /** Bound bytes even when a client omits or lies about Content-Length. */
-export async function readUpload(request: Request): Promise<File> {
+export async function readUpload(
+  request: Request,
+  policy = uploadPolicy({}),
+): Promise<{ file: File; folder: string }> {
+  const MAX_BODY_BYTES = policy.maxBytes + 64 * 1024;
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data;"))
     throw new FileError(400, "expected multipart form data");
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES)
-    throw new FileError(413, "upload too large (10 MB max)");
+    throw new FileError(413, "upload exceeds the configured file limit");
   const reader = request.body?.getReader();
   if (!reader) throw new FileError(400, "missing upload body");
   let length = 0;
@@ -43,7 +118,7 @@ export async function readUpload(request: Request): Promise<File> {
       length += value.byteLength;
       if (length > MAX_BODY_BYTES) {
         await reader.cancel();
-        throw new FileError(413, "upload too large (10 MB max)");
+        throw new FileError(413, "upload exceeds the configured file limit");
       }
       chunks.push(value);
     }
@@ -57,9 +132,22 @@ export async function readUpload(request: Request): Promise<File> {
       headers: { "content-type": request.headers.get("content-type")! },
     }).formData();
     const file = form.get("file");
-    if (!(file instanceof File) || [...form.keys()].length !== 1)
-      throw new FileError(400, "expected one file");
-    if (file.size > MAX_FILE_BYTES) throw new FileError(413, "file too large (10 MB max)");
+    const fields = [...form.keys()];
+    const folder = fileFolderSchema.safeParse(form.get("folder") ?? "");
+    if (
+      !(file instanceof File) ||
+      form.getAll("file").length !== 1 ||
+      form.getAll("folder").length > 1 ||
+      fields.some((key) => key !== "file" && key !== "folder")
+    )
+      throw new FileError(400, "expected one file and an optional folder");
+    if (!folder.success)
+      throw new FileError(400, "invalid folder; use up to four lowercase segments");
+    if (file.size > policy.maxBytes)
+      throw new FileError(413, `file exceeds the ${policy.maxBytes}-byte limit`);
+    const extension = file.name.includes(".") ? file.name.split(".").at(-1)!.toLowerCase() : "";
+    if (policy.extensions.length && !policy.extensions.includes(extension))
+      throw new FileError(400, "file extension is not allowed");
     if (
       !uploadMetadataSchema.safeParse({
         name: file.name,
@@ -68,7 +156,7 @@ export async function readUpload(request: Request): Promise<File> {
       }).success
     )
       throw new FileError(400, "invalid file metadata");
-    return file;
+    return { file, folder: folder.data };
   } catch (error) {
     if (error instanceof FileError) throw error;
     throw new FileError(400, "invalid multipart upload");
@@ -89,13 +177,15 @@ export async function uploadFile(
   userId: string,
   file: File,
   quota: FileQuota,
+  folder = "",
 ) {
+  if (!fileFolderSchema.safeParse(folder).success) throw new FileError(400, "invalid file folder");
   const id = crypto.randomUUID();
   const input = {
     id,
     userId,
     name: file.name,
-    key: `files/v1/${userId}/${id}`,
+    key: `files/v1/${userId}/${folder ? folder + "/" : ""}${id}`,
     contentType: file.type || "application/octet-stream",
     sizeBytes: file.size,
   };

@@ -639,3 +639,11 @@ Use the existing optional Workers KV binding for reusable validated read-through
 Persist a payment-alert row only with a new successful settlement and its credit grant, using the payment identity as the primary key. Keep webhook URLs/signing secrets only in Worker secrets; the row stores a destination hash and minimal payment/product fields. Provider sends happen after commit through Queues and Cron recovery. Disabled or malformed notification configuration cannot prevent payment settlement; malformed configuration emits a fixed diagnostic and does not backfill old payments.
 
 Discord and Feishu do not supply a delivery idempotency key for these webhook calls. Retry only definite rate limits automatically; network errors, 5xx, invalid receipts and interrupted leases require operator reconciliation and explicit duplicate-risk acknowledgement. Stable destination hashes prevent replay to another channel after configuration changes. This provides durable work and payment-event deduplication, not guaranteed exactly-once external messaging.
+
+## 2026-11-25 — Private purpose folders and stable file pages (#106)
+
+Retain owner-prefixed generated R2 keys and derive purpose folders from that key,
+avoiding a schema migration or public folder API. Use creation-time/UUID keyset
+pagination with per-query ownership checks. User upload policy is server-owned,
+fails closed and stays within the existing 10 MiB hard ceiling. AI output and
+image-input validation retain their separate bounded provider contracts.

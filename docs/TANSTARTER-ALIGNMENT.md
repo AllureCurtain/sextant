@@ -231,3 +231,11 @@ the key immediately; the retained revoked row is an intentional audit difference
 from deletion. Sextant uses its existing hash-only application verifier for the
 credit API rather than claiming Better Auth API-key plugin integration. No key
 expiry setting is claimed; the benchmark create dialog documents name only.
+
+## Private storage adoption (#106)
+
+Adds configurable per-file size/extension policy, owner-scoped purpose folders
+and bounded cursor pagination in Settings. Keep the independent quota/recovery
+and private-download contract. See `STORAGE.md`; private grouping intentionally
+differs from arbitrary public folders. New integration/browser tests cover page
+boundaries, deleted cursor rows, ownership and upload feedback.

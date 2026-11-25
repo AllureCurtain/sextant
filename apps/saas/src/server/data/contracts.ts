@@ -1,3 +1,4 @@
+import type { FilePosition } from "../../lib/file-contract";
 import type { AdminUserRow, AdminUsersQuery, AdminUsersPage, AdminUserAction } from "../api";
 import type { NormalizedPaymentEvent } from "../payments/types";
 
@@ -242,6 +243,7 @@ export interface AppStore {
     stale(before: number): Promise<FileRecord[]>;
     hasKey(key: string): Promise<boolean>;
     list(userId: string): Promise<FileRecord[]>;
+    page(userId: string, limit: number, after?: FilePosition): Promise<FileRecord[]>;
     findOwned(id: string, userId: string): Promise<FileRecord | undefined>;
     delete(id: string, userId: string): Promise<void>;
   };

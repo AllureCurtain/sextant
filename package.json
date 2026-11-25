@@ -58,7 +58,9 @@
     "project:update": "node packages/deploy-cli/src/update.ts",
     "project:launch": "node packages/deploy-cli/src/launch.ts",
     "test:payment-alerts:config": "node scripts/test-payment-alert-config.mjs",
-    "test:postgres:payment-alerts:config": "node scripts/test-payment-alert-config.mjs --postgres"
+    "test:postgres:payment-alerts:config": "node scripts/test-payment-alert-config.mjs --postgres",
+    "test:storage": "node scripts/test-runtime.mjs integration --storage-policy",
+    "test:postgres:storage": "node scripts/test-runtime.mjs integration --postgres --storage-policy"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

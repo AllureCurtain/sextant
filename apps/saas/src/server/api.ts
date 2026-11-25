@@ -1,3 +1,9 @@
+export {
+  fileFolderSchema,
+  filePageQuerySchema,
+  filePolicySchema,
+  filePageSchema,
+} from "../lib/file-contract";
 import { z } from "zod";
 import { IMAGE_MODEL_VALUES, EDIT_STYLE_VALUES } from "../lib/ai-image";
 
@@ -263,6 +269,8 @@ export const uploadResponseSchema = z.object({
   name: z.string(),
   sizeBytes: z.number().int(),
 });
+// GET /api/files accepts cursor and limit (1–50, default 20); returns a bounded page and upload policy.
+// POST /api/files/upload accepts one file and optional folder multipart field.
 // Upload: 400 invalid multipart, 413 oversized body/file, 409 quota exhausted,
 // 503 recoverable storage failure. Only ready files appear in lists/downloads.
 

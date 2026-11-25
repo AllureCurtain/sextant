@@ -36,6 +36,8 @@ export interface Env {
   RATE_LIMIT_30?: RateLimit;
   RATE_LIMIT_120?: RateLimit;
 
+  FILE_MAX_BYTES?: string;
+  FILE_ALLOWED_EXTENSIONS?: string;
   FILE_QUOTA_BYTES?: string;
   FILE_QUOTA_COUNT?: string;
   /** Cloudflare Workers AI binding (optional — see wrangler.jsonc). */
