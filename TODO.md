@@ -86,3 +86,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 63  | Production-scoped idempotent optional chat (#116)                              | active   |
 | 64  | Server-authoritative authentication method selection (#118)                    | active   |
 | 65  | SaaS public metadata, sitemap and blog visibility (#117)                       | active   |
+| 66  | Correct dashboard quick-action destinations (#123)                             | active   |

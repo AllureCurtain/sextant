@@ -266,3 +266,7 @@ Sextant exposes independent server-side credential/Google/GitHub switches with m
 ## SaaS public metadata and blog visibility (#117)
 
 Public pages/articles receive distinct metadata and deployment-origin canonical URLs; a curated public-only SaaS sitemap and robots file supplement the independent Astro pipeline. The blog flag removes routes, navigation and sitemap entries together. Controlled Worker/browser checks establish response behavior, not search-engine indexing or ranking.
+
+## Dashboard shortcut correction (#123)
+
+Fresh-project acceptance found three shortcuts opening Profile regardless of their label. Explicit validated tab search state now opens API Keys, Files or Usage, with reload and browser-back acceptance. The recent-activity link also targets Usage.

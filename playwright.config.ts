@@ -24,7 +24,8 @@ export default defineConfig({
     {
       name: "business",
       use: { baseURL: process.env.SAAS_SITE_URL ?? "http://localhost:3100" },
-      testMatch: /(?:business|admin|site-config|api-keys|auth-methods)\.spec\.ts/,
+      testMatch:
+        /(?:business|admin|site-config|api-keys|auth-methods|dashboard-shortcuts)\.spec\.ts/,
     },
     {
       name: "content",
