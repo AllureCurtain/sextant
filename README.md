@@ -288,8 +288,10 @@ observations and remaining external-service gates.
 AI playground requests now create durable, owner-scoped tasks with saved results.
 One credit is reserved at submission, committed with the result or returned on
 failure. Repeated submissions share a task and charge; queued work survives page
-refresh and queue publication failures. Text and image generation are bounded;
-image editing is unavailable. See [AI acceptance](docs/AI-ACCEPTANCE.md) and the
+refresh and queue publication failures. The playground also produces five validated
+product taglines and typed Clef/Clef Flash support-ticket decisions with urgency,
+team probabilities and severity. Decisions are saved suggestions for human review.
+Text and image generation are bounded; image editing is unavailable. See [AI acceptance](docs/AI-ACCEPTANCE.md) and the
 [development guide](docs/development.md#durable-ai-generation) for API migration,
 limits and opt-in hosted verification.
 

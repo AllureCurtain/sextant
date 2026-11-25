@@ -14,6 +14,10 @@ let phase = "configuration";
 let passed = false;
 let deployedRevision;
 try {
+  assert(
+    !(process.argv.includes("--structured") && process.argv.includes("--image")),
+    "Choose structured or image acceptance, not both",
+  );
   const origin = new URL(environment.STAGING_SAAS_SITE_URL);
   assert.equal(origin.protocol, "https:");
   assert.match(origin.hostname, /^sextant-staging(?:-postgres)?-saas\.[a-z0-9-]+\.workers\.dev$/);
@@ -69,7 +73,12 @@ try {
   const owner = await register(),
     other = await register();
   assert.equal(await credits(owner), 10);
-  for (const kind of process.argv.includes("--image") ? ["summarize", "image"] : ["summarize"]) {
+  const kinds = process.argv.includes("--structured")
+    ? ["taglines", "decision"]
+    : process.argv.includes("--image")
+      ? ["summarize", "image"]
+      : ["summarize"];
+  for (const kind of kinds) {
     phase = `${kind}-submission`;
     const before = await credits(owner);
     const key = randomUUID();
@@ -78,7 +87,11 @@ try {
       text:
         kind === "image"
           ? "A small teal sailboat on calm water, simple illustration"
-          : "Sextant now stores background generation tasks. Repeated requests share one task. Failed tasks return their reserved credit.",
+          : kind === "taglines"
+            ? "Sextant helps small teams launch independent websites with shared authentication, billing and content tools."
+            : kind === "decision"
+              ? "Checkout has failed for every customer for the past hour. Nobody can place orders. Please help restore service."
+              : "Sextant now stores background generation tasks. Repeated requests share one task. Failed tasks return their reserved credit.",
     };
     const responses = await Promise.all(
       Array.from({ length: 2 }, () => request("/api/ai/tasks", owner, input, key)),
@@ -105,6 +118,24 @@ try {
     assert.equal(task?.status, "succeeded");
     assert.equal(typeof task.result, "string");
     assert(task.result.length > 0);
+    if (kind === "taglines") {
+      const result = JSON.parse(task.result);
+      assert.equal(result.taglines.length, 5);
+      assert(
+        result.taglines.every(
+          (line) => typeof line === "string" && line.trim() && line.length <= 160,
+        ),
+      );
+      assert.equal(new Set(result.taglines.map((line) => line.toLowerCase())).size, 5);
+    }
+    if (kind === "decision") {
+      const result = JSON.parse(task.result);
+      assert.equal(result.model, "clef");
+      assert.equal(result.answers.urgent.type, "noul");
+      assert.equal(result.answers.team.type, "choice");
+      assert.equal(result.answers.severity.type, "score");
+      assert(result.answers.urgent.noul >= 0 && result.answers.urgent.noul <= 1);
+    }
     if (kind === "image") {
       assert.match(task.result, /^\/api\/files\/[0-9a-f-]+\/download$/);
       const file = await request(task.result, owner);

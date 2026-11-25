@@ -6,15 +6,18 @@ import { withDataContext, deferDataWork } from "./data/context";
 import { localRateLimits } from "./rate-limit";
 import { generationRequestSchema, type GenerationRequest } from "./api";
 import type { TaskRecord } from "./data/contracts";
+import {
+  generationModel,
+  generationPayload,
+  structuredGenerationResult,
+} from "./generation-models";
 
-export const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-export const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+export { IMAGE_MODEL, TEXT_MODEL } from "./generation-models";
 export const generationMessageSchema = z.strictObject({
   version: z.literal(1),
   kind: z.literal("generation"),
   id: z.uuid(),
 });
-const outputSchema = z.object({ response: z.string().trim().min(1).max(32000) });
 export const publicTask = (task: TaskRecord) => ({
   id: task.id,
   kind: task.kind,
@@ -37,23 +40,7 @@ export function generationAvailable() {
 }
 async function invoke(input: GenerationRequest): Promise<unknown> {
   const env = getEnv();
-  const instructions =
-    input.kind === "summarize"
-      ? "Summarize the source in 1-2 concise sentences."
-      : input.kind === "translate"
-        ? `Translate the source into language code ${input.targetLang}. Return only the translation.`
-        : "Answer the user request concisely.";
-  const payload =
-    input.kind === "image"
-      ? { prompt: input.text, steps: 4 }
-      : {
-          messages: [
-            { role: "system", content: instructions },
-            { role: "user", content: input.text },
-          ],
-          max_tokens: 1024,
-          temperature: 0.2,
-        };
+  const payload = generationPayload(input);
   let out: unknown;
   if (env.AI_TEST_BASE_URL) {
     if (
@@ -76,7 +63,7 @@ async function invoke(input: GenerationRequest): Promise<unknown> {
     try {
       // A timeout bounds the job; it cannot promise cancellation of provider compute.
       out = await Promise.race([
-        env.AI.run(input.kind === "image" ? IMAGE_MODEL : TEXT_MODEL, payload),
+        env.AI.run(generationModel(input), payload),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => reject(new Error("Inference timed out")), 90000);
         }),
@@ -93,7 +80,7 @@ export async function submitGeneration(
   input: GenerationRequest,
   requestKey: string,
 ) {
-  const model = input.kind === "image" ? IMAGE_MODEL : TEXT_MODEL;
+  const model = generationModel(input);
   const hash = new Uint8Array(
     await crypto.subtle.digest(
       "SHA-256",
@@ -137,7 +124,7 @@ export async function processGeneration(id: string) {
   let fileId: string | undefined;
   try {
     const input = generationRequestSchema.parse(JSON.parse(task.input));
-    if (task.model !== (input.kind === "image" ? IMAGE_MODEL : TEXT_MODEL))
+    if (task.model !== generationModel(input))
       throw new Error("Generation model configuration changed");
     const output = await invoke(input);
     let result: string;
@@ -163,7 +150,7 @@ export async function processGeneration(id: string) {
       );
       fileId = file.id;
       result = `/api/files/${file.id}/download`;
-    } else result = outputSchema.parse(output).response;
+    } else result = structuredGenerationResult(input, output);
     if (!(await store.settle(id, lease, result, null))) throw new Error("Generation lease expired");
   } catch {
     console.error(JSON.stringify({ event: "generation_failed" }));

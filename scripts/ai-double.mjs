@@ -21,20 +21,66 @@ export async function startAiDouble() {
     }
     const input = JSON.parse(body);
     calls++;
-    const text = input.prompt ?? input.messages.at(-1).content;
+    const text = input.state ?? input.prompt ?? input.messages.at(-1).content;
     if (text.includes("FAIL_FIXTURE")) {
       res.writeHead(502).end();
       return;
     }
     if (text.includes("SLOW_FIXTURE")) await new Promise((done) => setTimeout(done, 1200));
+    let structured;
+    if (input.questions) {
+      if (
+        !["clef", "clef-flash"].includes(input.model) ||
+        input.questions.team.type !== "choice" ||
+        input.questions.severity.criteria.length !== 4
+      ) {
+        res.writeHead(400).end();
+        return;
+      }
+      structured = {
+        model: input.model,
+        answers: {
+          urgent: { type: "noul", noul: 0.95 },
+          team: {
+            type: "choice",
+            choice: "technical",
+            probabilities: { billing: 0.05, technical: 0.9, sales: 0.05 },
+            confidence: 0.8,
+          },
+          severity: {
+            type: "score",
+            score: 2.7,
+            legend: { 0: "No impact", 1: "Minor", 2: "Major", 3: "Critical" },
+            probabilities: { 0: 0, 1: 0, 2: 0.3, 3: 0.7 },
+            confidence: 0.7,
+          },
+        },
+        usage: { input_tokens: 100, output_tokens: 30 },
+      };
+      if (text.includes("INVALID_FIXTURE")) structured.answers.team.probabilities.technical = 5;
+    } else if (input.response_format) {
+      structured = {
+        response: {
+          taglines: [
+            "Ship your next idea.",
+            "One small step to launch.",
+            "Build once. Reach farther.",
+            "Your product, ready to grow.",
+            "From draft to live.",
+          ],
+        },
+      };
+      if (text.includes("INVALID_FIXTURE")) structured.response.taglines.pop();
+    }
     res.setHeader("Content-Type", "application/json");
     res.end(
       JSON.stringify(
-        input.prompt
-          ? { image: "/9j/2Q==" }
-          : text.includes("EMPTY_FIXTURE")
-            ? { response: "" }
-            : { response: "Fixture summary: " + text.slice(0, 80) },
+        structured ??
+          (input.prompt
+            ? { image: "/9j/2Q==" }
+            : text.includes("EMPTY_FIXTURE")
+              ? { response: "" }
+              : { response: "Fixture summary: " + text.slice(0, 80) }),
       ),
     );
   });

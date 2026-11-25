@@ -2,14 +2,28 @@ import { privateQueryKey, useAccountId } from "#/lib/private-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ImageIcon, Languages, Loader2, MessageSquare, Sparkles } from "lucide-react";
+import {
+  ImageIcon,
+  Languages,
+  Loader2,
+  MessageSquare,
+  Sparkles,
+  ListChecks,
+  Megaphone,
+} from "lucide-react";
 import { authClient } from "#/lib/auth-client";
 import { useEntitlement } from "#/lib/api";
 import { AppShell } from "#/components/app-shell";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Label } from "#/components/ui/label";
-import { generationTaskSchema, type GenerationRequest, type GenerationTask } from "#/server/api";
+import { GenerationResult } from "#/components/generation-result";
+import {
+  generationRequestSchema,
+  generationTaskSchema,
+  type GenerationRequest,
+  type GenerationTask,
+} from "#/server/api";
 
 export const Route = createFileRoute("/playground")({ component: Playground });
 const TABS = [
@@ -17,6 +31,8 @@ const TABS = [
   { key: "translate", label: "Translate", icon: Languages },
   { key: "chat", label: "Ask AI", icon: MessageSquare },
   { key: "image", label: "Image", icon: ImageIcon },
+  { key: "taglines", label: "Taglines", icon: Megaphone },
+  { key: "decision", label: "Decision", icon: ListChecks },
 ] as const;
 const LANGUAGES = [
   ["fr", "French"],
@@ -53,6 +69,7 @@ function Playground() {
   const [kind, setKind] = useState<GenerationRequest["kind"]>("summarize");
   const [text, setText] = useState("");
   const [targetLang, setTargetLang] = useState("fr");
+  const [decisionModel, setDecisionModel] = useState<"clef" | "clef-flash">("clef");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submission = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -81,7 +98,13 @@ function Playground() {
       kind,
       text: text.trim(),
       ...(kind === "translate" ? { targetLang } : {}),
+      ...(kind === "decision" ? { decisionModel } : {}),
     };
+    const parsed = generationRequestSchema.safeParse(input);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "Review your input.");
+      return;
+    }
     const fingerprint = JSON.stringify({ user: session.user.id, input });
     if (submission.current?.fingerprint !== fingerprint)
       submission.current = { fingerprint, key: crypto.randomUUID() };
@@ -149,21 +172,39 @@ function Playground() {
           <CardDescription>
             {kind === "image"
               ? "Describe an image to create. The result is saved in your files."
-              : kind === "chat"
-                ? "Ask a question. Each request is independent."
-                : "Paste source text to create a saved result."}
+              : kind === "taglines"
+                ? "Describe your product to create five distinct marketing taglines."
+                : kind === "decision"
+                  ? "Evaluate a support ticket for urgency, team and severity. Review the result before taking action."
+                  : kind === "chat"
+                    ? "Ask a question. Each request is independent."
+                    : "Paste source text to create a saved result."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="generation-input">
-              {kind === "image" ? "Image prompt" : "Source or question"}
+              {kind === "image"
+                ? "Image prompt"
+                : kind === "taglines"
+                  ? "Product description"
+                  : kind === "decision"
+                    ? "Support ticket"
+                    : "Source or question"}
             </Label>
             <textarea
               id="generation-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              maxLength={kind === "image" ? 1000 : 16000}
+              maxLength={
+                kind === "image"
+                  ? 1000
+                  : kind === "taglines"
+                    ? 2000
+                    : kind === "decision"
+                      ? 4000
+                      : 16000
+              }
               rows={5}
               className="w-full rounded-lg border border-border-strong bg-panel px-3 py-2 text-sm text-ink-1 focus-visible:outline-accent-500"
               placeholder={
@@ -188,6 +229,33 @@ function Playground() {
                   </option>
                 ))}
               </select>
+            </div>
+          )}
+          {kind === "decision" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="decision-model">Decision model</Label>
+              <select
+                id="decision-model"
+                value={decisionModel}
+                onChange={(event) => setDecisionModel(event.target.value as "clef" | "clef-flash")}
+                className="h-10 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm"
+              >
+                <option value="clef">Clef</option>
+                <option value="clef-flash">Clef Flash</option>
+              </select>
+              <p className="text-xs text-ink-3">
+                Enter 10–4000 characters. No support action is performed automatically.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setText(
+                    "Checkout has failed for every customer for the past hour. Our team cannot complete any orders and needs help restoring service.",
+                  )
+                }
+              >
+                Load sample ticket
+              </Button>
             </div>
           )}
           {error && (
@@ -252,19 +320,7 @@ function Playground() {
                   </button>
                 </p>
               )}
-              {task.result &&
-                (task.kind === "image" ? (
-                  <a
-                    href={task.result}
-                    className="text-sm text-accent-700 underline"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open saved image
-                  </a>
-                ) : (
-                  <p className="text-sm whitespace-pre-wrap text-ink-1">{task.result}</p>
-                ))}
+              <GenerationResult task={task} />
             </CardContent>
           </Card>
         ))}

@@ -278,10 +278,19 @@ export const notificationListSchema = z.object({
 export type NotificationList = z.infer<typeof notificationListSchema>;
 
 // Durable generation jobs cost one reserved credit; terminal failure releases it.
+export const generationKindSchema = z.enum([
+  "summarize",
+  "translate",
+  "chat",
+  "image",
+  "taglines",
+  "decision",
+]);
 export const generationRequestSchema = z
   .strictObject({
-    kind: z.enum(["summarize", "translate", "chat", "image"]),
+    kind: generationKindSchema,
     text: z.string().trim().min(1).max(16000),
+    decisionModel: z.enum(["clef", "clef-flash"]).optional(),
     targetLang: z
       .string()
       .regex(/^[a-z]{2,3}$/)
@@ -292,11 +301,23 @@ export const generationRequestSchema = z
   })
   .refine((value) => value.kind !== "translate" || Boolean(value.targetLang), {
     message: "Translation requires a target language",
+  })
+  .refine((value) => value.kind !== "taglines" || value.text.length <= 2000, {
+    message: "Product description must contain at most 2000 characters",
+  })
+  .refine(
+    (value) => value.kind !== "decision" || (value.text.length >= 10 && value.text.length <= 4000),
+    {
+      message: "Support ticket must contain 10–4000 characters",
+    },
+  )
+  .refine((value) => !value.decisionModel || value.kind === "decision", {
+    message: "Decision model is only supported for decisions",
   });
 export type GenerationRequest = z.infer<typeof generationRequestSchema>;
 export const generationTaskSchema = z.object({
   id: z.uuid(),
-  kind: z.enum(["summarize", "translate", "chat", "image"]),
+  kind: generationKindSchema,
   status: z.enum(["queued", "running", "succeeded", "failed"]),
   cost: z.literal(1),
   result: z.string().nullable(),

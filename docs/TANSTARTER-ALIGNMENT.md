@@ -53,7 +53,8 @@ main goal. Shared public configuration #76 is merged (PR #77). Guided creation
 Git history, optional GitHub publication/deployment, prerequisite checks and safe
 continuation. The creator keeps CI deployment opt-in and does not copy preview
 resources or secrets. See `PROJECT-CREATION.md` for the acceptance boundary.
-Account/social navigation #80 is the current focused follow-up.
+Account/social navigation #80 and independent template updates #83 are merged.
+Launch configuration #86 merged in PR #87. Structured AI examples #88 are active.
 ReleaseKit remains an adoption example; its private CI billing is not a Sextant gate.
 
 ## Remaining work and closure evidence
@@ -145,3 +146,12 @@ GitHub deployment variables/credential synchronization with a separate enable
 gate. CI passes each app's public analytics variables to its build. See
 `LAUNCH-CONFIGURATION.md` for preserved bindings, Worker-secret separation,
 callback changes and owner-dependent real-domain/deployment acceptance.
+
+## Structured AI examples (#88)
+
+The saved-task playground adds exactly five product taglines and typed Clef/Clef
+Flash support-ticket decisions. Input/result validation, provider probabilities,
+private persistence and failure refunds reuse the durable queue and integer-credit
+contract. Controlled providers and browser tests are separate from hosted inference;
+see `AI-ACCEPTANCE.md`. Speech, captions, image editing and source-linked search
+remain actionable gaps, as does the translation example's expanded language UI.
