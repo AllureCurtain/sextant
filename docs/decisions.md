@@ -511,3 +511,19 @@ validated URL search state so the profile destination works from another tab.
 The consistently dark sidebar uses fixed light text rather than the page token,
 which becomes black in dark mode. Astro renders public social links without
 importing SaaS authentication or components.
+
+## 2026-11-25 — Opt-in browser analytics adapters (#82)
+
+Preserve Cloudflare Analytics Engine for server business events and add an
+independent, dependency-free browser adapter shared by Astro and TanStack Start.
+Each app selects one provider with public build variables; development is disabled
+unless explicitly opted in. Retain the original Astro Cloudflare token fallback
+while allowing explicit disabling. Avoid HTML interpolation in app loaders and
+validate provider IDs and HTTPS script URLs.
+
+Use manual sanitized pageviews for GA4, Umami and current Plausible scripts.
+Cloudflare and Clarity own their navigation collection. Keep initialization
+singleton and pending events bounded; provider failure must not break navigation.
+Do not claim third-party recordings or automatic events share template payload
+guarantees. Use isolated browser doubles in CI, with real dashboard receipt and
+provider configuration explicitly left to the adopting owner.

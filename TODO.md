@@ -12,7 +12,7 @@ recovery passed on dedicated PostgreSQL staging. Old credentials/sessions and
 reset-token replay were rejected; see `docs/AUTH-ACCEPTANCE.md`.
 TanStarter template adoption is the current priority. Shared public configuration
 (#76) and guided new-project creation (#78, PR #79) are complete. Account and
-social navigation parity (#80) is active. ReleaseKit #57 remains a first-party
+social navigation (#80, PR #81) is complete. Optional browser analytics (#82) is active. ReleaseKit #57 remains a first-party
 validation example; its private CI account limits do not block Sextant work. See
 `docs/TANSTARTER-ALIGNMENT.md` for the comparison and acceptance order.
 
@@ -64,4 +64,5 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 41  | Wait for settled authentication before checkout navigation (#73)               | done     |
 | 42  | Centralize public site identity and navigation configuration (#76)             | done     |
 | 43  | Guided project creation and optional repository deployment (#78)               | done     |
-| 44  | Complete configurable account and social navigation (#80)                      | active   |
+| 44  | Complete configurable account and social navigation (#80)                      | done     |
+| 45  | Optional browser analytics provider configuration (#82)                        | active   |

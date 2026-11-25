@@ -18,6 +18,28 @@ const mode = process.argv[2] ?? "integration";
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
 const newsletterMode = process.argv.includes("--newsletter");
 const siteConfigMode = process.argv.includes("--site-config");
+const analyticsIndex = process.argv.indexOf("--analytics");
+const analyticsMode = analyticsIndex >= 0 ? process.argv[analyticsIndex + 1] : undefined;
+if (
+  analyticsIndex >= 0 &&
+  !["none", "cloudflare", "google", "umami", "plausible", "clarity"].includes(analyticsMode)
+) {
+  throw new Error("Choose a supported browser analytics fixture provider");
+}
+const analyticsEnv = Object.fromEntries(
+  ["PUBLIC", "VITE"].flatMap((prefix) =>
+    Object.entries({
+      BROWSER_ANALYTICS_PROVIDER: analyticsMode ?? "none",
+      ANALYTICS_IN_DEVELOPMENT: analyticsMode ? "true" : "false",
+      CF_ANALYTICS_TOKEN: "a".repeat(32),
+      GA_MEASUREMENT_ID: "G-TEST1234",
+      UMAMI_WEBSITE_ID: "00000000-0000-4000-8000-000000000001",
+      UMAMI_SCRIPT_URL: "https://analytics.example.test/umami.js",
+      PLAUSIBLE_SCRIPT_URL: "https://analytics.example.test/pa-fixture.js",
+      CLARITY_PROJECT_ID: "test1234",
+    }).map(([key, value]) => [`${prefix}_${key}`, value]),
+  ),
+);
 const authMode = mode.startsWith("auth-") ? mode.slice(5) : undefined;
 if (!["integration", "e2e", "auth-email", "auth-google"].includes(mode))
   throw new Error("Unknown test mode");
@@ -99,6 +121,8 @@ try {
   );
   env = {
     ...process.env,
+    ...analyticsEnv,
+    SEXTANT_ANALYTICS_TEST: analyticsMode ?? "",
     DATABASE_PROVIDER: databaseProvider,
     DATABASE_MIGRATION_URL: postgres?.url ?? "",
     CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgres?.url ?? "",
@@ -179,6 +203,7 @@ try {
             "playwright",
             "test",
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
+            ...(analyticsMode ? ["tests/e2e/analytics.spec.ts"] : []),
           ]
         : [
             "exec",

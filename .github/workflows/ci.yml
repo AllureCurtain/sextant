@@ -55,6 +55,9 @@ jobs:
       - name: Full Playwright regression
         run: pnpm test:e2e
 
+      - name: Isolated browser analytics provider acceptance
+        run: pnpm test:analytics
+
       - name: Email authentication acceptance
         run: pnpm test:auth:email
 

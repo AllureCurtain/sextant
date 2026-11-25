@@ -993,3 +993,19 @@ retry and concurrency acceptance against the fixed local contact double. These
 commands do not send real mail or create remote contacts. Never configure
 `NEWSLETTER_TEST_BASE_URL` outside the loopback test harness. Content builds use
 the existing `PUBLIC_SAAS_SITE_URL` for their public preference form.
+
+## Browser analytics configuration and acceptance
+
+`pnpm test:analytics` runs isolated browser contract acceptance for disabled,
+Cloudflare, GA4, Umami, Plausible and Clarity configurations against both apps.
+It starts disposable local apps and substitutes every external provider script;
+it never sends live analytics. Use `pnpm test:e2e --analytics google` to run one
+provider. The ordinary browser suite enforces disabled analytics in its harness.
+
+Public build variables are listed in `apps/content/.env.example` (`PUBLIC_`) and
+`apps/saas/.env.example` (`VITE_`), and referenced in both `.dev.vars.example` files.
+Set them in app `.env.local` files or export them to the build process; they are
+not Worker secrets. Rebuild the affected app after a change.
+[Browser analytics](BROWSER-ANALYTICS.md) documents all keys, production-only
+defaults, independent app configuration, provider dashboard requirements and
+remaining live-provider acceptance. Server `ANALYTICS_PROVIDER` is unchanged.
