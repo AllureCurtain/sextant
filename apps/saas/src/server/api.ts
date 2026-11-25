@@ -7,6 +7,11 @@ import { z } from "zod";
  * them. No undocumented endpoint.
  */
 
+export const deleteAccountRequestSchema = z.strictObject({
+  confirmation: z.literal("DELETE"),
+  password: z.string().min(8).max(256).optional(),
+});
+
 // ── Schemas ───────────────────────────────────────────────────────────────
 
 export const publicUserSchema = z.object({
@@ -287,6 +292,7 @@ export const API_ROUTES = {
   markNotificationRead: { method: "POST", path: "/api/notifications/:id/read" },
   markAllNotificationsRead: { method: "POST", path: "/api/notifications/read-all" },
   retryJob: { method: "POST", path: "/api/admin/jobs/:id/retry" },
+  deleteAccount: { method: "POST", path: "/api/account/delete" },
   adminUsers: { method: "GET", path: "/api/admin/users" },
   stripeWebhook: { method: "POST", path: "/api/webhooks/stripe" },
   newsletterSubscribe: { method: "POST", path: "/api/newsletter/subscribe" },
@@ -307,3 +313,13 @@ export const API_ROUTES = {
   aiImage: { method: "POST", path: "/api/ai/image" },
   aiEditImage: { method: "POST", path: "/api/ai/edit-image" },
 } as const;
+
+/**
+ * Account lifecycle:
+ * POST /api/account/delete — session required; { confirmation: "DELETE", password? }.
+ * A valid password or a session created within five minutes is required.
+ * Returns 200 { deleted: true }; 400 invalid confirmation/password; 401 missing session;
+ * 403 recent sign-in required; 409 unsettled work/admin or cleanup still in progress;
+ * 503 storage unavailable. No user id is accepted. R2 cleanup precedes user deletion.
+ * Financial records remain with nullable user references. Generic auth deletion is disabled.
+ */

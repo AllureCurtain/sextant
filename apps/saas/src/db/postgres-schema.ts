@@ -24,6 +24,7 @@ export const user = pgTable("user", {
     .$onUpdate(() => new Date())
     .notNull(),
   role: text("role"),
+  deletionStartedAt: bigint("deletion_started_at", { mode: "number" }),
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires", { withTimezone: true, mode: "date" }),

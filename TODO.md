@@ -54,6 +54,6 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 33  | Hosted monitoring, recovery and business-load acceptance (#56)                 | planned  |
 | 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | deferred |
 | 35  | TanStarter feature comparison and roadmap reconciliation (#58)                 | done     |
-| 36  | Account lifecycle and private client-state isolation (#59)                     | planned  |
+| 36  | Account lifecycle and private client-state isolation (#59)                     | done     |
 | 37  | Administrator search and account management (#60)                              | planned  |
 | 38  | Newsletter synchronization and provider configuration (#61)                    | planned  |

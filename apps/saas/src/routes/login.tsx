@@ -8,6 +8,7 @@ import { authClient } from "#/lib/auth-client";
 import { requestReference, startSocialSignIn } from "#/lib/social-sign-in";
 import { useHydrated } from "#/lib/use-hydrated";
 import { useAppConfig } from "#/lib/api";
+import { VerificationResend } from "#/components/verification-resend";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -58,6 +59,7 @@ function Login() {
   const [githubLoading, setGithubLoading] = useState(false);
   const {
     register,
+    watch,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
@@ -238,6 +240,7 @@ function Login() {
               )}
             </CardFooter>
           </form>
+          {config?.requireEmailVerification && <VerificationResend email={watch("email") ?? ""} />}
         </Card>
       </div>
     </main>

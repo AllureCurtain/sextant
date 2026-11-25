@@ -1,11 +1,12 @@
+import { privateQueryKey, useAccountId } from "#/lib/private-query";
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BillingOrder, LedgerEntry } from "#/server/api";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 
-async function read<T>(path: string): Promise<T> {
-  const response = await fetch(path);
+async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(path, { signal });
   if (!response.ok) throw new Error("Could not load this order or history");
   return response.json();
 }
@@ -27,21 +28,27 @@ export function BillingHistory({
   cancelled?: boolean;
 }) {
   const client = useQueryClient();
+  const ownerId = useAccountId();
   const order = useQuery<{ order: BillingOrder }>({
-    queryKey: ["order", currentOrder],
-    enabled: Boolean(currentOrder),
-    queryFn: () => read(`/api/orders/${encodeURIComponent(currentOrder!)}`),
+    queryKey: privateQueryKey("order", ownerId, currentOrder),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId && currentOrder),
+    queryFn: ({ signal }) => read(`/api/orders/${encodeURIComponent(currentOrder!)}`, signal),
     retry: false,
     refetchInterval: (query) =>
       ["creating", "pending"].includes(query.state.data?.order.status ?? "pending") ? 1500 : false,
   });
   const orders = useQuery<{ orders: BillingOrder[] }>({
-    queryKey: ["orders"],
-    queryFn: () => read("/api/orders"),
+    queryKey: privateQueryKey("orders", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => read("/api/orders", signal),
   });
   const ledger = useQuery<{ entries: LedgerEntry[] }>({
-    queryKey: ["credit-ledger"],
-    queryFn: () => read("/api/credits/ledger"),
+    queryKey: privateQueryKey("credit-ledger", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => read("/api/credits/ledger", signal),
   });
   const status = order.data?.order.status;
   useEffect(() => {

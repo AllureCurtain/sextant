@@ -401,3 +401,13 @@ Ambiguous attempts are not retried automatically against the model. Cron recover
 unpublished work and expired leases. Unsupported image editing is explicitly
 retired, and image generation validates the documented base64 JPEG contract.
 TanStack Query polls saved task state; refresh does not lose completed results.
+
+## 2026-11-25 — Retryable account deletion and account-scoped client state
+
+Use an application deletion endpoint after password verification or a five-minute
+fresh-session check. Freeze new external work before bounded object cleanup and
+only then delete the user atomically. Preserve nullable financial records;
+active billing, pending work, debt and administrators block the operation.
+Generic auth deletion and administrator removal cannot bypass these checks.
+Keep failed cleanup retryable through Settings. Query cache identity and local
+form state follow the authenticated account, with cancellation at account changes.

@@ -1,4 +1,5 @@
 import { taskStore } from "./tasks";
+import { accountDeletionStore } from "./account-deletion";
 import { fileStore } from "./files";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import * as s from "../../../db/postgres-schema";
@@ -14,6 +15,7 @@ export function createPostgresStore(): AppStore {
     async health() {
       await db.select({ id: s.user.id }).from(s.user).limit(1);
     },
+    accountDeletion: accountDeletionStore(),
     users: {
       find: (id) => db.query.user.findFirst({ where: eq(s.user.id, id) }),
       list: () => db.select().from(s.user),

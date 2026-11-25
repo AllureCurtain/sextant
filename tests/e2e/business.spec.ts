@@ -159,3 +159,72 @@ test("failed AI tasks explain recovery and return the reserved credit", async ({
   await expect(page.getByText("Generation could not complete.", { exact: false })).toBeVisible();
   expect((await page.request.get("/api/entitlement").then((r) => r.json())).credits).toBe(10);
 });
+
+test("one browser switches accounts without retaining private cache or form values", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await signup(page);
+  await page.getByRole("button", { name: "Run action", exact: true }).click();
+  await expect(page.getByTestId("credit-balance")).toHaveText("9");
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Files", exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "account-a-only.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("A private data"),
+  });
+  await expect(page.getByText("account-a-only.txt", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "API Keys", exact: true }).click();
+  await page.getByLabel("Key name", { exact: true }).fill("account-a-only-key");
+  await page.getByRole("button", { name: "Create key", exact: true }).click();
+  await expect(page.getByText("account-a-only-key", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Playground", exact: true }).click();
+  await page.getByLabel("Source or question", { exact: true }).fill("account-a-only-source");
+  await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
+  await expect(page.getByText("summarize · succeeded", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Log out", exact: true }).last().click();
+  await page.waitForURL(/\/$/);
+  // Keep the same document and QueryClient through the complete SPA signup journey.
+  await page.locator('a[href="/signup"]').first().click();
+  await page.getByLabel("Name", { exact: true }).fill("Account B");
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill(`switch-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.waitForURL(/\/dashboard/);
+  await expect(page.getByTestId("credit-balance")).toHaveText("10");
+  await expect(page.getByText("consume · paywalled-action", { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Files", exact: true }).click();
+  await expect(page.getByText("account-a-only.txt", { exact: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: "API Keys", exact: true }).click();
+  await expect(page.getByText("No API keys yet.", { exact: true })).toBeVisible();
+  await expect(page.getByText("account-a-only-key", { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Playground", exact: true }).click();
+  await expect(page.getByLabel("Source or question", { exact: true })).toHaveValue("");
+  await expect(page.getByText("summarize · succeeded", { exact: true })).toHaveCount(0);
+});
+
+test("account deletion cleans files and signs out through settings", async ({ page }) => {
+  const email = await signup(page);
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Files", exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "delete-owned.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Remove with account"),
+  });
+  await expect(page.getByText("delete-owned.txt", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  await page.getByRole("button", { name: "Delete account", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, delete my account", exact: true }).click();
+  await page.waitForURL(/\/$/);
+  expect((await page.request.get("/api/session")).status()).toBe(401);
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page.getByText("Invalid email or password", { exact: true })).toBeVisible();
+});

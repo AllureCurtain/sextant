@@ -6,6 +6,7 @@ export interface UserRecord {
   name: string;
   email: string;
   role: string | null;
+  deletionStartedAt: number | null;
   banned: boolean | null;
   createdAt: Date;
 }
@@ -176,6 +177,11 @@ export interface TaskStore {
 export interface AppStore {
   tasks: TaskStore;
   health(): Promise<void>;
+  accountDeletion: {
+    begin(userId: string): Promise<boolean>;
+    files(userId: string): Promise<FileRecord[]>;
+    finish(userId: string): Promise<boolean>;
+  };
   users: {
     find(id: string): Promise<UserRecord | undefined>;
     list(): Promise<UserRecord[]>;

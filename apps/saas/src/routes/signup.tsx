@@ -8,6 +8,7 @@ import { authClient } from "#/lib/auth-client";
 import { startSocialSignIn } from "#/lib/social-sign-in";
 import { useHydrated } from "#/lib/use-hydrated";
 import { useAppConfig } from "#/lib/api";
+import { VerificationResend } from "#/components/verification-resend";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -32,6 +33,7 @@ type SignupValues = z.infer<typeof signupSchema>;
 function Signup() {
   const hydrated = useHydrated();
   const navigate = useNavigate();
+  const { refetch: refreshSession } = authClient.useSession();
   const { data: config } = useAppConfig();
   const [error, setError] = useState<string | null>(null);
   const [errorReference, setErrorReference] = useState<string>();
@@ -40,6 +42,7 @@ function Signup() {
   const [awaitingVerification, setAwaitingVerification] = useState(false);
   const {
     register,
+    watch,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<SignupValues>({ resolver: zodResolver(signupSchema) });
@@ -66,6 +69,9 @@ function Signup() {
       setAwaitingVerification(true);
       return;
     }
+    // The root account boundary already observes the anonymous session. Wait
+    // for its authenticated snapshot before mounting a protected route.
+    await refreshSession();
     navigate({ to: "/dashboard" });
   }
 
@@ -171,6 +177,7 @@ function Signup() {
                 </Link>
                 .
               </p>
+              <VerificationResend email={watch("email") ?? ""} />
             </CardContent>
           ) : (
             <form method="post" onSubmit={handleSubmit(onSubmit)}>

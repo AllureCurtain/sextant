@@ -24,6 +24,7 @@ export const user = sqliteTable("user", {
     .$onUpdate(() => new Date())
     .notNull(),
   role: text("role"),
+  deletionStartedAt: integer("deletion_started_at"),
   banned: integer("banned", { mode: "boolean" }).default(false),
   banReason: text("ban_reason"),
   banExpires: integer("ban_expires", { mode: "timestamp_ms" }),

@@ -1,3 +1,4 @@
+import { privateQueryKey, useAccountId } from "./private-query";
 import { useQuery } from "@tanstack/react-query";
 import type {
   AdminUserRow,
@@ -10,56 +11,72 @@ import type {
 
 /** Fetch helpers for the app's own JSON API. Server validates the session. */
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(path, { headers: { Accept: "application/json" } });
+async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(path, { signal, headers: { Accept: "application/json" } });
   const body = (await res.json()) as T & { error?: string };
   if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
   return body;
 }
 
 export function useSessionQuery() {
+  const ownerId = useAccountId();
   return useQuery<SessionPayload>({
-    queryKey: ["session"],
-    queryFn: () => getJson<SessionPayload>("/api/session"),
+    queryKey: privateQueryKey("session", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => getJson<SessionPayload>("/api/session", signal),
     retry: false,
   });
 }
 
 export function useEntitlement() {
+  const ownerId = useAccountId();
   return useQuery<Entitlement>({
-    queryKey: ["entitlement"],
-    queryFn: () => getJson<Entitlement>("/api/entitlement"),
+    queryKey: privateQueryKey("entitlement", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => getJson<Entitlement>("/api/entitlement", signal),
     retry: false,
   });
 }
 
 export function useApiKeys() {
+  const ownerId = useAccountId();
   return useQuery<{ keys: ApiKeyRow[] }>({
-    queryKey: ["api-keys"],
-    queryFn: () => getJson<{ keys: ApiKeyRow[] }>("/api/keys"),
+    queryKey: privateQueryKey("api-keys", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => getJson<{ keys: ApiKeyRow[] }>("/api/keys", signal),
     retry: false,
   });
 }
 
 export function useUsageEvents() {
+  const ownerId = useAccountId();
   return useQuery<{ events: UsageEventRow[] }>({
-    queryKey: ["usage-events"],
-    queryFn: () => getJson<{ events: UsageEventRow[] }>("/api/usage"),
+    queryKey: privateQueryKey("usage-events", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => getJson<{ events: UsageEventRow[] }>("/api/usage", signal),
     retry: false,
   });
 }
 
 /** Polls the notification center every 30s — powers the topbar bell. */
 export function useNotifications() {
+  const ownerId = useAccountId();
   return useQuery<NotificationList>({
-    queryKey: ["notifications"],
-    queryFn: () => getJson<NotificationList>("/api/notifications"),
+    queryKey: privateQueryKey("notifications", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => getJson<NotificationList>("/api/notifications", signal),
     refetchInterval: 30_000,
     retry: false,
   });
 }
 
 export interface AppConfig {
+  requireEmailVerification: boolean;
   googleOAuth: boolean;
   githubOAuth: boolean;
   stripe: boolean;
@@ -72,7 +89,7 @@ export interface AppConfig {
 export function useAppConfig() {
   return useQuery<AppConfig>({
     queryKey: ["app-config"],
-    queryFn: () => getJson<AppConfig>("/api/config"),
+    queryFn: ({ signal }) => getJson<AppConfig>("/api/config", signal),
     staleTime: 60_000,
     retry: false,
   });
@@ -87,18 +104,23 @@ export interface UserFileRow {
 }
 
 export function useFiles() {
+  const ownerId = useAccountId();
   return useQuery<{ files: UserFileRow[] }>({
-    queryKey: ["files"],
-    queryFn: () => getJson<{ files: UserFileRow[] }>("/api/files"),
+    queryKey: privateQueryKey("files", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => getJson<{ files: UserFileRow[] }>("/api/files", signal),
     retry: false,
   });
 }
 
 export function useAdminUsers(enabled: boolean) {
+  const ownerId = useAccountId();
   return useQuery<{ users: AdminUserRow[] }>({
-    queryKey: ["admin-users"],
-    queryFn: () => getJson<{ users: AdminUserRow[] }>("/api/admin/users"),
-    enabled,
+    queryKey: privateQueryKey("admin-users", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId) && enabled,
+    queryFn: ({ signal }) => getJson<{ users: AdminUserRow[] }>("/api/admin/users", signal),
     retry: false,
   });
 }

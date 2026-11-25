@@ -36,6 +36,13 @@
       "when": 1795449720834,
       "tag": "0004_generation-tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795592804985,
+      "tag": "0005_account-deletion",
+      "breakpoints": true
     }
   ]
 }

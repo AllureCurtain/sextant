@@ -11,6 +11,7 @@ import {
   UserRound,
   TriangleAlert,
 } from "lucide-react";
+import { clearPrivateQueries, refreshPrivateQuery, useAccountId } from "#/lib/private-query";
 import { authClient } from "#/lib/auth-client";
 import { useApiKeys, useUsageEvents, useFiles } from "#/lib/api";
 import { AppShell } from "#/components/app-shell";
@@ -87,7 +88,7 @@ function SettingsPage() {
 /* ── Profile ─────────────────────────────────────────────────────────── */
 
 function ProfileTab() {
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: session } = authClient.useSession();
   const user = session?.user;
 
@@ -102,6 +103,7 @@ function ProfileTab() {
   const [pwMessage, setPwMessage] = useState<string | null>(null);
   const [pwSaved, setPwSaved] = useState(false);
 
+  const [deletionPassword, setDeletionPassword] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
@@ -152,13 +154,23 @@ function ProfileTab() {
     setDeleteBusy(true);
     setDeleteMessage(null);
     try {
-      const { error } = await authClient.deleteUser();
-      if (error) {
-        setDeleteMessage(error.message ?? "Failed to delete account");
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          confirmation: "DELETE",
+          ...(deletionPassword ? { password: deletionPassword } : {}),
+        }),
+      });
+      if (!response.ok) {
+        const body = (await response.json()) as { error?: string };
+        setDeleteMessage(body.error ?? "Account cleanup could not finish. Please retry.");
         setDeleteBusy(false);
         return;
       }
-      navigate({ to: "/" });
+      await clearPrivateQueries(queryClient);
+      await authClient.signOut();
+      window.location.assign("/");
     } catch {
       setDeleteMessage("Failed to delete account");
       setDeleteBusy(false);
@@ -275,7 +287,9 @@ function ProfileTab() {
             <TriangleAlert className="h-4 w-4" /> Danger zone
           </CardTitle>
           <CardDescription>
-            Deleting your account is permanent and cannot be undone.
+            Deleting your account permanently removes your profile, sessions, keys and files.
+            Financial records are retained without an account link. Finish subscriptions and pending
+            work first.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -284,7 +298,21 @@ function ProfileTab() {
               <Trash2 className="h-4 w-4" /> Delete account
             </Button>
           ) : (
-            <div className="flex items-center gap-3">
+            <div className="space-y-3">
+              <Label htmlFor="deletion-password">
+                Current password (or sign in again within five minutes)
+              </Label>
+              <Input
+                id="deletion-password"
+                type="password"
+                autoComplete="current-password"
+                value={deletionPassword}
+                onChange={(event) => setDeletionPassword(event.target.value)}
+              />
+              <p className="text-sm text-ink-3">
+                Cleanup may need another attempt. Once it starts, new paid work and uploads are
+                blocked.
+              </p>
               <Button variant="destructive" onClick={deleteAccount} disabled={deleteBusy}>
                 {deleteBusy ? "Deleting…" : "Yes, delete my account"}
               </Button>
@@ -303,6 +331,7 @@ function ProfileTab() {
 /* ── API keys ─────────────────────────────────────────────────────────── */
 
 function ApiKeysTab() {
+  const ownerId = useAccountId();
   const queryClient = useQueryClient();
   const { data: keysData, isLoading: keysLoading } = useApiKeys();
 
@@ -329,7 +358,7 @@ function ApiKeysTab() {
       }
       setNewKey(data);
       setName("");
-      queryClient.invalidateQueries({ queryKey: ["api-keys"] });
+      await refreshPrivateQuery(queryClient, "api-keys", ownerId);
     } finally {
       setBusy(false);
     }
@@ -345,7 +374,7 @@ function ApiKeysTab() {
         setMessage(data.error ?? "Failed to revoke key");
         return;
       }
-      queryClient.invalidateQueries({ queryKey: ["api-keys"] });
+      await refreshPrivateQuery(queryClient, "api-keys", ownerId);
     } finally {
       setRevoking(null);
     }
@@ -458,6 +487,7 @@ function ApiKeysTab() {
 /* ── Files ────────────────────────────────────────────────────────────── */
 
 function FilesTab() {
+  const ownerId = useAccountId();
   const queryClient = useQueryClient();
   const { data: filesData, isLoading: filesLoading } = useFiles();
 
@@ -479,7 +509,7 @@ function FilesTab() {
         setMessage(data.error ?? "Upload failed");
         return;
       }
-      queryClient.invalidateQueries({ queryKey: ["files"] });
+      await refreshPrivateQuery(queryClient, "files", ownerId);
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -496,7 +526,7 @@ function FilesTab() {
         setMessage(data.error ?? "Failed to delete file");
         return;
       }
-      queryClient.invalidateQueries({ queryKey: ["files"] });
+      await refreshPrivateQuery(queryClient, "files", ownerId);
     } finally {
       setDeleting(null);
     }
