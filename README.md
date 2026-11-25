@@ -271,3 +271,6 @@ unsubscribe. Missing provider configuration returns an error. The content form
 reports saved or pending state without claiming email delivery. MailCheap's former
 placeholder is unsupported. See `docs/NEWSLETTER-ACCEPTANCE.md` for required
 configuration, recovery and the distinction between local tests and live acceptance.
+
+Application navigation remains available on small screens, with the current
+section indicated and administrator links shown only to administrators.

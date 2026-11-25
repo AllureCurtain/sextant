@@ -116,6 +116,23 @@ export function AppShell({
             </div>
           </header>
 
+          <nav
+            aria-label="App navigation"
+            className="flex gap-1 overflow-x-auto border-b border-border bg-panel px-3 py-2 sm:hidden"
+          >
+            {navItems.map((item) => (
+              <Link
+                key={item.key}
+                to={item.to}
+                aria-current={item.key === active ? "page" : undefined}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium ${item.key === active ? "bg-panel-2 text-ink-1" : "text-ink-2"}`}
+              >
+                <item.icon aria-hidden="true" className="h-4 w-4" />
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
           <main className="page-in flex-1 px-4 py-6 sm:px-6">
             {logoutError && (
               <p role="alert" className="mb-4 text-down">
