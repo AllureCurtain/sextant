@@ -1,0 +1,140 @@
+import { siteConfig } from "@sextant/site-config";
+
+export const publicPages = [
+  ["/", siteConfig.brand.name, siteConfig.seo.saasDescription],
+  ["/pricing", "Pricing", "Compare the template's free plan, subscription and credit pack."],
+  ["/blog", "Blog", "English announcements and engineering notes from the template."],
+  ["/about", "About", "Learn about the template and its independent applications."],
+  ["/contact", "Contact", "Find the published support and community contact details."],
+  ["/showcase", "Showcase", "Explore labeled template examples and product ideas."],
+  ["/changelog", "Changelog", "Read changes to the template."],
+  ["/commits", "Commits", "Explore the template's recorded development history."],
+  ["/tools", "Free tools", "Try browser-based tools for your next product."],
+  ["/tools/logo-icon", "Logo icon tool", "Create a simple icon for your product."],
+  ["/tools/og-image", "Social image tool", "Prepare an image for sharing your product."],
+  ["/tools/video-intro", "Video intro tool", "Prepare an introduction for your product."],
+  ["/docs", "Documentation", "Set up and customize the template."],
+  [
+    "/docs/authentication",
+    "Authentication documentation",
+    "Configure authentication and account recovery.",
+  ],
+  ["/docs/billing", "Billing documentation", "Configure Stripe checkout and integer credits."],
+  ["/docs/database", "Database documentation", "Configure D1 or PostgreSQL storage."],
+  [
+    "/docs/deployment",
+    "Deployment documentation",
+    "Deploy the independent applications on Cloudflare Workers.",
+  ],
+  [
+    "/docs/storage",
+    "Storage documentation",
+    "Configure private file storage and related services.",
+  ],
+  ["/privacy", "Privacy", "Review the template privacy notice and replace it for your product."],
+  ["/terms", "Terms", "Review the template terms and replace them for your product."],
+  ["/cookies", "Cookies", "Review how the template uses cookies and optional services."],
+] as const;
+export type SeoContext = { origin: string | null; noIndex: boolean };
+export function configuredOrigin(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.pathname !== "/" ||
+      /[\s\\]/.test(value)
+    )
+      return null;
+    if (
+      url.protocol !== "https:" &&
+      !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+    )
+      return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+export type SeoArticle = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  date: string;
+  image?: string;
+  imageAlt?: string;
+};
+export function pageHead(
+  pathname: string,
+  context: SeoContext,
+  article?: SeoArticle,
+  blogEnabled = true,
+) {
+  const path = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+  const page = publicPages.find((item) => item[0] === path);
+  const visible = Boolean((page && (path !== "/blog" || blogEnabled)) || (article && blogEnabled));
+  const title =
+    article && blogEnabled
+      ? `${article.title} — ${siteConfig.brand.name}`
+      : page && visible
+        ? path === "/"
+          ? siteConfig.brand.name
+          : `${page[1]} — ${siteConfig.brand.name}`
+        : siteConfig.brand.name;
+  const description =
+    article && blogEnabled
+      ? article.excerpt
+      : visible && page
+        ? page[2]
+        : siteConfig.seo.saasDescription;
+  const canonical = context.origin && visible ? `${context.origin}${path}` : null;
+  const image = article?.image ?? siteConfig.seo.saasImage;
+  const imageUrl = image && context.origin ? new URL(image, context.origin).href : undefined;
+  return {
+    meta: [
+      { title },
+      { name: "description", content: description },
+      {
+        name: "robots",
+        content:
+          context.noIndex || !context.origin || !visible ? "noindex, nofollow" : "index, follow",
+      },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: article ? "article" : "website" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
+      { name: "twitter:card", content: imageUrl ? "summary_large_image" : "summary" },
+      ...(canonical ? [{ property: "og:url", content: canonical }] : []),
+      ...(imageUrl
+        ? [
+            { property: "og:image", content: imageUrl },
+            { name: "twitter:image", content: imageUrl },
+          ]
+        : []),
+      ...(article?.imageAlt ? [{ property: "og:image:alt", content: article.imageAlt }] : []),
+      ...(article ? [{ property: "article:published_time", content: article.date }] : []),
+    ],
+    links: canonical ? [{ rel: "canonical", href: canonical }] : [],
+  };
+}
+export function publicSitemapPages(posts: SeoArticle[], blogEnabled: boolean) {
+  return [
+    ...publicPages
+      .filter(([path]) => blogEnabled || path !== "/blog")
+      .map(([path, title, description]) => ({ path, title, description })),
+    ...(blogEnabled
+      ? posts.map((post) => ({
+          path: `/blog/${post.slug}`,
+          title: post.title,
+          description: post.excerpt,
+        }))
+      : []),
+  ];
+}
+export function robotsText(context: SeoContext) {
+  if (context.noIndex || !context.origin) return "User-agent: *\nDisallow: /\n";
+  return `User-agent: *\n${["/api/", "/dashboard", "/settings", "/admin", "/playground", "/login", "/signup", "/forgot-password", "/reset-password"].map((path) => `Disallow: ${path}`).join("\n")}\nSitemap: ${context.origin}/sitemap.xml\n`;
+}

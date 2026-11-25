@@ -22,7 +22,7 @@ export interface SiteConfig {
     discord: string | null;
   };
   social: SocialLink[];
-  blog?: { pageSize: number };
+  blog?: { pageSize?: number; enabled?: boolean };
   navigation: {
     public: SiteLink[];
     footer: SiteLink[];
@@ -71,12 +71,15 @@ export function publicContactLinks(config: SiteConfig): SocialLink[] {
 /** Fail early during builds instead of shipping broken links or email headers. */
 export function defineSiteConfig(config: SiteConfig): SiteConfig {
   if (
-    config.blog &&
+    config.blog?.pageSize !== undefined &&
     (!Number.isInteger(config.blog.pageSize) ||
       config.blog.pageSize < 1 ||
       config.blog.pageSize > 50)
   )
     throw new Error("Invalid site configuration: blog.pageSize must be 1–50");
+
+  if (config.blog?.enabled !== undefined && typeof config.blog.enabled !== "boolean")
+    throw new Error("Invalid site configuration: blog.enabled");
   text(config.brand.name, "brand.name", 80);
   text(config.brand.tagline, "brand.tagline", 160);
   for (const key of ["logoLight", "logoDark"] as const) {
@@ -139,4 +142,11 @@ export function defineSiteConfig(config: SiteConfig): SiteConfig {
     accountSections.add(item.key);
   }
   return config;
+}
+
+/** Hiding the blog also removes configured links; its routes enforce the same choice. */
+export function visibleSiteLinks(links: SiteLink[], config: SiteConfig): SiteLink[] {
+  return config.blog?.enabled === false
+    ? links.filter((link) => !/^\/blog(?:[/?#]|$)/.test(link.to))
+    : links;
 }

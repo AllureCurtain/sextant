@@ -1,4 +1,4 @@
-import { siteConfig } from "@sextant/site-config";
+import { siteConfig, visibleSiteLinks } from "@sextant/site-config";
 import { SocialLinks } from "#/components/social-links";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -592,7 +592,7 @@ function Home() {
             {siteConfig.brand.name} — {siteConfig.brand.tagline}
           </p>
           <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-5">
-            {siteConfig.navigation.footer.map((link) => (
+            {visibleSiteLinks(siteConfig.navigation.footer, siteConfig).map((link) => (
               <Link key={link.to} to={link.to} className="transition-colors hover:text-ink-1">
                 {link.label}
               </Link>

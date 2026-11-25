@@ -1,3 +1,6 @@
+import { getSeoContext } from "#/lib/seo-server";
+import { pageHead } from "#/lib/public-seo";
+import { getPost } from "#/lib/blog";
 import { siteConfig } from "@sextant/site-config";
 import {
   HeadContent,
@@ -17,37 +20,35 @@ import { getDocumentLocale, getRequestLocale } from "#/lib/i18n-server";
 
 import { themeBootstrap } from "#/lib/theme";
 
-const SITE_TITLE = siteConfig.brand.name;
-const SITE_DESCRIPTION = siteConfig.seo.saasDescription;
-
 const themeInitScript = themeBootstrap();
 
 export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: SITE_TITLE },
-      { name: "description", content: SITE_DESCRIPTION },
-      { property: "og:title", content: SITE_TITLE },
-      { property: "og:description", content: SITE_DESCRIPTION },
-      { property: "og:type", content: "website" },
-      ...(siteConfig.seo.saasImage
-        ? [{ property: "og:image", content: siteConfig.seo.saasImage }]
-        : []),
-      {
-        name: "twitter:card",
-        content: siteConfig.seo.saasImage ? "summary_large_image" : "summary",
-      },
-      { name: "twitter:title", content: SITE_TITLE },
-      { name: "twitter:description", content: SITE_DESCRIPTION },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      ...(siteConfig.seo.saasIcon ? [{ rel: "icon", href: siteConfig.seo.saasIcon }] : []),
-    ],
-  }),
-  loader: async () => ({ locale: await getRequestLocale() }),
+  head: ({ matches, loaderData }) => {
+    const path = matches.at(-1)?.pathname ?? "/";
+    const article =
+      path.startsWith("/blog/") && siteConfig.blog?.enabled !== false
+        ? getPost(path.slice(6))
+        : undefined;
+    const seo = pageHead(
+      path,
+      loaderData?.seo ?? { origin: null, noIndex: true },
+      article,
+      siteConfig.blog?.enabled !== false,
+    );
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        ...seo.meta,
+      ],
+      links: [
+        { rel: "stylesheet", href: appCss },
+        ...(siteConfig.seo.saasIcon ? [{ rel: "icon", href: siteConfig.seo.saasIcon }] : []),
+        ...seo.links,
+      ],
+    };
+  },
+  loader: async () => ({ locale: await getRequestLocale(), seo: await getSeoContext() }),
   shellComponent: RootDocument,
   component: RootComponent,
 });

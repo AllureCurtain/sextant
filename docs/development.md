@@ -1233,3 +1233,7 @@ Disabled credentials reject direct email sign-up/sign-in. Disabled social provid
 Credential fields disappear in an OAuth-only configuration. Unconfigured social buttons remain visibly unavailable as in the template default. Google consent and real owner provider credentials retain the separate acceptance boundary in `AUTH-ACCEPTANCE.md`.
 
 `pnpm test:auth:methods` and `pnpm test:postgres:auth:methods` run disabled-all and OAuth-only server/browser fixtures. The OAuth-only case uses the existing signed loopback Google double and tests actual consent, session creation and logout; no external identity provider receives a request.
+
+### SaaS public discovery (#117)
+
+Configure `PUBLIC_SITE_URL` and `NO_INDEX` as described in `PUBLIC-SEO.md`. `pnpm test:seo` exercises enabled/disabled blog discovery against actual local SSR/Worker routes. It temporarily changes the public blog flag and restores it; run it alone in that checkout. No search-engine submission or remote indexing is performed.

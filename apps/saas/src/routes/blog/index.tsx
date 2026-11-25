@@ -1,5 +1,5 @@
 import { siteConfig } from "@sextant/site-config";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SiteHeader } from "#/components/site-header";
 import { getBlogPage, formatPostDate } from "#/lib/blog";
 
@@ -10,6 +10,10 @@ export const Route = createFileRoute("/blog/")({
         ? Number(search.page)
         : 1,
   }),
+
+  beforeLoad: () => {
+    if (siteConfig.blog?.enabled === false) throw notFound();
+  },
   component: BlogIndex,
 });
 

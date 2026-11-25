@@ -1,3 +1,7 @@
+import { siteConfig } from "@sextant/site-config";
+import { sitemapXml } from "@sextant/seo";
+import { listPosts } from "./lib/blog";
+import { configuredOrigin, publicSitemapPages, robotsText } from "./lib/public-seo";
 import { consumePaymentAlerts, maintainPaymentAlerts } from "./server/payment-alerts";
 import { consumeNewsletters, maintainNewsletters } from "./server/newsletter";
 import { consumeGenerations, maintainGenerations } from "./server/generations";
@@ -26,6 +30,29 @@ const entry = createServerEntry({
       const url = new URL(request.url);
       if (url.pathname.startsWith("/api/")) {
         return apiApp.fetch(request);
+      }
+      if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") {
+        const env = getEnv();
+        const context = {
+          origin: configuredOrigin(env.PUBLIC_SITE_URL),
+          noIndex: env.NO_INDEX === "true",
+        };
+        const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
+        if (url.pathname === "/robots.txt")
+          return new Response(robotsText(context), {
+            headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
+          });
+        if (!context.origin)
+          return new Response("Site origin unavailable", { status: 503, headers });
+        return new Response(
+          sitemapXml(
+            context.origin,
+            context.noIndex
+              ? []
+              : publicSitemapPages(listPosts(), siteConfig.blog?.enabled !== false),
+          ),
+          { headers: { ...headers, "Content-Type": "application/xml; charset=utf-8" } },
+        );
       }
       const response = await startHandler(request);
       if (getEnv().NO_INDEX !== "true") return response;

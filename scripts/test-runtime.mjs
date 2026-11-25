@@ -126,7 +126,7 @@ try {
       AI_SEARCH_GATEWAY_ID: "fixture",
       DATABASE_PROVIDER: databaseProvider,
       APP_REVISION: testRevision,
-      NO_INDEX: "true",
+      NO_INDEX: process.argv.includes("--seo-public") ? "false" : "true",
       PUBLIC_SITE_URL: "http://localhost:3100",
       EMAIL_PROVIDER: "test",
       ...(newsletterMode
@@ -183,6 +183,8 @@ try {
     SEXTANT_STORAGE_POLICY: storagePolicy ? "true" : "",
 
     SEXTANT_AUTH_METHODS_TEST: authMethodsMode ?? "",
+
+    SEXTANT_SEO_PUBLIC: process.argv.includes("--seo-public") ? "true" : "",
     SEXTANT_NEWSLETTER_TEST: newsletterMode ? "true" : "",
     SEXTANT_PAYMENT_ALERT_CONFIG: alertConfigMode ?? "",
   };
@@ -244,6 +246,8 @@ try {
             "playwright",
             "test",
             ...(authMethodsMode ? ["tests/e2e/auth-methods.spec.ts"] : []),
+
+            ...(process.argv.includes("--seo-public") ? ["tests/e2e/saas.spec.ts"] : []),
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
             ...(analyticsMode ? ["tests/e2e/analytics.spec.ts"] : []),
           ]
