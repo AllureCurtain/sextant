@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 export async function startPaymentAlertDouble() {
   let mode = "success";
+  let reference;
   const messages = [];
   const server = createServer(async (req, res) => {
     let raw = "";
@@ -13,7 +14,9 @@ export async function startPaymentAlertDouble() {
     }
     res.setHeader("content-type", "application/json");
     if (req.url === "/control" && req.method === "POST") {
-      mode = JSON.parse(raw).mode;
+      const config = JSON.parse(raw);
+      mode = config.mode;
+      reference = config.reference;
       res.end("{}");
       return;
     }
@@ -25,15 +28,16 @@ export async function startPaymentAlertDouble() {
       res.writeHead(404).end();
       return;
     }
-    if (mode === "limited") {
+    const body = JSON.parse(raw);
+    const effectiveMode = reference && !body.content?.includes(reference) ? "success" : mode;
+    if (effectiveMode === "limited") {
       res.writeHead(429).end("{}");
       return;
     }
-    if (mode === "ambiguous") {
+    if (effectiveMode === "ambiguous") {
       res.writeHead(500).end("{}");
       return;
     }
-    const body = JSON.parse(raw);
     if (body.allowed_mentions?.parse?.length !== 0 || !req.url.endsWith("?wait=true")) {
       res.writeHead(400).end("{}");
       return;
