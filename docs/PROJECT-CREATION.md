@@ -188,3 +188,12 @@ The workflow preserves independent product history, separates protected
 configuration/migrations, and leaves application to a dedicated product worktree.
 Follow [template updates](TEMPLATE-UPDATES.md); do not merge unrelated template
 histories or replace project bindings to get an update to apply.
+
+## Connect product domains and GitHub Actions
+
+After `deploy:setup` has configured real bindings, use `pnpm project:launch` to
+preview independent app origins and optional custom-domain routes. Explicit flags
+write local public configuration, configure GitHub variables, sync only required
+deployment secrets via stdin, and separately enable the deployment gate.
+[Launch configuration](LAUNCH-CONFIGURATION.md) covers the full order, Worker
+runtime secrets and real-domain/provider acceptance.

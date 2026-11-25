@@ -47,6 +47,11 @@ Independent projects can prepare reviewable template updates with
 revision report; application happens in a separate product worktree after review.
 See the [template update guide](docs/TEMPLATE-UPDATES.md).
 
+After resource setup, `pnpm project:launch` previews public origins, optional
+custom-domain routes and GitHub deployment configuration. Local writes, credential
+sync and deployment enabling require explicit flags. See
+[launch configuration](docs/LAUNCH-CONFIGURATION.md).
+
 ## Stack
 
 | Layer           | Choice                                                |

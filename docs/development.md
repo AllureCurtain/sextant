@@ -1018,3 +1018,19 @@ revision-to-revision review bundle. `--dry-run` previews without writes, and
 does not fetch, apply, commit, push, install, migrate or deploy. No new environment
 variables are required. See [template updates](TEMPLATE-UPDATES.md) for independent
 Git history, protected configuration/migrations, three-way conflicts and acceptance.
+
+## Guided launch configuration
+
+`pnpm project:launch` previews origins/custom-domain settings and GitHub deployment
+requirements for a generated independent project. `--write` changes local public
+configuration, `--github` configures repository variables with deployment disabled,
+`--sync-secrets` optionally uploads only required deployment credentials through
+stdin, and the separate `--enable-deploy` verifies metadata before enabling future
+main deployments. See [launch configuration](LAUNCH-CONFIGURATION.md).
+
+Both CI app build steps now receive their allowlisted browser analytics repository
+variables. The app `.env.example` files list the public names. These are distinct
+from Worker runtime secrets and from server Analytics Engine configuration.
+Generated projects also require `SEXTANT_DEPLOY_ENABLED=true`; missing that explicit
+opt-in skips deployment while checks continue. PRs run checks and do not create
+preview deployments in this workflow.
