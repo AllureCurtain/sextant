@@ -17,6 +17,7 @@ import {
   checkTools,
   command,
   createProject,
+  customizeSite,
   readTemplate,
   resumeOptions,
   RepositoryNotFound,
@@ -29,6 +30,19 @@ const repository = resolve(import.meta.dirname, "../../..");
 afterEach(() => {
   vi.unstubAllEnvs();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+test("rebranding clears custom social links and still supports revisions before social configuration", () => {
+  const source = readFileSync(resolve(repository, "packages/site-config/src/site.ts"), "utf8");
+  const values = { brand: "New product", tagline: "Independent project" };
+  const withLinks = source.replace(
+    "social: []",
+    'social: [{ label: "Upstream account", url: "https://upstream.example.test" }]',
+  );
+  expect(customizeSite(withLinks, values)).not.toContain("upstream.example.test");
+  expect(customizeSite(source.replace("  social: [],\n", ""), values)).toContain(
+    'name: "New product"',
+  );
 });
 
 test("local migration commands cannot inherit another project's provider or persistence overrides", () => {
@@ -137,6 +151,7 @@ test("exports only committed source, resets cloud bindings and creates independe
   expect(read("apps/content/wrangler.toml")).not.toContain("source-account");
   expect(read("packages/site-config/src/site.ts")).toContain('name: "Northstar & Co"');
   expect(read("packages/site-config/src/site.ts")).toContain("github: null");
+  expect(read("packages/site-config/src/site.ts")).toContain("social: []");
   expect(read("apps/saas/.dev.vars")).toMatch(/BETTER_AUTH_SECRET=[\w-]{43}/);
   expect(read("apps/saas/.dev.vars")).not.toContain("must-not-copy");
   expect(read(".github/workflows/ci.yml")).toContain("SEXTANT_DEPLOY_ENABLED");

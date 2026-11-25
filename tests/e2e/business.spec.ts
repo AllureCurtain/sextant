@@ -90,7 +90,8 @@ test("cancelled checkout, current-order isolation, login, files and non-admin na
   await expect(page.getByTestId("credit-balance")).toHaveText("10");
   const orderUrl = page.url();
   await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
-  await page.getByRole("button", { name: "Log out", exact: true }).last().click();
+  await page.getByRole("button", { name: "Account menu", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Log out", exact: true }).click();
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");
@@ -205,7 +206,8 @@ test("one browser switches accounts without retaining private cache or form valu
   await page.getByLabel("Source or question", { exact: true }).fill("account-a-only-source");
   await page.getByRole("button", { name: "Generate · 1 credit", exact: true }).click();
   await expect(page.getByText("summarize · succeeded", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Log out", exact: true }).last().click();
+  await page.getByRole("button", { name: "Account menu", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Log out", exact: true }).click();
   await page.waitForURL(/\/$/);
   // Keep the same document and QueryClient through the complete SPA signup journey.
   await page.locator('a[href="/signup"]').first().click();

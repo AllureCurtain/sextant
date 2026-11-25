@@ -64,6 +64,13 @@ are configured in `packages/site-config/src/site.ts`; see
 module is shipped to browsers: secrets and deployment origins remain in the
 environment variables below. `EMAIL_FROM` still controls the verified mail sender.
 
+`navigation.account` selects existing account destinations; logout remains a fixed
+application action that clears private queries after successful sign-out. The
+Radix dropdown primitive handles keyboard focus, dismissal and narrow-screen
+placement. Additional `social` entries are validated HTTPS links shared by both
+footers and Contact. Settings tabs use the optional `tab` query parameter; invalid
+values fall back to Profile. The dark sidebar uses fixed light foreground colors.
+
 Content app: `PUBLIC_SITE_URL` (optional) — sets the canonical origin used for
 `site`, the sitemap, and JSON-LD. Defaults to `https://example.com` when unset.
 

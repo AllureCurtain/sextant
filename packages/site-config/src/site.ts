@@ -22,6 +22,7 @@ export const siteConfig = defineSiteConfig({
     github: "https://github.com/AllureCurtain/sextant",
     discord: null,
   },
+  social: [],
   navigation: {
     public: [
       { to: "/docs", label: "Docs" },
@@ -42,6 +43,11 @@ export const siteConfig = defineSiteConfig({
       { key: "playground", label: "Playground" },
       { key: "settings", label: "Settings" },
       { key: "admin", label: "Admin" },
+    ],
+    account: [
+      { key: "dashboard", label: "Dashboard" },
+      { key: "profile", label: "Account settings" },
+      { key: "billing", label: "Billing" },
     ],
     content: [
       { to: "$saas", label: "Open app" },

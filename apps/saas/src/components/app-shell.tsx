@@ -1,11 +1,8 @@
 import { siteConfig, type AppSection } from "@sextant/site-config";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, LogOut, Settings, Sparkles, Users } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { clearPrivateQueries } from "#/lib/private-query";
-import { authClient } from "#/lib/auth-client";
-import { Button } from "#/components/ui/button";
+import { Link } from "@tanstack/react-router";
+import { LayoutDashboard, Settings, Sparkles, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import { AccountMenu } from "#/components/account-menu";
 import { ThemeToggle } from "#/components/theme-toggle";
 import { NotificationBell } from "#/components/notification-bell";
 
@@ -38,34 +35,19 @@ export function AppShell({
   isAdmin?: boolean;
   children: ReactNode;
 }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [logoutError, setLogoutError] = useState<string>();
   // Non-admins never see the Admin rail entry (the API still 403s regardless —
   // this is about not surfacing a dead-end link).
   const navItems = siteConfig.navigation.app
     .filter((item) => item.key !== "admin" || isAdmin)
     .map((item) => ({ ...item, ...APP_ROUTES[item.key] }));
 
-  async function logout() {
-    setLogoutError(undefined);
-    try {
-      const { error } = await authClient.signOut();
-      if (error) throw new Error();
-      await clearPrivateQueries(queryClient);
-      navigate({ to: "/" });
-    } catch {
-      setLogoutError("Could not log out. Please try again.");
-    }
-  }
-
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <div className="flex flex-1">
         {/* Ink rail — near-black in light mode, pure black with a hairline in dark */}
-        <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 bg-ink-1 text-page sm:flex dark:bg-black">
+        <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 bg-ink-1 text-white sm:flex dark:bg-black">
           <div className="flex h-14 items-center px-5">
-            <Link to="/" className="text-[15px] font-semibold tracking-tight text-page">
+            <Link to="/" className="text-[15px] font-semibold tracking-tight text-white">
               {siteConfig.brand.name}
             </Link>
           </div>
@@ -83,7 +65,7 @@ export function AppShell({
                 <Link
                   key={item.key}
                   to={item.to}
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-page/55 transition-colors hover:bg-white/8 hover:text-page"
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-white/70 transition-colors hover:bg-white/8 hover:text-white"
                 >
                   <item.icon className="h-4 w-4" />
                   {item.label}
@@ -92,13 +74,7 @@ export function AppShell({
             )}
           </nav>
           <div className="border-t border-white/10 px-4 py-3">
-            <p className="truncate text-xs text-page/55">{email}</p>
-            <button
-              onClick={logout}
-              className="mt-2 flex items-center gap-1.5 text-xs font-medium text-page/55 transition-colors hover:text-page"
-            >
-              <LogOut className="h-3 w-3" /> Log out
-            </button>
+            <p className="truncate text-xs text-white/70">{email}</p>
           </div>
         </aside>
 
@@ -111,10 +87,7 @@ export function AppShell({
             <div className="flex items-center gap-3">
               {siteConfig.widgets.themeToggle && <ThemeToggle />}
               {siteConfig.widgets.notifications && <NotificationBell />}
-              <span className="hidden text-sm text-ink-3 sm:block">{email}</span>
-              <Button variant="outline" size="sm" onClick={logout}>
-                <LogOut className="h-3.5 w-3.5" /> Log out
-              </Button>
+              <AccountMenu key={email} email={email} />
             </div>
           </header>
 
@@ -135,14 +108,7 @@ export function AppShell({
             ))}
           </nav>
 
-          <main className="page-in flex-1 px-4 py-6 sm:px-6">
-            {logoutError && (
-              <p role="alert" className="mb-4 text-down">
-                {logoutError}
-              </p>
-            )}
-            {children}
-          </main>
+          <main className="page-in flex-1 px-4 py-6 sm:px-6">{children}</main>
         </div>
       </div>
     </div>

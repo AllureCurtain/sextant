@@ -1,0 +1,14 @@
+---
+import { publicContactLinks, siteConfig } from "@sextant/site-config";
+const links = publicContactLinks(siteConfig);
+---
+
+{links.length > 0 && (
+  <nav aria-label="Social links" class="flex flex-wrap items-center gap-x-5 gap-y-2">
+    {links.map((link) => (
+      <a href={link.url} rel="me" class="text-sm text-ink-3 transition-colors hover:text-signal">
+        {link.label}
+      </a>
+    ))}
+  </nav>
+)}

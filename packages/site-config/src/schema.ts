@@ -1,5 +1,7 @@
 export type AppSection = "dashboard" | "playground" | "settings" | "admin";
 export type SiteLink = { label: string; to: string };
+export type AccountSection = "dashboard" | "profile" | "billing";
+export type SocialLink = { label: string; url: string };
 
 /** Public build-time values only. Never put credentials or provider keys here. */
 export interface SiteConfig {
@@ -18,10 +20,12 @@ export interface SiteConfig {
     github: string | null;
     discord: string | null;
   };
+  social: SocialLink[];
   navigation: {
     public: SiteLink[];
     footer: SiteLink[];
     app: { key: AppSection; label: string }[];
+    account: { key: AccountSection; label: string }[];
     /** Use "$saas" for the deployment's PUBLIC_SAAS_SITE_URL. */
     content: SiteLink[];
     contentFooter: SiteLink[];
@@ -46,6 +50,22 @@ function localPath(value: string, field: string) {
     throw new Error(`Invalid site configuration: ${field} must be a local path`);
 }
 
+function httpsUrl(value: string, field: string) {
+  const url = new URL(value);
+  if (url.protocol !== "https:" || url.username || url.password || /[\s\\]/.test(value))
+    throw new Error(`Invalid site configuration: ${field} must use HTTPS`);
+}
+
+/** Public contact destinations shared by both footers and the SaaS contact page. */
+export function publicContactLinks(config: SiteConfig): SocialLink[] {
+  return [
+    ...(config.contact.github ? [{ label: "GitHub", url: config.contact.github }] : []),
+    ...(config.contact.discord ? [{ label: "Discord", url: config.contact.discord }] : []),
+    ...config.social,
+    ...(config.contact.email ? [{ label: "Email", url: `mailto:${config.contact.email}` }] : []),
+  ];
+}
+
 /** Fail early during builds instead of shipping broken links or email headers. */
 export function defineSiteConfig(config: SiteConfig): SiteConfig {
   text(config.brand.name, "brand.name", 80);
@@ -64,10 +84,18 @@ export function defineSiteConfig(config: SiteConfig): SiteConfig {
   for (const key of ["github", "discord"] as const) {
     const value = config.contact[key];
     if (value === null) continue;
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || /[\s\\]/.test(value))
-      throw new Error(`Invalid site configuration: contact.${key} must use HTTPS`);
+    httpsUrl(value, `contact.${key}`);
   }
+  for (const link of config.social) {
+    text(link.label, "social.label", 60);
+    httpsUrl(link.url, "social.url");
+  }
+  const publicLinks = publicContactLinks(config);
+  if (
+    new Set(publicLinks.map((link) => link.url)).size !== publicLinks.length ||
+    new Set(publicLinks.map((link) => link.label.toLowerCase())).size !== publicLinks.length
+  )
+    throw new Error("Invalid site configuration: duplicate social destination or label");
   for (const key of ["public", "footer", "content", "contentFooter"] as const) {
     const destinations = new Set<string>();
     for (const link of config.navigation[key]) {
@@ -87,6 +115,13 @@ export function defineSiteConfig(config: SiteConfig): SiteConfig {
     )
       throw new Error("Invalid site configuration: duplicate or unknown app section");
     sections.add(item.key);
+  }
+  const accountSections = new Set<AccountSection>();
+  for (const item of config.navigation.account) {
+    text(item.label, "navigation.account.label", 60);
+    if (!["dashboard", "profile", "billing"].includes(item.key) || accountSections.has(item.key))
+      throw new Error("Invalid site configuration: duplicate or unknown account section");
+    accountSections.add(item.key);
   }
   return config;
 }

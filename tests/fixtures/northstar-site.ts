@@ -12,6 +12,10 @@ export const northstarConfig = defineSiteConfig({
     contentIcon: null,
   },
   contact: { email: null, securityEmail: null, github: null, discord: null },
+  social: [
+    { label: "Release videos", url: "https://www.youtube.com/@northstar-fixture" },
+    { label: "Community updates", url: "https://bsky.app/profile/northstar-fixture.example.test" },
+  ],
   navigation: {
     public: [
       { to: "/pricing", label: "Plans" },
@@ -22,6 +26,10 @@ export const northstarConfig = defineSiteConfig({
       { key: "settings", label: "Your account" },
       { key: "dashboard", label: "Overview" },
       { key: "admin", label: "People" },
+    ],
+    account: [
+      { key: "billing", label: "Your plan" },
+      { key: "profile", label: "Your profile" },
     ],
     content: [
       { to: "$saas", label: "Workspace" },

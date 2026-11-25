@@ -104,6 +104,11 @@ transactional email. Unconfigured contacts are hidden. See
 editorial content that still needs review. Widget visibility never replaces
 server authorization or provider configuration.
 
+Signed-in headers provide a configurable account menu for dashboard, profile and
+billing, with keyboard navigation and retryable logout. Shared social links appear
+in both footers and the SaaS contact page; empty channels stay hidden. Settings
+tabs are addressable by URL. See the customization guide for the public fields.
+
 For a new deployment, authenticate Wrangler in your Cloudflare account and
 preview setup with your project name and workers.dev subdomain:
 

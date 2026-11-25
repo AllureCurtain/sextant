@@ -499,3 +499,15 @@ port collision when both dev apps start together. Disable remote bindings in Vit
 unless the operator explicitly exports `SEXTANT_REMOTE_BINDINGS=true`, and allocate
 a free SaaS inspector port. Hosted Worker bindings are unchanged; local AI doubles
 remain test fixtures rather than claims of real inference.
+
+## 2026-11-25 — Configurable account and public social navigation
+
+Extend public site config with existing account destination keys and labelled
+HTTPS social URLs. Use Radix's MIT-licensed dropdown primitive for keyboard,
+focus, dismissal and collision behavior. Keep logout fixed, retryable and coupled
+to private-query cleanup after successful sign-out. Signed-in public headers and
+the authenticated app shell share the same menu. Persist Settings selection in
+validated URL search state so the profile destination works from another tab.
+The consistently dark sidebar uses fixed light text rather than the page token,
+which becomes black in dark mode. Astro renders public social links without
+importing SaaS authentication or components.

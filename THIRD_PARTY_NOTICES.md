@@ -11,35 +11,36 @@ Versions below are the resolved versions recorded in `pnpm-lock.yaml`.
 
 ## Dependencies
 
-| Package                  | Version  | License    | Used for                               |
-| ------------------------ | -------- | ---------- | -------------------------------------- |
-| astro                    | ^7.4.12  | MIT        | Content site framework                 |
-| @astrojs/cloudflare      | ^14.4.8  | MIT        | Cloudflare adapter for Astro           |
-| @astrojs/check           | ^0.9.12  | MIT        | `astro check` typechecking             |
-| @tanstack/react-start    | 1.169.5  | MIT        | SaaS full-stack framework              |
-| @tanstack/react-router   | 1.170.46 | MIT        | Type-safe routing                      |
-| @tanstack/react-query    | ^5.107.1 | MIT        | Server-state / data fetching           |
-| react                    | ^19.3.1  | MIT        | UI (SaaS app)                          |
-| react-dom                | ^19.3.1  | MIT        | UI (SaaS app)                          |
-| hono                     | ^4.13.18 | MIT        | HTTP API for the SaaS app              |
-| better-auth              | ^1.7.23  | MIT        | Auth (email/password, OAuth, sessions) |
-| drizzle-orm              | ^0.45.4  | Apache-2.0 | Typed database ORM                     |
-| drizzle-kit              | ^0.31.11 | MIT        | Database migration generation          |
-| pg                       | 8.23.1   | MIT        | PostgreSQL connections                 |
-| @types/pg                | 8.23.1   | MIT        | PostgreSQL driver types                |
-| stripe                   | ^23.1.0  | MIT        | Payments (test mode)                   |
-| resend                   | ^6.38.0  | MIT        | Transactional email                    |
-| zod                      | ^4.6.7   | MIT        | Validation everywhere                  |
-| react-hook-form          | ^7.92.0  | MIT        | Forms                                  |
-| @hookform/resolvers      | ^5.9.2   | MIT        | react-hook-form + Zod bridge           |
-| marked                   | ^18.2.0  | MIT        | Markdown → HTML for blog posts         |
-| tailwindcss              | ^4.3.5   | MIT        | Styling                                |
-| @tailwindcss/vite        | ^4.3.5   | MIT        | Tailwind Vite integration              |
-| lucide-react             | ^0.562.0 | ISC        | Icons                                  |
-| clsx                     | ^2.1.1   | MIT        | Class-name composition                 |
-| tailwind-merge           | ^3.7.0   | MIT        | Tailwind class merging                 |
-| class-variance-authority | ^0.7.1   | Apache-2.0 | shadcn-style component variants        |
-| pagefind                 | ^1.6.0   | MIT        | Build-time content search              |
+| Package                       | Version  | License    | Used for                                               |
+| ----------------------------- | -------- | ---------- | ------------------------------------------------------ |
+| astro                         | ^7.4.12  | MIT        | Content site framework                                 |
+| @astrojs/cloudflare           | ^14.4.8  | MIT        | Cloudflare adapter for Astro                           |
+| @astrojs/check                | ^0.9.12  | MIT        | `astro check` typechecking                             |
+| @tanstack/react-start         | 1.169.5  | MIT        | SaaS full-stack framework                              |
+| @tanstack/react-router        | 1.170.46 | MIT        | Type-safe routing                                      |
+| @tanstack/react-query         | ^5.107.1 | MIT        | Server-state / data fetching                           |
+| react                         | ^19.3.1  | MIT        | UI (SaaS app)                                          |
+| react-dom                     | ^19.3.1  | MIT        | UI (SaaS app)                                          |
+| hono                          | ^4.13.18 | MIT        | HTTP API for the SaaS app                              |
+| better-auth                   | ^1.7.23  | MIT        | Auth (email/password, OAuth, sessions)                 |
+| drizzle-orm                   | ^0.45.4  | Apache-2.0 | Typed database ORM                                     |
+| drizzle-kit                   | ^0.31.11 | MIT        | Database migration generation                          |
+| pg                            | 8.23.1   | MIT        | PostgreSQL connections                                 |
+| @types/pg                     | 8.23.1   | MIT        | PostgreSQL driver types                                |
+| stripe                        | ^23.1.0  | MIT        | Payments (test mode)                                   |
+| resend                        | ^6.38.0  | MIT        | Transactional email                                    |
+| zod                           | ^4.6.7   | MIT        | Validation everywhere                                  |
+| react-hook-form               | ^7.92.0  | MIT        | Forms                                                  |
+| @hookform/resolvers           | ^5.9.2   | MIT        | react-hook-form + Zod bridge                           |
+| marked                        | ^18.2.0  | MIT        | Markdown → HTML for blog posts                         |
+| tailwindcss                   | ^4.3.5   | MIT        | Styling                                                |
+| @tailwindcss/vite             | ^4.3.5   | MIT        | Tailwind Vite integration                              |
+| lucide-react                  | ^0.562.0 | ISC        | Icons                                                  |
+| @radix-ui/react-dropdown-menu | 2.2.1    | MIT        | Accessible account menu, keyboard and focus management |
+| clsx                          | ^2.1.1   | MIT        | Class-name composition                                 |
+| tailwind-merge                | ^3.7.0   | MIT        | Tailwind class merging                                 |
+| class-variance-authority      | ^0.7.1   | Apache-2.0 | shadcn-style component variants                        |
+| pagefind                      | ^1.6.0   | MIT        | Build-time content search                              |
 
 ## Build / dev tooling
 

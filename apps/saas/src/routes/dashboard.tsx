@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useLocation, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Sparkles, CreditCard, KeyRound, FileUp, Settings, ArrowRight } from "lucide-react";
@@ -74,6 +74,7 @@ function UsageSparkline({
 function Dashboard() {
   const navigate = useNavigate();
   const search = Route.useSearch();
+  const hash = useLocation({ select: (location) => location.hash });
   const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
   const { data: entitlement, refetch } = useEntitlement();
@@ -86,6 +87,11 @@ function Dashboard() {
   useEffect(() => {
     if (!isPending && !session) navigate({ to: "/login" });
   }, [isPending, session, navigate]);
+
+  useEffect(() => {
+    if (hash === "billing" && !isPending && session)
+      document.getElementById("billing")?.scrollIntoView();
+  }, [hash, isPending, session]);
 
   if (isPending || !session) {
     return <main className="mx-auto max-w-3xl px-4 py-24 text-center text-ink-3">Loading…</main>;
@@ -179,7 +185,7 @@ function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card id="billing" className="scroll-mt-20">
           <CardHeader>
             <CardTitle>Billing</CardTitle>
             <CardDescription>Manage your subscription in the Stripe portal</CardDescription>
