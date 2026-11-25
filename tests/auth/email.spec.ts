@@ -11,6 +11,24 @@ test("signup verification and password recovery work through the rendered forms"
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await expect(page.getByText(/Check your email/i).first()).toBeVisible();
+  await page.route("**/api/auth/send-verification-email", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Unavailable" }),
+    }),
+  );
+  await page.getByRole("button", { name: "Resend verification email", exact: true }).click();
+  await expect(
+    page.getByText("Could not request a verification link. Please try again."),
+  ).toBeVisible();
+  await page.unroute("**/api/auth/send-verification-email");
+  const resent = page.waitForResponse((response) =>
+    response.url().endsWith("/api/auth/send-verification-email"),
+  );
+  await page.getByRole("button", { name: "Resend verification email", exact: true }).click();
+  expect((await resent).status()).toBe(200);
+  await expect(page.getByRole("button", { name: /Resend in/ })).toBeDisabled();
   await page.goto(link(await mailbox(email, "Verify your email address")));
   // Verification does not create a session; the protected dashboard redirects to login.
   await page.waitForURL(/\/login/);

@@ -1,6 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { LayoutDashboard, LogOut, Settings, Sparkles, Users } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearPrivateQueries } from "#/lib/private-query";
 import { authClient } from "#/lib/auth-client";
 import { Button } from "#/components/ui/button";
 import { ThemeToggle } from "#/components/theme-toggle";
@@ -37,13 +39,22 @@ export function AppShell({
   children: ReactNode;
 }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [logoutError, setLogoutError] = useState<string>();
   // Non-admins never see the Admin rail entry (the API still 403s regardless —
   // this is about not surfacing a dead-end link).
   const navItems = NAV_ITEMS.filter((i) => i.key !== "admin" || isAdmin);
 
   async function logout() {
-    await authClient.signOut();
-    navigate({ to: "/" });
+    setLogoutError(undefined);
+    try {
+      const { error } = await authClient.signOut();
+      if (error) throw new Error();
+      await clearPrivateQueries(queryClient);
+      navigate({ to: "/" });
+    } catch {
+      setLogoutError("Could not log out. Please try again.");
+    }
   }
 
   return (
@@ -105,7 +116,14 @@ export function AppShell({
             </div>
           </header>
 
-          <main className="page-in flex-1 px-4 py-6 sm:px-6">{children}</main>
+          <main className="page-in flex-1 px-4 py-6 sm:px-6">
+            {logoutError && (
+              <p role="alert" className="mb-4 text-down">
+                {logoutError}
+              </p>
+            )}
+            {children}
+          </main>
         </div>
       </div>
     </div>

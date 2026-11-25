@@ -798,3 +798,54 @@ revision to match the checkout, staging noindex, disabled email verification and
 the private test-mailbox configuration. Fixture accounts/results remain in the
 dedicated test environment. The script never changes plans or production data.
 See `docs/AI-ACCEPTANCE.md` for observed results and remaining scope.
+
+## Account lifecycle and private browser state
+
+Private Query data is keyed by authenticated account; changing the session
+remounts form state and cancels/removes previous private queries. Logout clears
+private state. Request cancellation prevents an old response from repopulating
+the next account's view. Checkout idempotency remains enforced server-side.
+
+Settings uses `POST /api/account/delete` with explicit `confirmation: "DELETE"`
+and an optional current password. Without a password, the session must have
+been created within five minutes. The endpoint accepts no target user id and
+requires the configured Origin. Administrator accounts, credit debt, unresolved
+checkouts, nonterminal subscriptions, uploads and generation block deletion.
+
+Deletion first stores a durable marker. Database guards prevent new file,
+checkout and generation reservations, including requests authenticated before
+cleanup began. Each attempt removes at most ten owned R2 objects and ten owned
+KV demo keys. Retry the same Settings action after a cleanup failure or batch
+limit; do not remove the marker by hand while work is pending. The final database
+delete removes profile, credential accounts, sessions, API keys, notifications,
+file metadata and generation output. Financial orders, subscriptions and ledger
+records keep their existing nullable owner references for reconciliation.
+
+The generic Better Auth user-deletion feature stays disabled, and its admin
+remove-user endpoint is blocked to prevent bypassing this application policy.
+Independent newsletter/waitlist opt-ins and external payment-provider records
+are separate records; deleting the app account does not delete those subscriptions
+or imply a refund. Existing backup retention also applies. KV demo writes expire
+within one hour and recheck owner availability after writing. Legacy orphan KV
+keys from earlier versions require the deployment owner's retention sweep.
+
+When verification is required, signup and login offer verification resend with
+clear failure feedback and a one-minute UI cooldown. Existing server abuse
+limits still apply. No mail-provider credentials are exposed to the client.
+
+### Account lifecycle acceptance (2026-11-25)
+
+The #59 change passed 120 unit tests, 37 integration tests per database (one
+provider-specific test skipped), and 18 browser tests per database. Both email
+authentication suites passed four HTTP cases and two browser cases, including
+verification resend failure/success/cooldown. Formatting, lint, typechecking and
+the SaaS build passed. Runtime tests used disposable local Workers with D1 or
+PostgreSQL; this does not establish hosted account-deletion acceptance.
+
+The browser journey retains one document and QueryClient while account A logs
+out and account B registers. It checks balances, private files, API keys and
+saved generation output. Initial list requests are canceled before mutation
+refresh so a response begun before an upload cannot hide the new file.
+Deletion checks cover recent-session/password proof, ownership, active billing,
+pending checkout/generation, credit debt, administrator protection and retryable
+cleanup failure. Both stores retain financial records with null account links.

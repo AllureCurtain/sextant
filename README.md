@@ -243,3 +243,11 @@ refresh and queue publication failures. Text and image generation are bounded;
 image editing is unavailable. See [AI acceptance](docs/AI-ACCEPTANCE.md) and the
 [development guide](docs/development.md#durable-ai-generation) for API migration,
 limits and opt-in hosted verification.
+
+Account settings support deliberate deletion after a current password or recent
+sign-in. Pending work and active billing must finish first; cleanup removes owned
+files and revokes sessions, while financial records remain without an account
+link. Cleanup failures can be retried. Private browser state is isolated between
+accounts, and required email verification offers a resend action. See
+[account lifecycle](docs/development.md#account-lifecycle-and-private-browser-state)
+for retention and operational limits.

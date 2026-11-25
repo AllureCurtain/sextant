@@ -35,10 +35,9 @@ function Admin() {
   const navigate = useNavigate();
   const { data: session, isPending } = authClient.useSession();
   const { data: sessionInfo } = useSessionQuery();
-  // Prefer the server-resolved role from beforeLoad; fall back to the client
-  // session query for client-side navigations.
+  // Refresh the role with the account-scoped query after client session changes.
   const { isAdmin: serverIsAdmin } = Route.useRouteContext();
-  const isAdmin = serverIsAdmin ?? sessionInfo?.isAdmin ?? false;
+  const isAdmin = sessionInfo?.isAdmin ?? serverIsAdmin ?? false;
   const { data, isLoading, error } = useAdminUsers(isAdmin);
 
   useEffect(() => {

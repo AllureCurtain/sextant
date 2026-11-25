@@ -1,3 +1,4 @@
+import { privateQueryKey, useAccountId } from "#/lib/private-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -44,6 +45,7 @@ async function request(path: string, init?: RequestInit) {
   return data;
 }
 function Playground() {
+  const ownerId = useAccountId();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
@@ -55,9 +57,11 @@ function Playground() {
   const [error, setError] = useState<string | null>(null);
   const submission = useRef<{ fingerprint: string; key: string } | null>(null);
   const tasks = useQuery({
-    queryKey: ["generation-tasks", session?.user.id],
-    enabled: Boolean(session),
-    queryFn: async () => generationTaskSchema.array().parse(await request("/api/ai/tasks")),
+    queryKey: privateQueryKey("generation-tasks", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId),
+    queryFn: async ({ signal }) =>
+      generationTaskSchema.array().parse(await request("/api/ai/tasks", { signal })),
     refetchInterval: (query) => (query.state.data?.some(pending) ? 3000 : false),
     retry: 1,
   });

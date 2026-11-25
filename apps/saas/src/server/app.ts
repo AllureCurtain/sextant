@@ -1,3 +1,4 @@
+import { AccountDeletionError, deleteAccount } from "./account-deletion";
 import { generationAvailable, submitGeneration, publicTask } from "./generations";
 import { readiness, authorizedMonitor } from "./readiness";
 import { retryJob } from "./jobs";
@@ -30,6 +31,7 @@ import { clientIp, rateLimit } from "./rate-limit";
 import { userCacheKey } from "./cache";
 import {
   generationRequestSchema,
+  deleteAccountRequestSchema,
   retryJobRequestSchema,
   fileCleanupRequestSchema,
   cacheKeySchema,
@@ -58,6 +60,7 @@ const app = new Hono<Bindings>();
 app.use("*", async (c, next) => {
   const requestId = crypto.randomUUID();
   c.header("X-Request-Id", requestId);
+  c.header("Cache-Control", "no-store");
   if (getEnv().NO_INDEX === "true") c.header("X-Robots-Tag", "noindex, nofollow");
   await next();
   console.log(JSON.stringify(requestLogEntry(c, requestId, getRevision())));
@@ -102,6 +105,12 @@ async function limitOrReply(c: Context, key: string, limit: number) {
 }
 
 const RATE_LIMIT_RULES = [
+  {
+    match: (p: string) => p === "/api/account/delete",
+    key: "account-delete",
+    limit: 10,
+    user: false,
+  },
   { match: (p: string) => p.startsWith("/api/admin/"), key: "admin", limit: 10, user: true },
   { match: (p: string) => p.startsWith("/api/auth/"), key: "auth", limit: 30, user: false },
   {
@@ -162,6 +171,8 @@ app.use("/api/*", async (c, next) => {
 // GET (session fetch, OAuth callbacks) and POST (sign-up, sign-in, sign-out)
 // all reach the same handler.
 app.on(["GET", "POST"], "/api/auth/*", (c) => {
+  if (c.req.path === "/api/auth/admin/remove-user")
+    return c.json({ error: "Use the account lifecycle policy" }, 403);
   const env = getEnv();
   return handleAuthRequest(
     c.req.raw,
@@ -178,13 +189,50 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => {
   );
 });
 
+// Explicit account lifecycle; generic auth deletion remains disabled.
+app.post(
+  "/api/account/delete",
+  bodyLimit({ maxSize: 4096, onError: (c) => c.json({ error: "request too large" }, 413) }),
+  async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (c.req.header("origin") !== getEnv().PUBLIC_SITE_URL)
+      return c.json({ error: "invalid origin" }, 403);
+    const input = deleteAccountRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "Confirm deletion with DELETE" }, 400);
+    const auth = getAuth();
+    const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    if (!session) return c.json({ error: "unauthorized" }, 401);
+    if (input.data.password) {
+      try {
+        await auth.api.verifyPassword({
+          headers: c.req.raw.headers,
+          body: { password: input.data.password },
+        });
+      } catch {
+        return c.json({ error: "Current password could not be verified" }, 400);
+      }
+    } else if (Date.now() - new Date(session.session.createdAt).getTime() >= 300_000) {
+      return c.json({ error: "Enter your current password or sign in again before deleting" }, 403);
+    }
+    try {
+      await deleteAccount(session.user.id);
+      return c.json({ deleted: true });
+    } catch (error) {
+      if (error instanceof AccountDeletionError)
+        return c.json({ error: error.message }, error.status);
+      return c.json({ error: "Account cleanup could not finish. Please retry deletion." }, 503);
+    }
+  },
+);
+
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 async function requireUser(request: Request) {
   const auth = getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return null;
-  return session;
+  const user = await getStore().users.find(session.user.id);
+  return user && user.deletionStartedAt === null ? session : null;
 }
 
 function isAdmin(session: Awaited<ReturnType<typeof requireUser>>): boolean {
@@ -270,6 +318,8 @@ async function verifyApiKey(request: Request): Promise<string | null> {
   const store = getStore();
   const row = await store.keys.findByHash(await hashApiKey(raw));
   if (!row || row.revokedAt) return null;
+  const owner = await store.users.find(row.userId);
+  if (!owner || owner.deletionStartedAt !== null || owner.banned) return null;
 
   await store.keys.touch(row.id);
   return row.userId;
@@ -296,6 +346,7 @@ app.get("/api/config", async (c) => {
     githubOAuth: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
     stripe: Boolean(env.STRIPE_SECRET_KEY),
     resend: Boolean(env.RESEND_API_KEY),
+    requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === "true",
     // Public (not a secret): Crisp puts the website id in the page anyway.
     crisp: env.CRISP_WEBSITE_ID ?? null,
     // Availability information for marketing; checkout accepts product codes only.
@@ -339,7 +390,13 @@ app.put("/api/cache/:key", async (c) => {
   const kv = getEnv().KV;
   if (!kv) return c.json({ error: "KV binding not configured" }, 503);
 
-  await kv.put(userCacheKey(session.user.id, key.data), body.data.value);
+  const cacheKey = userCacheKey(session.user.id, key.data);
+  await kv.put(cacheKey, body.data.value, { expirationTtl: 3600 });
+  const current = await getStore().users.find(session.user.id);
+  if (!current || current.deletionStartedAt !== null) {
+    await kv.delete(cacheKey);
+    return c.json({ error: "account unavailable" }, 401);
+  }
   return c.json({ ok: true });
 });
 
