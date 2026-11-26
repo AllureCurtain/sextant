@@ -21,7 +21,7 @@ export interface NewsletterEnvironment {
   BEEHIIV_PUBLICATION_ID?: string;
 }
 export async function newsletterConfig(env: NewsletterEnvironment): Promise<NewsletterConfig> {
-  const provider = env.NEWSLETTER_PROVIDER ?? "local";
+  const provider = env.NEWSLETTER_PROVIDER || "local";
   if (provider === "local") return { provider, target: "local" };
   if (provider !== "resend" && provider !== "beehiiv")
     throw new NewsletterError(true, "configuration_unavailable");

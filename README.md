@@ -30,6 +30,10 @@ coverage, tested Stripe sandbox billing, real email verification/recovery, durab
 mail delivery, file quotas and recovery checks. See [hosted acceptance](docs/HARDENING-ACCEPTANCE.md)
 for the tested environments and limits.
 
+Copying the environment example preserves documented defaults for empty optional
+provider selections: Stripe, Resend, local newsletter, Cloudflare server analytics
+and disabled payment alerts. Required credentials and bindings still need setup.
+
 Scheduled recovery saves KV cursors only when scan progress changes. Empty scans
 do not write or delete cursor keys; see [KV usage](docs/OPERATIONS.md#kv-usage).
 
