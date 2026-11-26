@@ -8,6 +8,7 @@ export interface CheckoutParams {
   currency: string;
   successUrl: string;
   cancelUrl: string;
+  expiresAt?: number;
 }
 export interface SubscriptionSnapshot {
   id: string;
@@ -80,6 +81,12 @@ export interface PaymentProvider {
     name: string;
   }): Promise<{ customerId: string }>;
   createCheckout(params: CheckoutParams): Promise<{ url: string; sessionId: string }>;
+  inspectCheckout(params: {
+    orderId: string;
+    userId: string;
+    customerId: string;
+    sessionId: string | null;
+  }): Promise<{ status: "open" | "complete" | "expired"; url: string | null } | null>;
   createPortal(params: { customerId: string; returnUrl: string }): Promise<{ url: string }>;
   handleWebhook(request: Request): Promise<NormalizedPaymentEvent>;
 }

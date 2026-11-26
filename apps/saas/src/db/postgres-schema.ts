@@ -312,6 +312,7 @@ export const billingOrder = pgTable(
     mode: text("mode").notNull(),
     credits: bigint("credits", { mode: "number" }).notNull(),
     stripePriceId: text("stripe_price_id").notNull(),
+    checkoutExpiresAt: bigint("checkout_expires_at", { mode: "number" }),
     status: text("status").default("creating").notNull(),
     customerId: text("customer_id"),
     checkoutSessionId: text("checkout_session_id").unique(),
@@ -423,4 +424,20 @@ export const paymentAlert = pgTable(
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (table) => [index("payment_alert_due_idx").on(table.status, table.availableAt)],
+).enableRLS();
+
+/** Request aliases preserve idempotency when concurrent callers resume one order. */
+export const checkoutRequest = pgTable(
+  "checkout_request",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    requestKey: text("request_key").notNull(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => billingOrder.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("checkout_request_user_key").on(t.userId, t.requestKey)],
 ).enableRLS();

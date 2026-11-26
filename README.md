@@ -394,3 +394,8 @@ metadata and configured footer links; see [Public pages](docs/PUBLIC-PAGES.md).
 Public sample release entries and the planned video interest page are explicitly labeled.
 Waitlist forms record interest without promising a message or delivery. See
 [benchmark alignment](docs/TANSTARTER-ALIGNMENT.md) for capability and acceptance boundaries.
+
+Concurrent subscription checkout requests reuse one pending order and Stripe
+session. Expired checkout can be restarted with a new request key; completed
+checkout waits for settlement, and existing nonterminal subscriptions use the
+billing portal. One-time credit pack purchases remain independent.

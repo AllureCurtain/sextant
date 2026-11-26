@@ -680,3 +680,21 @@ quickstart. Correct sample content and old documentation that promised zero-conf
 deployment, unbuffered uploads, absent Node compatibility or silent email success.
 These corrections supersede such historical descriptions; they do not change the
 existing runtime or durable delivery contracts.
+
+## 2026-11-26 — Serialize recurring checkout and reconcile interrupted creation
+
+Reserve or resume one unresolved subscription order per account before any
+provider request. D1 uses a guarded atomic insertion; PostgreSQL serializes
+reservations with an account advisory transaction lock. Reuse the original order
+and provider key when a caller supplies a different request key. Treat every
+subscription status except canceled/incomplete_expired as nonterminal.
+
+Pin new subscription checkout expiry to order creation plus 24 hours. Resume
+creation only during the first 23 hours; after expiry retrieve or search provider
+state before releasing the reservation. A bounded incomplete search or provider
+failure denies replacement; an ambiguous completed checkout waits for settlement.
+This avoids creating a second payable subscription merely because a client lost
+its response or a provider idempotency record aged out. Existing provider sessions
+remain authoritative. A private request-alias table preserves each UUID across resumed orders and is
+backfilled for existing orders. It is deleted with the account; payment amounts
+and retained financial records are unchanged.

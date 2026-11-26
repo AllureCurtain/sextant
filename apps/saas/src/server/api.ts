@@ -57,6 +57,8 @@ export const sessionPayloadSchema = z.object({
 });
 export type SessionPayload = z.infer<typeof sessionPayloadSchema>;
 
+// Subscription requests resume one pending order; every supplied UUID stays bound
+// to that order. Closed/expired checkout and existing subscriptions return 409.
 export const checkoutRequestSchema = z.strictObject({
   productCode: z.enum(["pro", "credit-pack"]),
 });

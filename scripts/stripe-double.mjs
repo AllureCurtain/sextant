@@ -13,6 +13,7 @@ export async function startStripeDouble(webhookUrl, directory) {
     charges = new Map(),
     idempotency = new Map();
   const deliveries = [];
+  let failCheckout = false;
   const identifier = (prefix) => `${prefix}_test_${randomUUID().replaceAll("-", "")}`;
   const prices = {
     price_test_pro: {
@@ -178,6 +179,7 @@ export async function startStripeDouble(webhookUrl, directory) {
         return answer(item);
       }
       if (url.pathname === "/v1/checkout/sessions" && req.method === "POST") {
+        if (failCheckout) return json({ error: { message: "Fixture checkout unavailable" } }, 503);
         const item = {
           id: identifier("cs"),
           livemode: false,
@@ -198,12 +200,26 @@ export async function startStripeDouble(webhookUrl, directory) {
           subscription: null,
           payment_intent: null,
           currency: "usd",
+          expires_at: Number(data.expires_at) || Math.floor(Date.now() / 1000) + 86400,
         };
         item.url = `http://localhost:3400/checkout/${item.id}`;
         item.amount_total = prices[item.priceId].unit_amount;
         sessions.set(item.id, item);
         snapshot();
         return answer(item);
+      }
+      if (url.pathname === "/v1/checkout/sessions" && req.method === "GET") {
+        return json(
+          list(
+            [...sessions.values()].filter(
+              (row) => row.customer === url.searchParams.get("customer"),
+            ),
+          ),
+        );
+      }
+      if (url.pathname === "/__test/checkout-failure") {
+        failCheckout = data.enabled;
+        return json({ ok: true });
       }
       if (/^\/v1\/checkout\/sessions\/[^/]+\/line_items$/.test(url.pathname)) {
         const session = sessions.get(url.pathname.split("/").at(-2));
