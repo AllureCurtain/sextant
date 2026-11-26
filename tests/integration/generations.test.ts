@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { expect, test } from "vitest";
 import { api, balance, entries, register, sql, origin, type Account } from "./helpers";
 const start = (account: Account, text: string, key = crypto.randomUUID()) =>
@@ -574,3 +576,67 @@ test("translation language changes have independent tasks and invalid pairs neve
   const rows = await sql(`SELECT input FROM generation_task WHERE id='${id}'`);
   expect(rows[0].input).toBe("");
 }, 20000);
+
+test("a failed database claim recovers the same queued task with one inference and one charge", async () => {
+  const account = await register();
+  const id = await unpublished(account);
+  const postgres = process.env.SEXTANT_TEST_DATABASE === "postgres";
+  const log = resolve(process.env.SEXTANT_TEST_RUN!, "worker.log");
+  const logOffset = readFileSync(log, "utf8").length;
+  const calls = async () =>
+    (await fetch("http://127.0.0.1:3402/stats").then((r) => r.json())).calls;
+  const before = await calls();
+  const snapshot = async () =>
+    (
+      await sql(`SELECT status,attempts,input,error,
+    (SELECT credits FROM entitlement WHERE user_id=t.user_id) AS credits,
+    (SELECT count(*) FROM credit_ledger WHERE user_id=t.user_id AND kind='reserve') AS reserves,
+    (SELECT count(*) FROM credit_ledger WHERE user_id=t.user_id AND kind='commit') AS commits,
+    (SELECT count(*) FROM credit_ledger WHERE user_id=t.user_id AND kind='release') AS releases,
+    (SELECT count(*) FROM usage_event WHERE user_id=t.user_id) AS usage
+    FROM generation_task t WHERE id='${id}'`)
+    )[0];
+  await sql(
+    postgres
+      ? `CREATE FUNCTION test_generation_claim_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.id='${id}' AND NEW.status='running' THEN RAISE EXCEPTION 'injected claim failure'; END IF; RETURN NEW; END $$;
+       CREATE TRIGGER test_generation_claim_failure BEFORE UPDATE ON generation_task FOR EACH ROW EXECUTE FUNCTION test_generation_claim_failure()`
+      : `CREATE TRIGGER test_generation_claim_failure BEFORE UPDATE ON generation_task WHEN NEW.id='${id}' AND NEW.status='running' BEGIN SELECT RAISE(ABORT,'injected claim failure'); END`,
+  );
+  try {
+    await maintenance();
+    await expect
+      .poll(() => readFileSync(log, "utf8").slice(logOffset))
+      .toContain('"event":"generation_storage_unavailable"');
+    expect(await calls()).toBe(before);
+    expect(await snapshot()).toMatchObject({
+      status: "queued",
+      attempts: 0,
+      credits: 9,
+      reserves: 1,
+      commits: 0,
+      releases: 0,
+      usage: 0,
+    });
+  } finally {
+    await sql(
+      postgres
+        ? "DROP TRIGGER test_generation_claim_failure ON generation_task; DROP FUNCTION test_generation_claim_failure()"
+        : "DROP TRIGGER test_generation_claim_failure",
+    );
+  }
+  await maintenance();
+  expect((await terminal(account, id)).status).toBe("succeeded");
+  await maintenance();
+  expect(await snapshot()).toMatchObject({
+    status: "succeeded",
+    attempts: 1,
+    input: "",
+    error: null,
+    credits: 9,
+    reserves: 1,
+    commits: 1,
+    releases: 0,
+    usage: 1,
+  });
+  expect(await calls()).toBe(before + 1);
+}, 30000);

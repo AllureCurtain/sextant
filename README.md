@@ -399,3 +399,6 @@ Concurrent subscription checkout requests reuse one pending order and Stripe
 session. Expired checkout can be restarted with a new request key; completed
 checkout waits for settlement, and existing nonterminal subscriptions use the
 billing portal. One-time credit pack purchases remain independent.
+
+Backend regression coverage, recovery behavior and remaining hosted acceptance
+are tracked in the [backend acceptance ledger](docs/BACKEND-ACCEPTANCE.md).
