@@ -135,23 +135,24 @@ test.each(["permanent", "temporary", "expired"])(
       )
       .toBe(ban === "expired" ? "succeeded" : "failed");
     await maintenance();
-    const [task] = await sql(`SELECT input,result,error FROM generation_task WHERE id='${id}'`);
+    const [task] = await sql(`SELECT input,result,error,
+      (SELECT credits FROM entitlement WHERE user_id=t.user_id) AS credits,
+      (SELECT count(*) FROM credit_ledger WHERE user_id=t.user_id AND kind='reserve') AS reserves,
+      (SELECT count(*) FROM credit_ledger WHERE user_id=t.user_id AND kind='commit') AS commits,
+      (SELECT count(*) FROM credit_ledger WHERE user_id=t.user_id AND kind='release') AS releases,
+      (SELECT count(*) FROM user_file WHERE user_id=t.user_id) AS files,
+      (SELECT count(*) FROM usage_event WHERE user_id=t.user_id) AS usage
+      FROM generation_task t WHERE id='${id}'`);
     expect(task.input).toBe("");
     expect(task.error).toBe(ban === "expired" ? null : "account_unavailable");
     expect((await calls()).calls - before).toBe(ban === "expired" ? 1 : 0);
-    expect(
-      (await sql(`SELECT credits FROM entitlement WHERE user_id='${account.userId}'`))[0].credits,
-    ).toBe(ban === "expired" ? 9 : 10);
-    const ledger = await sql(`SELECT kind FROM credit_ledger WHERE user_id='${account.userId}'`);
-    expect(ledger.filter((row) => row.kind === "reserve")).toHaveLength(1);
-    expect(
-      ledger.filter((row) => row.kind === (ban === "expired" ? "commit" : "release")),
-    ).toHaveLength(1);
-    if (ban !== "expired") {
-      expect(task.result).toBeNull();
-      expect(await sql(`SELECT id FROM user_file WHERE user_id='${account.userId}'`)).toEqual([]);
-      expect(await sql(`SELECT id FROM usage_event WHERE user_id='${account.userId}'`)).toEqual([]);
-    }
+    expect(task.credits).toBe(ban === "expired" ? 9 : 10);
+    expect(task.reserves).toBe(1);
+    expect(task.commits).toBe(ban === "expired" ? 1 : 0);
+    expect(task.releases).toBe(ban === "expired" ? 0 : 1);
+    expect(task.usage).toBe(ban === "expired" ? 1 : 0);
+    expect(task.files).toBe(0);
+    if (ban !== "expired") expect(task.result).toBeNull();
   },
   30000,
 );
