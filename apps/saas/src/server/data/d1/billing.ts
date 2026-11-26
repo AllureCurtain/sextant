@@ -114,7 +114,7 @@ export async function reconcilePaymentEvent(
     // A canceled historical subscription cannot clear a newer active subscription.
     const active = `SELECT s.id FROM billing_subscription s WHERE s.user_id=entitlement.user_id AND s.status IN ('active','trialing') AND EXISTS (SELECT 1 FROM settled_payment p WHERE p.order_id=s.order_id) ORDER BY s.event_created DESC LIMIT 1`;
     exec(
-      `UPDATE entitlement SET stripe_subscription_id=coalesce((${active}),?),plan=CASE WHEN (${active}) IS NOT NULL THEN 'pro' ELSE NULL END,status=CASE WHEN (${active}) IS NOT NULL THEN 'active' ELSE coalesce((SELECT status FROM billing_subscription WHERE user_id=? ORDER BY event_created DESC LIMIT 1),'free') END,updated_at=? WHERE user_id=?`,
+      `UPDATE entitlement SET stripe_subscription_id=coalesce((${active}),?),plan=(SELECT o.plan_id FROM billing_order o JOIN billing_subscription s ON s.order_id=o.id WHERE s.id=(${active})),status=CASE WHEN (${active}) IS NOT NULL THEN 'active' ELSE coalesce((SELECT status FROM billing_subscription WHERE user_id=? ORDER BY event_created DESC LIMIT 1),'free') END,updated_at=? WHERE user_id=?`,
       snapshot.id,
       row.userId,
       now,

@@ -10,6 +10,10 @@ async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   if (!response.ok) throw new Error("Could not load this order or history");
   return response.json();
 }
+const money = (order: BillingOrder) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: order.currency }).format(
+    order.amountCents / 100,
+  );
 const labels: Record<string, string> = {
   creating: "Waiting for checkout",
   pending: "Waiting for payment confirmation",
@@ -73,8 +77,7 @@ export function BillingHistory({
                 <p role="status">{status ? labels[status] : "Loading order…"}</p>
                 {order.data && (
                   <p>
-                    {order.data.order.productName} · $
-                    {(order.data.order.amountCents / 100).toFixed(2)} ·{" "}
+                    {order.data.order.productName} · {money(order.data.order)} ·{" "}
                     {order.data.order.credits.toLocaleString("en-US")} credits
                   </p>
                 )}
@@ -128,7 +131,7 @@ export function BillingHistory({
                           {item.productName}
                         </Link>
                       </td>
-                      <td className="p-2">${(item.amountCents / 100).toFixed(2)}</td>
+                      <td className="p-2">{money(item)}</td>
                       <td className="p-2">{labels[item.status]}</td>
                     </tr>
                   ))}

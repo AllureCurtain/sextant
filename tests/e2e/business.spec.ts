@@ -45,6 +45,7 @@ async function signup(page: Page) {
 for (const item of [
   { code: "credit-pack", button: "Buy credits", amount: "9.00", credits: 110 },
   { code: "pro", button: "Subscribe", amount: "19.00", credits: 1010 },
+  { code: "pro-yearly", button: "Subscribe yearly", amount: "190.00", credits: 12010 },
 ]) {
   test(`${item.code}: content entry, registration, hosted checkout, waiting/current order, credits and usage`, async ({
     page,

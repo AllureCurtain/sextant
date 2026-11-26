@@ -292,6 +292,8 @@ export const billingOrder = sqliteTable(
     requestKey: text("request_key").notNull(),
     productCode: text("product_code").notNull(),
     productName: text("product_name").notNull(),
+    planId: text("plan_id"),
+    interval: text("interval").$type<"month" | "year" | null>(),
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull(),
     mode: text("mode").notNull(),

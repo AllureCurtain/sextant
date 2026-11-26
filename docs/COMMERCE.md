@@ -1,0 +1,70 @@
+# Commerce configuration
+
+Edit `apps/saas/src/config/commerce.ts`. `defineCommerce` validates safe integer
+amounts/credits, stable unique product codes and price variables, known plan IDs,
+monthly/yearly subscriptions and one-time credit packs. `free` is the fallback
+plan. Plan limits and signup credits drive pricing and server policy. Products
+reference a plan by `planId`; multiple monthly/yearly products may share a plan.
+Credit packs have no plan/interval and never upgrade resource entitlements.
+Subscriptions can grant zero credits; packs require a positive grant.
+
+Prices are cents in the supported two-decimal currencies (USD, EUR, GBP, CAD,
+AUD, NZD, CHF, SGD, HKD). Other currency minor-unit rules require explicit support
+before use. Each product declares a unique `STRIPE_*_PRICE_ID` variable. Set its
+matching active Stripe price in the Worker; do not put secrets in the public
+catalog. Duplicate provider price IDs are rejected. Missing IDs make a product
+unavailable. Checkout accepts a product code and server-generated terms only.
+
+The default `pro` code and `STRIPE_PRICE_ID` remain monthly USD 19 / 1,000 credits.
+`credit-pack` retains USD 9 / 100 credits and `STRIPE_CREDIT_PACK_PRICE_ID`. The
+optional `pro-yearly` uses `STRIPE_PRO_YEARLY_PRICE_ID`, yearly USD 190 / 12,000
+credits. Annual credits are granted once per paid annual invoice; there is no
+monthly installment grant. Public prices use product codes, with `creditPack`
+retained as a compatibility alias.
+
+## Alternate business
+
+`tests/fixtures/commerce.ts` provides Starter/Studio, monthly and yearly EUR
+subscriptions without credit grants, and two sizes of credit pack. Copy its
+configuration object into the exported `commerce` in the public configuration
+file; preserve the local schema import. No handler, menu component or billing
+adapter changes are needed. Configure those price variables in the Worker and
+repeat the controlled provider acceptance before production use.
+
+## Existing purchases and retired products
+
+Apply D1 `0012_catalog-snapshots` / PostgreSQL `0009_catalog-snapshots` before the
+new code. Migrations backfill historical subscription orders with `plan_id=pro`
+and `interval=month`, preserving all money and credit fields. New orders snapshot
+plan, interval, provider price, name, currency, amount and grant. Checkout retries,
+renewals and refunds use those terms even after catalog edits. The legacy product
+table no longer authorizes new sales or supplies mutable settlement policy.
+
+Set a product's `active` to false to stop new sales; do not reuse its code for a
+different business meaning. Keep plan entries while any subscriber still needs
+their entitlements. Removing a plan makes its unknown identity fall back to Free.
+Existing known-price subscriptions continue settling from their order snapshots
+even after a product is retired. Unknown or changed price IDs/intervals fail
+closed. Portal plan switching/proration is deliberately unsupported; cancel and
+start a new subscription, or implement an explicit audited migration first.
+One unresolved subscription checkout per account remains enforced across plans.
+
+## Controlled acceptance (2026-11-26)
+
+The default catalog passed 316 unit tests and the complete PostgreSQL runtime
+suite (95 passed, 8 optional-mode cases skipped). The first D1 runtime run passed
+94 cases but failed while the external Wrangler fixture command was preparing
+spent-credit refund data; the focused D1 payments rerun passed all 18 cases.
+The failure was not a confirmed application refund regression and is retained
+here rather than describing that initial full run as green.
+
+A fresh local browser account selected Pro yearly, saw the controlled USD 190
+checkout, returned to a confirmed order, received the Pro plan and exactly
+12,000 purchased credits plus the 10-credit signup grant. The ledger showed
+one subscription-initial grant. This was a local signed-provider double, not a
+live charge. Alternate-project end-to-end acceptance is tracked in #145.
+
+The final stable-source D1 run passed all 95 cases (8 optional-mode skips).
+The full browser regression passed 47 cases (4 optional-mode skips), including
+monthly, yearly and pack checkout. Format, lint, typecheck and the SaaS build
+passed after the currency rendering correction.

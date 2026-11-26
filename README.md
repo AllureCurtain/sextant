@@ -193,8 +193,12 @@ Stripe defaults to test mode. Production billing requires explicit `STRIPE_MODE=
 `APP_ENV=production`, HTTPS and matching live credentials. See
 [Payment modes](docs/PAYMENT-MODES.md) for isolated setup and rollback.
 
-The server owns the USD 9 / 100-credit pack and USD 19 monthly Pro product.
-Plan limits in `apps/saas/src/config/entitlements.ts` drive pricing and atomic
+The validated catalog defines plans, monthly/yearly prices and credit packs.
+Defaults preserve Pro monthly (USD 19 / 1,000 credits) and the USD 9 / 100-credit
+pack, plus optional Pro yearly (USD 190 / 12,000 credits per paid year).
+See [Commerce configuration](docs/COMMERCE.md) for alternate plans, retirement
+and immutable order terms.
+Business policy in `apps/saas/src/config/commerce.ts` drives pricing and atomic
 backend enforcement: Free has 2 active API keys / 100 MiB / 100 files; Pro has
 10 keys / 10 GiB / 1,000 files. Optional deployment storage caps can lower those
 limits. Downgrades preserve existing data; revoking keys/deleting files releases

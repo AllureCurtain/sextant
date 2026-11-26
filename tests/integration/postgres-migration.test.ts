@@ -48,6 +48,10 @@ test.skipIf(process.env.SEXTANT_TEST_DATABASE !== "postgres")(
       await migratePostgres(instance.url);
       await migratePostgres(instance.url);
       expect(
+        (await pool.query("SELECT plan_id,interval FROM billing_order WHERE id='legacy-order'"))
+          .rows,
+      ).toEqual([{ plan_id: "pro", interval: "month" }]);
+      expect(
         (
           await pool.query(
             "SELECT credits,credit_debt,plan,status FROM entitlement WHERE user_id='legacy'",

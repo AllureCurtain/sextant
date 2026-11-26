@@ -91,6 +91,8 @@ export interface OrderRecord {
   requestKey: string;
   productCode: string;
   productName: string;
+  planId: string | null;
+  interval: "month" | "year" | null;
   amountCents: number;
   currency: string;
   mode: string;

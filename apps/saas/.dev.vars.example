@@ -43,6 +43,8 @@ STRIPE_WEBHOOK_SECRET=
 # Recurring price id for the "pro" subscription plan. Served to the client via
 # /api/config — no PUBLIC_* vars needed in the bundle.
 STRIPE_PRICE_ID=
+# Optional yearly Pro price: USD 190.00, recurring yearly, 12000 credits per paid invoice.
+STRIPE_PRO_YEARLY_PRICE_ID=
 # One-time price id for the credit pack. Must be a *non-recurring* Stripe price —
 # its checkout runs in mode "payment", which rejects subscription prices.
 STRIPE_CREDIT_PACK_PRICE_ID=

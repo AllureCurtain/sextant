@@ -1,3 +1,4 @@
+import { commerce } from "#/config/commerce";
 import { createFileRoute, useNavigate, useLocation, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -159,8 +160,12 @@ function Dashboard() {
         {/* Plan and status were two tiles saying the same thing — merged. */}
         <KpiTile
           label="Plan"
-          value={plan === "pro" ? "Pro" : "Free"}
-          hint={plan === "pro" ? `Active · ${entitlement?.status ?? "active"}` : "Upgrade for more"}
+          value={commerce.plans[plan ?? "free"]?.name ?? commerce.plans.free.name}
+          hint={
+            plan && plan !== "free"
+              ? `Active · ${entitlement?.status ?? "active"}`
+              : "Upgrade for more"
+          }
         />
         <KpiTile
           label="Account"

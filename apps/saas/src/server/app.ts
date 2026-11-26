@@ -39,7 +39,7 @@ import { newsletterRequestSchema, newsletterRetrySchema } from "./api";
 import { cors } from "hono/cors";
 import { getAnalytics } from "./analytics";
 import { consumeCredits, getOrCreateEntitlement } from "./entitlements";
-import { getCatalog } from "./payments/catalog";
+import { getCatalog, catalogPrices } from "./payments/catalog";
 import {
   CheckoutConflict,
   createOrderCheckout,
@@ -406,10 +406,7 @@ app.get("/api/config", async (c) => {
     // Public (not a secret): Crisp puts the website id in the page anyway.
     crisp: env.CRISP_WEBSITE_ID ?? null,
     // Availability information for marketing; checkout accepts product codes only.
-    prices: {
-      pro: env.STRIPE_PRICE_ID ?? null,
-      creditPack: env.STRIPE_CREDIT_PACK_PRICE_ID ?? null,
-    },
+    prices: { ...catalogPrices(env), creditPack: catalogPrices(env)["credit-pack"] ?? null },
   };
   const key = createCacheKey("public-config", getRevision());
   const cached = await getOrSetCache({
@@ -480,12 +477,14 @@ app.get("/api/entitlement", async (c) => {
 app.get("/api/products", async (c) => {
   const products = (await getCatalog()).map((item) => ({
     code: item.code,
+    planId: item.planId,
+    interval: item.interval,
     name: item.name,
     amountCents: item.amountCents,
     currency: item.currency,
     mode: item.mode,
     credits: item.credits,
-    available: Boolean(item.stripePriceId && getEnv().STRIPE_SECRET_KEY),
+    available: Boolean(item.stripePriceId && stripeConfigured(getEnv())),
   }));
   return c.json({ products });
 });

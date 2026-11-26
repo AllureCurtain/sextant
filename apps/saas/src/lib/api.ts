@@ -90,7 +90,7 @@ export interface AppConfig {
   resend: boolean;
   crisp: string | null;
   /** Public Stripe price ids keyed by plan, resolved server-side. */
-  prices: { pro: string | null; creditPack: string | null };
+  prices: Record<string, string | null>;
 }
 
 export function useAppConfig() {

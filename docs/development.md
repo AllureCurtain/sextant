@@ -718,7 +718,7 @@ See Cloudflare's official Workers Rate Limiting binding documentation.
 
 Uploads accept one multipart `File`, up to 10 MiB, with a bounded 64 KiB multipart
 overhead. Invalid metadata/form fields return 400; excessive bodies return 413.
-`src/config/entitlements.ts` defines account limits shared with public pricing:
+`src/config/commerce.ts` defines account limits shared with public pricing:
 Free gets 2 active API keys, 100 MiB and 100 files; Pro gets 10 keys, 10 GiB and
 1,000 files. Only active/trialing subscriptions select a paid plan. Unknown plans,
 past-due and terminal subscriptions use Free. Scheduled cancellation keeps the
@@ -1339,3 +1339,16 @@ acceptance pins test mode. Canonical provider objects and verified events must
 match the selected mode before reconciliation. See [Payment modes](PAYMENT-MODES.md)
 for the production setup and rollback procedure. Implementation fixtures prove
 the contracts only; no live charge or production activation is part of acceptance.
+
+## Configurable commerce
+
+Edit `apps/saas/src/config/commerce.ts` for signup credits, plan limits and
+monthly/yearly subscriptions or credit packs. `STRIPE_PRO_YEARLY_PRICE_ID` is the
+optional default yearly price; custom products declare their own `priceEnv` names.
+See [Commerce configuration](COMMERCE.md) for validation, migration, retirement
+and settlement rules. Apply D1 migration `0012_catalog-snapshots` or PostgreSQL
+`0009_catalog-snapshots` before deploying.
+
+Focused local checks are available as `pnpm test:integration --suite catalog`
+and `pnpm test:postgres --suite catalog` (`payments` and `entitlements` are also
+supported). The default commands still run the full regression suite.

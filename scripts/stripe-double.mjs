@@ -1,8 +1,16 @@
+import { commerce } from "../apps/saas/src/config/commerce.ts";
 import { createServer } from "node:http";
 import { createHmac, randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+export function testPriceId(code) {
+  return (
+    { pro: "price_test_pro", "credit-pack": "price_test_pack", "pro-yearly": "price_test_yearly" }[
+      code
+    ] ?? `price_test_${code.replaceAll("-", "_")}`
+  );
+}
 export const TEST_WEBHOOK_SECRET = "whsec_sextant_local_test_only";
 export async function startStripeDouble(webhookUrl, directory) {
   const sessions = new Map(),
@@ -15,24 +23,19 @@ export async function startStripeDouble(webhookUrl, directory) {
   const deliveries = [];
   let failCheckout = false;
   const identifier = (prefix) => `${prefix}_test_${randomUUID().replaceAll("-", "")}`;
-  const prices = {
-    price_test_pro: {
-      id: "price_test_pro",
-      unit_amount: 1900,
-      currency: "usd",
-      active: true,
-      livemode: false,
-      recurring: { interval: "month", interval_count: 1 },
-    },
-    price_test_pack: {
-      id: "price_test_pack",
-      unit_amount: 900,
-      currency: "usd",
-      active: true,
-      livemode: false,
-      recurring: null,
-    },
-  };
+  const prices = Object.fromEntries(
+    commerce.products.map((item) => [
+      testPriceId(item.code),
+      {
+        id: testPriceId(item.code),
+        unit_amount: item.amountCents,
+        currency: item.currency,
+        active: item.active,
+        livemode: false,
+        recurring: item.interval ? { interval: item.interval, interval_count: 1 } : null,
+      },
+    ]),
+  );
   function snapshot() {
     writeFileSync(
       resolve(directory, "stripe-double.json"),
@@ -81,7 +84,7 @@ export async function startStripeDouble(webhookUrl, directory) {
       object: "payment_intent",
       status: "succeeded",
       livemode: false,
-      currency: "usd",
+      currency: price.currency,
       amount_received: price.unit_amount,
       metadata: session.metadata,
     };
@@ -91,7 +94,7 @@ export async function startStripeDouble(webhookUrl, directory) {
       livemode: false,
       amount: price.unit_amount,
       amount_refunded: 0,
-      currency: "usd",
+      currency: price.currency,
       payment_intent: intent.id,
       customer: session.customer,
     };
@@ -104,7 +107,7 @@ export async function startStripeDouble(webhookUrl, directory) {
         object: "invoice",
         status: "paid",
         livemode: false,
-        currency: "usd",
+        currency: price.currency,
         amount_paid: price.unit_amount,
         amount_due: price.unit_amount,
         amount_remaining: 0,
@@ -199,7 +202,7 @@ export async function startStripeDouble(webhookUrl, directory) {
           quantity: Number(data["line_items[0][quantity]"]),
           subscription: null,
           payment_intent: null,
-          currency: "usd",
+          currency: prices[data["line_items[0][price]"]].currency,
           expires_at: Number(data.expires_at) || Math.floor(Date.now() / 1000) + 86400,
         };
         item.url = `http://localhost:3400/checkout/${item.id}`;
@@ -281,7 +284,7 @@ export async function startStripeDouble(webhookUrl, directory) {
           const invoice = invoices.get(invoiceId);
           invoice.status = "open";
           invoice.amount_paid = 0;
-          invoice.amount_remaining = 1900;
+          invoice.amount_remaining = invoice.amount_due;
           subscriptions.get(id).status = "past_due";
         }
         const receipt =
@@ -299,7 +302,7 @@ export async function startStripeDouble(webhookUrl, directory) {
         const session = sessions.get(id);
         res.writeHead(200, { "Content-Type": "text/html" });
         return res.end(
-          `<html><head><title>Controlled Stripe Checkout</title></head><body><h1>${session.mode === "payment" ? "Credit pack" : "Pro subscription"}</h1><p>$${(session.amount_total / 100).toFixed(2)}</p><form method="post" action="/__test/pay/${id}"><button>Pay $${(session.amount_total / 100).toFixed(2)}</button></form><a href="${session.cancel_url}">Cancel checkout</a></body></html>`,
+          `<html><head><title>Controlled Stripe Checkout</title></head><body><h1>${session.mode === "payment" ? "Credit pack" : "Subscription"}</h1><p>${new Intl.NumberFormat("en-US", { style: "currency", currency: session.currency }).format(session.amount_total / 100)}</p><form method="post" action="/__test/pay/${id}"><button>Pay ${new Intl.NumberFormat("en-US", { style: "currency", currency: session.currency }).format(session.amount_total / 100)}</button></form><a href="${session.cancel_url}">Cancel checkout</a></body></html>`,
         );
       }
       if (url.pathname.startsWith("/__test/pay/")) {

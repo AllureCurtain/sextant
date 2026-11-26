@@ -1,12 +1,30 @@
 import { PRODUCTS } from "../../config/products";
-import { getStore } from "../data";
 import { getEnv } from "../env";
 
-/** Price ids are environment configuration; other catalogue fields are server policy. */
-export async function getCatalog() {
-  const store = getStore();
-  for (const item of Object.values(PRODUCTS)) {
-    await store.products.upsertPrice({ ...item, stripePriceId: getEnv()[item.priceEnv] || null });
+export function catalogPrices(env: object): Record<string, string | null> {
+  const values = env as Record<string, unknown>,
+    result: Record<string, string | null> = {};
+  const used = new Set<string>();
+  for (const item of Object.values(PRODUCTS).filter((item) => item.active)) {
+    const value = values[item.priceEnv];
+    if (
+      value !== undefined &&
+      value !== "" &&
+      (typeof value !== "string" || !/^price_[a-zA-Z0-9_]+$/.test(value))
+    )
+      throw new Error(`Invalid Stripe price configuration for ${item.code}`);
+    const price = typeof value === "string" && value ? value : null;
+    if (price && used.has(price))
+      throw new Error("Stripe prices must identify one catalog product");
+    if (price) used.add(price);
+    result[item.code] = price;
   }
-  return store.products.list();
+  return result;
+}
+/** New checkouts read validated source policy; historical settlement reads order snapshots. */
+export async function getCatalog() {
+  const prices = catalogPrices(getEnv());
+  return Object.values(PRODUCTS)
+    .filter((item) => item.active)
+    .map((item) => ({ ...item, stripePriceId: prices[item.code] }));
 }

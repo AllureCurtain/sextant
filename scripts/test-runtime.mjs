@@ -8,7 +8,8 @@ import { spawn } from "node:child_process";
 import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
-import { startStripeDouble, TEST_WEBHOOK_SECRET } from "./stripe-double.mjs";
+import { commerce } from "../apps/saas/src/config/commerce.ts";
+import { startStripeDouble, testPriceId, TEST_WEBHOOK_SECRET } from "./stripe-double.mjs";
 import {
   startGoogleDouble,
   GOOGLE_TEST_CLIENT_ID,
@@ -17,6 +18,10 @@ import {
 import { checkout, local, revision, run, saas, writeJson } from "./local-paths.mjs";
 
 const mode = process.argv[2] ?? "integration";
+const suiteIndex = process.argv.indexOf("--suite");
+const suite = suiteIndex >= 0 ? process.argv[suiteIndex + 1] : undefined;
+if (suiteIndex >= 0 && !["catalog", "payments", "entitlements"].includes(suite ?? ""))
+  throw new Error("Unknown focused suite");
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
 const alertConfigIndex = process.argv.indexOf("--payment-alerts-config");
 const alertConfigMode = alertConfigIndex >= 0 ? process.argv[alertConfigIndex + 1] : undefined;
@@ -147,8 +152,7 @@ try {
       'BETTER_AUTH_SECRET="test-only-signing-secret-never-for-deployment-123456"',
       'STRIPE_SECRET_KEY="sk_test_sextantlocalonly"',
       `STRIPE_WEBHOOK_SECRET="${TEST_WEBHOOK_SECRET}"`,
-      'STRIPE_PRICE_ID="price_test_pro"',
-      'STRIPE_CREDIT_PACK_PRICE_ID="price_test_pack"',
+      ...commerce.products.map((item) => `${item.priceEnv}="${testPriceId(item.code)}"`),
       'STRIPE_API_BASE_URL="http://127.0.0.1:3400"',
       ...(googleFixture || authMethodsMode === "none"
         ? [
@@ -258,6 +262,7 @@ try {
             "run",
             "--config",
             "vitest.integration.config.ts",
+            ...(suite ? [`tests/integration/${suite}.test.ts`] : []),
             ...(newsletterMode ? ["tests/integration/newsletter.test.ts"] : []),
             ...(alertMode ? ["tests/integration/payment-alerts.test.ts"] : []),
             ...(alertConfigMode ? ["tests/integration/payment-alert-config.test.ts"] : []),

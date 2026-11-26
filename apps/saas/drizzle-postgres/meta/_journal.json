@@ -64,6 +64,13 @@
       "when": 1795655891805,
       "tag": "0008_checkout-request",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795670400000,
+      "tag": "0009_catalog-snapshots",
+      "breakpoints": true
     }
   ]
 }

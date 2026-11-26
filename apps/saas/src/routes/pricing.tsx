@@ -1,3 +1,4 @@
+import { SIGNUP_CREDITS } from "#/config/entitlements";
 import { useHydrated } from "#/lib/use-hydrated";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/pricing")({ component: Pricing });
 const PRICING_FAQ = [
   {
     q: "Is this a subscription?",
-    a: "Pro is a monthly Stripe subscription; the credit pack is a one-time payment. The template defaults to test payments. Production payment mode is configured by the site owner.",
+    a: "Subscription cards show their billing interval. Credit packs are one-time purchases that add credits to your existing plan.",
   },
   {
     q: "Can I get a refund?",
@@ -121,8 +122,8 @@ function Pricing() {
               Simple, honest pricing
             </h1>
             <p className="rise stagger-2 hb-ink-2 mx-auto mt-4 max-w-xl text-base leading-relaxed sm:text-lg">
-              Start free with 10 credits. Upgrade when you need more — or top up once with the
-              credit pack.
+              Start free with {SIGNUP_CREDITS} credits. Upgrade when you need more — or top up once
+              with the credit pack.
             </p>
           </div>
         </section>
@@ -133,7 +134,7 @@ function Pricing() {
               <PlanCard
                 key={plan.id}
                 plan={plan}
-                highlighted={plan.id === "pro"}
+                highlighted={plan.highlighted}
                 loading={loadingPlan === plan.id}
                 ready={checkoutReady}
                 loggedIn={Boolean(session)}

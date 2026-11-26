@@ -1,9 +1,12 @@
-/** Shared public plan policy. Storage uses bytes; credits are integer units. */
-export const PLAN_ENTITLEMENTS = {
-  free: { apiKeys: 2, storageBytes: 100 * 1024 * 1024, storageFiles: 100 },
-  pro: { apiKeys: 10, storageBytes: 10 * 1024 * 1024 * 1024, storageFiles: 1000 },
-} as const;
-export const SIGNUP_CREDITS = 10;
+import { commerce } from "./commerce";
+/** Shared plan limits are derived from the validated business catalog. */
+export const PLAN_ENTITLEMENTS: Record<string, PlanLimits> = Object.fromEntries(
+  Object.entries(commerce.plans).map(([id, { apiKeys, storageBytes, storageFiles }]) => [
+    id,
+    { apiKeys, storageBytes, storageFiles },
+  ]),
+);
+export const SIGNUP_CREDITS = commerce.signupCredits;
 export type PlanLimits = { apiKeys: number; storageBytes: number; storageFiles: number };
 export type PlanAccount = { plan: string | null; status: string };
 
