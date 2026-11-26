@@ -717,9 +717,25 @@ See Cloudflare's official Workers Rate Limiting binding documentation.
 
 Uploads accept one multipart `File`, up to 10 MiB, with a bounded 64 KiB multipart
 overhead. Invalid metadata/form fields return 400; excessive bodies return 413.
-`FILE_QUOTA_BYTES` defaults to 104857600 (100 MiB) and `FILE_QUOTA_COUNT` to 100.
-Both must be positive safe integers. Limits include ready files, upload
-reservations and pending deletions. Exceeding either returns 409.
+`src/config/entitlements.ts` defines account limits shared with public pricing:
+Free gets 2 active API keys, 100 MiB and 100 files; Pro gets 10 keys, 10 GiB and
+1,000 files. Only active/trialing subscriptions select a paid plan. Unknown plans,
+past-due and terminal subscriptions use Free. Scheduled cancellation keeps the
+active plan until it ends. Signup credits share this configuration too.
+
+`FILE_QUOTA_BYTES` and `FILE_QUOTA_COUNT` are optional deployment safety caps.
+Omit them to use plan limits; when supplied they must be positive safe integers.
+The effective limit is the smaller of the plan limit and the deployment cap.
+Existing configurations remain caps, so remove an old 100 MiB override if Pro
+should receive its advertised 10 GiB. `/api/entitlement` reports effective limits.
+Limits include ready files, upload reservations and pending deletions. Exceeding
+either returns 409, including generated image/audio storage. API-key creation
+also returns 409 at the active-key limit; revocation releases a slot.
+
+D1 resolves policy in the conditional allocation statement. PostgreSQL serializes
+allocations per owner and locks the entitlement against concurrent billing
+changes. Downgrades preserve existing keys/files and credits; over-limit owners
+can use or delete existing resources but cannot allocate more until under limit.
 
 Both adapters reserve quota atomically before R2 writes. Only `ready` rows are
 listed/downloaded. Failed uploads transition to `deleting`; quota is released

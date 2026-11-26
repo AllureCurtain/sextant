@@ -1,3 +1,4 @@
+import { planLimits } from "../../../config/entitlements";
 import { paymentAlertStore } from "./payment-alerts";
 
 import { AVATAR_PREFIX } from "../../avatar";
@@ -58,8 +59,24 @@ export function createPostgresStore(): AppStore {
     },
     keys: {
       async create(input) {
-        await db.insert(s.apiKey).values(input);
-        return db.query.apiKey.findFirst({ where: eq(s.apiKey.id, input.id) });
+        return db.transaction(async (tx) => {
+          await tx
+            .select({ id: s.user.id })
+            .from(s.user)
+            .where(eq(s.user.id, input.userId))
+            .for("no key update");
+          const [account] = await tx
+            .select()
+            .from(s.entitlement)
+            .where(eq(s.entitlement.userId, input.userId))
+            .for("share");
+          const [usage] = await tx
+            .select({ count: sql<number>`count(*)` })
+            .from(s.apiKey)
+            .where(and(eq(s.apiKey.userId, input.userId), isNull(s.apiKey.revokedAt)));
+          if (Number(usage.count) >= planLimits(account).apiKeys) return undefined;
+          return (await tx.insert(s.apiKey).values(input).returning())[0];
+        });
       },
       findByHash: (hash) => db.query.apiKey.findFirst({ where: eq(s.apiKey.keyHash, hash) }),
       findOwned: (id, userId) =>

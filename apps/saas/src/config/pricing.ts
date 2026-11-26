@@ -1,3 +1,4 @@
+import { PLAN_ENTITLEMENTS, SIGNUP_CREDITS } from "./entitlements";
 import { PRODUCTS } from "./products";
 
 /**
@@ -56,13 +57,17 @@ const BASE_PLANS: Omit<Plan, "stripePriceId">[] = [
     priceCents: 0,
     interval: "month",
     features: [
-      "10 credits on sign-up",
-      "2 API keys",
-      "100 MB file storage",
+      `${SIGNUP_CREDITS} credits on sign-up`,
+      `${PLAN_ENTITLEMENTS.free.apiKeys} API keys`,
+      `${PLAN_ENTITLEMENTS.free.storageBytes / 1024 / 1024} MiB file storage`,
       "Core features",
       "Community support",
     ],
-    limits: { credits: 10, apiKeys: 2, fileStorageMb: 100 },
+    limits: {
+      credits: SIGNUP_CREDITS,
+      apiKeys: PLAN_ENTITLEMENTS.free.apiKeys,
+      fileStorageMb: PLAN_ENTITLEMENTS.free.storageBytes / 1024 / 1024,
+    },
     cta: { label: "Sign up free", to: "/signup" },
   },
   {
@@ -73,12 +78,16 @@ const BASE_PLANS: Omit<Plan, "stripePriceId">[] = [
     interval: "month",
     features: [
       "1,000 credits per month",
-      "10 API keys",
-      "10 GB file storage",
+      `${PLAN_ENTITLEMENTS.pro.apiKeys} API keys`,
+      `${PLAN_ENTITLEMENTS.pro.storageBytes / 1024 / 1024 / 1024} GiB file storage`,
       "All features",
       "Priority support",
     ],
-    limits: { credits: PRODUCTS.pro.credits, apiKeys: 10, fileStorageMb: 10_240 },
+    limits: {
+      credits: PRODUCTS.pro.credits,
+      apiKeys: PLAN_ENTITLEMENTS.pro.apiKeys,
+      fileStorageMb: PLAN_ENTITLEMENTS.pro.storageBytes / 1024 / 1024,
+    },
     cta: { label: "Subscribe", to: "/signup" },
   },
   {

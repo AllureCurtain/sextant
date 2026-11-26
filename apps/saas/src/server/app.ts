@@ -1,3 +1,4 @@
+import { planLimits } from "../config/entitlements";
 import { authMethods } from "./auth-methods";
 import { retryPaymentAlert } from "./payment-alerts";
 
@@ -461,6 +462,11 @@ app.get("/api/entitlement", async (c) => {
   if (!session) return c.json({ error: "unauthorized" }, 401);
   const row = await getOrCreateEntitlement(session.user.id);
   return c.json({
+    limits: {
+      ...planLimits(row),
+      storageBytes: Math.min(planLimits(row).storageBytes, fileQuota(getEnv()).bytes),
+      storageFiles: Math.min(planLimits(row).storageFiles, fileQuota(getEnv()).files),
+    },
     plan: row.plan,
     status: row.status,
     credits: row.credits,
@@ -618,6 +624,12 @@ app.post("/api/keys", async (c) => {
     keyHash: await hashApiKey(raw),
     prefix: raw.slice(0, 8),
   });
+
+  if (!row)
+    return c.json(
+      { error: "API key limit reached; revoke an unused key or upgrade your plan" },
+      409,
+    );
 
   track("key.create", { userId: session.user.id });
   notifyLater(

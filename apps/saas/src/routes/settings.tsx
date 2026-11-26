@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { clearPrivateQueries, refreshPrivateQuery, useAccountId } from "#/lib/private-query";
 import { authClient } from "#/lib/auth-client";
-import { useApiKeys, useUsageEvents, useFiles } from "#/lib/api";
+import { useApiKeys, useUsageEvents, useFiles, useEntitlement } from "#/lib/api";
 import { AppShell } from "#/components/app-shell";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
@@ -344,6 +344,7 @@ function ApiKeysTab() {
   const ownerId = useAccountId();
   const queryClient = useQueryClient();
   const { data: keysData, isLoading: keysLoading } = useApiKeys();
+  const { data: entitlement } = useEntitlement();
 
   const [copyStatus, setCopyStatus] = useState("");
   const [name, setName] = useState("");
@@ -415,6 +416,12 @@ function ApiKeysTab() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
+        {entitlement && (
+          <p className="text-sm text-ink-3">
+            {keys.filter((key) => !key.revokedAt).length} / {entitlement.limits.apiKeys} active
+            keys. Revoking a key releases its slot.
+          </p>
+        )}
         <form onSubmit={createKey} className="flex items-end gap-3">
           <div className="flex-1 space-y-1.5">
             <Label htmlFor="key-name">Key name</Label>
