@@ -91,3 +91,10 @@ PostgreSQL passed the same three capability contracts. The focused browser run
 with the AI provider absent passed; disabled submission and its setup explanation
 were verified. Catalog, capabilities and deployment profiles remain protected
 configuration in template update bundles.
+
+Product presets generate CI for the configured catalog and modules on both
+database adapters: generic unit contracts, fast gates, both builds, product
+browser/recovery/checkout, missing-provider behavior and credential verification.
+Template demonstration regressions remain in the template CI. Unit tests use
+stable library fixtures so product branding, paid-plan names and disabled AI do
+not invalidate their contracts. Keep adding product-specific behavior tests.

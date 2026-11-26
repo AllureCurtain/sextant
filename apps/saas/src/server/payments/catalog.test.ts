@@ -1,3 +1,4 @@
+import type * as SiteConfigModule from "@sextant/site-config";
 import { expect, test, vi } from "vitest";
 vi.mock("../env", () => ({ getEnv: () => ({}) }));
 import { catalogPrices, getCatalog } from "./catalog";
@@ -12,3 +13,13 @@ test("price mapping validates configured names, unique IDs and unavailable produ
   const products = await getCatalog();
   expect(products.every((p) => p.stripePriceId === null)).toBe(true);
 });
+
+vi.mock("../../config/commerce", async () => ({
+  commerce: (await import("../../../../../tests/fixtures/template-commerce")).templateCommerce,
+}));
+vi.mock("@sextant/site-config", async (original) => ({
+  ...(await original<typeof SiteConfigModule>()),
+  capabilities: (
+    await import("../../../../../packages/site-config/src/capability-schema")
+  ).presetCapabilities("full"),
+}));

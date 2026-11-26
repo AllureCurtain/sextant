@@ -1,3 +1,4 @@
+import { productWorkflow } from "./product-workflow.ts";
 import {
   presetCapabilities,
   presetNames,
@@ -423,7 +424,7 @@ export function prepareFiles(
   if (ci)
     set(
       ".github/workflows/ci.yml",
-      ci.replace(
+      (options.preset && options.preset !== "full" ? productWorkflow(ci) : ci).replace(
         "if: github.ref == 'refs/heads/main' && github.event_name == 'push'",
         "if: vars.SEXTANT_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'push'",
       ),

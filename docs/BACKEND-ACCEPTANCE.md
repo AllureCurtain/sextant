@@ -77,3 +77,19 @@ Before declaring a deployment current, check its revision and authenticated
 readiness separately from repository merge/CI status. Checkout migrations do
 not merge or cancel historical duplicate provider sessions; reconcile those
 accounts explicitly if any exist.
+
+## Independent product backend acceptance — 2026-11-26
+
+Issues #140–#145 add shared plan entitlements, explicit live/test payment mode,
+validated configurable catalogs and monthly/yearly terms, isolated deployment
+profiles, enforced capabilities and business navigation. Three independent
+products passed clean install/migration/builds, 333 unit contracts, both database
+adapters and configured browser/authentication journeys. Real update/resume and
+offline profile plans preserved product choices and paused Cron. See
+[portability acceptance](PORTABILITY-ACCEPTANCE.md) for exact revisions, original
+failures, successful receipts and the distinction from hosted provider acceptance.
+
+The public TanStarter homepage was checked again on 2026-11-26. Functional
+benchmark scope remains the common SaaS/adoption capabilities; existing provider
+and architecture differences are intentional and are not described as full
+external-provider parity.

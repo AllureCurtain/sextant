@@ -437,3 +437,8 @@ Create a focused product with `project:create --preset free-tool`,
 control backend access and interface visibility together; business navigation
 can point to your own routes without editing the shell. Presets keep durable
 account email/recovery infrastructure. See [capabilities and presets](docs/CAPABILITIES.md).
+
+Three independent product presets have completed local adoption, both-database
+contracts, browser checkout/recovery and reviewed update acceptance. See
+[portability evidence](docs/PORTABILITY-ACCEPTANCE.md) for exact revisions and
+provider boundaries. Product presets generate CI for their configured features.

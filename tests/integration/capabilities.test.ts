@@ -29,6 +29,12 @@ test("configured modules govern direct API access, core auth and readiness", asy
   ]) {
     const module = apiCapability(`/api/${path}`)!;
     if (!capabilities[module]) {
+      const anonymous = await fetch(`${origin}/api/${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        ...(method === "POST" ? { body: "{}" } : {}),
+      });
+      expect(anonymous.status, `anonymous ${path}`).toBe(404);
       const response = await api(account, path, method, method === "POST" ? {} : undefined);
       expect(response.status, path).toBe(404);
       expect(await response.json()).toEqual({ error: "feature unavailable" });
@@ -44,6 +50,21 @@ test("configured modules govern direct API access, core auth and readiness", asy
     for (let i = 0; i < limits; i++)
       expect((await api(account, "keys", "POST", { name: `Key ${i}` })).status).toBe(201);
     expect((await api(account, "keys", "POST", { name: "Over limit" })).status).toBe(409);
+  }
+  if (capabilities.files) {
+    const limits = (await balance(account)).limits;
+    const upload = () => {
+      const data = new FormData();
+      data.set("file", new Blob(["private fixture"]), "fixture.txt");
+      const headers = new Headers(account.headers);
+      headers.delete("Content-Type");
+      return fetch(`${origin}/api/files/upload`, { method: "POST", headers, body: data });
+    };
+    for (let i = 0; i < limits.storageFiles; i++) expect((await upload()).status).toBe(201);
+    expect((await upload()).status).toBe(409);
+    const outsider = await register();
+    const files = await api(account, "files").then((r) => r.json());
+    expect((await api(outsider, `files/${files.files[0].id}/download`)).status).toBe(404);
   }
 });
 
@@ -65,6 +86,7 @@ test("active configured products settle with the selected plan and invoice inter
     });
     if (product.mode === "subscription") {
       expect((await balance(account)).plan).toBe(product.planId);
+      expect((await balance(account)).limits.apiKeys).toBe(commerce.plans[product.planId!].apiKeys);
       const renewal = await provider(`renew/${paid.subscriptionId}`, { deliver: false });
       await emit("invoice.paid", renewal.invoiceId);
       await emit("invoice.payment_succeeded", renewal.invoiceId);

@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import type * as SiteConfigModule from "@sextant/site-config";
+import { expect, test, vi } from "vitest";
 import { commerceSchema } from "./commerce-schema";
 import { alternateCommerce } from "../../../../tests/fixtures/commerce";
 import { commerce } from "./commerce";
@@ -43,3 +44,13 @@ test("pricing follows configured yearly terms and currency minor units", () => {
   expect(yearly.features[0]).toBe("12,000 credits per year");
   expect(formatPlanPrice({ ...yearly, priceCents: 1950, currency: "eur" })).toBe("€19.50");
 });
+
+vi.mock("./commerce", async () => ({
+  commerce: (await import("../../../../tests/fixtures/template-commerce")).templateCommerce,
+}));
+vi.mock("@sextant/site-config", async (original) => ({
+  ...(await original<typeof SiteConfigModule>()),
+  capabilities: (
+    await import("../../../../packages/site-config/src/capability-schema")
+  ).presetCapabilities("full"),
+}));

@@ -300,7 +300,7 @@ export async function startStripeDouble(webhookUrl, directory) {
       }
       if (url.pathname.startsWith("/checkout/")) {
         const session = sessions.get(id);
-        res.writeHead(200, { "Content-Type": "text/html" });
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         return res.end(
           `<html><head><title>Controlled Stripe Checkout</title></head><body><h1>${session.mode === "payment" ? "Credit pack" : "Subscription"}</h1><p>${new Intl.NumberFormat("en-US", { style: "currency", currency: session.currency }).format(session.amount_total / 100)}</p><form method="post" action="/__test/pay/${id}"><button>Pay ${new Intl.NumberFormat("en-US", { style: "currency", currency: session.currency }).format(session.amount_total / 100)}</button></form><a href="${session.cancel_url}">Cancel checkout</a></body></html>`,
         );
@@ -315,7 +315,7 @@ export async function startStripeDouble(webhookUrl, directory) {
         return res.end();
       }
       if (url.pathname === "/portal") {
-        res.writeHead(200, { "Content-Type": "text/html" });
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         return res.end("<h1>Controlled billing portal</h1>");
       }
       json(

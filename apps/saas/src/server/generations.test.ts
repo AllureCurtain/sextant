@@ -1,3 +1,4 @@
+import type * as SiteConfigModule from "@sextant/site-config";
 import { capabilities } from "@sextant/site-config";
 import { beforeEach, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -348,3 +349,10 @@ test("turning off AI settles an already queued task without inference or file wr
     capabilities.ai = original;
   }
 });
+
+vi.mock("@sextant/site-config", async (original) => ({
+  ...(await original<typeof SiteConfigModule>()),
+  capabilities: (
+    await import("../../../../packages/site-config/src/capability-schema")
+  ).presetCapabilities("full"),
+}));

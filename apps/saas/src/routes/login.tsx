@@ -1,3 +1,4 @@
+import { capabilities, siteConfig } from "@sextant/site-config";
 import { BrandMark } from "#/components/brand-mark";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
@@ -142,26 +143,29 @@ function Login() {
         {/* Brand pitch — hidden on small screens */}
         <div className="hidden lg:block">
           <p className="hb-panel hb-border hb-ink-2 inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-medium">
-            Cloudflare-native SaaS starter
+            {siteConfig.brand.name}
           </p>
           <h1 className="hb-ink-1 mt-6 text-4xl font-bold tracking-[-0.03em] leading-[1.05] sm:text-5xl">
-            Ship your SaaS
-            <br />
-            on the edge.
+            {siteConfig.brand.tagline}
           </h1>
           <p className="hb-ink-2 mt-5 max-w-sm text-base leading-relaxed">
-            Auth, billing, credits, AI playground, and file storage already wired up on Cloudflare
-            Workers. Log in to pick up where you left off.
+            Log in to your account to pick up where you left off.
           </p>
           <ul className="mt-8 space-y-2.5">
-            {["D1 + Drizzle database", "Stripe test-mode billing", "Workers AI playground"].map(
-              (x) => (
-                <li key={x} className="hb-ink-2 flex items-center gap-2.5 text-sm">
-                  <span className="hb-panel h-1.5 w-1.5 rounded-full" />
-                  {x}
-                </li>
-              ),
-            )}
+            {[
+              "Your account and preferences",
+              ...(capabilities.apiKeys ? ["Personal API keys"] : []),
+              ...(capabilities.files ? ["Private file storage"] : []),
+              ...(capabilities.ai && config?.ai ? ["AI workspace"] : []),
+              ...(capabilities.billing && config?.stripe
+                ? ["Subscription and billing management"]
+                : []),
+            ].map((item) => (
+              <li key={item} className="hb-ink-2 flex items-center gap-2.5 text-sm">
+                <span className="hb-panel h-1.5 w-1.5 rounded-full" />
+                {item}
+              </li>
+            ))}
           </ul>
         </div>
 
