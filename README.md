@@ -34,7 +34,7 @@ and newsletter synchronization. Acceptance records distinguish local contracts,
 hosted execution and observed delivery. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)
 records implemented capabilities, intentional differences and owner-dependent acceptance; [TODO](TODO.md)
 tracks remaining acceptance work. Hosted Google consent remains owner-deferred.
-ReleaseKit is a first-party adoption example; Sextant's TanStarter alignment is
+ReleaseKit is a [verified first-party adoption example](docs/RELEASEKIT-ADOPTION.md); Sextant's TanStarter alignment is
 the main template roadmap, independent of the product repository's CI account limits.
 
 Both apps support optional browser analytics with public build configuration.

@@ -17,7 +17,8 @@ closure PR reconciles claims, public acquisition pages and fresh-project evidenc
 see `docs/TEMPLATE-ADOPTION-ACCEPTANCE.md`. Completed status below takes effect
 when the associated PR merges. Real provider acceptance remains explicit in the
 ledger. ReleaseKit #57 is a separate first-party product and does not block the
-template benchmark.
+template benchmark. Its independent public product, observed user journeys and
+remaining commercial gates are recorded in `docs/RELEASEKIT-ADOPTION.md`.
 
 For #23, isolated signed Google callback acceptance is implemented; hosted
 consent is deferred until the owner validates their deployed Cloudflare site.
@@ -57,7 +58,7 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 31  | Escape dynamic email template values (#52)                                     | done     |
 | 32  | Reliable AI tasks and atomic credit reservations (#55)                         | done     |
 | 33  | Hosted monitoring, recovery and business-load acceptance (#56)                 | done     |
-| 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | active   |
+| 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | done     |
 | 35  | TanStarter feature comparison and roadmap reconciliation (#58)                 | done     |
 | 36  | Account lifecycle and private client-state isolation (#59)                     | done     |
 | 37  | Administrator search and account management (#60)                              | done     |
