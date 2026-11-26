@@ -1,3 +1,4 @@
+import type * as SiteConfigModule from "@sextant/site-config";
 import { expect, test, vi } from "vitest";
 import { commerceSchema } from "./commerce-schema";
 import { alternateCommerce } from "../../../../tests/fixtures/commerce";
@@ -48,7 +49,7 @@ vi.mock("./commerce", async () => ({
   commerce: (await import("../../../../tests/fixtures/template-commerce")).templateCommerce,
 }));
 vi.mock("@sextant/site-config", async (original) => ({
-  ...(await original<typeof import("@sextant/site-config")>()),
+  ...(await original<typeof SiteConfigModule>()),
   capabilities: (
     await import("../../../../packages/site-config/src/capability-schema")
   ).presetCapabilities("full"),
