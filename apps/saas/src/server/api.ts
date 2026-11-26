@@ -65,6 +65,13 @@ export const checkoutRequestSchema = z.strictObject({
 export const idempotencyKeySchema = z.uuid();
 export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
 
+/** Only explicit expiry permits a client to replace its retained request key. */
+export const checkoutConflictSchema = z.object({
+  error: z.string(),
+  retryWithNewKey: z.boolean(),
+});
+export type CheckoutConflictResponse = z.infer<typeof checkoutConflictSchema>;
+
 export const checkoutResponseSchema = z.object({
   url: z.string().url(),
   orderId: z.string(),

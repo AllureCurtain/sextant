@@ -580,3 +580,45 @@ test("profile avatar retries without duplicate upload, persists, appears in navi
     fullPage: true,
   });
 });
+
+test("checkout retains ambiguous request keys and replaces one only after confirmed expiry", async ({
+  page,
+}) => {
+  await signup(page);
+  await page.goto("/pricing");
+  const keys: string[] = [];
+  await page.route("**/api/checkout", async (route) => {
+    keys.push(route.request().headers()["idempotency-key"]);
+    if (keys.length === 1) return route.abort("failed");
+    if (keys.length === 2)
+      return route.fulfill({
+        status: 503,
+        json: { error: "Checkout unavailable; retry your request" },
+      });
+    if (keys.length === 3)
+      return route.fulfill({
+        status: 409,
+        json: { error: "Payment is awaiting confirmation", retryWithNewKey: false },
+      });
+    if (keys.length === 4)
+      return route.fulfill({
+        status: 409,
+        json: { error: "Checkout expired. Start a new request to continue", retryWithNewKey: true },
+      });
+    return route.continue();
+  });
+  const subscribe = page.getByRole("button", { name: "Subscribe", exact: true });
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    await subscribe.click();
+    await expect.poll(() => keys.length).toBe(attempt);
+    await expect(subscribe).toBeEnabled();
+    if (attempt > 1) expect(keys[attempt - 1]).toBe(keys[0]);
+  }
+  await expect(
+    page.getByText("Checkout expired. Start a new request to continue", { exact: true }),
+  ).toBeVisible();
+  await subscribe.click();
+  await page.waitForURL(/localhost:3400\/checkout\//);
+  expect(keys[4]).not.toBe(keys[0]);
+  expect(keys).toHaveLength(5);
+});

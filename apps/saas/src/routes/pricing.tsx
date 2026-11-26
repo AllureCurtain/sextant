@@ -78,7 +78,13 @@ function Pricing() {
         },
         body: JSON.stringify({ productCode: plan.id }),
       });
-      const data = (await res.json()) as { url?: string; error?: string };
+      const data = (await res.json()) as {
+        url?: string;
+        error?: string;
+        retryWithNewKey?: boolean;
+      };
+      if (res.status === 409 && data.retryWithNewKey === true)
+        sessionStorage.removeItem(`checkout:${plan.id}`);
       if (!res.ok || !data.url) throw new Error(data.error ?? "Checkout failed");
       sessionStorage.removeItem(`checkout:${plan.id}`);
       window.location.href = data.url;
