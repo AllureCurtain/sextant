@@ -99,6 +99,14 @@ SaaS app (see `apps/saas/.dev.vars.example` for names and comments):
 
 Never commit real values. Never print a secret in logs.
 
+An omitted or empty optional provider selector uses its documented default:
+`PAYMENT_PROVIDER=stripe`, `EMAIL_PROVIDER=resend`, `NEWSLETTER_PROVIDER=local`,
+`ANALYTICS_PROVIDER=cloudflare`, and `PAYMENT_ALERT_PROVIDER=none`. This lets the
+blank values in `.dev.vars.example` work without removing the lines. Nonempty
+unsupported payment, email, newsletter and payment-alert selections still fail;
+blank selectors do not supply credentials or enable remote delivery by themselves.
+Generated local projects explicitly select `EMAIL_PROVIDER=test` instead.
+
 ## Features
 
 The SaaS app ships with:

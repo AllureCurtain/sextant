@@ -27,7 +27,7 @@ const providers: Record<string, AnalyticsProvider> = {
  * crash a request over a typo'd env var.
  */
 export function getAnalytics(name?: string): AnalyticsProvider {
-  const key = name ?? getEnv().ANALYTICS_PROVIDER ?? "cloudflare";
+  const key = name ?? (getEnv().ANALYTICS_PROVIDER || "cloudflare");
   const provider = providers[key];
   if (!provider) {
     console.warn(`[analytics] unknown provider "${key}", falling back to "cloudflare"`);

@@ -1,4 +1,6 @@
 # Copy to .dev.vars and fill in your own values. Never commit .dev.vars.
+# Empty optional provider selectors use their documented defaults, just like
+# omitted selectors. Credentials and bindings are still required by the provider.
 
 # Database (one backend per deployment; D1 remains the default)
 DATABASE_PROVIDER=d1
