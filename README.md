@@ -195,6 +195,7 @@ configuration, isolation and evidence handling.
 
 New checkout requires both a mode-matched Stripe API key and the deployment's
 webhook signing secret. Incomplete configuration marks payments unavailable and
+disables paid pricing actions while keeping free signup available. The server
 rejects direct checkout before creating an order or contacting Stripe. Provider
 credentials, endpoint registration and signed delivery still require sandbox acceptance.
 

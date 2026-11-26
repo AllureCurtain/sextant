@@ -45,6 +45,9 @@ resume paused Crons. Older staging revisions are not evidence for new code.
   settlement/replay. API-key/mode, malformed secret and endpoint restrictions
   have unit coverage. An initial positive-fixture assertion incorrectly treated
   the double's receipt object as an array; correcting the assertion passed.
+  Pricing also consumes the availability flag: unavailable integration or price
+  configuration disables paid actions while preserving free signup. Dedicated
+  browser cases cover unavailable integration, missing prices and configured buttons.
 
 The combined fixes passed 344 unit tests, formatting, lint, typecheck and the SaaS
 build. Final public CI checks on the PRs cover both database adapters and browser

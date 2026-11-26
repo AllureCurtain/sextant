@@ -274,6 +274,7 @@ try {
             "test",
             ...(authMethodsMode ? ["tests/e2e/auth-methods.spec.ts"] : []),
             ...(capabilityMode ? ["tests/e2e/capabilities.spec.ts"] : []),
+            ...(checkoutConfigMode ? ["tests/e2e/checkout-config.spec.ts"] : []),
 
             ...(process.argv.includes("--seo-public") ? ["tests/e2e/saas.spec.ts"] : []),
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
