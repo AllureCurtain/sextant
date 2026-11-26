@@ -1,6 +1,6 @@
 import { ProfileAvatar } from "#/components/profile-avatar";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { siteConfig } from "@sextant/site-config";
+import { siteConfig, navigationVisible } from "@sextant/site-config";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CreditCard, LayoutDashboard, LogOut, UserRound } from "lucide-react";
@@ -19,7 +19,7 @@ const itemClass =
   "flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-1 outline-none data-highlighted:bg-panel-2 data-disabled:pointer-events-none data-disabled:opacity-50";
 
 /** Configurable destinations; sign-out and private-cache cleanup remain application actions. */
-export function AccountMenu({ email }: { email: string }) {
+export function AccountMenu({ email, isAdmin = false }: { email: string; isAdmin?: boolean }) {
   const hydrated = useHydrated();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -68,17 +68,21 @@ export function AccountMenu({ email }: { email: string }) {
           <DropdownMenu.Label className="truncate px-3 py-2 text-xs text-ink-3">
             {email}
           </DropdownMenu.Label>
-          {siteConfig.navigation.account.map((item) => {
-            const { icon: Icon, ...destination } = destinations[item.key];
-            return (
-              <DropdownMenu.Item key={item.key} asChild>
-                <Link {...destination} className={itemClass}>
-                  <Icon aria-hidden="true" className="h-4 w-4" />
-                  {item.label}
-                </Link>
-              </DropdownMenu.Item>
-            );
-          })}
+          {siteConfig.navigation.account
+            .filter((item) => navigationVisible(item, isAdmin))
+            .map((item) => {
+              const { icon: Icon, ...destination } = item.to
+                ? { to: item.to, icon: UserRound }
+                : destinations[item.key as keyof typeof destinations];
+              return (
+                <DropdownMenu.Item key={item.key} asChild>
+                  <Link {...destination} className={itemClass}>
+                    <Icon aria-hidden="true" className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                </DropdownMenu.Item>
+              );
+            })}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.Item
             className={itemClass}

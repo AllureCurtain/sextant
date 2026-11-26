@@ -9,6 +9,7 @@ const { values } = parseArgs({
   options: {
     target: { type: "string" },
     name: { type: "string" },
+    preset: { type: "string" },
     brand: { type: "string" },
     tagline: { type: "string" },
     ref: { type: "string" },
@@ -31,6 +32,7 @@ if (values.help) {
   console.log(`Usage: pnpm project:create [options]
   --target PATH       Empty or new project directory (required without prompts)
   --name SLUG         Lowercase project/resource name
+  --preset NAME       full (default), free-tool, subscription-saas, or ai-credit
   --brand TEXT        Public brand name
   --tagline TEXT      Public tagline and initial SEO descriptions
   --ref REVISION      Local template Git revision (default HEAD)
@@ -89,6 +91,7 @@ try {
       ref: values.ref ?? "HEAD",
       name,
       brand,
+      preset: (values.preset ?? "full") as CreateOptions["preset"],
       tagline,
       install: !values["skip-install"],
       git: values.git ?? false,

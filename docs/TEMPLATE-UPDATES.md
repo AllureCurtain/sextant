@@ -74,7 +74,8 @@ scanner for an arbitrary custom template repository.
 
 Protected files include:
 
-- Public identity/navigation configuration and root `package.json`. Bring new
+- Public identity/navigation, capability and commercial catalog configuration,
+  deployment profile JSON, and root `package.json`. Bring new
   scripts/dependencies across while retaining the product name and decisions.
 - Every app Wrangler configuration. Keep owned resource IDs, account settings,
   domains, environment bindings, secrets and Cron allocation.

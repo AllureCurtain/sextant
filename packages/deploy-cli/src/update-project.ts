@@ -69,7 +69,15 @@ function root(path: string): string {
 }
 
 export function protectedUpdateReason(path: string): string | null {
-  if (path === "packages/site-config/src/site.ts" || path === "package.json")
+  if (
+    [
+      "packages/site-config/src/site.ts",
+      "packages/site-config/src/capabilities.ts",
+      "apps/saas/src/config/commerce.ts",
+      "package.json",
+    ].includes(path) ||
+    /^deploy\/.*\.json$/.test(path)
+  )
     return "Project identity and public configuration";
   if (/^apps\/[^/]+\/wrangler(?:\.[^/]+)?$/.test(path))
     return "Cloudflare resources, bindings and environment configuration";

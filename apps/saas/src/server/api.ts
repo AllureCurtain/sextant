@@ -229,9 +229,15 @@ export const healthSchema = z.object({
 });
 
 export const readinessSchema = z.object({
+  features: z.object({
+    ai: z.enum(["disabled", "configured", "unconfigured"]),
+    billing: z.enum(["disabled", "configured", "unconfigured"]),
+  }),
+  capabilities: z.record(z.string(), z.boolean()),
   ready: z.boolean(),
   revision: z.string(),
   checks: z.object({
+    jobs: z.enum(["ok", "failed"]),
     database: z.enum(["ok", "failed", "timeout"]),
     files: z.enum(["ok", "failed", "timeout"]),
     cache: z.enum(["ok", "failed", "timeout"]),
@@ -523,7 +529,21 @@ export const newsletterSyncRowSchema = z.object({
 });
 
 /** Public integration availability only; no credentials are cached. */
+/** All optional module routes return 404 { error: "feature unavailable" } when
+ * disabled in public capabilities, before authentication or provider work.
+ * Core auth/session/account/notifications/readiness routes remain available. */
+export const capabilitiesSchema = z.object({
+  billing: z.boolean(),
+  credits: z.boolean(),
+  apiKeys: z.boolean(),
+  files: z.boolean(),
+  ai: z.boolean(),
+  cache: z.boolean(),
+  newsletter: z.boolean(),
+});
 export const publicConfigSchema = z.object({
+  capabilities: capabilitiesSchema,
+  ai: z.boolean(),
   credentialLogin: z.boolean(),
   aiSearch: z.boolean(),
   googleOAuth: z.boolean(),

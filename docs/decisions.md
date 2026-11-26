@@ -762,3 +762,18 @@ explicit choices. Fresh exports start with Cron paused.
 Catalog-driven Stripe checks are read-only; historical Sextant provisioning
 requires a named legacy flag. Live activation remains the separate reviewed
 PAYMENT-MODES procedure.
+
+## 2026-11-26 — Public modules with shared enforcement and product presets (#144)
+
+Use explicit build-time capability booleans shared by server policy, public
+configuration, menus, routes and guided project creation. Disabled module APIs
+return 404 before provider work. Keep auth/account mail and durable recovery as
+core infrastructure; hiding user uploads must not remove the mail bucket/queue.
+Missing optional providers are reported as unconfigured, not as enabled service
+health. Disabling AI refunds queued reservations without inference.
+
+Generate free-tool, subscription and AI-credit starting configurations as normal
+public files, preserving one implementation and migration history. Product
+presets select a neutral homepage using configured copy. Extend menus with
+validated local business destinations and optional audience/capability filters,
+while retaining route/API authorization and existing builtin keys.

@@ -1,6 +1,7 @@
+import { capabilities, siteConfig } from "@sextant/site-config";
 import { SIGNUP_CREDITS } from "#/config/entitlements";
 import { useHydrated } from "#/lib/use-hydrated";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { notFound, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
@@ -17,25 +18,38 @@ import {
   CardTitle,
 } from "#/components/ui/card";
 
-export const Route = createFileRoute("/pricing")({ component: Pricing });
+export const Route = createFileRoute("/pricing")({
+  beforeLoad: () => {
+    if (!capabilities.billing) throw notFound();
+  },
+  component: Pricing,
+});
 
 const PRICING_FAQ = [
   {
     q: "Is this a subscription?",
-    a: "Subscription cards show their billing interval. Credit packs are one-time purchases that add credits to your existing plan.",
+    a: capabilities.credits
+      ? "Subscription cards show their billing interval. Credit packs are one-time purchases that add credits to your existing plan."
+      : "Subscription cards show their billing interval and included limits. Choose monthly or yearly billing for the same plan.",
   },
   {
-    q: "Can I get a refund?",
-    a: "Refunds reverse credits in proportion to the refunded amount. Spent credits become a credit debt, repaid by future purchases. Canceling a subscription keeps previously purchased credits.",
+    q: "How are billing changes handled?",
+    a: capabilities.credits
+      ? "Refunds reverse credits in proportion to the refunded amount. Spent credits become a credit debt, repaid by future purchases. Canceling a subscription keeps previously purchased credits."
+      : "Manage your subscription through the billing portal. Your account reflects confirmed payment and subscription changes. Contact support about refunds.",
   },
   {
     q: "What payment methods do you accept?",
     a: "Whatever Stripe Checkout supports for your account: cards, Apple Pay, Google Pay, and local payment methods. In test mode, use Stripe's 4242 test card — no real money moves.",
   },
-  {
-    q: "Do I own the code?",
-    a: "Yes. Sextant is MIT licensed. Fork it, rename it, ship it as your own product — no attribution required, no licensing fees. Third-party dependencies keep their own permissive licenses; see THIRD_PARTY_NOTICES.md.",
-  },
+  ...(siteConfig.homepage === "template"
+    ? [
+        {
+          q: "Do I own the code?",
+          a: "Yes. Sextant is MIT licensed. Fork it, rename it, ship it as your own product — no attribution required, no licensing fees. Third-party dependencies keep their own permissive licenses; see THIRD_PARTY_NOTICES.md.",
+        },
+      ]
+    : []),
 ];
 
 function createCheckoutKey(productCode: string) {
@@ -122,8 +136,9 @@ function Pricing() {
               Simple, honest pricing
             </h1>
             <p className="rise stagger-2 hb-ink-2 mx-auto mt-4 max-w-xl text-base leading-relaxed sm:text-lg">
-              Start free with {SIGNUP_CREDITS} credits. Upgrade when you need more — or top up once
-              with the credit pack.
+              {capabilities.credits
+                ? `Start free with ${SIGNUP_CREDITS} credits. Upgrade when you need more — or top up once with a credit pack.`
+                : "Choose the plan that fits your work."}
             </p>
           </div>
         </section>

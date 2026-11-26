@@ -1,3 +1,4 @@
+import { capabilities } from "@sextant/site-config";
 import { ProfileAvatarSettings } from "#/components/profile-avatar-settings";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,21 +26,29 @@ import type { CreateKeyResponse } from "#/server/api";
 
 export const Route = createFileRoute("/settings")({
   validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab } => ({
-    tab: ["profile", "api-keys", "files", "usage"].includes(String(search.tab))
-      ? (search.tab as SettingsTab)
-      : undefined,
+    tab: TABS.some((tab) => tab.key === search.tab) ? (search.tab as SettingsTab) : undefined,
   }),
   component: SettingsPage,
 });
 
 type SettingsTab = "profile" | "api-keys" | "files" | "usage";
 
-const TABS: { key: SettingsTab; label: string }[] = [
-  { key: "profile", label: "Profile" },
-  { key: "api-keys", label: "API Keys" },
-  { key: "files", label: "Files" },
-  { key: "usage", label: "Usage" },
-];
+const TABS = (
+  [
+    { key: "profile", label: "Profile" },
+    { key: "api-keys", label: "API Keys" },
+    { key: "files", label: "Files" },
+    { key: "usage", label: "Usage" },
+  ] as { key: SettingsTab; label: string }[]
+).filter(
+  (tab) =>
+    tab.key === "profile" ||
+    (tab.key === "api-keys"
+      ? capabilities.apiKeys
+      : tab.key === "files"
+        ? capabilities.files
+        : capabilities.credits),
+);
 
 function SettingsPage() {
   const navigate = useNavigate();
@@ -59,7 +68,7 @@ function SettingsPage() {
       <div className="flex items-end justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink-1">Settings</h1>
-          <p className="mt-1 text-sm text-ink-3">Profile, API keys, files, and usage history.</p>
+          <p className="mt-1 text-sm text-ink-3">Manage your account and enabled services.</p>
         </div>
       </div>
 
@@ -218,7 +227,7 @@ function ProfileTab() {
             </div>
           </dl>
 
-          <ProfileAvatarSettings />
+          {capabilities.files && <ProfileAvatarSettings />}
 
           <form onSubmit={saveName} className="flex items-end gap-3 border-t border-border pt-5">
             <div className="flex-1 space-y-1.5">

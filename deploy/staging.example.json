@@ -13,9 +13,9 @@
     "google": false
   },
   "resources": {
-    "files": false,
-    "kv": false,
-    "jobs": false,
+    "files": true,
+    "kv": true,
+    "jobs": true,
     "ai": false
   },
   "cron": {

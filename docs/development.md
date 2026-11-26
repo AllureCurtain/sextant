@@ -1374,3 +1374,17 @@ network calls. `pnpm stripe:catalog --verify` reads matching Stripe test prices
 and validates them without creating or changing any provider object.
 `stripe:setup --legacy-sextant-acceptance` is the historical Sextant-only
 provisioning helper, not a generic project bootstrap.
+
+## Capability presets
+
+Use `project:create --preset free-tool|subscription-saas|ai-credit` for a product
+configuration; omission retains the full template demo. Edit
+`packages/site-config/src/capabilities.ts` to choose modules,
+`apps/saas/src/config/commerce.ts` for plans/products, and
+`packages/site-config/src/site.ts` for branding and built-in/business navigation.
+See [Capabilities](CAPABILITIES.md). `pnpm test:integration --suite capabilities`
+checks the configured backend contract; `node scripts/test-runtime.mjs e2e
+--capabilities` checks the visitor journey. Add `--missing-ai` for the explicit
+unconfigured-provider state and `--postgres` for the alternate adapter.
+
+`pnpm test:capabilities [--missing-ai]` runs the focused public-capability browser journey. See `docs/CAPABILITIES.md` for adapter contract commands.

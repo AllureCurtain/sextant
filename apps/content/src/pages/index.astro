@@ -1,5 +1,5 @@
 ---
-import { siteConfig } from "@sextant/site-config";
+import { siteConfig, capabilities } from "@sextant/site-config";
 import Base from "../layouts/Base.astro";
 import Newsletter from "../components/Newsletter.astro";
 import { KEYWORDS } from "../data/keywords";
@@ -11,9 +11,13 @@ import { KEYWORDS } from "../data/keywords";
   path="/"
 >
   <section>
-    <p class="label-caps text-signal">Cloudflare-native template</p>
+    <p class="label-caps text-signal">
+      {siteConfig.homepage === "product" ? siteConfig.brand.name : "Cloudflare-native template"}
+    </p>
     <h1 class="display-type mt-4 text-5xl font-medium text-ink sm:text-6xl">
-      One repo for your content site and your SaaS.
+      {siteConfig.homepage === "product"
+        ? siteConfig.brand.tagline
+        : "One repo for your content site and your SaaS."}
     </h1>
     <p class="mt-6 max-w-xl text-lg leading-relaxed text-ink-2">
       {siteConfig.brand.name} pairs a generated content site, where every keyword becomes an
@@ -72,5 +76,5 @@ import { KEYWORDS } from "../data/keywords";
 
   <hr class="my-14 border-border" />
 
-  {siteConfig.widgets.newsletter && <Newsletter />}
+  {capabilities.newsletter && siteConfig.widgets.newsletter && <Newsletter />}
 </Base>

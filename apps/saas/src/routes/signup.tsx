@@ -1,3 +1,5 @@
+import { capabilities, siteConfig } from "@sextant/site-config";
+import { SIGNUP_CREDITS } from "#/config/entitlements";
 import { BrandMark } from "#/components/brand-mark";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
@@ -135,22 +137,20 @@ function Signup() {
         {/* Brand pitch — hidden on small screens */}
         <div className="hidden lg:block">
           <p className="hb-panel hb-border hb-ink-2 inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-medium">
-            Cloudflare-native SaaS starter
+            {siteConfig.brand.name}
           </p>
           <h1 className="hb-ink-1 mt-6 text-4xl font-bold tracking-[-0.03em] leading-[1.05] sm:text-5xl">
-            Start from
-            <br />
-            working code.
+            {siteConfig.brand.tagline}
           </h1>
           <p className="hb-ink-2 mt-5 max-w-sm text-base leading-relaxed">
-            Sign up and you get 10 free credits, the AI playground, file storage, and API keys — no
-            card required.
+            Create your account to get started. No card is required to sign up.
           </p>
           <ul className="mt-8 space-y-2.5">
             {[
-              "10 free credits on sign-up",
-              "Workers AI playground",
-              "Stripe test-mode billing",
+              ...(capabilities.credits ? [`${SIGNUP_CREDITS} free credits on sign-up`] : []),
+              ...(capabilities.ai && config?.ai ? ["AI workspace"] : []),
+              ...(capabilities.files ? ["Private file storage"] : []),
+              ...(capabilities.apiKeys ? ["Personal API keys"] : []),
             ].map((x) => (
               <li key={x} className="hb-ink-2 flex items-center gap-2.5 text-sm">
                 <span className="hb-panel h-1.5 w-1.5 rounded-full" />

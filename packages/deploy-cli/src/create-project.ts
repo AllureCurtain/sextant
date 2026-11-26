@@ -1,3 +1,9 @@
+import {
+  presetCapabilities,
+  presetNames,
+  type ProjectPreset,
+} from "../../../scripts/capabilities.mjs";
+import { presetCommerce } from "../../../scripts/project-presets.mjs";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
@@ -26,6 +32,7 @@ export interface CreateOptions {
   ref: string;
   name: string;
   brand: string;
+  preset?: ProjectPreset;
   tagline: string;
   install: boolean;
   git: boolean;
@@ -86,6 +93,7 @@ const STATE = ".sextant.local/create-state.json";
 const MANIFEST = "sextant.project.json";
 
 export function validateOptions(options: CreateOptions) {
+  if (!presetNames.includes(options.preset ?? "full")) throw new Error("Unknown project preset");
   if (!/^[a-z0-9][a-z0-9-]{0,49}$/.test(options.name))
     throw new Error("Use a project name of 1–50 lowercase letters, digits or hyphens.");
   for (const [value, max] of [
@@ -247,7 +255,7 @@ export function readTemplate(
 /** Edit literal public fields without evaluating TypeScript from the template. */
 export function customizeSite(
   source: string,
-  options: Pick<CreateOptions, "brand" | "tagline" | "repo">,
+  options: Pick<CreateOptions, "brand" | "tagline" | "repo" | "preset">,
 ) {
   const ast = ts.createSourceFile(
     "site.ts",
@@ -256,7 +264,7 @@ export function customizeSite(
     true,
     ts.ScriptKind.TS,
   );
-  const replacements = new Map<string, string | null | []>([
+  const replacements = new Map<string, unknown>([
     ["brand.name", options.brand],
     ["brand.tagline", options.tagline],
     ["seo.saasDescription", options.tagline],
@@ -271,6 +279,29 @@ export function customizeSite(
     ["contact.discord", null],
     ["social", []],
   ]);
+  if (options.preset && options.preset !== "full") {
+    const caps = presetCapabilities(options.preset);
+    replacements.set("homepage", "product");
+    replacements.set("navigation.app", [
+      { key: "dashboard", label: "Dashboard" },
+      ...(caps.ai
+        ? [{ key: "playground", label: "AI workspace" }]
+        : [{ key: "business:tools", label: "Tools", to: "/tools" }]),
+      { key: "settings", label: "Settings" },
+      { key: "admin", label: "Admin" },
+    ]);
+    replacements.set("navigation.account", [
+      { key: "dashboard", label: "Dashboard" },
+      { key: "profile", label: "Account settings" },
+      ...(caps.billing ? [{ key: "billing", label: "Billing" }] : []),
+    ]);
+    replacements.set("navigation.public", [
+      { to: "/tools", label: "Tools" },
+      ...(caps.billing ? [{ to: "/pricing", label: "Pricing" }] : []),
+      { to: "/blog", label: "Blog" },
+    ]);
+    replacements.set("widgets.newsletter", caps.newsletter);
+  }
   const edits: { start: number; end: number; text: string }[] = [];
   const seen = new Set<string>();
   function object(node: ts.ObjectLiteralExpression, parent = "") {
@@ -316,6 +347,21 @@ export function prepareFiles(
 ) {
   const set = (path: string, text: string) => files.set(path, Buffer.from(text));
   const settings = projectSettings(options.name, "your-subdomain");
+  const caps = presetCapabilities(options.preset ?? "full");
+  if (options.preset && options.preset !== "full") {
+    if (!files.has("packages/site-config/src/capabilities.ts"))
+      throw new Error("This template revision does not support capability presets");
+    set(
+      "packages/site-config/src/capabilities.ts",
+      `import { defineCapabilities } from "./capability-schema.ts";\nexport const capabilities = defineCapabilities(${JSON.stringify(caps, null, 2)});\n`,
+    );
+    const catalog = presetCommerce(options.preset);
+    if (catalog)
+      set(
+        "apps/saas/src/config/commerce.ts",
+        `import { defineCommerce } from "./commerce-schema.ts";\nexport const commerce = defineCommerce(${JSON.stringify(catalog, null, 2)});\n`,
+      );
+  }
   set(
     "packages/site-config/src/site.ts",
     customizeSite(files.get("packages/site-config/src/site.ts")!.toString(), options),
@@ -346,13 +392,14 @@ export function prepareFiles(
         ],
         r2_buckets: [{ binding: "BUCKET", bucket_name: settings.bucketName }],
         kv_namespaces: [{ binding: "KV", id: "0".repeat(32) }],
-        ai: { binding: "AI" },
+        ai: caps.ai ? { binding: "AI" } : undefined,
         ratelimits: rateLimitBindings(settings.saasName),
         queues: jobsConfig(settings.saasName),
         triggers: { crons: [] },
         vars: {
           APP_ENV: "development",
           DATABASE_PROVIDER: "d1",
+          PAYMENT_PROVIDER: caps.billing ? "stripe" : "none",
           PUBLIC_SITE_URL: "http://localhost:3000",
         },
       },
@@ -383,8 +430,17 @@ export function prepareFiles(
     );
   set(
     MANIFEST,
-    JSON.stringify({ version: 1, id, name: options.name, templateRevision: revision }, null, 2) +
-      "\n",
+    JSON.stringify(
+      {
+        version: 1,
+        id,
+        name: options.name,
+        preset: options.preset ?? "full",
+        templateRevision: revision,
+      },
+      null,
+      2,
+    ) + "\n",
   );
   set(
     "GETTING-STARTED.md",
@@ -393,7 +449,12 @@ export function prepareFiles(
   // Format the two rewritten source files through stdin, before the target exists.
   const prettier = createRequire(import.meta.url).resolve("prettier/bin/prettier.cjs");
   const creatorRoot = resolve(import.meta.dirname, "../../..");
-  for (const path of ["packages/site-config/src/site.ts", "apps/saas/wrangler.jsonc"])
+  for (const path of [
+    "packages/site-config/src/site.ts",
+    "packages/site-config/src/capabilities.ts",
+    "apps/saas/src/config/commerce.ts",
+    "apps/saas/wrangler.jsonc",
+  ].filter((path) => files.has(path)))
     set(
       path,
       execFileSync(
@@ -451,6 +512,7 @@ function loadState(target: string): State {
     state.files.some((file) => typeof file !== "string" || !allowedTemplatePath(file)) ||
     state.options?.target !== state.target ||
     state.options?.name !== manifest.name ||
+    (state.options?.preset ?? "full") !== (manifest.preset ?? "full") ||
     [state.options?.install, state.options?.git, state.options?.deploy].some(
       (value) => typeof value !== "boolean",
     )

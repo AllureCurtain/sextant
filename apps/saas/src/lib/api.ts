@@ -1,3 +1,4 @@
+import { capabilities, type Capabilities } from "@sextant/site-config";
 import { filePageSchema, type FilePage } from "./file-contract";
 import { privateQueryKey, useAccountId } from "./private-query";
 import { useQuery } from "@tanstack/react-query";
@@ -49,7 +50,7 @@ export function useApiKeys() {
   return useQuery<{ keys: ApiKeyRow[] }>({
     queryKey: privateQueryKey("api-keys", ownerId),
     meta: { private: true, ownerId },
-    enabled: Boolean(ownerId),
+    enabled: Boolean(ownerId) && capabilities.apiKeys,
     queryFn: ({ signal }) => getJson<{ keys: ApiKeyRow[] }>("/api/keys", signal),
     retry: false,
   });
@@ -60,7 +61,7 @@ export function useUsageEvents() {
   return useQuery<{ events: UsageEventRow[] }>({
     queryKey: privateQueryKey("usage-events", ownerId),
     meta: { private: true, ownerId },
-    enabled: Boolean(ownerId),
+    enabled: Boolean(ownerId) && capabilities.credits,
     queryFn: ({ signal }) => getJson<{ events: UsageEventRow[] }>("/api/usage", signal),
     retry: false,
   });
@@ -80,6 +81,8 @@ export function useNotifications() {
 }
 
 export interface AppConfig {
+  capabilities: Capabilities;
+  ai: boolean;
   credentialLogin: boolean;
   aiSearch: boolean;
   requireEmailVerification: boolean;
@@ -108,7 +111,7 @@ export function useFiles(cursor?: string) {
   return useQuery<FilePage>({
     queryKey: privateQueryKey("files", ownerId, cursor ?? ""),
     meta: { private: true, ownerId },
-    enabled: Boolean(ownerId),
+    enabled: Boolean(ownerId) && capabilities.files,
     queryFn: async ({ signal }) =>
       filePageSchema.parse(
         await getJson<FilePage>(
@@ -151,7 +154,7 @@ export function useAvatar() {
   return useQuery<AvatarResponse>({
     queryKey: privateQueryKey("avatar", ownerId),
     meta: { private: true, ownerId },
-    enabled: Boolean(ownerId),
+    enabled: Boolean(ownerId) && capabilities.files,
     queryFn: ({ signal }) => getJson<AvatarResponse>("/api/account/avatar", signal),
     retry: false,
   });

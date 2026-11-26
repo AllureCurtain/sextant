@@ -431,3 +431,9 @@ optional services and explicitly enabled or paused Cron recovery. Preview with
 [deployment profiles](docs/DEPLOYMENT-PROFILES.md). Re-running setup preserves
 paused schedules and omitted provider secrets. New exports start with Cron
 paused; enable recovery after reviewing capacity.
+
+Create a focused product with `project:create --preset free-tool`,
+`--preset subscription-saas`, or `--preset ai-credit`. Public capability choices
+control backend access and interface visibility together; business navigation
+can point to your own routes without editing the shell. Presets keep durable
+account email/recovery infrastructure. See [capabilities and presets](docs/CAPABILITIES.md).

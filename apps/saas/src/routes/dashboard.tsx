@@ -1,3 +1,4 @@
+import { capabilities } from "@sextant/site-config";
 import { commerce } from "#/config/commerce";
 import { createFileRoute, useNavigate, useLocation, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -148,15 +149,17 @@ function Dashboard() {
   return (
     <AppShell active="dashboard" title="Dashboard" email={session.user.email} isAdmin={isAdmin}>
       <div className="grid gap-4 sm:grid-cols-4">
-        <KpiTile
-          label="Credits"
-          value={String(credits)}
-          hint={
-            entitlement?.creditDebt
-              ? `${entitlement.creditDebt} credits of refund debt`
-              : "Available credits"
-          }
-        />
+        {capabilities.credits && (
+          <KpiTile
+            label="Credits"
+            value={String(credits)}
+            hint={
+              entitlement?.creditDebt
+                ? `${entitlement.creditDebt} credits of refund debt`
+                : "Available credits"
+            }
+          />
+        )}
         {/* Plan and status were two tiles saying the same thing — merged. */}
         <KpiTile
           label="Plan"
@@ -164,7 +167,9 @@ function Dashboard() {
           hint={
             plan && plan !== "free"
               ? `Active · ${entitlement?.status ?? "active"}`
-              : "Upgrade for more"
+              : capabilities.billing
+                ? "Upgrade for more"
+                : "Your current plan"
           }
         />
         <KpiTile
@@ -172,39 +177,47 @@ function Dashboard() {
           value={session.user.emailVerified ? "Verified" : "Pending"}
           hint="Email verification"
         />
-        <UsageSparkline events={usageData?.events ?? []} loading={usageLoading} />
+        {capabilities.credits && (
+          <UsageSparkline events={usageData?.events ?? []} loading={usageLoading} />
+        )}
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Paywalled action</CardTitle>
-            <CardDescription>Consumes 1 credit per run</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Button variant="primary" onClick={consumeCredit} disabled={busy === "consume"}>
-              <Sparkles className="h-4 w-4" />
-              {busy === "consume" ? "Working…" : "Run action"}
-            </Button>
-            {message && <p className="text-sm text-ink-2">{message}</p>}
-          </CardContent>
-        </Card>
+        {capabilities.credits && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Paywalled action</CardTitle>
+              <CardDescription>Consumes 1 credit per run</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button variant="primary" onClick={consumeCredit} disabled={busy === "consume"}>
+                <Sparkles className="h-4 w-4" />
+                {busy === "consume" ? "Working…" : "Run action"}
+              </Button>
+              {message && <p className="text-sm text-ink-2">{message}</p>}
+            </CardContent>
+          </Card>
+        )}
 
-        <Card id="billing" className="scroll-mt-20">
-          <CardHeader>
-            <CardTitle>Billing</CardTitle>
-            <CardDescription>Manage your subscription in the Stripe portal</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" onClick={openBillingPortal} disabled={busy === "portal"}>
-              <CreditCard className="h-4 w-4" />
-              {busy === "portal" ? "Opening…" : "Manage billing"}
-            </Button>
-          </CardContent>
-        </Card>
+        {capabilities.billing && (
+          <Card id="billing" className="scroll-mt-20">
+            <CardHeader>
+              <CardTitle>Billing</CardTitle>
+              <CardDescription>Manage your subscription in the Stripe portal</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" onClick={openBillingPortal} disabled={busy === "portal"}>
+                <CreditCard className="h-4 w-4" />
+                {busy === "portal" ? "Opening…" : "Manage billing"}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
-      <BillingHistory currentOrder={search.order} cancelled={search.cancelled} />
+      {(capabilities.billing || capabilities.credits) && (
+        <BillingHistory currentOrder={search.order} cancelled={search.cancelled} />
+      )}
 
       {/* ── Quick actions ───────────────────────────────────────── */}
       <Card className="mt-6">
@@ -214,115 +227,123 @@ function Dashboard() {
         </CardHeader>
         <CardContent>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Link
-              to="/settings"
-              search={{ tab: "api-keys" }}
-              className="group flex items-center gap-3 rounded-lg border border-border bg-panel-2 px-4 py-3 transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm"
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-accent-soft text-accent-600">
-                <KeyRound className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink-1">API keys</p>
-                <p className="text-xs text-ink-3">Create or revoke</p>
-              </div>
-              <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <Link
-              to="/settings"
-              search={{ tab: "files" }}
-              className="group flex items-center gap-3 rounded-lg border border-border bg-panel-2 px-4 py-3 transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm"
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-coral-100 text-coral-600">
-                <FileUp className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink-1">Files</p>
-                <p className="text-xs text-ink-3">Upload &amp; manage</p>
-              </div>
-              <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <Link
-              to="/settings"
-              search={{ tab: "usage" }}
-              className="group flex items-center gap-3 rounded-lg border border-border bg-panel-2 px-4 py-3 transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm"
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-panel-2 text-ink-2">
-                <Settings className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink-1">Usage</p>
-                <p className="text-xs text-ink-3">Usage history</p>
-              </div>
-              <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            {capabilities.apiKeys && (
+              <Link
+                to="/settings"
+                search={{ tab: "api-keys" }}
+                className="group flex items-center gap-3 rounded-lg border border-border bg-panel-2 px-4 py-3 transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm"
+              >
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-accent-soft text-accent-600">
+                  <KeyRound className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink-1">API keys</p>
+                  <p className="text-xs text-ink-3">Create or revoke</p>
+                </div>
+                <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            )}
+            {capabilities.files && (
+              <Link
+                to="/settings"
+                search={{ tab: "files" }}
+                className="group flex items-center gap-3 rounded-lg border border-border bg-panel-2 px-4 py-3 transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm"
+              >
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-coral-100 text-coral-600">
+                  <FileUp className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink-1">Files</p>
+                  <p className="text-xs text-ink-3">Upload &amp; manage</p>
+                </div>
+                <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            )}
+            {capabilities.credits && (
+              <Link
+                to="/settings"
+                search={{ tab: "usage" }}
+                className="group flex items-center gap-3 rounded-lg border border-border bg-panel-2 px-4 py-3 transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-sm"
+              >
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-panel-2 text-ink-2">
+                  <Settings className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink-1">Usage</p>
+                  <p className="text-xs text-ink-3">Usage history</p>
+                </div>
+                <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            )}
           </div>
         </CardContent>
       </Card>
 
       {/* ── Recent activity ─────────────────────────────────────── */}
-      <Card className="mt-6">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Recent activity</CardTitle>
-              <CardDescription>Latest credit-consuming actions</CardDescription>
+      {capabilities.credits && (
+        <Card className="mt-6">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Recent activity</CardTitle>
+                <CardDescription>Latest credit-consuming actions</CardDescription>
+              </div>
+              {events.length > 0 && (
+                <Link
+                  to="/settings"
+                  search={{ tab: "usage" }}
+                  className="text-xs font-medium text-accent-700 transition-colors hover:text-accent-800"
+                >
+                  View all →
+                </Link>
+              )}
             </div>
-            {events.length > 0 && (
-              <Link
-                to="/settings"
-                search={{ tab: "usage" }}
-                className="text-xs font-medium text-accent-700 transition-colors hover:text-accent-800"
-              >
-                View all →
-              </Link>
+          </CardHeader>
+          <CardContent>
+            {usageLoading && <p className="text-sm text-ink-3">Loading…</p>}
+            {!usageLoading && events.length === 0 && (
+              <div className="flex flex-col items-center py-6 text-center">
+                <p className="text-sm text-ink-3">No activity yet.</p>
+                <p className="mt-1 text-xs text-ink-3">
+                  Run the paywalled action to see your first event here.
+                </p>
+              </div>
             )}
-          </div>
-        </CardHeader>
-        <CardContent>
-          {usageLoading && <p className="text-sm text-ink-3">Loading…</p>}
-          {!usageLoading && events.length === 0 && (
-            <div className="flex flex-col items-center py-6 text-center">
-              <p className="text-sm text-ink-3">No activity yet.</p>
-              <p className="mt-1 text-xs text-ink-3">
-                Run the paywalled action to see your first event here.
-              </p>
-            </div>
-          )}
-          {events.length > 0 && (
-            <div className="-mx-6 overflow-x-auto">
-              <table className="w-full min-w-[480px] text-sm">
-                <thead>
-                  <tr className="border-y border-border bg-panel-2 text-left text-xs font-medium tracking-wide text-ink-3 uppercase">
-                    <th className="px-6 py-2.5">Action</th>
-                    <th className="px-4 py-2.5 text-right">Credits</th>
-                    <th className="px-6 py-2.5">Time</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {events.map((e) => (
-                    <tr key={e.id} className="transition-colors hover:bg-panel-2">
-                      <td className="px-6 py-3 font-medium text-ink-1">{e.action}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-ink-2">
-                        {e.creditsUsed}
-                      </td>
-                      <td className="px-6 py-3 text-ink-3">
-                        {new Date(e.createdAt).toLocaleString()}
-                      </td>
+            {events.length > 0 && (
+              <div className="-mx-6 overflow-x-auto">
+                <table className="w-full min-w-[480px] text-sm">
+                  <thead>
+                    <tr className="border-y border-border bg-panel-2 text-left text-xs font-medium tracking-wide text-ink-3 uppercase">
+                      <th className="px-6 py-2.5">Action</th>
+                      <th className="px-4 py-2.5 text-right">Credits</th>
+                      <th className="px-6 py-2.5">Time</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {totalUsed > 0 && (
-            <p className="mt-3 text-xs text-ink-3">
-              {totalUsed} credit{totalUsed === 1 ? "" : "s"} used in the last {events.length}{" "}
-              actions
-            </p>
-          )}
-        </CardContent>
-      </Card>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {events.map((e) => (
+                      <tr key={e.id} className="transition-colors hover:bg-panel-2">
+                        <td className="px-6 py-3 font-medium text-ink-1">{e.action}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-ink-2">
+                          {e.creditsUsed}
+                        </td>
+                        <td className="px-6 py-3 text-ink-3">
+                          {new Date(e.createdAt).toLocaleString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {totalUsed > 0 && (
+              <p className="mt-3 text-xs text-ink-3">
+                {totalUsed} credit{totalUsed === 1 ? "" : "s"} used in the last {events.length}{" "}
+                actions
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </AppShell>
   );
 }

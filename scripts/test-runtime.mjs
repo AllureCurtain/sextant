@@ -1,3 +1,4 @@
+import { capabilities } from "./capabilities.mjs";
 import { assertPortsAvailable, waitForTestServer } from "./test-server.mjs";
 import { startPaymentAlertDouble } from "./payment-alert-double.mjs";
 import { startNewsletterDouble } from "./newsletter-double.mjs";
@@ -20,7 +21,10 @@ import { checkout, local, revision, run, saas, writeJson } from "./local-paths.m
 const mode = process.argv[2] ?? "integration";
 const suiteIndex = process.argv.indexOf("--suite");
 const suite = suiteIndex >= 0 ? process.argv[suiteIndex + 1] : undefined;
-if (suiteIndex >= 0 && !["catalog", "payments", "entitlements"].includes(suite ?? ""))
+if (
+  suiteIndex >= 0 &&
+  !["catalog", "payments", "entitlements", "capabilities"].includes(suite ?? "")
+)
   throw new Error("Unknown focused suite");
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
 const alertConfigIndex = process.argv.indexOf("--payment-alerts-config");
@@ -36,6 +40,7 @@ if (authMethodsIndex >= 0 && !["none", "oauth"].includes(authMethodsMode))
   throw new Error("Choose a supported authentication fixture");
 const googleFixture = mode === "auth-google" || authMethodsMode === "oauth";
 const newsletterMode = process.argv.includes("--newsletter");
+const capabilityMode = process.argv.includes("--capabilities");
 const siteConfigMode = process.argv.includes("--site-config");
 const analyticsIndex = process.argv.indexOf("--analytics");
 const analyticsMode = analyticsIndex >= 0 ? process.argv[analyticsIndex + 1] : undefined;
@@ -128,7 +133,9 @@ try {
         ? {}
         : { DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/123/fixture" }),
       PAYMENT_ALERT_TEST_BASE_URL: "http://127.0.0.1:3404",
-      AI_TEST_BASE_URL: "http://127.0.0.1:3402",
+      ...(capabilities.ai && !process.argv.includes("--missing-ai")
+        ? { AI_TEST_BASE_URL: "http://127.0.0.1:3402" }
+        : {}),
       AI_SEARCH_GATEWAY_ID: "fixture",
       DATABASE_PROVIDER: databaseProvider,
       APP_REVISION: testRevision,
@@ -189,6 +196,8 @@ try {
 
     SEXTANT_AUTH_METHODS_TEST: authMethodsMode ?? "",
 
+    SEXTANT_CAPABILITY_TEST: capabilityMode ? "true" : "",
+    SEXTANT_MISSING_AI: process.argv.includes("--missing-ai") ? "true" : "",
     SEXTANT_SEO_PUBLIC: process.argv.includes("--seo-public") ? "true" : "",
     SEXTANT_NEWSLETTER_TEST: newsletterMode ? "true" : "",
     SEXTANT_PAYMENT_ALERT_CONFIG: alertConfigMode ?? "",
@@ -251,6 +260,7 @@ try {
             "playwright",
             "test",
             ...(authMethodsMode ? ["tests/e2e/auth-methods.spec.ts"] : []),
+            ...(capabilityMode ? ["tests/e2e/capabilities.spec.ts"] : []),
 
             ...(process.argv.includes("--seo-public") ? ["tests/e2e/saas.spec.ts"] : []),
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
