@@ -1,8 +1,8 @@
 # Hosted OAuth verification and diagnostics
 
 Real Google consent requires the owner to use their existing Google account on
-the deployed Cloudflare site. Acceptance resumed on 2026-11-26; the current
-observed status is in [the Google acceptance ledger](GOOGLE-ACCEPTANCE.md). No new
+the deployed Cloudflare site. Dedicated D1 staging acceptance passed on 2026-11-26;
+the observed evidence is in [the Google acceptance ledger](GOOGLE-ACCEPTANCE.md). No new
 Google account is required. Isolated CI acceptance remains enabled.
 
 ## Configure the deployed site

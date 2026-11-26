@@ -102,9 +102,13 @@ checks using its own sender and deployment.
 
 ## Google sign-in (#23)
 
-Real Google consent is deferred at the owner's request. The owner will deploy
-the template to their Cloudflare account and use their existing Google account
-for manual verification. No account registration is part of the remaining work.
+Real Google consent passed on dedicated D1 staging on 2026-11-26. The owner used
+their existing Google account and personally completed authentication and consent.
+The verified browser session, initial 10-credit grant, logout protection and
+repeat login without another signup grant were observed. See the
+[Google acceptance ledger](GOOGLE-ACCEPTANCE.md) for configuration and sanitized
+request references. This client remains External / Testing; production and
+PostgreSQL staging Google sign-in were not enabled by this run.
 See [hosted OAuth diagnostics](OAUTH-TROUBLESHOOTING.md) for safe support
 references, stage records and the filtered log command.
 
@@ -129,7 +133,10 @@ Create a dedicated Google web OAuth client for staging. Set the exact callback
 documented in `docs/development.md`, configure its consent screen and designate
 a consenting test user. Store credentials only as `STAGING_GOOGLE_CLIENT_ID`
 and `STAGING_GOOGLE_CLIENT_SECRET` in the primary ignored `.env`. Run the
-preflight, map secrets and deploy using the explicit `--google` profile.
+preflight, map secrets and deploy using the explicit `--google` profile. Inspect
+the resulting Cron configuration before deployment: when staging schedules are
+intentionally paused, use a reviewed configuration with `triggers.crons: []`
+and targeted secret installation so profile generation does not restore them.
 
 Open staging `/login`, select Google and let the designated user complete
 provider authentication and consent. Observe the dashboard, verified session
@@ -137,12 +144,15 @@ and initial credit grant. Log out, confirm the protected dashboard denies
 access, then re-login and confirm the signup grant is not duplicated.
 Do not record passwords, authorization codes, token URLs, session cookies or
 identifying screenshots. Keep only environment/revision, timestamps and
-sanitized outcome booleans. No real Google success is claimed before this run.
+sanitized outcome booleans. The completed 2026-11-26 run is recorded separately
+from the isolated provider tests below.
 
-Clear acceptance secrets and deploy the default staging profile afterward.
-Verify `googleOAuth=false` and disabled buttons. The public preview is unchanged.
-The dedicated Google client credentials were absent when implementation began;
-keep #23 open until actual consent, session and logout have been observed.
+To roll back Google availability, remove the dedicated staging Google Worker
+secrets and redeploy the reviewed default profile while preserving the paused
+Cron allocation. Verify `googleOAuth=false` and disabled buttons. Remove the
+ignored local credentials as well if retiring the client, so a later secret sync
+cannot restore it. The completed acceptance leaves the dedicated client enabled
+for continued owner testing; it does not enable production Google sign-in.
 
 ### Isolated Google evidence (2026-11-22)
 

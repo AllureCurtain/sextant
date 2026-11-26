@@ -75,7 +75,10 @@ artifacts. Public source, tests, PR check runs and this scoped summary are the
 reviewable record. The unit/browser fixtures simulate selected providers.
 
 Retained external acceptance is listed in [the alignment ledger](TANSTARTER-ALIGNMENT.md):
-Google owner consent (#23), funded search, real optional provider dashboards and
-delivery, plus product-specific domains/secrets/quotas and launch validation.
+funded search, real optional provider dashboards and delivery, plus
+product-specific domains/secrets/quotas and launch validation. Google owner
+consent (#23) subsequently passed on dedicated D1 staging on 2026-11-26; see the
+[Google acceptance ledger](GOOGLE-ACCEPTANCE.md). New products still configure
+and validate their own OAuth client and callback.
 Historical hosted AI/auth/billing/operations receipts remain separate. ReleaseKit
 #57 is the owner's next product validation, not an unfinished template feature.
