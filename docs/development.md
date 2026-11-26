@@ -1287,3 +1287,11 @@ The upgrade backfills request aliases for owned orders and leaves existing
 checkout parameters unchanged. It does not merge or cancel duplicate provider
 sessions created before the fix. Reconcile any such historical duplicates in the
 provider dashboard before enabling recurring purchases for those accounts.
+
+## Backend reliability acceptance
+
+See [the backend ledger](BACKEND-ACCEPTANCE.md) for executable contracts,
+current evidence and external launch gates. The regular D1/PostgreSQL integration
+suites inject a task-specific database claim failure, observe queue handling and
+recover the same task through scheduled maintenance. These are disposable local
+fixtures; they do not alter staging or send external messages.

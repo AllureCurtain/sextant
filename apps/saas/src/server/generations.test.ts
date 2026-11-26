@@ -27,6 +27,7 @@ import {
   submitGeneration,
   maintainGenerations,
   processGeneration,
+  consumeGenerations,
   TEXT_MODEL,
 } from "./generations";
 const input = { kind: "summarize" as const, text: "Private fixture source" };
@@ -276,4 +277,54 @@ test("edited image uses the chosen model and compensates a file when settlement 
     null,
     "generation_failed",
   );
+});
+
+function delivery() {
+  const message = {
+    body: { version: 1, kind: "generation", id: task.id },
+    ack: vi.fn(),
+    retry: vi.fn(),
+  };
+  return { message, batch: { messages: [message] } as unknown as MessageBatch<unknown> };
+}
+
+test("claim storage failure retries the queue without calling AI and later delivery succeeds once", async () => {
+  const { message, batch } = delivery();
+  tasks.claim.mockRejectedValueOnce(new Error("private database connection"));
+  await consumeGenerations(batch);
+  expect(message.ack).not.toHaveBeenCalled();
+  expect(message.retry).toHaveBeenCalledExactlyOnceWith({ delaySeconds: 60 });
+  expect(inference).not.toHaveBeenCalled();
+  expect(tasks.settle).not.toHaveBeenCalled();
+  expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("private database");
+  await consumeGenerations(batch);
+  expect(message.ack).toHaveBeenCalledOnce();
+  expect(inference).toHaveBeenCalledOnce();
+  expect(tasks.settle).toHaveBeenCalledExactlyOnceWith(
+    task.id,
+    expect.any(String),
+    "Reviewed output",
+    null,
+  );
+});
+
+test("unavailable settlement and status read never repeat inference on a leased task", async () => {
+  const { message, batch } = delivery();
+  tasks.settle.mockRejectedValueOnce(new Error("private write failure"));
+  tasks.find.mockRejectedValueOnce(new Error("private read failure"));
+  await consumeGenerations(batch);
+  expect(message.retry).toHaveBeenCalledExactlyOnceWith({ delaySeconds: 60 });
+  expect(message.ack).not.toHaveBeenCalled();
+  // The durable running lease denies another claim; maintenance owns its eventual expiry.
+  tasks.claim.mockResolvedValueOnce(undefined);
+  await consumeGenerations(batch);
+  expect(message.ack).toHaveBeenCalledOnce();
+  expect(inference).toHaveBeenCalledOnce();
+  expect(tasks.settle).toHaveBeenCalledExactlyOnceWith(
+    task.id,
+    expect.any(String),
+    "Reviewed output",
+    null,
+  );
+  expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("private");
 });
