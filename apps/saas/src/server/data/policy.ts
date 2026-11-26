@@ -1,4 +1,4 @@
-export const SIGNUP_CREDITS = 10;
+export { SIGNUP_CREDITS } from "../../config/entitlements";
 
 export function validateCreditUnits(amount: number) {
   if (!Number.isSafeInteger(amount) || amount <= 0)

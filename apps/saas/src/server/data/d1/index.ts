@@ -1,3 +1,4 @@
+import { planLimitSql } from "../plan-limits";
 import { requireD1 } from "./binding";
 import { paymentAlertStore } from "./payment-alerts";
 
@@ -59,7 +60,11 @@ export function createD1Store(): AppStore {
     },
     keys: {
       async create(input) {
-        await db.insert(s.apiKey).values(input);
+        const result = await db.run(sql`INSERT INTO api_key (id,user_id,name,key_hash,prefix)
+          SELECT ${input.id},${input.userId},${input.name},${input.keyHash},${input.prefix}
+          WHERE (SELECT count(*) FROM api_key WHERE user_id=${input.userId} AND revoked_at IS NULL)
+          < ${planLimitSql(input.userId, "apiKeys")} RETURNING id`);
+        if (!result.results.length) return undefined;
         return db.query.apiKey.findFirst({ where: eq(s.apiKey.id, input.id) });
       },
       findByHash: (hash) => db.query.apiKey.findFirst({ where: eq(s.apiKey.keyHash, hash) }),

@@ -712,3 +712,14 @@ stay in ignored configuration and the dedicated D1 staging Worker. Production,
 PostgreSQL staging and ReleaseKit require their own Google acceptance if enabled.
 Retain the intentionally paused staging Cron configuration when deploying or
 rolling back OAuth; generic profile regeneration must not restore those schedules.
+
+## 2026-11-26 — Enforce shared plan allocations (#140)
+
+Public pricing and backend allocations share `config/entitlements.ts`. Active or
+trialing known plans grant paid limits; all other states use Free. Storage caps
+are optional deployment ceilings, not replacements for plan policy. D1 resolves
+the current entitlement inside each conditional INSERT; PostgreSQL locks the
+owner and entitlement while checking usage and inserting. API keys count only
+unrevoked rows. File limits include unfinished and deleting rows, including AI
+outputs. Downgrades never delete resources. Existing explicit storage overrides
+remain ceilings and must be removed to expose larger paid-plan capacity.

@@ -80,7 +80,7 @@ test("metadata failure after R2 put compensates and deletion failures remain ret
   log.mockRestore();
 });
 test("invalid quota configuration cannot silently disable the cap", () => {
-  expect(fileQuota({})).toEqual({ bytes: 104857600, files: 100 });
+  expect(fileQuota({})).toEqual({ bytes: Number.MAX_SAFE_INTEGER, files: Number.MAX_SAFE_INTEGER });
   for (const value of ["-1", "0", "NaN", "1.5", "9007199254740992"])
     expect(() => fileQuota({ FILE_QUOTA_BYTES: value })).toThrow();
 });

@@ -42,7 +42,13 @@ export const publicUserSchema = z.object({
 });
 export type PublicUser = z.infer<typeof publicUserSchema>;
 
+export const planLimitsSchema = z.object({
+  apiKeys: z.number().int().nonnegative(),
+  storageBytes: z.number().int().nonnegative(),
+  storageFiles: z.number().int().nonnegative(),
+});
 export const entitlementSchema = z.object({
+  limits: planLimitsSchema,
   plan: z.string().nullable(),
   status: z.string(),
   credits: z.number().int(),
@@ -118,6 +124,7 @@ export const ledgerEntrySchema = z.object({
 });
 export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
 
+// Creation returns 409 when the current plan has no remaining active-key slots.
 export const createKeyRequestSchema = z.object({
   name: z.string().min(1).max(64),
 });

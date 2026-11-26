@@ -1,7 +1,7 @@
-import { and, desc, eq, lt, ne, or } from "drizzle-orm";
+import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
 import { userFile } from "../../../db/schema";
 import { getDb } from "./client";
-import { requireD1 } from "./binding";
+import { planLimitSql } from "../plan-limits";
 import type { AppStore } from "../contracts";
 
 export function fileStore(): AppStore["files"] {
@@ -9,29 +9,13 @@ export function fileStore(): AppStore["files"] {
   return {
     async reserve(input, quota) {
       // D1 serializes this single conditional INSERT; count and sum include reservations.
-      const result = await requireD1()
-        .prepare(
-          `INSERT INTO user_file
+      const result = await db.run(sql`INSERT INTO user_file
         (id,user_id,name,key,content_type,size_bytes,status,updated_at)
-        SELECT ?,?,?,?,?,?,'uploading',? WHERE
-        (SELECT COALESCE(SUM(size_bytes),0) FROM user_file WHERE user_id=?) + ? <= ?
-        AND (SELECT COUNT(*) FROM user_file WHERE user_id=?) < ? RETURNING id`,
-        )
-        .bind(
-          input.id,
-          input.userId,
-          input.name,
-          input.key,
-          input.contentType,
-          input.sizeBytes,
-          Date.now(),
-          input.userId,
-          input.sizeBytes,
-          quota.bytes,
-          input.userId,
-          quota.files,
-        )
-        .all();
+        SELECT ${input.id},${input.userId},${input.name},${input.key},${input.contentType},${input.sizeBytes},'uploading',${Date.now()}
+        WHERE (SELECT coalesce(sum(size_bytes),0) FROM user_file WHERE user_id=${input.userId}) + ${input.sizeBytes}
+          <= min(${quota.bytes},${planLimitSql(input.userId, "storageBytes")})
+        AND (SELECT count(*) FROM user_file WHERE user_id=${input.userId})
+          < min(${quota.files},${planLimitSql(input.userId, "storageFiles")}) RETURNING id`);
       return result.results.length === 1;
     },
     async ready(id, userId) {

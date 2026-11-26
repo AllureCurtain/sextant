@@ -81,9 +81,10 @@ STRIPE_API_BASE_URL=
 # JOBS is a Wrangler queue binding, not a secret. deploy:setup/staging:setup
 # provision the queue, dead-letter destination and five-minute maintenance Cron.
 
-# File quotas include unfinished uploads and pending deletions.
-FILE_QUOTA_BYTES="104857600"
-FILE_QUOTA_COUNT="100"
+# Optional deployment safety caps, applied in addition to each account's plan.
+# Omit to use plan limits. Positive safe integers only; include pending uploads/deletions.
+# FILE_QUOTA_BYTES="104857600"
+# FILE_QUOTA_COUNT="100"
 
 # Optional dedicated bearer token for /api/ready. Use 32+ random characters.
 OPS_TOKEN=""

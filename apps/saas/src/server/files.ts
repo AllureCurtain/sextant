@@ -92,8 +92,8 @@ export function fileQuota(env: Pick<Env, "FILE_QUOTA_BYTES" | "FILE_QUOTA_COUNT"
     return Number(value);
   };
   return {
-    bytes: number(env.FILE_QUOTA_BYTES, 100 * 1024 * 1024),
-    files: number(env.FILE_QUOTA_COUNT, 100),
+    bytes: number(env.FILE_QUOTA_BYTES, Number.MAX_SAFE_INTEGER),
+    files: number(env.FILE_QUOTA_COUNT, Number.MAX_SAFE_INTEGER),
   };
 }
 

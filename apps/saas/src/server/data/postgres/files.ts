@@ -1,5 +1,6 @@
 import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
-import { userFile, user } from "../../../db/postgres-schema";
+import { planLimits } from "../../../config/entitlements";
+import { userFile, user, entitlement } from "../../../db/postgres-schema";
 import { getDb } from "./client";
 import type { AppStore } from "../contracts";
 
@@ -8,8 +9,18 @@ export function fileStore(): AppStore["files"] {
   return {
     async reserve(input, quota) {
       return db.transaction(async (tx) => {
-        // Serialize reservations per owner, including when no file rows exist yet.
-        await tx.select({ id: user.id }).from(user).where(eq(user.id, input.userId)).for("update");
+        // Serialize allocations without blocking foreign-key checks from billing.
+        await tx
+          .select({ id: user.id })
+          .from(user)
+          .where(eq(user.id, input.userId))
+          .for("no key update");
+        const [account] = await tx
+          .select()
+          .from(entitlement)
+          .where(eq(entitlement.userId, input.userId))
+          .for("share");
+        const limits = planLimits(account);
         const [usage] = await tx
           .select({
             bytes: sql<number>`coalesce(sum(${userFile.sizeBytes}),0)`,
@@ -18,8 +29,8 @@ export function fileStore(): AppStore["files"] {
           .from(userFile)
           .where(eq(userFile.userId, input.userId));
         if (
-          Number(usage.bytes) + input.sizeBytes > quota.bytes ||
-          Number(usage.files) >= quota.files
+          Number(usage.bytes) + input.sizeBytes > Math.min(quota.bytes, limits.storageBytes) ||
+          Number(usage.files) >= Math.min(quota.files, limits.storageFiles)
         )
           return false;
         await tx.insert(userFile).values({ ...input, status: "uploading", updatedAt: Date.now() });

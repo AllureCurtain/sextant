@@ -190,6 +190,11 @@ configuration, isolation and evidence handling.
 ### Reconciled billing and credits
 
 The server owns the USD 9 / 100-credit pack and USD 19 monthly Pro product.
+Plan limits in `apps/saas/src/config/entitlements.ts` drive pricing and atomic
+backend enforcement: Free has 2 active API keys / 100 MiB / 100 files; Pro has
+10 keys / 10 GiB / 1,000 files. Optional deployment storage caps can lower those
+limits. Downgrades preserve existing data; revoking keys/deleting files releases
+capacity. `/api/entitlement` reports the effective limits.
 Checkout requests contain a product code and a UUID `Idempotency-Key` header;
 amounts, modes and provider prices come from the server catalogue. Orders retain
 purchase snapshots and ownership. The dashboard shows the current order while

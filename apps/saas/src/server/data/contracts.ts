@@ -216,6 +216,7 @@ export interface AppStore {
     accounts(): Promise<EntitlementRecord[]>;
   };
   keys: {
+    // Undefined means the current plan has no remaining active-key slots.
     create(
       input: Pick<ApiKeyRecord, "id" | "userId" | "name" | "keyHash" | "prefix">,
     ): Promise<ApiKeyRecord | undefined>;
@@ -234,6 +235,7 @@ export interface AppStore {
     readAll(userId: string): Promise<void>;
   };
   files: {
+    // Atomically apply current plan limits and the supplied deployment safety caps.
     reserve(
       input: Omit<FileRecord, "createdAt" | "status" | "updatedAt">,
       quota: FileQuota,

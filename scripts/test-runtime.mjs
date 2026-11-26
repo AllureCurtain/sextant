@@ -133,7 +133,7 @@ try {
         ? { NEWSLETTER_PROVIDER: "resend", NEWSLETTER_TEST_BASE_URL: "http://127.0.0.1:3403" }
         : {}),
       ...(storagePolicy ? { FILE_MAX_BYTES: "16", FILE_ALLOWED_EXTENSIONS: "txt,png" } : {}),
-      FILE_QUOTA_BYTES: "104857600",
+      FILE_QUOTA_BYTES: "10737418241",
       FILE_QUOTA_COUNT: "5",
       REQUIRE_EMAIL_VERIFICATION: authMode === "email" ? "true" : "false",
     },
