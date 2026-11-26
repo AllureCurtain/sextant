@@ -46,6 +46,9 @@ jobs:
       - name: Worker integration tests
         run: pnpm test:integration
 
+      - name: Stripe checkout configuration acceptance
+        run: pnpm test:checkout:config
+
       - name: Disabled and missing payment alert configuration
         run: pnpm test:payment-alerts:config
       - name: Configured private upload policy
@@ -117,6 +120,8 @@ jobs:
         run: pnpm test:recovery:postgres
       - name: PostgreSQL Worker integration and migration acceptance
         run: pnpm test:postgres
+      - name: PostgreSQL Stripe checkout configuration acceptance
+        run: pnpm test:postgres:checkout:config
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
       - name: PostgreSQL disabled and missing payment alert configuration

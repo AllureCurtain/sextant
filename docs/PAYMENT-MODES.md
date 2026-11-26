@@ -6,6 +6,20 @@ are supported, provided their prefix matches the selected mode. Invalid modes,
 missing/mismatched keys and mixed canonical resources fail closed. Public config
 reports Stripe unavailable when its mode/key configuration is invalid.
 
+New-checkout availability also requires the default/selected Stripe provider and
+a `whsec_...` endpoint signing secret. Missing/malformed signing configuration or
+an unsupported provider marks public payment configuration/products unavailable
+and readiness billing `unconfigured`. Direct checkout returns the existing generic
+503 before creating an order/customer or contacting Stripe. Provider-double URLs
+must be bare loopback HTTP origins in `APP_ENV=test`; client construction and
+availability use the same validation. Existing portal and webhook handling do not
+depend on the new-checkout guard.
+
+This is a local configuration check, not proof that the secret matches a registered
+endpoint, that Stripe credentials work, or that a payment can be fulfilled. Complete
+a signed sandbox purchase/replay/refund acceptance for each deployment. Dependency
+readiness can remain `ready: true` while optional billing is unconfigured.
+
 `STRIPE_MODE=live` additionally requires `APP_ENV=production`, an HTTPS public
 origin and no `STRIPE_API_BASE_URL`. Local development, staging acceptance and
 provider doubles cannot select live mode. Staging/test harnesses explicitly pin

@@ -787,3 +787,17 @@ select those portable checks on both adapters while the template retains its
 demonstration regressions. Provider doubles declare UTF-8 for non-USD currencies.
 This keeps product validation useful without forcing disabled features back on
 or editing core handlers for a fixture.
+
+## 2026-11-26 — Validate existing defaults before expanding providers (#152, #153)
+
+The owner prioritizes usable, correctly configured defaults over matching every
+TanStarter provider. Keep Stripe as the payment implementation; do not add payment,
+database, AI or storage providers as part of this audit. Retain D1/PostgreSQL,
+Better Auth, R2, durable jobs and existing optional integrations with explicit
+hosted-evidence boundaries.
+
+Treat empty optional provider selectors in the environment example as omitted
+defaults. Advertised Stripe checkout availability must also require webhook
+signing configuration, and direct checkout must reject incomplete configuration
+before any order or provider writes. Configuration checks do not prove credentials,
+registered endpoints or delivery; real signed sandbox acceptance remains separate.

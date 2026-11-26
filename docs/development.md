@@ -406,6 +406,17 @@ unchanged. Real Google consent must be completed by the designated user.
 
 ## Billing contracts, migrations and sandbox acceptance
 
+Stripe new-checkout availability requires a supported provider selection, a key
+matching `STRIPE_MODE`, and `STRIPE_WEBHOOK_SECRET=whsec_...`. Missing configuration
+disables advertised products and direct checkout before any order/provider write.
+`/api/ready` reports billing configuration separately from core dependency health;
+it does not verify provider credentials, registered webhooks or actual delivery.
+See `PAYMENT-MODES.md` for production setup and rollback boundaries.
+
+Run `pnpm test:checkout:config` and `pnpm test:postgres:checkout:config` for isolated
+real-Worker missing-webhook/unknown-provider rejection and configured signed
+settlement. These use loopback provider doubles and make no live charges or sends.
+
 `GET /api/products` exposes configured product availability. `POST /api/checkout`
 requires JSON `{ "productCode": "credit-pack" }` or `{ "productCode": "pro" }`
 and a UUID `Idempotency-Key` header. Keep the same key after a network/provider

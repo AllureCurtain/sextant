@@ -27,6 +27,14 @@ if (
 )
   throw new Error("Unknown focused suite");
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
+const checkoutConfigIndex = process.argv.indexOf("--checkout-config");
+const checkoutConfigMode =
+  checkoutConfigIndex >= 0 ? process.argv[checkoutConfigIndex + 1] : undefined;
+if (
+  checkoutConfigIndex >= 0 &&
+  !["missing-webhook", "unknown-provider", "configured"].includes(checkoutConfigMode)
+)
+  throw new Error("Choose a supported checkout configuration fixture");
 const alertConfigIndex = process.argv.indexOf("--payment-alerts-config");
 const alertConfigMode = alertConfigIndex >= 0 ? process.argv[alertConfigIndex + 1] : undefined;
 if (alertConfigIndex >= 0 && !["none", "missing"].includes(alertConfigMode))
@@ -121,6 +129,7 @@ try {
     vars: {
       APP_ENV: "test",
       STRIPE_MODE: "test",
+      ...(checkoutConfigMode === "unknown-provider" ? { PAYMENT_PROVIDER: "unknown" } : {}),
       ...(authMethodsMode
         ? {
             AUTH_CREDENTIALS_ENABLED: "false",
@@ -158,7 +167,7 @@ try {
       'OPS_TOKEN="isolated-test-monitor-token-738194720145"',
       'BETTER_AUTH_SECRET="test-only-signing-secret-never-for-deployment-123456"',
       'STRIPE_SECRET_KEY="sk_test_sextantlocalonly"',
-      `STRIPE_WEBHOOK_SECRET="${TEST_WEBHOOK_SECRET}"`,
+      `STRIPE_WEBHOOK_SECRET="${checkoutConfigMode === "missing-webhook" ? "" : TEST_WEBHOOK_SECRET}"`,
       ...commerce.products.map((item) => `${item.priceEnv}="${testPriceId(item.code)}"`),
       'STRIPE_API_BASE_URL="http://127.0.0.1:3400"',
       ...(googleFixture || authMethodsMode === "none"
@@ -201,6 +210,7 @@ try {
     SEXTANT_SEO_PUBLIC: process.argv.includes("--seo-public") ? "true" : "",
     SEXTANT_NEWSLETTER_TEST: newsletterMode ? "true" : "",
     SEXTANT_PAYMENT_ALERT_CONFIG: alertConfigMode ?? "",
+    SEXTANT_CHECKOUT_CONFIG: checkoutConfigMode ?? "",
   };
   function start(args, filename) {
     const log = createWriteStream(resolve(runDirectory, filename), { mode: 0o600 });
@@ -276,6 +286,7 @@ try {
             ...(newsletterMode ? ["tests/integration/newsletter.test.ts"] : []),
             ...(alertMode ? ["tests/integration/payment-alerts.test.ts"] : []),
             ...(alertConfigMode ? ["tests/integration/payment-alert-config.test.ts"] : []),
+            ...(checkoutConfigMode ? ["tests/integration/checkout-config.test.ts"] : []),
             ...(storagePolicy ? ["tests/integration/storage-policy.test.ts"] : []),
           ],
   );

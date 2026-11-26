@@ -246,6 +246,9 @@ export const readinessSchema = z.object({
 export const retryJobRequestSchema = z.strictObject({});
 export const retryJobResponseSchema = z.object({ status: z.literal("queued") });
 
+/** Stripe availability requires the selected provider, API mode/key and webhook
+ * signing-secret configuration. It is not a live provider connectivity check.
+ * Incomplete new-checkout configuration returns 503 before any order/provider write. */
 export const appConfigSchema = z.object({
   googleOAuth: z.boolean(),
   githubOAuth: z.boolean(),

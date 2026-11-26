@@ -22,6 +22,7 @@ export async function startStripeDouble(webhookUrl, directory) {
     idempotency = new Map();
   const deliveries = [];
   let failCheckout = false;
+  let apiCalls = 0;
   const identifier = (prefix) => `${prefix}_test_${randomUUID().replaceAll("-", "")}`;
   const prices = Object.fromEntries(
     commerce.products.map((item) => [
@@ -156,6 +157,7 @@ export async function startStripeDouble(webhookUrl, directory) {
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost:3400");
+      if (url.pathname.startsWith("/v1/")) apiCalls++;
       let raw = "";
       for await (const chunk of req) raw += chunk;
       const data = req.headers["content-type"]?.includes("application/json")
@@ -254,6 +256,8 @@ export async function startStripeDouble(webhookUrl, directory) {
         return json({ url: "http://localhost:3400/portal", livemode: false });
       if (url.pathname === "/__test/state")
         return json({
+          apiCalls,
+          customers: [...customers.values()],
           sessions: [...sessions.values()],
           subscriptions: [...subscriptions.values()],
           invoices: [...invoices.values()],
