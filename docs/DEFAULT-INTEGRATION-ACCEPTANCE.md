@@ -46,6 +46,11 @@ resume paused Crons. Older staging revisions are not evidence for new code.
   have unit coverage. An initial positive-fixture assertion incorrectly treated
   the double's receipt object as an array; correcting the assertion passed.
 
+The combined fixes passed 344 unit tests, formatting, lint, typecheck and the SaaS
+build. Final public CI checks on the PRs cover both database adapters and browser
+journeys. The local configured/misconfigured checks use isolated provider doubles,
+not live Stripe requests or external email.
+
 Configuration readiness validates required local settings. It cannot prove that
 an API key or signing secret belongs to the intended provider account/endpoint.
 Use the existing sandbox acceptance for every new deployment, and separately
