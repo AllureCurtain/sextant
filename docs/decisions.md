@@ -777,3 +777,13 @@ public files, preserving one implementation and migration history. Product
 presets select a neutral homepage using configured copy. Extend menus with
 validated local business destinations and optional audience/capability filters,
 while retaining route/API authorization and existing builtin keys.
+
+## 2026-11-26 — Separate stable library fixtures from configured product acceptance (#145)
+
+Library unit tests use explicit contract fixtures instead of inheriting a product's
+editable commercial or capability choices. Product runtime/browser acceptance
+reads the actual config and exercises enabled and disabled paths. Preset exports
+select those portable checks on both adapters while the template retains its
+demonstration regressions. Provider doubles declare UTF-8 for non-USD currencies.
+This keeps product validation useful without forcing disabled features back on
+or editing core handlers for a fixture.

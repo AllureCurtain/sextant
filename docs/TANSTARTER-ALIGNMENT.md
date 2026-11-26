@@ -133,3 +133,19 @@ Historical hosted receipts and their exact UTC times/revisions remain in
 `PHASE-ONE-ACCEPTANCE.md`, `HARDENING-ACCEPTANCE.md` and
 `HOSTED-OPERATIONS-ACCEPTANCE.md`. Do not flatten them into a single unqualified
 "production-ready" or complete external-parity claim.
+
+## Template portability closure — 2026-11-26
+
+Issues #140–#145 add shared plan entitlements, explicit live/test payment mode,
+validated configurable catalogs and monthly/yearly terms, isolated deployment
+profiles, enforced capabilities and business navigation. Three independent
+products passed clean install/migration/builds, 333 unit contracts, both database
+adapters and configured browser/authentication journeys. Real update/resume and
+offline profile plans preserved product choices and paused Cron. See
+[portability acceptance](PORTABILITY-ACCEPTANCE.md) for exact revisions, original
+failures, successful receipts and the distinction from hosted provider acceptance.
+
+The public TanStarter homepage was checked again on 2026-11-26. Functional
+benchmark scope remains the common SaaS/adoption capabilities; existing provider
+and architecture differences are intentional and are not described as full
+external-provider parity.

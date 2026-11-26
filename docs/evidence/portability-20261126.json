@@ -1,0 +1,225 @@
+{
+  "scope": "Controlled local provider acceptance; no hosted mutations",
+  "runs": [
+    {
+      "database": "d1",
+      "mode": "integration",
+      "revision": "06f5617c827280ebebb3235113282e03f4eaac5c",
+      "passed": true,
+      "completedAt": "2026-11-26T06:39:20.049Z",
+      "project": "plainkit",
+      "case": "d1",
+      "receipt": "1795675149909-d1-integration-d757fa"
+    },
+    {
+      "database": "postgres",
+      "mode": "integration",
+      "revision": "06f5617c827280ebebb3235113282e03f4eaac5c",
+      "passed": true,
+      "completedAt": "2026-11-26T06:39:25.516Z",
+      "project": "plainkit",
+      "case": "postgres",
+      "receipt": "1795675160329-postgres-integration-e76eab"
+    },
+    {
+      "database": "d1",
+      "mode": "e2e",
+      "revision": "06f5617c827280ebebb3235113282e03f4eaac5c",
+      "passed": true,
+      "completedAt": "2026-11-26T06:39:44.677Z",
+      "project": "plainkit",
+      "case": "browser",
+      "receipt": "1795675165782-d1-e2e-27bde4"
+    },
+    {
+      "database": "d1",
+      "mode": "auth-email",
+      "revision": "06f5617c827280ebebb3235113282e03f4eaac5c",
+      "passed": true,
+      "completedAt": "2026-11-26T06:40:09.712Z",
+      "project": "plainkit",
+      "case": "email",
+      "receipt": "1795675184981-d1-auth-email-705601"
+    },
+    {
+      "database": "postgres",
+      "mode": "e2e",
+      "revision": "06f5617c827280ebebb3235113282e03f4eaac5c",
+      "passed": true,
+      "completedAt": "2026-11-26T06:44:34.117Z",
+      "project": "plainkit",
+      "case": "postgres-browser",
+      "receipt": "1795675457066-postgres-e2e-1ff382"
+    },
+    {
+      "database": "postgres",
+      "mode": "auth-email",
+      "revision": "06f5617c827280ebebb3235113282e03f4eaac5c",
+      "passed": true,
+      "completedAt": "2026-11-26T06:44:53.368Z",
+      "project": "plainkit",
+      "case": "postgres-email",
+      "receipt": "1795675474469-postgres-auth-email-273861"
+    },
+    {
+      "database": "d1",
+      "mode": "integration",
+      "revision": "ef3f4b1a26ba6ea45c660cdba112962b34318659",
+      "passed": true,
+      "completedAt": "2026-11-26T06:40:23.147Z",
+      "project": "studiodesk",
+      "case": "d1",
+      "receipt": "1795675210542-d1-integration-6437db"
+    },
+    {
+      "database": "postgres",
+      "mode": "integration",
+      "revision": "ef3f4b1a26ba6ea45c660cdba112962b34318659",
+      "passed": true,
+      "completedAt": "2026-11-26T06:40:29.234Z",
+      "project": "studiodesk",
+      "case": "postgres",
+      "receipt": "1795675223439-postgres-integration-a7c35f"
+    },
+    {
+      "database": "d1",
+      "mode": "e2e",
+      "revision": "ef3f4b1a26ba6ea45c660cdba112962b34318659",
+      "passed": true,
+      "completedAt": "2026-11-26T06:40:58.818Z",
+      "project": "studiodesk",
+      "case": "browser",
+      "receipt": "1795675229502-d1-e2e-8025bc"
+    },
+    {
+      "database": "d1",
+      "mode": "auth-email",
+      "revision": "ef3f4b1a26ba6ea45c660cdba112962b34318659",
+      "passed": true,
+      "completedAt": "2026-11-26T06:41:24.332Z",
+      "project": "studiodesk",
+      "case": "email",
+      "receipt": "1795675259137-d1-auth-email-5d216c"
+    },
+    {
+      "database": "postgres",
+      "mode": "e2e",
+      "revision": "ef3f4b1a26ba6ea45c660cdba112962b34318659",
+      "passed": true,
+      "completedAt": "2026-11-26T06:45:20.902Z",
+      "project": "studiodesk",
+      "case": "postgres-browser",
+      "receipt": "1795675493657-postgres-e2e-35f1bd"
+    },
+    {
+      "database": "postgres",
+      "mode": "auth-email",
+      "revision": "ef3f4b1a26ba6ea45c660cdba112962b34318659",
+      "passed": true,
+      "completedAt": "2026-11-26T06:45:40.612Z",
+      "project": "studiodesk",
+      "case": "postgres-email",
+      "receipt": "1795675521198-postgres-auth-email-9f490f"
+    },
+    {
+      "database": "d1",
+      "mode": "integration",
+      "revision": "e9a66506343cacc412c5c37f782e3e0848541916",
+      "passed": true,
+      "completedAt": "2026-11-26T06:41:37.230Z",
+      "project": "sparkdraft",
+      "case": "d1",
+      "receipt": "1795675285020-d1-integration-064b69"
+    },
+    {
+      "database": "postgres",
+      "mode": "integration",
+      "revision": "e9a66506343cacc412c5c37f782e3e0848541916",
+      "passed": true,
+      "completedAt": "2026-11-26T06:41:43.636Z",
+      "project": "sparkdraft",
+      "case": "postgres",
+      "receipt": "1795675297541-postgres-integration-39593b"
+    },
+    {
+      "database": "d1",
+      "mode": "e2e",
+      "revision": "e9a66506343cacc412c5c37f782e3e0848541916",
+      "passed": true,
+      "completedAt": "2026-11-26T06:42:27.158Z",
+      "project": "sparkdraft",
+      "case": "browser",
+      "receipt": "1795675303896-d1-e2e-78f84b"
+    },
+    {
+      "database": "d1",
+      "mode": "auth-email",
+      "revision": "e9a66506343cacc412c5c37f782e3e0848541916",
+      "passed": true,
+      "completedAt": "2026-11-26T06:42:52.813Z",
+      "project": "sparkdraft",
+      "case": "email",
+      "receipt": "1795675347473-d1-auth-email-25dce3"
+    },
+    {
+      "database": "d1",
+      "mode": "e2e",
+      "revision": "e9a66506343cacc412c5c37f782e3e0848541916",
+      "passed": true,
+      "completedAt": "2026-11-26T06:43:31.009Z",
+      "project": "sparkdraft",
+      "case": "missing-ai",
+      "receipt": "1795675373143-d1-e2e-726883"
+    },
+    {
+      "database": "postgres",
+      "mode": "e2e",
+      "revision": "e9a66506343cacc412c5c37f782e3e0848541916",
+      "passed": true,
+      "completedAt": "2026-11-26T06:46:22.492Z",
+      "project": "sparkdraft",
+      "case": "postgres-browser",
+      "receipt": "1795675540942-postgres-e2e-f3c880"
+    },
+    {
+      "database": "postgres",
+      "mode": "auth-email",
+      "revision": "e9a66506343cacc412c5c37f782e3e0848541916",
+      "passed": true,
+      "completedAt": "2026-11-26T06:46:42.211Z",
+      "project": "sparkdraft",
+      "case": "postgres-email",
+      "receipt": "1795675582791-postgres-auth-email-72dfbe"
+    },
+    {
+      "database": "d1",
+      "mode": "e2e",
+      "revision": "1f4a01657ae3e4e01cbdb0e13e09612d214ac01a",
+      "passed": true,
+      "completedAt": "2026-11-26T06:52:29.067Z",
+      "project": "plainkit",
+      "case": "final-login-browser",
+      "receipt": "1795675931651-d1-e2e-508049"
+    },
+    {
+      "database": "d1",
+      "mode": "e2e",
+      "revision": "b5581a6a37b6c4c4f8c01f590f49cf536ac741f8",
+      "passed": true,
+      "completedAt": "2026-11-26T06:52:57.443Z",
+      "project": "studiodesk",
+      "case": "final-login-browser",
+      "receipt": "1795675949393-d1-e2e-8db58a"
+    },
+    {
+      "database": "d1",
+      "mode": "e2e",
+      "revision": "b9521ed26409a09b3fcb17256cc753c691e3ba3f",
+      "passed": true,
+      "completedAt": "2026-11-26T06:53:41.656Z",
+      "project": "sparkdraft",
+      "case": "final-login-browser",
+      "receipt": "1795675977983-d1-e2e-484876"
+    }
+  ]
+}
