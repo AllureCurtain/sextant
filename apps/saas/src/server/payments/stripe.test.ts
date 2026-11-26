@@ -5,12 +5,15 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   create: vi.fn(),
   price: vi.fn(),
-}));
-vi.mock("../env", () => ({
-  getEnv: () => ({
+  env: {
+    STRIPE_MODE: "test",
+    APP_ENV: "production",
     STRIPE_SECRET_KEY: "sk_test_fixture",
     PUBLIC_SITE_URL: "https://app.example.test",
-  }),
+  },
+}));
+vi.mock("../env", () => ({
+  getEnv: () => mocks.env,
 }));
 vi.mock("stripe", () => ({
   default: class {
@@ -35,7 +38,11 @@ const session = () => ({
     origin: "https://app.example.test",
   },
 });
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.env.STRIPE_MODE = "test";
+  mocks.env.STRIPE_SECRET_KEY = "sk_test_fixture";
+});
 
 test("lost acknowledgement searches all pages until it finds the owned session", async () => {
   mocks.list
@@ -120,4 +127,17 @@ test("new checkout pins expiry while legacy retries preserve original creation p
   expect(mocks.create.mock.calls[0][1]).toEqual({ idempotencyKey: "checkout:order" });
   await stripeProvider.createCheckout(params);
   expect(mocks.create.mock.calls[1][0]).not.toHaveProperty("expires_at");
+});
+
+test("production live mode accepts matched canonical resources and rejects test resources", async () => {
+  mocks.env.STRIPE_MODE = "live";
+  mocks.env.STRIPE_SECRET_KEY = "sk_live_fixture";
+  mocks.retrieve.mockResolvedValue({ ...session(), livemode: true });
+  await expect(
+    stripeProvider.inspectCheckout({ ...request, sessionId: "cs_owned" }),
+  ).resolves.toMatchObject({ status: "expired" });
+  mocks.retrieve.mockResolvedValue(session());
+  await expect(
+    stripeProvider.inspectCheckout({ ...request, sessionId: "cs_owned" }),
+  ).rejects.toThrow("mode");
 });

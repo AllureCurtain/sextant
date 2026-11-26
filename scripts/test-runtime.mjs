@@ -110,6 +110,7 @@ try {
     kv_namespaces: [{ binding: "KV", id: "00000000000000000000000000000001" }],
     vars: {
       APP_ENV: "test",
+      STRIPE_MODE: "test",
       ...(authMethodsMode
         ? {
             AUTH_CREDENTIALS_ENABLED: "false",

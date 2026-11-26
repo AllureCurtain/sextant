@@ -99,7 +99,7 @@ login were observed. See `docs/GOOGLE-ACCEPTANCE.md` for the sanitized evidence.
 | 71  | Recover pricing checkout after confirmed session expiry (#135)                 | done   |
 | 72  | Avoid idle maintenance KV mutations (#137)                                     | done   |
 | 73  | Enforce shared plan entitlements for keys and storage (#140)                   | done   |
-| 74  | Explicit Stripe production payment mode (#141)                                 | queued |
+| 74  | Explicit Stripe production payment mode (#141)                                 | done   |
 | 75  | Configurable product catalog and subscription intervals (#142)                 | queued |
 | 76  | Reusable deployment profiles and optional services (#143)                      | queued |
 | 77  | Composable capabilities and business navigation (#144)                         | queued |

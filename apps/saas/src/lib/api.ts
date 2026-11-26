@@ -86,6 +86,7 @@ export interface AppConfig {
   googleOAuth: boolean;
   githubOAuth: boolean;
   stripe: boolean;
+  paymentMode: "test" | "live" | null;
   resend: boolean;
   crisp: string | null;
   /** Public Stripe price ids keyed by plan, resolved server-side. */

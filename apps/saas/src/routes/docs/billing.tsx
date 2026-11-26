@@ -17,8 +17,9 @@ function DocsBilling() {
       <section className="mt-14">
         <SectionHeading id="stripe-setup">Stripe setup</SectionHeading>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          Everything runs in test mode while developing — use test keys and never charge a real
-          card.
+          Payments default to test mode. Production requires STRIPE_MODE=live, APP_ENV=production,
+          HTTPS and matching live keys. Keep test and production databases separate. While
+          developing, use test keys and never charge a real card.
         </p>
         <div className="mt-5 space-y-4">
           <div>

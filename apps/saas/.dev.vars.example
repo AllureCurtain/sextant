@@ -35,6 +35,9 @@ GITHUB_CLIENT_SECRET=
 REQUIRE_EMAIL_VERIFICATION=
 
 # Stripe (test mode keys while developing)
+# Defaults to test. Live requires APP_ENV=production, HTTPS and matching live keys/prices.
+# Do not enable live mode in local development or staging acceptance.
+STRIPE_MODE=test
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 # Recurring price id for the "pro" subscription plan. Served to the client via

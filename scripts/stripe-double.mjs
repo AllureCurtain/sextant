@@ -53,7 +53,7 @@ export async function startStripeDouble(webhookUrl, directory) {
       id: options.id ?? identifier("evt"),
       type,
       created: options.created ?? Math.floor(Date.now() / 1000),
-      livemode: false,
+      livemode: options.livemode ?? false,
       data: { object: { id: objectId } },
     };
     const body = JSON.stringify(event),
@@ -236,6 +236,7 @@ export async function startStripeDouble(webhookUrl, directory) {
               ? [
                   {
                     id: `ip_${invoice.id}`,
+                    livemode: false,
                     status: "paid",
                     payment: { type: "payment_intent", payment_intent: invoice.paymentIntentId },
                   },
@@ -247,7 +248,7 @@ export async function startStripeDouble(webhookUrl, directory) {
       if (url.pathname.startsWith("/v1/payment_intents/")) return json(intents.get(id));
       if (url.pathname.startsWith("/v1/charges/")) return json(charges.get(id));
       if (url.pathname === "/v1/billing_portal/sessions")
-        return json({ url: "http://localhost:3400/portal" });
+        return json({ url: "http://localhost:3400/portal", livemode: false });
       if (url.pathname === "/__test/state")
         return json({
           sessions: [...sessions.values()],

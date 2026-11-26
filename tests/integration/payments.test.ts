@@ -465,3 +465,17 @@ test("an expired reservation with no provider session can start a fresh checkout
   ).toBe(409);
   expect((await checkout(account, "pro")).orderId).not.toBe(id);
 });
+
+test("validly signed events from another payment mode have no accounting effects", async () => {
+  const account = await register(),
+    order = await checkout(account);
+  await provider(`complete/${order.sessionId}`, { deliver: false });
+  const id = `evt_mixed_${crypto.randomUUID()}`;
+  expect(
+    (await emit("checkout.session.completed", order.sessionId, { id, livemode: true })).status,
+  ).toBe(400);
+  expect((await balance(account)).credits).toBe(10);
+  expect(await sql(`SELECT * FROM stripe_event WHERE id='${id}'`)).toHaveLength(0);
+  expect((await emit("checkout.session.completed", order.sessionId)).status).toBe(200);
+  expect((await balance(account)).credits).toBe(110);
+});

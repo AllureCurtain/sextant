@@ -1,3 +1,4 @@
+import { stripeConfigured, stripeMode } from "./payments/config";
 import { planLimits } from "../config/entitlements";
 import { authMethods } from "./auth-methods";
 import { retryPaymentAlert } from "./payment-alerts";
@@ -398,7 +399,8 @@ app.get("/api/config", async (c) => {
   const config = {
     aiSearch: searchAvailable(env) && generationAvailable(),
     ...authMethods(env),
-    stripe: Boolean(env.STRIPE_SECRET_KEY),
+    stripe: stripeConfigured(env),
+    paymentMode: stripeConfigured(env) ? stripeMode(env) : null,
     resend: Boolean(env.RESEND_API_KEY),
     requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === "true",
     // Public (not a secret): Crisp puts the website id in the page anyway.
