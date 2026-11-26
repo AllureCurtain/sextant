@@ -18,15 +18,18 @@ source before acceptance. Its Cron is absent and must remain absent; PostgreSQL
 staging's paused Cron must also remain paused.
 
 Google Cloud and Cloudflare login pages were opened in the owner's browser.
-Control was handed to the owner because the Google session was signed out.
-Client configuration and hosted consent remain pending.
+The owner completed Google login. On resuming, Google Cloud displayed its
+mandatory two-step verification gate and prevented access to project/client
+configuration. Control was handed back to the owner to configure their account
+security personally and refresh the console. No account security settings were
+changed by the agent. Client configuration and hosted consent remain pending.
 
 ## Evidence checklist
 
 | Check                                      | Observed result                                   |
 | ------------------------------------------ | ------------------------------------------------- |
 | Owner authorization to run acceptance      | Granted in this conversation on 2026-11-26        |
-| Dedicated web client and exact callback    | Pending Google Cloud login and setup              |
+| Dedicated web client and exact callback    | Pending owner completion of Google's MFA gate     |
 | Worker secrets installed                   | Pending; credentials must stay out of this ledger |
 | Deployed source revision and safe logging  | Pending staging update                            |
 | Public config enables Google               | Not yet; false at preflight                       |
