@@ -24,77 +24,77 @@ For #23, isolated signed Google callback acceptance is implemented. The owner
 resumed hosted acceptance on 2026-11-26; Google client setup and real consent are
 in progress. See `docs/GOOGLE-ACCEPTANCE.md` for the sanitized session ledger.
 
-| #   | Task                                                                           | Status   |
-| --- | ------------------------------------------------------------------------------ | -------- |
-| 1   | Scaffold: monorepo skeleton, official starters, shared packages, CI            | done     |
-| 2   | Content app: keyword table → 100+ pages, sitemap/robots/llms, Pagefind         | done     |
-| 3   | SaaS app: auth, dashboard, credits, Stripe billing, admin                      | done     |
-| 4   | Deploy both apps to `*.workers.dev` + verify 200 (needs Cloudflare account)    | done     |
-| 5   | Final verification pass + docs/BUILD-REPORT.md                                 | done     |
-| 6   | Remove zh locale, restore English-only SaaS (#2)                               | done     |
-| 7   | Exercise Stripe test-mode flow + record evidence (#3)                          | done     |
-| 8   | Green CI deploy on main: secrets/vars/database_id + docs (#4)                  | done     |
-| 9   | Regenerate THIRD_PARTY_NOTICES.md against lockfile (#5)                        | done     |
-| 10  | Doc drift: page count, wrangler names, content-collections note (#6)           | done     |
-| 11  | Landing: product visual, display font, bento, honest testimonials (#7)         | done     |
-| 12  | Dashboard/admin: hide Admin nav, dedupe KPI, /admin redirect (#8)              | done     |
-| 13  | Content overview page: fill the empty first screen (#9)                        | done     |
-| 14  | Independent staging and real Worker regression harness (#18, PR #20)           | done     |
-| 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19, PR #21) | done     |
-| 16  | Verify transactional email delivery and password recovery on staging (#22)     | done     |
-| 17  | Owner-run Google sign-in and callbacks on Cloudflare (#23)                     | active   |
-| 18  | Safe hosted OAuth diagnostics and manual verification runbook (#27)            | done     |
-| 19  | Isolate user KV demo values and internal configuration (#28)                   | done     |
-| 20  | First-deploy setup from an already-configured template (#29)                   | done     |
-| 21  | Retain safe OAuth diagnostics for hosted-test investigation (#33)              | done     |
-| 22  | Extract typed application data access (#35)                                    | done     |
-| 23  | PostgreSQL backend with shared business acceptance (#36)                       | done     |
-| 24  | Provider-aware database setup, deployment and CI (#37)                         | done     |
-| 25  | Hosted rate limiting and abuse controls (#41)                                  | done     |
-| 26  | Atomic file quotas and R2 recovery (#42)                                       | done     |
-| 27  | Durable email jobs and scheduled maintenance (#43)                             | done     |
-| 28  | Readiness checks and recovery drills (#44)                                     | done     |
-| 29  | Owned-product plan and acceptance criteria (#45)                               | done     |
-| 30  | Hosted hardening evidence and remaining launch gates (#51)                     | done     |
-| 31  | Escape dynamic email template values (#52)                                     | done     |
-| 32  | Reliable AI tasks and atomic credit reservations (#55)                         | done     |
-| 33  | Hosted monitoring, recovery and business-load acceptance (#56)                 | done     |
-| 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | done     |
-| 35  | TanStarter feature comparison and roadmap reconciliation (#58)                 | done     |
-| 36  | Account lifecycle and private client-state isolation (#59)                     | done     |
-| 37  | Administrator search and account management (#60)                              | done     |
-| 38  | Newsletter synchronization and provider configuration (#61)                    | done     |
-| 39  | Deterministic newsletter lease acceptance (#69)                                | done     |
-| 40  | Restore app navigation on small screens (#71)                                  | done     |
-| 41  | Wait for settled authentication before checkout navigation (#73)               | done     |
-| 42  | Centralize public site identity and navigation configuration (#76)             | done     |
-| 43  | Guided project creation and optional repository deployment (#78)               | done     |
-| 44  | Complete configurable account and social navigation (#80)                      | done     |
-| 45  | Optional browser analytics provider configuration (#82)                        | done     |
-| 46  | Safe template update review for independent project history (#83)              | done     |
-| 47  | Guided origins and GitHub deployment configuration (#86)                       | done     |
-| 48  | Saved taglines and typed AI decisions (#88)                                    | done     |
-| 49  | Saved text-to-speech examples (#90)                                            | done     |
-| 50  | Owned image captioning examples (#91)                                          | done     |
-| 51  | Saved image editing examples (#92)                                             | done     |
-| 52  | Source-linked web search examples (#93)                                        | done     |
-| 53  | Complete translation language controls (#94)                                   | done     |
-| 54  | Reconcile template claims and benchmark closure (#95)                          | done     |
-| 55  | Reject stale preview servers in isolated test acceptance (#98)                 | done     |
-| 56  | Reusable bounded server-side KV cache helpers (#102)                           | done     |
-| 57  | Durable payment alerts for Discord and Feishu (#101)                           | done     |
-| 58  | Clarify API key lifetime and one-time handling (#107)                          | done     |
-| 59  | Configurable private storage and paginated file management (#106)              | done     |
-| 60  | Validated blog metadata and configurable pagination (#110)                     | done     |
-| 61  | Configurable default theme and brand assets (#111)                             | done     |
-| 62  | Private profile avatars and account navigation (#112)                          | done     |
-| 63  | Production-scoped idempotent optional chat (#116)                              | done     |
-| 64  | Server-authoritative authentication method selection (#118)                    | done     |
-| 65  | SaaS public metadata, sitemap and blog visibility (#117)                       | done     |
-| 66  | Correct dashboard quick-action destinations (#123)                             | done     |
-| 67  | Standalone waitlist and roadmap adoption pages (#125)                          | done     |
-| 68  | Revalidate queued generation owners before inference (#129)                    | done     |
-| 69  | Serialize subscription checkout and recover pending sessions (#130)            | done     |
-| 70  | Verify transient generation storage recovery and backend evidence (#132)       | done     |
-| 71  | Recover pricing checkout after confirmed session expiry (#135)                 | done     |
-| 72  | Avoid idle maintenance KV mutations (#137)                                     | done     |
+| #   | Task                                                                           | Status |
+| --- | ------------------------------------------------------------------------------ | ------ |
+| 1   | Scaffold: monorepo skeleton, official starters, shared packages, CI            | done   |
+| 2   | Content app: keyword table → 100+ pages, sitemap/robots/llms, Pagefind         | done   |
+| 3   | SaaS app: auth, dashboard, credits, Stripe billing, admin                      | done   |
+| 4   | Deploy both apps to `*.workers.dev` + verify 200 (needs Cloudflare account)    | done   |
+| 5   | Final verification pass + docs/BUILD-REPORT.md                                 | done   |
+| 6   | Remove zh locale, restore English-only SaaS (#2)                               | done   |
+| 7   | Exercise Stripe test-mode flow + record evidence (#3)                          | done   |
+| 8   | Green CI deploy on main: secrets/vars/database_id + docs (#4)                  | done   |
+| 9   | Regenerate THIRD_PARTY_NOTICES.md against lockfile (#5)                        | done   |
+| 10  | Doc drift: page count, wrangler names, content-collections note (#6)           | done   |
+| 11  | Landing: product visual, display font, bento, honest testimonials (#7)         | done   |
+| 12  | Dashboard/admin: hide Admin nav, dedupe KPI, /admin redirect (#8)              | done   |
+| 13  | Content overview page: fill the empty first screen (#9)                        | done   |
+| 14  | Independent staging and real Worker regression harness (#18, PR #20)           | done   |
+| 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19, PR #21) | done   |
+| 16  | Verify transactional email delivery and password recovery on staging (#22)     | done   |
+| 17  | Owner-run Google sign-in and callbacks on Cloudflare (#23)                     | active |
+| 18  | Safe hosted OAuth diagnostics and manual verification runbook (#27)            | done   |
+| 19  | Isolate user KV demo values and internal configuration (#28)                   | done   |
+| 20  | First-deploy setup from an already-configured template (#29)                   | done   |
+| 21  | Retain safe OAuth diagnostics for hosted-test investigation (#33)              | done   |
+| 22  | Extract typed application data access (#35)                                    | done   |
+| 23  | PostgreSQL backend with shared business acceptance (#36)                       | done   |
+| 24  | Provider-aware database setup, deployment and CI (#37)                         | done   |
+| 25  | Hosted rate limiting and abuse controls (#41)                                  | done   |
+| 26  | Atomic file quotas and R2 recovery (#42)                                       | done   |
+| 27  | Durable email jobs and scheduled maintenance (#43)                             | done   |
+| 28  | Readiness checks and recovery drills (#44)                                     | done   |
+| 29  | Owned-product plan and acceptance criteria (#45)                               | done   |
+| 30  | Hosted hardening evidence and remaining launch gates (#51)                     | done   |
+| 31  | Escape dynamic email template values (#52)                                     | done   |
+| 32  | Reliable AI tasks and atomic credit reservations (#55)                         | done   |
+| 33  | Hosted monitoring, recovery and business-load acceptance (#56)                 | done   |
+| 34  | ReleaseKit owned-product MVP and first-party acceptance (#57)                  | done   |
+| 35  | TanStarter feature comparison and roadmap reconciliation (#58)                 | done   |
+| 36  | Account lifecycle and private client-state isolation (#59)                     | done   |
+| 37  | Administrator search and account management (#60)                              | done   |
+| 38  | Newsletter synchronization and provider configuration (#61)                    | done   |
+| 39  | Deterministic newsletter lease acceptance (#69)                                | done   |
+| 40  | Restore app navigation on small screens (#71)                                  | done   |
+| 41  | Wait for settled authentication before checkout navigation (#73)               | done   |
+| 42  | Centralize public site identity and navigation configuration (#76)             | done   |
+| 43  | Guided project creation and optional repository deployment (#78)               | done   |
+| 44  | Complete configurable account and social navigation (#80)                      | done   |
+| 45  | Optional browser analytics provider configuration (#82)                        | done   |
+| 46  | Safe template update review for independent project history (#83)              | done   |
+| 47  | Guided origins and GitHub deployment configuration (#86)                       | done   |
+| 48  | Saved taglines and typed AI decisions (#88)                                    | done   |
+| 49  | Saved text-to-speech examples (#90)                                            | done   |
+| 50  | Owned image captioning examples (#91)                                          | done   |
+| 51  | Saved image editing examples (#92)                                             | done   |
+| 52  | Source-linked web search examples (#93)                                        | done   |
+| 53  | Complete translation language controls (#94)                                   | done   |
+| 54  | Reconcile template claims and benchmark closure (#95)                          | done   |
+| 55  | Reject stale preview servers in isolated test acceptance (#98)                 | done   |
+| 56  | Reusable bounded server-side KV cache helpers (#102)                           | done   |
+| 57  | Durable payment alerts for Discord and Feishu (#101)                           | done   |
+| 58  | Clarify API key lifetime and one-time handling (#107)                          | done   |
+| 59  | Configurable private storage and paginated file management (#106)              | done   |
+| 60  | Validated blog metadata and configurable pagination (#110)                     | done   |
+| 61  | Configurable default theme and brand assets (#111)                             | done   |
+| 62  | Private profile avatars and account navigation (#112)                          | done   |
+| 63  | Production-scoped idempotent optional chat (#116)                              | done   |
+| 64  | Server-authoritative authentication method selection (#118)                    | done   |
+| 65  | SaaS public metadata, sitemap and blog visibility (#117)                       | done   |
+| 66  | Correct dashboard quick-action destinations (#123)                             | done   |
+| 67  | Standalone waitlist and roadmap adoption pages (#125)                          | done   |
+| 68  | Revalidate queued generation owners before inference (#129)                    | done   |
+| 69  | Serialize subscription checkout and recover pending sessions (#130)            | done   |
+| 70  | Verify transient generation storage recovery and backend evidence (#132)       | done   |
+| 71  | Recover pricing checkout after confirmed session expiry (#135)                 | done   |
+| 72  | Avoid idle maintenance KV mutations (#137)                                     | done   |
