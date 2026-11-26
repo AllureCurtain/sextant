@@ -114,6 +114,48 @@ test("scheduled recovery publishes persisted work without another reservation", 
   expect((await balance(account)).credits).toBe(9);
 }, 20000);
 
+test.each(["permanent", "temporary", "expired"])(
+  "%s bans are checked when persisted generation reaches the consumer",
+  async (ban) => {
+    const account = await register();
+    const id = await unpublished(account);
+    const postgres = process.env.SEXTANT_TEST_DATABASE === "postgres";
+    const expiry = ban === "permanent" ? null : Date.now() + (ban === "expired" ? -60000 : 60000);
+    await sql(
+      `UPDATE "user" SET banned=${postgres ? "true" : "1"},ban_expires=${
+        expiry === null ? "NULL" : postgres ? `to_timestamp(${expiry}/1000.0)` : expiry
+      } WHERE id='${account.userId}'`,
+    );
+    const calls = () => fetch("http://127.0.0.1:3402/stats").then((r) => r.json());
+    const before = (await calls()).calls;
+    await maintenance();
+    await expect
+      .poll(
+        async () => (await sql(`SELECT status FROM generation_task WHERE id='${id}'`))[0].status,
+      )
+      .toBe(ban === "expired" ? "succeeded" : "failed");
+    await maintenance();
+    const [task] = await sql(`SELECT input,result,error FROM generation_task WHERE id='${id}'`);
+    expect(task.input).toBe("");
+    expect(task.error).toBe(ban === "expired" ? null : "account_unavailable");
+    expect((await calls()).calls - before).toBe(ban === "expired" ? 1 : 0);
+    expect(
+      (await sql(`SELECT credits FROM entitlement WHERE user_id='${account.userId}'`))[0].credits,
+    ).toBe(ban === "expired" ? 9 : 10);
+    const ledger = await sql(`SELECT kind FROM credit_ledger WHERE user_id='${account.userId}'`);
+    expect(ledger.filter((row) => row.kind === "reserve")).toHaveLength(1);
+    expect(
+      ledger.filter((row) => row.kind === (ban === "expired" ? "commit" : "release")),
+    ).toHaveLength(1);
+    if (ban !== "expired") {
+      expect(task.result).toBeNull();
+      expect(await sql(`SELECT id FROM user_file WHERE user_id='${account.userId}'`)).toEqual([]);
+      expect(await sql(`SELECT id FROM usage_event WHERE user_id='${account.userId}'`)).toEqual([]);
+    }
+  },
+  30000,
+);
+
 test.each(["queued", "running"])(
   "expired %s work releases once and fences late completion",
   async (status) => {

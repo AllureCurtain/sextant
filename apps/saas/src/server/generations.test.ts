@@ -4,14 +4,15 @@ import { ownedImage } from "./generation-image-input";
 import { generationModel } from "./generation-models";
 import { SPEECH_MODEL } from "./generation-audio";
 import { uploadFile, deleteFile } from "./files";
-const { env, tasks, queue, inference } = vi.hoisted(() => ({
+const { env, tasks, users, queue, inference } = vi.hoisted(() => ({
   env: {} as Record<string, unknown>,
   tasks: { reserve: vi.fn(), claim: vi.fn(), settle: vi.fn(), find: vi.fn(), maintain: vi.fn() },
+  users: { find: vi.fn() },
   queue: vi.fn(),
   inference: vi.fn(),
 }));
 vi.mock("./env", () => ({ getEnv: () => env }));
-vi.mock("./data", () => ({ getStore: () => ({ tasks }) }));
+vi.mock("./data", () => ({ getStore: () => ({ tasks, users }) }));
 vi.mock("./data/context", () => ({
   withDataContext: (run: () => unknown) => run(),
   deferDataWork: vi.fn(),
@@ -50,6 +51,7 @@ beforeEach(() => {
   tasks.claim.mockResolvedValue(task);
   tasks.find.mockResolvedValue(task);
   tasks.settle.mockResolvedValue(true);
+  users.find.mockResolvedValue({ deletionStartedAt: null, banned: false, banExpires: null });
   inference.mockResolvedValue({ response: "Reviewed output" });
   queue.mockResolvedValue(undefined);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -84,6 +86,41 @@ test("duplicate queue delivery without a lease cannot call the provider", async 
   await processGeneration(task.id);
   expect(inference).not.toHaveBeenCalled();
   expect(tasks.settle).not.toHaveBeenCalled();
+});
+test.each([
+  undefined,
+  { deletionStartedAt: 1, banned: false, banExpires: null },
+  { deletionStartedAt: null, banned: true, banExpires: null },
+  { deletionStartedAt: null, banned: true, banExpires: new Date("2100-01-01") },
+])("an unavailable owner cannot start queued inference: %j", async (owner) => {
+  users.find.mockResolvedValueOnce(owner);
+  await processGeneration(task.id);
+  expect(inference).not.toHaveBeenCalled();
+  expect(uploadFile).not.toHaveBeenCalled();
+  expect(tasks.settle).toHaveBeenCalledExactlyOnceWith(
+    task.id,
+    expect.any(String),
+    null,
+    "account_unavailable",
+  );
+});
+test("an expired ban permits queued inference", async () => {
+  users.find.mockResolvedValueOnce({
+    deletionStartedAt: null,
+    banned: true,
+    banExpires: new Date(0),
+  });
+  await processGeneration(task.id);
+  expect(users.find).toHaveBeenCalledWith(task.userId);
+  expect(inference).toHaveBeenCalledOnce();
+  expect(tasks.settle).toHaveBeenCalledWith(task.id, expect.any(String), "Reviewed output", null);
+});
+test("unavailable account storage cannot authorize inference", async () => {
+  users.find.mockRejectedValueOnce(new Error("private database details"));
+  await processGeneration(task.id);
+  expect(inference).not.toHaveBeenCalled();
+  expect(tasks.settle).toHaveBeenCalledWith(task.id, expect.any(String), null, "generation_failed");
+  expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("private database");
 });
 test.each([{}, { response: "" }, { response: "x".repeat(32001) }])(
   "invalid provider output releases the reservation",

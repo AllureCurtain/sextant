@@ -92,3 +92,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 65  | SaaS public metadata, sitemap and blog visibility (#117)                       | done     |
 | 66  | Correct dashboard quick-action destinations (#123)                             | done     |
 | 67  | Standalone waitlist and roadmap adoption pages (#125)                          | done     |
+| 68  | Revalidate queued generation owners before inference (#129)                    | active   |

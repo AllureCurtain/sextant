@@ -142,8 +142,19 @@ export async function processGeneration(id: string) {
   const task = await store.claim(id, lease, Date.now());
   if (!task) return;
   let fileId: string | undefined;
-  let stage = "input";
+  let stage = "owner";
   try {
+    // Authorization can change while durable work waits in the queue.
+    const owner = await getStore().users.find(task.userId);
+    if (
+      !owner ||
+      owner.deletionStartedAt !== null ||
+      (owner.banned && (!owner.banExpires || owner.banExpires.getTime() > Date.now()))
+    ) {
+      await store.settle(id, lease, null, "account_unavailable");
+      return;
+    }
+    stage = "input";
     const input = generationRequestSchema.parse(JSON.parse(task.input));
     if (task.model !== generationModel(input))
       throw new Error("Generation model configuration changed");

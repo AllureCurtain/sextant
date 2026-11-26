@@ -298,6 +298,10 @@ into a private MP3 with eight voices, playback and download. Image editing is un
 [development guide](docs/development.md#durable-ai-generation) for API migration,
 limits and opt-in hosted verification.
 
+Queued AI work rechecks its owner before inference. Active bans or account
+deletion stop the task and release its reserved credit once; expired bans allow
+execution. An inference request already sent to the provider cannot be recalled.
+
 Account settings support deliberate deletion after a current password or recent
 sign-in. Pending work and active billing must finish first; cleanup removes owned
 files and revokes sessions, while financial records remain without an account
