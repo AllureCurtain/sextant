@@ -3,6 +3,7 @@ export interface CheckoutParams {
   userId: string;
   priceId: string;
   mode: "subscription" | "payment";
+  interval?: "month" | "year" | null;
   customerId: string;
   amountCents: number;
   currency: string;
@@ -19,6 +20,8 @@ export interface SubscriptionSnapshot {
   priceId: string;
   quantity: number;
   cancelScheduled: boolean;
+  interval: string | null;
+  intervalCount: number;
 }
 export interface Settlement {
   id: string;

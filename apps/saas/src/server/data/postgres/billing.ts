@@ -118,11 +118,11 @@ export async function reconcilePaymentEvent(
           .update(billingOrder)
           .set({ subscriptionId: snapshot.id })
           .where(eq(billingOrder.id, row.id));
-        const active = await tx.execute<{ id: string }>(
-          sql`SELECT s.id FROM billing_subscription s WHERE s.user_id=${row.userId} AND s.status IN ('active','trialing') AND EXISTS (SELECT 1 FROM settled_payment p WHERE p.order_id=s.order_id) ORDER BY s.event_created DESC LIMIT 1`,
+        const active = await tx.execute<{ id: string; plan_id: string | null }>(
+          sql`SELECT s.id,o.plan_id FROM billing_subscription s JOIN billing_order o ON o.id=s.order_id WHERE s.user_id=${row.userId} AND s.status IN ('active','trialing') AND EXISTS (SELECT 1 FROM settled_payment p WHERE p.order_id=s.order_id) ORDER BY s.event_created DESC LIMIT 1`,
         );
         const current = active.rows[0]?.id;
-        await tx.execute(sql`UPDATE entitlement SET stripe_subscription_id=${current ?? snapshot.id},plan=${current ? "pro" : null},
+        await tx.execute(sql`UPDATE entitlement SET stripe_subscription_id=${current ?? snapshot.id},plan=${active.rows[0]?.plan_id ?? null},
           status=${current ? sql`'active'` : sql`coalesce((SELECT status FROM billing_subscription WHERE user_id=${row.userId} ORDER BY event_created DESC LIMIT 1),'free')`},
           updated_at=${new Date(now)} WHERE user_id=${row.userId}`);
       },

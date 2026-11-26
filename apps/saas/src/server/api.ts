@@ -5,6 +5,7 @@ export {
   filePageSchema,
 } from "../lib/file-contract";
 import { z } from "zod";
+import { enabledProduct } from "../config/products";
 import { IMAGE_MODEL_VALUES, EDIT_STYLE_VALUES } from "../lib/ai-image";
 
 import { searchProviderSchema } from "../lib/ai-search";
@@ -66,7 +67,7 @@ export type SessionPayload = z.infer<typeof sessionPayloadSchema>;
 // Subscription requests resume one pending order; every supplied UUID stays bound
 // to that order. Closed/expired checkout and existing subscriptions return 409.
 export const checkoutRequestSchema = z.strictObject({
-  productCode: z.enum(["pro", "credit-pack"]),
+  productCode: z.string().refine(enabledProduct, "Unknown or retired product"),
 });
 export const idempotencyKeySchema = z.uuid();
 export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
@@ -85,18 +86,22 @@ export const checkoutResponseSchema = z.object({
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 
 export const productSchema = z.object({
-  code: z.enum(["pro", "credit-pack"]),
+  code: z.string(),
+  planId: z.string().nullable(),
+  interval: z.enum(["month", "year"]).nullable(),
   name: z.string(),
   amountCents: z.number().int().positive(),
   currency: z.string(),
   mode: z.enum(["payment", "subscription"]),
-  credits: z.number().int().positive(),
+  credits: z.number().int().nonnegative(),
   available: z.boolean(),
 });
 export const orderSchema = z.object({
   id: z.string(),
   productCode: z.string(),
   productName: z.string(),
+  planId: z.string().nullable(),
+  interval: z.enum(["month", "year"]).nullable(),
   amountCents: z.number().int(),
   currency: z.string(),
   credits: z.number().int(),
@@ -242,7 +247,7 @@ export const appConfigSchema = z.object({
   paymentMode: z.enum(["test", "live"]).nullable().default(null),
   resend: z.boolean(),
   crisp: z.string().nullable(),
-  prices: z.object({ pro: z.string().nullable(), creditPack: z.string().nullable() }),
+  prices: z.record(z.string(), z.string().nullable()),
 });
 
 export const waitlistRequestSchema = z.object({
@@ -528,7 +533,7 @@ export const publicConfigSchema = z.object({
   resend: z.boolean(),
   requireEmailVerification: z.boolean(),
   crisp: z.string().nullable(),
-  prices: z.object({ pro: z.string().nullable(), creditPack: z.string().nullable() }),
+  prices: z.record(z.string(), z.string().nullable()),
 });
 
 export const paymentAlertIdSchema = z.string().min(1).max(255);

@@ -1,26 +1,12 @@
-/** Server-owned catalogue policy. Money and credits use integer minor units. */
-export const PRODUCTS = {
-  pro: {
-    code: "pro",
-    name: "Pro",
-    amountCents: 1900,
-    currency: "usd",
-    mode: "subscription",
-    credits: 1000,
-    priceEnv: "STRIPE_PRICE_ID",
-  },
-  "credit-pack": {
-    code: "credit-pack",
-    name: "Credit pack",
-    amountCents: 900,
-    currency: "usd",
-    mode: "payment",
-    credits: 100,
-    priceEnv: "STRIPE_CREDIT_PACK_PRICE_ID",
-  },
-} as const;
-
-export type ProductCode = keyof typeof PRODUCTS;
+import { commerce } from "./commerce";
+import type { CommerceProduct } from "./commerce-schema";
+export const PRODUCTS: Record<string, CommerceProduct> = Object.fromEntries(
+  commerce.products.map((item) => [item.code, item]),
+);
+export type ProductCode = string;
+export function enabledProduct(code: string): boolean {
+  return Object.hasOwn(PRODUCTS, code) && PRODUCTS[code].active;
+}
 
 export function refundCredits(credits: number, refundedCents: number, amountCents: number): number {
   if (

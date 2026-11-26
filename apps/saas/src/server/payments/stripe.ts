@@ -46,6 +46,8 @@ async function subscriptionSnapshot(id: string): Promise<SubscriptionSnapshot | 
     status: subscription.status,
     priceId: item?.price.id ?? "",
     quantity: item?.quantity ?? 0,
+    interval: item?.price.recurring?.interval ?? null,
+    intervalCount: item?.price.recurring?.interval_count ?? 0,
     // Flexible-billing portal cancellation can set cancel_at alone.
     cancelScheduled: Boolean(subscription.cancel_at_period_end || subscription.cancel_at),
   };
@@ -105,7 +107,8 @@ export const stripeProvider: PaymentProvider = {
       price.currency !== params.currency ||
       price.unit_amount !== params.amountCents ||
       (params.mode === "subscription"
-        ? price.recurring?.interval !== "month" || price.recurring.interval_count !== 1
+        ? price.recurring?.interval !== (params.interval ?? "month") ||
+          price.recurring.interval_count !== 1
         : price.recurring !== null)
     )
       throw new Error("Stripe price does not match the server product");

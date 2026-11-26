@@ -63,6 +63,8 @@ export async function applyReconciliation(
   async function subscription(row: OrderRecord, snapshot: SubscriptionSnapshot) {
     verifyOrder(row, snapshot.userId, snapshot.customerId, snapshot.priceId, snapshot.quantity);
     if (row.mode !== "subscription") throw new Error("Unexpected subscription for one-time order");
+    if (!row.interval || snapshot.interval !== row.interval || snapshot.intervalCount !== 1)
+      throw new Error("Subscription interval does not match order snapshot");
     await store.subscription(row, snapshot);
   }
   if (

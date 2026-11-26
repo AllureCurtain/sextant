@@ -65,6 +65,13 @@ test.skipIf(process.env.SEXTANT_TEST_DATABASE === "postgres")(
     migrate();
     expect(
       await sql(
+        "SELECT plan_id,interval FROM billing_order WHERE id='legacy-order'",
+        directory,
+        configPath,
+      ),
+    ).toEqual([{ plan_id: "pro", interval: "month" }]);
+    expect(
+      await sql(
         "SELECT credits,credit_debt,plan,status FROM entitlement WHERE user_id='legacy'",
         directory,
         configPath,

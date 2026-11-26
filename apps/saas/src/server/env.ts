@@ -73,6 +73,7 @@ export interface Env {
   STRIPE_API_BASE_URL?: string;
   STRIPE_WEBHOOK_SECRET: string;
   STRIPE_PRICE_ID: string;
+  STRIPE_PRO_YEARLY_PRICE_ID?: string;
   /** One-time price id for the credit pack (must be a non-recurring price). */
   STRIPE_CREDIT_PACK_PRICE_ID?: string;
   RESEND_API_KEY: string;

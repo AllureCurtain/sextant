@@ -733,3 +733,17 @@ A valid signature from the wrong mode is a verification failure, not an event to
 process or deduplicate. Keep test and live deployments, data and signing secrets
 isolated. Local signed fixtures verify the new contract without activating or
 charging a live account.
+
+## 2026-11-26 — Validated commercial configuration and immutable order terms (#142)
+
+Use one public `config/commerce.ts` for signup credit policy, plan limits and
+products. Keep provider credentials in deployment secrets and price IDs in
+declared server variables. New checkouts derive entirely from active source
+configuration; the legacy product table is retained for compatibility but no
+longer authorizes sales. Snapshot plan ID and interval alongside all existing
+commercial terms on each order. Backfill previous subscription orders as Pro
+monthly. Renewals, cancellation and refunds resolve those snapshots, never the
+mutable catalog. Yearly credits grant on each paid annual invoice, not monthly.
+Retain retired plan definitions for existing subscribers; retiring a product
+only removes new sales. Direct portal plan changes are not supported: fail
+closed on changed price/interval and reconcile before allowing such a migration.

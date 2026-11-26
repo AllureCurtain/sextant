@@ -178,8 +178,8 @@ export function createD1Store(): AppStore {
           binding
             .prepare(
               `INSERT INTO billing_order
-            (id,user_id,request_key,product_code,product_name,amount_cents,currency,mode,credits,stripe_price_id,checkout_expires_at,created_at,updated_at)
-            SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?
+            (id,user_id,request_key,product_code,product_name,amount_cents,currency,mode,credits,stripe_price_id,checkout_expires_at,created_at,updated_at,plan_id,interval)
+            SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
             WHERE NOT EXISTS (SELECT 1 FROM checkout_request WHERE user_id=? AND request_key=?)
             AND (? <> 'subscription' OR (
               NOT EXISTS (SELECT 1 FROM billing_subscription WHERE user_id=? AND status NOT IN ('canceled','incomplete_expired'))
@@ -200,6 +200,8 @@ export function createD1Store(): AppStore {
               input.checkoutExpiresAt,
               input.createdAt,
               input.updatedAt,
+              input.planId,
+              input.interval,
               input.userId,
               input.requestKey,
               input.mode,
