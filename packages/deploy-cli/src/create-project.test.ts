@@ -79,6 +79,14 @@ function fixture() {
     "apps/saas/wrangler.jsonc",
     '{"account_id":"source-account","env":{"staging":{"name":"source-stage"}},"vars":{"EXAMPLE_SECRET":"must-not-copy"}}',
   );
+  put(
+    "packages/site-config/src/capabilities.ts",
+    readFileSync(resolve(repository, "packages/site-config/src/capabilities.ts"), "utf8"),
+  );
+  put(
+    "apps/saas/src/config/commerce.ts",
+    readFileSync(resolve(repository, "apps/saas/src/config/commerce.ts"), "utf8"),
+  );
   put("apps/content/wrangler.toml", 'name="source-content"\naccount_id="source-account"');
   put(".env", "SECRET=must-not-copy");
   put("apps/saas/.dev.vars", "SECRET=must-not-copy");
@@ -406,3 +414,26 @@ test("regular-file export rejects symlinks and filters local/credential paths", 
   ]);
   expect(() => readTemplate(f.options.source, "HEAD")).toThrow("symlink");
 });
+
+test.each(["free-tool", "subscription-saas", "ai-credit"] as const)(
+  "%s preset writes coherent public config and survives saved resume",
+  (preset) => {
+    const f = fixture();
+    createProject({ ...f.options, preset }, f.run, () => {});
+    const target = f.options.target;
+    const caps = readFileSync(resolve(target, "packages/site-config/src/capabilities.ts"), "utf8");
+    const site = readFileSync(resolve(target, "packages/site-config/src/site.ts"), "utf8");
+    const config = parseJsonc(readFileSync(resolve(target, "apps/saas/wrangler.jsonc"), "utf8"));
+    expect(site).toContain('homepage: "product"');
+    expect(caps).toContain(`ai: ${preset === "ai-credit"}`);
+    expect(Boolean(config.ai)).toBe(preset === "ai-credit");
+    expect(config.triggers.crons).toEqual([]);
+    expect(config.r2_buckets).toHaveLength(1);
+    expect(config.queues.producers).toHaveLength(1);
+    expect(resumeOptions(target).preset).toBe(preset);
+    createProject(resumeOptions(target), f.run, () => {});
+    expect(readFileSync(resolve(target, "packages/site-config/src/capabilities.ts"), "utf8")).toBe(
+      caps,
+    );
+  },
+);

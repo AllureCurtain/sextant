@@ -1,4 +1,4 @@
-import { siteConfig } from "@sextant/site-config";
+import { siteConfig, capabilities, pageCapability } from "@sextant/site-config";
 
 export const publicPages = [
   ["/", siteConfig.brand.name, siteConfig.seo.saasDescription],
@@ -80,7 +80,10 @@ export function pageHead(
 ) {
   const path = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
   const page = publicPages.find((item) => item[0] === path);
-  const visible = Boolean((page && (path !== "/blog" || blogEnabled)) || (article && blogEnabled));
+  const module = pageCapability(path);
+  const visible =
+    (!module || capabilities[module]) &&
+    Boolean((page && (path !== "/blog" || blogEnabled)) || (article && blogEnabled));
   const title =
     article && blogEnabled
       ? `${article.title} — ${siteConfig.brand.name}`
@@ -129,7 +132,10 @@ export function pageHead(
 export function publicSitemapPages(posts: SeoArticle[], blogEnabled: boolean) {
   return [
     ...publicPages
-      .filter(([path]) => blogEnabled || path !== "/blog")
+      .filter(([path]) => {
+        const module = pageCapability(path);
+        return (!module || capabilities[module]) && (blogEnabled || path !== "/blog");
+      })
       .map(([path, title, description]) => ({ path, title, description })),
     ...(blogEnabled
       ? posts.map((post) => ({

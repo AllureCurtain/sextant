@@ -1,3 +1,4 @@
+import { capabilities } from "@sextant/site-config";
 import { commerce } from "./commerce";
 import { PLAN_ENTITLEMENTS, SIGNUP_CREDITS } from "./entitlements";
 export type PlanInterval = "month" | "year" | "once";
@@ -28,9 +29,9 @@ export function buildPlans(prices: PlanPrices): Plan[] {
       currency: commerce.products[0]?.currency ?? "usd",
       interval: "month",
       features: [
-        `${SIGNUP_CREDITS} credits on sign-up`,
-        `${PLAN_ENTITLEMENTS.free.apiKeys} API keys`,
-        storage(PLAN_ENTITLEMENTS.free.storageBytes),
+        ...(capabilities.credits ? [`${SIGNUP_CREDITS} credits on sign-up`] : []),
+        ...(capabilities.apiKeys ? [`${PLAN_ENTITLEMENTS.free.apiKeys} API keys`] : []),
+        ...(capabilities.files ? [storage(PLAN_ENTITLEMENTS.free.storageBytes)] : []),
       ],
       limits: {
         credits: SIGNUP_CREDITS,
@@ -40,7 +41,7 @@ export function buildPlans(prices: PlanPrices): Plan[] {
       cta: { label: "Sign up free", to: "/signup" },
     },
     ...commerce.products
-      .filter((item) => item.active)
+      .filter((item) => capabilities.billing && item.active)
       .map((item): Plan => {
         const limits = item.planId ? PLAN_ENTITLEMENTS[item.planId] : undefined;
         return {
@@ -57,9 +58,11 @@ export function buildPlans(prices: PlanPrices): Plan[] {
             undefined,
           features: limits
             ? [
-                `${item.credits.toLocaleString("en-US")} credits per ${item.interval}`,
-                `${limits.apiKeys} API keys`,
-                storage(limits.storageBytes),
+                ...(capabilities.credits
+                  ? [`${item.credits.toLocaleString("en-US")} credits per ${item.interval}`]
+                  : []),
+                ...(capabilities.apiKeys ? [`${limits.apiKeys} API keys`] : []),
+                ...(capabilities.files ? [storage(limits.storageBytes)] : []),
               ]
             : [
                 `+${item.credits.toLocaleString("en-US")} credits on your current plan`,

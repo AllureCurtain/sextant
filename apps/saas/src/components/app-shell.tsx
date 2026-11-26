@@ -1,7 +1,7 @@
 import { BrandMark } from "#/components/brand-mark";
-import { siteConfig, type AppSection } from "@sextant/site-config";
+import { siteConfig, navigationVisible, type AppSection } from "@sextant/site-config";
 import { Link } from "@tanstack/react-router";
-import { LayoutDashboard, Settings, Sparkles, Users } from "lucide-react";
+import { LayoutDashboard, Settings, Sparkles, Users, PanelsTopLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { AccountMenu } from "#/components/account-menu";
 import { ThemeToggle } from "#/components/theme-toggle";
@@ -39,8 +39,13 @@ export function AppShell({
   // Non-admins never see the Admin rail entry (the API still 403s regardless —
   // this is about not surfacing a dead-end link).
   const navItems = siteConfig.navigation.app
-    .filter((item) => item.key !== "admin" || isAdmin)
-    .map((item) => ({ ...item, ...APP_ROUTES[item.key] }));
+    .filter((item) => navigationVisible(item, isAdmin))
+    .map((item) => ({
+      ...item,
+      ...(item.to
+        ? { to: item.to, icon: PanelsTopLeft }
+        : APP_ROUTES[item.key as keyof typeof APP_ROUTES]),
+    }));
 
   return (
     <div className="flex min-h-screen flex-col bg-page">
@@ -88,7 +93,7 @@ export function AppShell({
             <div className="flex items-center gap-3">
               {siteConfig.widgets.themeToggle && <ThemeToggle />}
               {siteConfig.widgets.notifications && <NotificationBell />}
-              <AccountMenu key={email} email={email} />
+              <AccountMenu key={email} email={email} isAdmin={isAdmin} />
             </div>
           </header>
 

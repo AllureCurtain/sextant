@@ -2,6 +2,7 @@ import { defineSiteConfig } from "./schema";
 
 /** Edit this file when adopting the template. Everything here is public. */
 export const siteConfig = defineSiteConfig({
+  homepage: "template",
   brand: {
     name: "Sextant",
     tagline: "Cloudflare-native outbound site template",

@@ -1,3 +1,4 @@
+import { capabilities } from "@sextant/site-config";
 import { beforeEach, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { ownedImage } from "./generation-image-input";
@@ -327,4 +328,23 @@ test("unavailable settlement and status read never repeat inference on a leased 
     null,
   );
   expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("private");
+});
+
+test("turning off AI settles an already queued task without inference or file writes", async () => {
+  const original = capabilities.ai;
+  capabilities.ai = false;
+  try {
+    expect(generationAvailable()).toBe(false);
+    await processGeneration(task.id);
+    expect(inference).not.toHaveBeenCalled();
+    expect(uploadFile).not.toHaveBeenCalled();
+    expect(tasks.settle).toHaveBeenCalledExactlyOnceWith(
+      task.id,
+      expect.any(String),
+      null,
+      "feature_unavailable",
+    );
+  } finally {
+    capabilities.ai = original;
+  }
 });

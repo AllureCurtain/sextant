@@ -1,11 +1,18 @@
 #!/usr/bin/env node
+import { validateRuntimeBindings } from "../../../scripts/capabilities.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { pnpmCommand } from "../../../scripts/pnpm-command.mjs";
-import { isMissingWorkerError, projectSettings, runSetup, type RunOptions } from "./setup.js";
+import {
+  isMissingWorkerError,
+  projectSettings,
+  runSetup,
+  parseConfig,
+  type RunOptions,
+} from "./setup.js";
 
 const root = resolve(import.meta.dirname, "../../..");
 const { values } = parseArgs({
@@ -76,6 +83,9 @@ try {
   const deploy =
     !values["setup-only"] &&
     (values.yes || dryRun || (await ask("Deploy now? (y/N)")).toLowerCase() === "y");
+  validateRuntimeBindings(
+    parseConfig(readFileSync(resolve(root, "apps/saas/wrangler.jsonc"), "utf8")),
+  );
   runSetup({
     root,
     settings,

@@ -1,3 +1,4 @@
+import { capabilities } from "@sextant/site-config";
 import { z } from "zod";
 import { imageForm, multipartImagePayload } from "./generation-image-edit";
 import { generatedImage } from "./generation-image-output";
@@ -34,6 +35,7 @@ export const publicTask = (task: TaskRecord) => ({
 });
 
 export function generationAvailable() {
+  if (!capabilities.ai) return false;
   const env = getEnv();
   if (!env.JOBS && !localRateLimits(env)) return false;
   return Boolean(
@@ -144,6 +146,10 @@ export async function processGeneration(id: string) {
   let fileId: string | undefined;
   let stage = "owner";
   try {
+    if (!capabilities.ai) {
+      await store.settle(id, lease, null, "feature_unavailable");
+      return;
+    }
     // Authorization can change while durable work waits in the queue.
     const owner = await getStore().users.find(task.userId);
     if (

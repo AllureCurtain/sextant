@@ -1,3 +1,4 @@
+import { capabilities } from "@sextant/site-config";
 import { PaymentAlertPanel } from "#/components/payment-alert-panel";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -430,7 +431,7 @@ function Admin() {
           close={() => setSelected(null)}
         />
       )}
-      <PaymentAlertPanel />
+      {capabilities.billing && <PaymentAlertPanel />}
     </AppShell>
   );
 }

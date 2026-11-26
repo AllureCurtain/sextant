@@ -1,3 +1,4 @@
+import { capabilities, apiCapability } from "@sextant/site-config";
 import { stripeConfigured, stripeMode } from "./payments/config";
 import { planLimits } from "../config/entitlements";
 import { authMethods } from "./auth-methods";
@@ -188,6 +189,10 @@ const RATE_LIMIT_RULES = [
 ];
 
 app.use("/api/*", async (c, next) => {
+  const module = apiCapability(c.req.path);
+  if (module && !capabilities[module]) return c.json({ error: "feature unavailable" }, 404);
+  if (module === "billing" && getEnv().PAYMENT_PROVIDER === "none")
+    return c.json({ error: "payments unavailable" }, 503);
   const matched = RATE_LIMIT_RULES.find((r) => r.match(new URL(c.req.raw.url).pathname));
   // Searching/paging and mutation protection use separate bounded counters.
   const rule =
@@ -397,20 +402,24 @@ app.get("/api/session", async (c) => {
 app.get("/api/config", async (c) => {
   const env = getEnv();
   const config = {
-    aiSearch: searchAvailable(env) && generationAvailable(),
+    capabilities,
+    ai: capabilities.ai && generationAvailable(),
+    aiSearch: capabilities.ai && searchAvailable(env) && generationAvailable(),
     ...authMethods(env),
-    stripe: stripeConfigured(env),
-    paymentMode: stripeConfigured(env) ? stripeMode(env) : null,
+    stripe: capabilities.billing && stripeConfigured(env),
+    paymentMode: capabilities.billing && stripeConfigured(env) ? stripeMode(env) : null,
     resend: Boolean(env.RESEND_API_KEY),
     requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === "true",
     // Public (not a secret): Crisp puts the website id in the page anyway.
     crisp: env.CRISP_WEBSITE_ID ?? null,
     // Availability information for marketing; checkout accepts product codes only.
-    prices: { ...catalogPrices(env), creditPack: catalogPrices(env)["credit-pack"] ?? null },
+    prices: capabilities.billing
+      ? { ...catalogPrices(env), creditPack: catalogPrices(env)["credit-pack"] ?? null }
+      : {},
   };
   const key = createCacheKey("public-config", getRevision());
   const cached = await getOrSetCache({
-    kv: env.KV,
+    kv: capabilities.cache ? env.KV : undefined,
     key,
     ttlSeconds: CACHE_TTL.publicConfig,
     schema: publicConfigSchema,

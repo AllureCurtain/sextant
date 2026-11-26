@@ -201,3 +201,11 @@ runtime secrets and real-domain/provider acceptance.
 The final benchmark pass re-created independent branded projects and exercised a
 real reviewed update. See [template adoption acceptance](TEMPLATE-ADOPTION-ACCEPTANCE.md)
 for revisions, test counts and the separate external-launch boundary.
+
+### Business presets
+
+`--preset free-tool`, `--preset subscription-saas` and `--preset ai-credit`
+write coherent public module, catalog, homepage and navigation selections. The
+default `full` preserves the template demo. The saved plan and manifest record
+the selected preset, and `--resume` reuses it. Configure the resulting public
+files and add your own ordinary business routes; see [Capabilities](CAPABILITIES.md).

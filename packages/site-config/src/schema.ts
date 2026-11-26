@@ -1,10 +1,30 @@
-export type AppSection = "dashboard" | "playground" | "settings" | "admin";
+import { capabilities } from "./capabilities";
+import { capabilityKeys, pageCapability, type Capability } from "./capability-schema";
+export type BuiltinAppSection = "dashboard" | "playground" | "settings" | "admin";
+export type BusinessSection = `business:${string}`;
+export type AppSection = BuiltinAppSection | BusinessSection;
+export type NavigationItem<Key extends string> =
+  | {
+      key: Key;
+      label: string;
+      to?: never;
+      requires?: Capability;
+      audience?: "authenticated" | "admin";
+    }
+  | {
+      key: BusinessSection;
+      label: string;
+      to: string;
+      requires?: Capability;
+      audience?: "authenticated" | "admin";
+    };
 export type SiteLink = { label: string; to: string };
 export type AccountSection = "dashboard" | "profile" | "billing";
 export type SocialLink = { label: string; url: string };
 
 /** Public build-time values only. Never put credentials or provider keys here. */
 export interface SiteConfig {
+  homepage?: "template" | "product";
   brand: { name: string; tagline: string; logoLight?: string | null; logoDark?: string | null };
   appearance?: { defaultTheme: "light" | "dark" | "system" };
   seo: {
@@ -26,8 +46,8 @@ export interface SiteConfig {
   navigation: {
     public: SiteLink[];
     footer: SiteLink[];
-    app: { key: AppSection; label: string }[];
-    account: { key: AccountSection; label: string }[];
+    app: NavigationItem<BuiltinAppSection>[];
+    account: NavigationItem<AccountSection>[];
     /** Use "$saas" for the deployment's PUBLIC_SAAS_SITE_URL. */
     content: SiteLink[];
     contentFooter: SiteLink[];
@@ -70,6 +90,8 @@ export function publicContactLinks(config: SiteConfig): SocialLink[] {
 
 /** Fail early during builds instead of shipping broken links or email headers. */
 export function defineSiteConfig(config: SiteConfig): SiteConfig {
+  if (config.homepage && !["template", "product"].includes(config.homepage))
+    throw new Error("Invalid homepage mode");
   if (
     config.blog?.pageSize !== undefined &&
     (!Number.isInteger(config.blog.pageSize) ||
@@ -128,25 +150,65 @@ export function defineSiteConfig(config: SiteConfig): SiteConfig {
   for (const item of config.navigation.app) {
     text(item.label, "navigation.app.label", 60);
     if (
-      !["dashboard", "playground", "settings", "admin"].includes(item.key) ||
+      (!["dashboard", "playground", "settings", "admin"].includes(item.key) &&
+        !validBusiness(item)) ||
       sections.has(item.key)
     )
       throw new Error("Invalid site configuration: duplicate or unknown app section");
     sections.add(item.key);
   }
-  const accountSections = new Set<AccountSection>();
+  const accountSections = new Set<string>();
   for (const item of config.navigation.account) {
     text(item.label, "navigation.account.label", 60);
-    if (!["dashboard", "profile", "billing"].includes(item.key) || accountSections.has(item.key))
+    if (
+      (!["dashboard", "profile", "billing"].includes(item.key) && !validBusiness(item)) ||
+      accountSections.has(item.key)
+    )
       throw new Error("Invalid site configuration: duplicate or unknown account section");
     accountSections.add(item.key);
+  }
+  for (const item of [...config.navigation.app, ...config.navigation.account]) {
+    if (item.requires && !capabilityKeys.includes(item.requires))
+      throw new Error("Unknown navigation capability");
+    if (item.audience && !["authenticated", "admin"].includes(item.audience))
+      throw new Error("Unknown navigation audience");
+    if (!item.key.startsWith("business:") && item.to !== undefined)
+      throw new Error("Built-in navigation destinations cannot be overridden");
   }
   return config;
 }
 
 /** Hiding the blog also removes configured links; its routes enforce the same choice. */
 export function visibleSiteLinks(links: SiteLink[], config: SiteConfig): SiteLink[] {
-  return config.blog?.enabled === false
-    ? links.filter((link) => !/^\/blog(?:[/?#]|$)/.test(link.to))
-    : links;
+  return links.filter((link) => {
+    const module = pageCapability(link.to);
+    return (
+      (!module || capabilities[module]) &&
+      (config.blog?.enabled !== false || !/^\/blog(?:[/?#]|$)/.test(link.to))
+    );
+  });
+}
+function validBusiness(item: { key: string; to?: string }) {
+  if (!/^business:[a-z][a-z0-9-]{0,49}$/.test(item.key) || !item.to) return false;
+  localPath(item.to, "business navigation");
+  return true;
+}
+export function navigationVisible(item: NavigationItem<string>, isAdmin = false): boolean {
+  if (
+    (item.audience === "admin" ||
+      item.key === "admin" ||
+      (item.to && /^\/admin(?:[/?#]|$)/.test(item.to))) &&
+    !isAdmin
+  )
+    return false;
+  const module =
+    item.requires ??
+    (item.key === "playground"
+      ? "ai"
+      : item.key === "billing"
+        ? "billing"
+        : item.to
+          ? pageCapability(item.to)
+          : null);
+  return !module || capabilities[module];
 }

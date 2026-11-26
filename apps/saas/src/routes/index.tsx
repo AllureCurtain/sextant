@@ -1,4 +1,5 @@
-import { siteConfig, visibleSiteLinks } from "@sextant/site-config";
+import { ProductHome } from "#/components/product-home";
+import { capabilities, siteConfig, visibleSiteLinks } from "@sextant/site-config";
 import { SocialLinks } from "#/components/social-links";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -235,6 +236,8 @@ const NOISE_BG =
 
 function Home() {
   const t = useT();
+  if (siteConfig.homepage === "product" || Object.values(capabilities).some((enabled) => !enabled))
+    return <ProductHome />;
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />

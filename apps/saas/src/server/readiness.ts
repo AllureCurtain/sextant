@@ -1,3 +1,6 @@
+import { localRateLimits } from "./rate-limit";
+import { stripeConfigured } from "./payments/config";
+import { capabilities } from "@sextant/site-config";
 import { timingSafeEqual } from "node:crypto";
 import { getEnv } from "./env";
 import { getStore } from "./data";
@@ -46,8 +49,32 @@ export async function readiness() {
       return env.KV.get("_ops/readiness");
     }),
   ]);
-  const checks = { database, files, cache };
+  const checks = {
+    database,
+    files,
+    cache,
+    jobs: env.JOBS || localRateLimits(env) ? ("ok" as const) : ("failed" as const),
+  };
   const ready = Object.values(checks).every((value) => value === "ok");
   if (!ready) console.error(JSON.stringify({ event: "readiness_failed", checks }));
-  return { ready, checks };
+  return {
+    ready,
+    checks,
+    capabilities,
+    features: {
+      ai: !capabilities.ai
+        ? "disabled"
+        : Boolean(env.AI?.run) ||
+            (env.APP_ENV === "test" &&
+              localRateLimits(env) &&
+              env.AI_TEST_BASE_URL === "http://127.0.0.1:3402")
+          ? "configured"
+          : "unconfigured",
+      billing: !capabilities.billing
+        ? "disabled"
+        : stripeConfigured(env)
+          ? "configured"
+          : "unconfigured",
+    },
+  };
 }

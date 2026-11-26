@@ -96,8 +96,11 @@ test("bad public configuration fails before resource or credential work", () => 
     { origins: { saas: "https://user:secret@example.com", content: null } },
     { origins: { saas: "https://example.com/path", content: null } },
     { resources: { ...sample.resources, jobs: "false" } },
-    { cron: { enabled: true, schedule: "0 * * * *" } },
-    { resources: { ...sample.resources, ai: true } },
+    {
+      cron: { enabled: true, schedule: "0 * * * *" },
+      resources: { ...sample.resources, jobs: false },
+    },
+    { resources: { ...sample.resources, ai: true, files: false } },
     { secretEnv: { BETTER_AUTH_SECRET: "secret-value-not-an-env-name" } },
     { unknown: "typo" },
   ])

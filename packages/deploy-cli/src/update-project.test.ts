@@ -12,7 +12,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { afterEach, expect, test } from "vitest";
-import { prepareUpdate, verifyUpdateBundle, type UpdateOptions } from "./update-project.js";
+import {
+  prepareUpdate,
+  protectedUpdateReason,
+  verifyUpdateBundle,
+  type UpdateOptions,
+} from "./update-project.js";
 import { readTemplate } from "./create-project.js";
 
 const roots: string[] = [];
@@ -255,4 +260,14 @@ test("verification detects a missing completion marker, modified patch and symli
   expect(() => verifyUpdateBundle(f.options.output!)).toThrow(/unsafe/);
   rmSync(resolve(f.options.output!, "update.json"));
   expect(() => verifyUpdateBundle(f.options.output!)).toThrow(/Incomplete/);
+});
+
+test("product choices require individual review during template updates", () => {
+  for (const path of [
+    "packages/site-config/src/capabilities.ts",
+    "apps/saas/src/config/commerce.ts",
+    "deploy/studio-staging.json",
+  ])
+    expect(protectedUpdateReason(path)).toBe("Project identity and public configuration");
+  expect(protectedUpdateReason("packages/site-config/src/capability-schema.ts")).toBeNull();
 });

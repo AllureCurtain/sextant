@@ -2,7 +2,12 @@ import type { Env } from "../env";
 
 type StripeEnvironment = Pick<
   Env,
-  "STRIPE_MODE" | "STRIPE_SECRET_KEY" | "STRIPE_API_BASE_URL" | "APP_ENV" | "PUBLIC_SITE_URL"
+  | "STRIPE_MODE"
+  | "STRIPE_SECRET_KEY"
+  | "STRIPE_API_BASE_URL"
+  | "APP_ENV"
+  | "PUBLIC_SITE_URL"
+  | "PAYMENT_PROVIDER"
 >;
 
 /** Live billing requires an explicit production configuration; credentials never select it. */
@@ -32,6 +37,7 @@ export function stripeMode(env: StripeEnvironment): "test" | "live" {
 }
 
 export function stripeConfigured(env: StripeEnvironment): boolean {
+  if (env.PAYMENT_PROVIDER === "none") return false;
   try {
     stripeMode(env);
     return true;

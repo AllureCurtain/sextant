@@ -1,3 +1,4 @@
+import { validateProfileCapabilities } from "./capabilities.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -133,6 +134,7 @@ if (values.profile) {
   )
     throw new Error("Use a dedicated staging Google client");
 }
+validateProfileCapabilities(profile);
 const prefix = profile.name,
   worker = `${prefix}-saas`;
 const saasUrl = profile.origins.saas,

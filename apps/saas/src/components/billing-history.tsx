@@ -1,3 +1,4 @@
+import { capabilities } from "@sextant/site-config";
 import { privateQueryKey, useAccountId } from "#/lib/private-query";
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
@@ -36,7 +37,7 @@ export function BillingHistory({
   const order = useQuery<{ order: BillingOrder }>({
     queryKey: privateQueryKey("order", ownerId, currentOrder),
     meta: { private: true, ownerId },
-    enabled: Boolean(ownerId && currentOrder),
+    enabled: capabilities.billing && Boolean(ownerId && currentOrder),
     queryFn: ({ signal }) => read(`/api/orders/${encodeURIComponent(currentOrder!)}`, signal),
     retry: false,
     refetchInterval: (query) =>
@@ -45,13 +46,13 @@ export function BillingHistory({
   const orders = useQuery<{ orders: BillingOrder[] }>({
     queryKey: privateQueryKey("orders", ownerId),
     meta: { private: true, ownerId },
-    enabled: Boolean(ownerId),
+    enabled: capabilities.billing && Boolean(ownerId),
     queryFn: ({ signal }) => read("/api/orders", signal),
   });
   const ledger = useQuery<{ entries: LedgerEntry[] }>({
     queryKey: privateQueryKey("credit-ledger", ownerId),
     meta: { private: true, ownerId },
-    enabled: Boolean(ownerId),
+    enabled: capabilities.credits && Boolean(ownerId),
     queryFn: ({ signal }) => read("/api/credits/ledger", signal),
   });
   const status = order.data?.order.status;
@@ -62,7 +63,7 @@ export function BillingHistory({
   }, [status, client]);
   return (
     <>
-      {currentOrder && (
+      {capabilities.billing && currentOrder && (
         <Card className="mt-6" aria-label="Current order">
           <CardHeader>
             <CardTitle>Current order</CardTitle>
@@ -99,87 +100,91 @@ export function BillingHistory({
           </CardContent>
         </Card>
       )}
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Orders</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {orders.error ? (
-            <p role="alert">Could not load orders.</p>
-          ) : !orders.data?.orders.length ? (
-            <p>
-              No orders yet.{" "}
-              <Link to="/pricing" className="underline">
-                View products
-              </Link>
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr>
-                    <th className="p-2">Product</th>
-                    <th className="p-2">Amount</th>
-                    <th className="p-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.data.orders.map((item) => (
-                    <tr key={item.id}>
-                      <td className="p-2">
-                        <Link to="/dashboard" search={{ order: item.id }} className="underline">
-                          {item.productName}
-                        </Link>
-                      </td>
-                      <td className="p-2">{money(item)}</td>
-                      <td className="p-2">{labels[item.status]}</td>
+      {capabilities.billing && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Orders</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {orders.error ? (
+              <p role="alert">Could not load orders.</p>
+            ) : !orders.data?.orders.length ? (
+              <p>
+                No orders yet.{" "}
+                <Link to="/pricing" className="underline">
+                  View products
+                </Link>
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr>
+                      <th className="p-2">Product</th>
+                      <th className="p-2">Amount</th>
+                      <th className="p-2">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Credit ledger</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {ledger.error ? (
-            <p role="alert">Could not load credit history.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm" aria-label="Credit ledger">
-                <thead>
-                  <tr>
-                    <th className="p-2">Entry</th>
-                    <th className="p-2">Change</th>
-                    <th className="p-2">Balance</th>
-                    <th className="p-2">Debt</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ledger.data?.entries.map((entry) => (
-                    <tr key={entry.id}>
-                      <td className="p-2">
-                        {entry.kind.replaceAll("_", " ")}
-                        {entry.action && ` · ${entry.action}`}
-                      </td>
-                      <td className="p-2 tabular-nums">
-                        {entry.amount > 0 ? "+" : ""}
-                        {entry.amount}
-                      </td>
-                      <td className="p-2 tabular-nums">{entry.balanceAfter}</td>
-                      <td className="p-2 tabular-nums">{entry.debtAfter}</td>
+                  </thead>
+                  <tbody>
+                    {orders.data.orders.map((item) => (
+                      <tr key={item.id}>
+                        <td className="p-2">
+                          <Link to="/dashboard" search={{ order: item.id }} className="underline">
+                            {item.productName}
+                          </Link>
+                        </td>
+                        <td className="p-2">{money(item)}</td>
+                        <td className="p-2">{labels[item.status]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+      {capabilities.credits && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Credit ledger</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {ledger.error ? (
+              <p role="alert">Could not load credit history.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm" aria-label="Credit ledger">
+                  <thead>
+                    <tr>
+                      <th className="p-2">Entry</th>
+                      <th className="p-2">Change</th>
+                      <th className="p-2">Balance</th>
+                      <th className="p-2">Debt</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  </thead>
+                  <tbody>
+                    {ledger.data?.entries.map((entry) => (
+                      <tr key={entry.id}>
+                        <td className="p-2">
+                          {entry.kind.replaceAll("_", " ")}
+                          {entry.action && ` · ${entry.action}`}
+                        </td>
+                        <td className="p-2 tabular-nums">
+                          {entry.amount > 0 ? "+" : ""}
+                          {entry.amount}
+                        </td>
+                        <td className="p-2 tabular-nums">{entry.balanceAfter}</td>
+                        <td className="p-2 tabular-nums">{entry.debtAfter}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </>
   );
 }

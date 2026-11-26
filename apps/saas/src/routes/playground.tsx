@@ -1,5 +1,6 @@
+import { capabilities } from "@sextant/site-config";
 import { privateQueryKey, useAccountId } from "#/lib/private-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { notFound, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -41,7 +42,12 @@ import {
   type GenerationTask,
 } from "#/server/api";
 
-export const Route = createFileRoute("/playground")({ component: Playground });
+export const Route = createFileRoute("/playground")({
+  beforeLoad: () => {
+    if (!capabilities.ai) throw notFound();
+  },
+  component: Playground,
+});
 const TABS = [
   { key: "summarize", label: "Summarize", icon: Sparkles },
   { key: "translate", label: "Translate", icon: Languages },
@@ -205,6 +211,11 @@ function Playground() {
           </button>
         ))}
       </div>
+      {!appConfig?.ai && (
+        <p role="status" className="mb-4 text-sm text-ink-3">
+          AI is unavailable. The site owner needs to configure an inference provider.
+        </p>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>{TABS.find((tab) => tab.key === kind)?.label}</CardTitle>
@@ -472,6 +483,7 @@ function Playground() {
             variant="primary"
             onClick={() => void submit()}
             disabled={
+              !appConfig?.ai ||
               submitting ||
               (kind === "search" && !appConfig?.aiSearch) ||
               (kind === "caption"

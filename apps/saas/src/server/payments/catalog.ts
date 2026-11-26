@@ -1,3 +1,4 @@
+import { capabilities } from "@sextant/site-config";
 import { PRODUCTS } from "../../config/products";
 import { getEnv } from "../env";
 
@@ -23,6 +24,7 @@ export function catalogPrices(env: object): Record<string, string | null> {
 }
 /** New checkouts read validated source policy; historical settlement reads order snapshots. */
 export async function getCatalog() {
+  if (!capabilities.billing) return [];
   const prices = catalogPrices(getEnv());
   return Object.values(PRODUCTS)
     .filter((item) => item.active)

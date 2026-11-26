@@ -1,4 +1,4 @@
-import { siteConfig } from "@sextant/site-config";
+import { siteConfig, capabilities, pageCapability } from "@sextant/site-config";
 import { sitemapXml } from "@sextant/seo";
 import { listPosts } from "./lib/blog";
 import { configuredOrigin, publicSitemapPages, robotsText } from "./lib/public-seo";
@@ -29,6 +29,9 @@ const entry = createServerEntry({
   fetch(request: Request) {
     return withDataContext(async () => {
       const url = new URL(request.url);
+      const pageModule = pageCapability(url.pathname);
+      if (pageModule && !capabilities[pageModule])
+        return new Response("Not found", { status: 404 });
       if (url.pathname.startsWith("/api/")) {
         return apiApp.fetch(request);
       }
@@ -95,6 +98,7 @@ export default {
   async scheduled() {
     const result = await Promise.allSettled([
       maintainJobs(),
+      // Finish/refund already queued tasks even after disabling new AI requests.
       withDataContext(maintainGenerations),
       withDataContext(maintainNewsletters),
       withDataContext(maintainPaymentAlerts),

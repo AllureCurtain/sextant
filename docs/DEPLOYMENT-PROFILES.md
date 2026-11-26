@@ -59,7 +59,9 @@ The previously accepted Google deployment and paused staging schedules are
 not changed by implementing or testing this tooling.
 
 Resource selection describes deployment bindings. Public application capability
-selection must agree with it; #144 adds guided presets and consistency checks.
+selection must agree with it; see [Capabilities](CAPABILITIES.md). Authenticated
+products retain R2, Queues and KV for core mail/recovery even when user uploads
+are disabled. Profile preflight rejects missing core resources.
 Do not disable resources containing existing customer data without a deliberate
 migration and cleanup plan. The environment tooling preserves those resources.
 

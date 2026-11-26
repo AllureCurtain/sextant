@@ -28,3 +28,7 @@ test("live requires explicit production mode and matched credentials", () => {
   expect(() => assertStripeMode({ livemode: true }, live)).not.toThrow();
   expect(() => assertStripeMode({ livemode: true }, base)).toThrow();
 });
+
+test("disabled payment deployment does not reactivate preserved Stripe credentials", () => {
+  expect(stripeConfigured({ ...base, PAYMENT_PROVIDER: "none" })).toBe(false);
+});
