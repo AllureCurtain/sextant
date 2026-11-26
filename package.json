@@ -63,7 +63,9 @@
     "test:postgres:storage": "node scripts/test-runtime.mjs integration --postgres --storage-policy",
     "test:auth:methods": "node scripts/test-auth-methods.mjs",
     "test:postgres:auth:methods": "node scripts/test-auth-methods.mjs --postgres",
-    "test:seo": "node scripts/test-seo.mjs"
+    "test:seo": "node scripts/test-seo.mjs",
+    "environment": "node scripts/staging.mjs",
+    "stripe:catalog": "node scripts/stripe-catalog.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

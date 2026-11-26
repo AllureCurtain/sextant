@@ -747,3 +747,18 @@ mutable catalog. Yearly credits grant on each paid annual invoice, not monthly.
 Retain retired plan definitions for existing subscribers; retiring a product
 only removes new sales. Direct portal plan changes are not supported: fail
 closed on changed price/interval and reconcile before allowing such a migration.
+
+## 2026-11-26 — Persist explicit deployment choices (#143)
+
+Separate public environment profiles from credentials. Validate selected
+origins, resources, services and bounded numeric UTC Cron fields before cloud
+mutations; scope resource manifests by project/environment. Optional service
+credentials are required only when enabled. Bulk updates preserve omitted
+secrets, and explicit disablement uses runtime switches instead of deleting
+keys. Legacy staging preserves existing provider availability without inferring
+permission to copy credentials. First profile adoption pauses Cron even when a
+stale generated file contains a schedule; subsequent commands reuse the saved
+explicit choices. Fresh exports start with Cron paused.
+Catalog-driven Stripe checks are read-only; historical Sextant provisioning
+requires a named legacy flag. Live activation remains the separate reviewed
+PAYMENT-MODES procedure.

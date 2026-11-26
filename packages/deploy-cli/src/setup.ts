@@ -1,3 +1,4 @@
+import { cronSchedule } from "../../../scripts/deployment-profile.mjs";
 import { jobsConfig } from "../../../scripts/jobs-config.mjs";
 
 import { rateLimitBindings } from "../../../scripts/rate-limit-config.mjs";
@@ -108,7 +109,13 @@ function bindingIndex(config: JsonObject, section: string, binding: string, requ
 export function configureSaas(
   text: string,
   settings: ProjectSettings,
-  resources: { databaseId?: string; hyperdriveId?: string; kvId: string },
+  resources: {
+    databaseId?: string;
+    hyperdriveId?: string;
+    kvId?: string;
+    files?: boolean;
+    jobs?: boolean;
+  },
   accountId?: string,
 ) {
   const postgres = resources.hyperdriveId !== undefined;
@@ -118,13 +125,13 @@ export function configureSaas(
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         resources.databaseId ?? "",
       )) ||
-    !/^[0-9a-f]{32}$/i.test(resources.kvId)
+    (resources.kvId !== undefined && !/^[0-9a-f]{32}$/i.test(resources.kvId))
   )
     throw new Error("Provider returned invalid database or namespace ids");
   const config = parseConfig(text);
   const db = bindingIndex(config, "d1_databases", "DB", false);
   const hyperdrive = bindingIndex(config, "hyperdrive", "HYPERDRIVE", false);
-  const bucket = bindingIndex(config, "r2_buckets", "BUCKET", true);
+  const bucket = bindingIndex(config, "r2_buckets", "BUCKET", resources.files !== false);
   const kv = bindingIndex(config, "kv_namespaces", "KV", false);
   if (config.vars !== undefined) object(config.vars);
   const set = (path: (string | number)[], value: unknown) => {
@@ -144,16 +151,26 @@ export function configureSaas(
   const oldNames = new Set(producers.filter((p) => p.binding === "JOBS").map((p) => p.queue));
   set(
     ["queues", "producers"],
-    [...producers.filter((p) => p.binding !== "JOBS"), ...jobs.producers],
+    [
+      ...producers.filter((p) => p.binding !== "JOBS"),
+      ...(resources.jobs === false ? [] : jobs.producers),
+    ],
   );
   set(
     ["queues", "consumers"],
-    [...consumers.filter((c) => !oldNames.has(c.queue)), ...jobs.consumers],
+    [
+      ...consumers.filter((c) => !oldNames.has(c.queue)),
+      ...(resources.jobs === false ? [] : jobs.consumers),
+    ],
   );
   const triggers = config.triggers === undefined ? {} : object(config.triggers);
   const crons = triggers.crons ?? [];
   if (!Array.isArray(crons)) throw new Error("Invalid cron configuration");
-  set(["triggers", "crons"], [...new Set([...crons, "*/5 * * * *"])]);
+  crons.forEach(cronSchedule);
+  if (crons.length && resources.jobs === false)
+    throw new Error("Cron recovery requires the JOBS binding");
+  // Re-running setup must preserve an explicitly paused schedule.
+  set(["triggers", "crons"], crons);
 
   set(
     ["ratelimits"],
@@ -180,9 +197,14 @@ export function configureSaas(
   set(["vars", "DATABASE_PROVIDER"], postgres ? "postgres" : "d1");
   set(["vars", "DATABASE_URL"], undefined);
   set(["vars", "DATABASE_MIGRATION_URL"], undefined);
-  set(["r2_buckets", bucket, "bucket_name"], settings.bucketName);
-  set(["r2_buckets", bucket, "preview_bucket_name"], undefined);
-  set(["kv_namespaces", kv], { binding: "KV", id: resources.kvId });
+  if (resources.files !== false) {
+    set(["r2_buckets", bucket, "bucket_name"], settings.bucketName);
+    set(["r2_buckets", bucket, "preview_bucket_name"], undefined);
+  } else if (Array.isArray(config.r2_buckets) && bucket < config.r2_buckets.length)
+    set(["r2_buckets", bucket], undefined);
+  if (resources.kvId) set(["kv_namespaces", kv], { binding: "KV", id: resources.kvId });
+  else if (Array.isArray(config.kv_namespaces) && kv < config.kv_namespaces.length)
+    set(["kv_namespaces", kv], undefined);
   set(["vars", "PUBLIC_SITE_URL"], settings.saasUrl);
   set(["vars", "APP_ENV"], "production");
   set(["vars", "APP_REVISION"], undefined);
@@ -236,6 +258,14 @@ export function runSetup(options: SetupOptions) {
   const contentConfig = resolve(options.root, "apps/content/wrangler.toml");
   const sourceSaas = read(saasConfig);
   const sourceContent = read(contentConfig);
+  const sourceConfig = parseConfig(sourceSaas);
+  const hasBinding = (key: string, name: string) =>
+    Array.isArray(sourceConfig[key]) &&
+    (sourceConfig[key] as JsonObject[]).some((row) => row.binding === name);
+  const useFiles = hasBinding("r2_buckets", "BUCKET");
+  const useKv = hasBinding("kv_namespaces", "KV");
+  const producers = sourceConfig.queues ? object(sourceConfig.queues).producers : undefined;
+  const useJobs = Array.isArray(producers) && producers.some((p) => object(p).binding === "JOBS");
   // Validate both files before provisioning or writing anything.
   configureSaas(
     sourceSaas,
@@ -243,14 +273,16 @@ export function runSetup(options: SetupOptions) {
     {
       databaseId: "00000000-0000-4000-8000-000000000001",
       hyperdriveId: provider === "postgres" ? options.hyperdrive : undefined,
-      kvId: "0".repeat(32),
+      kvId: useKv ? "0".repeat(32) : undefined,
+      files: useFiles,
+      jobs: useJobs,
     },
     accountId,
   );
   configureContent(sourceContent, settings, accountId);
   if (options.dryRun) {
     log(
-      `Would find or create ${provider === "d1" ? settings.databaseName + ", " : ""}${settings.bucketName}, ${settings.kvName}.`,
+      `Would find or create ${[provider === "d1" ? settings.databaseName : null, useFiles ? settings.bucketName : null, useKv ? settings.kvName : null, useJobs ? settings.saasName + "-jobs" : null].filter(Boolean).join(", ")}.`,
     );
     log(
       `Would configure ${settings.saasName} and ${settings.contentName} for the selected account.`,
@@ -299,18 +331,19 @@ export function runSetup(options: SetupOptions) {
       // Some account-level Wrangler commands deliberately skip config loading.
       env: { ...extra.env, ...accountEnv },
     });
-  run(
-    [
-      "exec",
-      "node",
-      "scripts/jobs-setup.mjs",
-      "--worker",
-      settings.saasName,
-      "--config",
-      provisionConfig,
-    ],
-    { env: accountEnv },
-  );
+  if (useJobs)
+    run(
+      [
+        "exec",
+        "node",
+        "scripts/jobs-setup.mjs",
+        "--worker",
+        settings.saasName,
+        "--config",
+        provisionConfig,
+      ],
+      { env: accountEnv },
+    );
   let databaseId: string | undefined;
   if (provider === "d1") {
     let databases = jsonList(
@@ -329,28 +362,35 @@ export function runSetup(options: SetupOptions) {
       throw new Error("Could not resolve the project database");
     databaseId = database.uuid;
   }
-  const bucketOutput = stripVTControlCharacters(
-    wrangler(["r2", "bucket", "list"], provisionConfig, { capture: true }),
-  );
-  const buckets = [...bucketOutput.matchAll(/^\s*name:\s*([^\r\n]+)$/gm)].map((match) =>
-    match[1].trim(),
-  );
-  if (!buckets.length && !bucketOutput.includes("Listing buckets..."))
-    throw new Error("Could not parse Wrangler bucket-list output; deployment stopped");
-  if (!buckets.includes(settings.bucketName))
-    wrangler(["r2", "bucket", "create", settings.bucketName, "--no-update-config"]);
-  let namespaces = jsonList(
-    wrangler(["kv", "namespace", "list"], provisionConfig, { capture: true }),
-  );
-  let namespace = namespaces.find((row) => row.title === settings.kvName);
-  if (!namespace) {
-    wrangler(["kv", "namespace", "create", settings.kvName, "--no-update-config"]);
-    namespaces = jsonList(
+  if (useFiles) {
+    const bucketOutput = stripVTControlCharacters(
+      wrangler(["r2", "bucket", "list"], provisionConfig, { capture: true }),
+    );
+    const buckets = [...bucketOutput.matchAll(/^\s*name:\s*([^\r\n]+)$/gm)].map((match) =>
+      match[1].trim(),
+    );
+    if (!buckets.length && !bucketOutput.includes("Listing buckets..."))
+      throw new Error("Could not parse Wrangler bucket-list output; deployment stopped");
+    if (!buckets.includes(settings.bucketName))
+      wrangler(["r2", "bucket", "create", settings.bucketName, "--no-update-config"]);
+  }
+  let namespaceId: string | undefined;
+  if (useKv) {
+    let namespaces = jsonList(
       wrangler(["kv", "namespace", "list"], provisionConfig, { capture: true }),
     );
-    namespace = namespaces.find((row) => row.title === settings.kvName);
+    let namespace = namespaces.find((row) => row.title === settings.kvName);
+    if (!namespace) {
+      wrangler(["kv", "namespace", "create", settings.kvName, "--no-update-config"]);
+      namespaces = jsonList(
+        wrangler(["kv", "namespace", "list"], provisionConfig, { capture: true }),
+      );
+      namespace = namespaces.find((row) => row.title === settings.kvName);
+    }
+    if (typeof namespace?.id !== "string")
+      throw new Error("Could not resolve the project namespace");
+    namespaceId = namespace.id;
   }
-  if (typeof namespace?.id !== "string") throw new Error("Could not resolve the project namespace");
   write(
     saasConfig,
     configureSaas(
@@ -359,7 +399,9 @@ export function runSetup(options: SetupOptions) {
       {
         databaseId,
         hyperdriveId: provider === "postgres" ? options.hyperdrive : undefined,
-        kvId: namespace.id,
+        kvId: namespaceId,
+        files: useFiles,
+        jobs: useJobs,
       },
       accountId,
     ),

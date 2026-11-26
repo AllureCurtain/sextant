@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "name": "my-tool-staging",
+  "environment": "staging",
+  "database": "d1",
+  "origins": {
+    "saas": "https://my-tool-staging-saas.example.workers.dev",
+    "content": null
+  },
+  "services": {
+    "payments": false,
+    "email": "test",
+    "google": false
+  },
+  "resources": {
+    "files": false,
+    "kv": false,
+    "jobs": false,
+    "ai": false
+  },
+  "cron": {
+    "enabled": false,
+    "schedule": "*/5 * * * *"
+  },
+  "secretEnv": {
+    "BETTER_AUTH_SECRET": "STAGING_BETTER_AUTH_SECRET"
+  }
+}

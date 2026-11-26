@@ -1,9 +1,14 @@
+// Legacy Sextant acceptance provisioning. General projects use stripe:catalog.
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { local, rootEnv, saas, saveRootEnv, writeJson } from "./local-paths.mjs";
 
 const Stripe = createRequire(resolve(saas, "package.json"))("stripe");
+if (!process.argv.includes("--legacy-sextant-acceptance"))
+  throw new Error(
+    "Use stripe:catalog for a generic read-only plan, or explicitly pass --legacy-sextant-acceptance for the historical Sextant fixture",
+  );
 const env = rootEnv();
 if (!/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY ?? ""))
   throw new Error("A saved Stripe test key is required");

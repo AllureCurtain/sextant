@@ -424,3 +424,10 @@ are tracked in the [backend acceptance ledger](docs/BACKEND-ACCEPTANCE.md).
 
 An explicitly expired subscription checkout lets the next pricing-page attempt
 start a fresh request. Ambiguous network/provider responses retain their retry key.
+
+Deployment choices are reusable per-project environment profiles, including
+optional services and explicitly enabled or paused Cron recovery. Preview with
+`pnpm environment plan --profile deploy/staging.example.json`; see
+[deployment profiles](docs/DEPLOYMENT-PROFILES.md). Re-running setup preserves
+paused schedules and omitted provider secrets. New exports start with Cron
+paused; enable recovery after reviewing capacity.

@@ -353,8 +353,8 @@ and [default sender restrictions](https://resend.com/docs/knowledge-base/403-err
 pnpm staging:email:check       # test-sender config or verified-domain preflight; no send
 pnpm staging:secrets --email  # deliberate dedicated-staging credentials
 pnpm staging:deploy --email   # enable verification and Resend on staging
-pnpm staging:secrets          # clear acceptance credentials
-pnpm staging:deploy           # restore private mailbox and optional verification
+pnpm staging:secrets          # preserve credentials and saved service choices
+pnpm staging:deploy           # reuse the saved environment profile
 ```
 
 Staging Resend refuses all recipients other than the designated recipient.
@@ -396,8 +396,8 @@ for further owner testing; the last two commands are the optional rollback.
 pnpm staging:google:check       # credentials/callback preflight; no consent
 pnpm staging:secrets --google  # dedicated staging client only
 pnpm staging:deploy --google   # private test mailbox, optional verification
-pnpm staging:secrets            # optional rollback: clear acceptance credentials
-pnpm staging:deploy             # optional rollback: restore reviewed defaults
+pnpm staging:secrets --no-google # explicit disablement; stored credentials retained
+pnpm staging:deploy             # reuse the explicit saved choice
 ```
 
 Email and Google acceptance profiles are separate. Google credentials are
@@ -434,7 +434,7 @@ events. Account deletion retains anonymized order/payment records and late
 notifications cannot recreate the account.
 
 ```bash
-pnpm stripe:setup --local       # validate/create USD 9 price + dedicated webhook; save CLI secret
+pnpm stripe:setup --legacy-sextant-acceptance --local       # validate/create USD 9 price + dedicated webhook; save CLI secret
 pnpm staging:migrate
 pnpm staging:secrets
 pnpm staging:deploy
@@ -1352,3 +1352,25 @@ and settlement rules. Apply D1 migration `0012_catalog-snapshots` or PostgreSQL
 Focused local checks are available as `pnpm test:integration --suite catalog`
 and `pnpm test:postgres --suite catalog` (`payments` and `entitlements` are also
 supported). The default commands still run the full regression suite.
+
+## Reusable environment profiles
+
+Use `pnpm environment plan --profile deploy/staging.example.json` to preview
+a public per-project profile without provider calls or writes. Copy and edit the
+example before `setup`, `secrets`, `migrate`, `deploy` and `check` with the same
+`--profile` path. See [Deployment profiles](DEPLOYMENT-PROFILES.md).
+
+Legacy `staging:*` commands adopt explicit service settings and start a new
+profile with Cron paused, then
+reuse their saved profile. `--email` and `--google` can coexist. Omitted flags
+never clear stored secrets or turn off existing providers. Use explicit
+`--no-email`, `--no-google`, `--no-ai`, `--no-cron`, or `--cron "0 * * * *"`
+for selected changes. `deploy:setup` preserves existing Cron schedules; fresh
+exports start with Cron paused. Enable recovery deliberately after reviewing
+account capacity.
+
+`pnpm stripe:catalog` prints catalog terms and expected variable names without
+network calls. `pnpm stripe:catalog --verify` reads matching Stripe test prices
+and validates them without creating or changing any provider object.
+`stripe:setup --legacy-sextant-acceptance` is the historical Sextant-only
+provisioning helper, not a generic project bootstrap.
