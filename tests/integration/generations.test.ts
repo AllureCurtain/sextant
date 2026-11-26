@@ -114,6 +114,49 @@ test("scheduled recovery publishes persisted work without another reservation", 
   expect((await balance(account)).credits).toBe(9);
 }, 20000);
 
+test.each(["permanent", "temporary", "expired"])(
+  "%s bans are checked when persisted generation reaches the consumer",
+  async (ban) => {
+    const account = await register();
+    const id = await unpublished(account);
+    const postgres = process.env.SEXTANT_TEST_DATABASE === "postgres";
+    const expiry = ban === "permanent" ? null : Date.now() + (ban === "expired" ? -60000 : 60000);
+    await sql(
+      `UPDATE "user" SET banned=${postgres ? "true" : "1"},ban_expires=${
+        expiry === null ? "NULL" : postgres ? `to_timestamp(${expiry}/1000.0)` : expiry
+      } WHERE id='${account.userId}'`,
+    );
+    const calls = () => fetch("http://127.0.0.1:3402/stats").then((r) => r.json());
+    const before = (await calls()).calls;
+    await maintenance();
+    await expect
+      .poll(
+        async () => (await sql(`SELECT status FROM generation_task WHERE id='${id}'`))[0].status,
+      )
+      .toBe(ban === "expired" ? "succeeded" : "failed");
+    await maintenance();
+    const [task] = await sql(`SELECT input,result,error,
+      (SELECT credits FROM entitlement WHERE user_id=t.user_id) AS credits,
+      (SELECT count(*) FROM credit_ledger WHERE user_id=t.user_id AND kind='reserve') AS reserves,
+      (SELECT count(*) FROM credit_ledger WHERE user_id=t.user_id AND kind='commit') AS commits,
+      (SELECT count(*) FROM credit_ledger WHERE user_id=t.user_id AND kind='release') AS releases,
+      (SELECT count(*) FROM user_file WHERE user_id=t.user_id) AS files,
+      (SELECT count(*) FROM usage_event WHERE user_id=t.user_id) AS usage
+      FROM generation_task t WHERE id='${id}'`);
+    expect(task.input).toBe("");
+    expect(task.error).toBe(ban === "expired" ? null : "account_unavailable");
+    expect((await calls()).calls - before).toBe(ban === "expired" ? 1 : 0);
+    expect(task.credits).toBe(ban === "expired" ? 9 : 10);
+    expect(task.reserves).toBe(1);
+    expect(task.commits).toBe(ban === "expired" ? 1 : 0);
+    expect(task.releases).toBe(ban === "expired" ? 0 : 1);
+    expect(task.usage).toBe(ban === "expired" ? 1 : 0);
+    expect(task.files).toBe(0);
+    if (ban !== "expired") expect(task.result).toBeNull();
+  },
+  30000,
+);
+
 test.each(["queued", "running"])(
   "expired %s work releases once and fences late completion",
   async (status) => {

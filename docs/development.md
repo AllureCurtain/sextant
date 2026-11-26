@@ -830,6 +830,15 @@ work rather than silently changing its model. Infrastructure failures log fixed
 event labels only. Review provider pricing and account limits before opening a
 public workload; no paid-plan upgrade is performed by these commands.
 
+The consumer rechecks the current owner after acquiring its lease and before
+inference. A missing account, deletion marker or unexpired ban fails the task
+with `account_unavailable` and releases its reserved credit once. An expired ban
+permits execution. An owner lookup failure fails closed without provider work.
+This check does not recall a provider request already in flight when a ban begins.
+The generation unit tests cover owner lookup failures and unavailable accounts;
+the shared Worker integration suite verifies permanent, temporary and expired
+bans, provider call counts and atomic ledger outcomes on both databases.
+
 Hosted Workers require both `AI` and `JOBS` bindings. Add `--ai` to each staging
 command that regenerates configuration, including `staging:deploy`, to enable
 Workers AI explicitly. The local test harness uses `AI_TEST_BASE_URL` with one
