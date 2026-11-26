@@ -193,6 +193,12 @@ configuration, isolation and evidence handling.
 
 ### Reconciled billing and credits
 
+New checkout requires both a mode-matched Stripe API key and the deployment's
+webhook signing secret. Incomplete configuration marks payments unavailable and
+disables paid pricing actions while keeping free signup available. The server
+rejects direct checkout before creating an order or contacting Stripe. Provider
+credentials, endpoint registration and signed delivery still require sandbox acceptance.
+
 Stripe defaults to test mode. Production billing requires explicit `STRIPE_MODE=live`,
 `APP_ENV=production`, HTTPS and matching live credentials. See
 [Payment modes](docs/PAYMENT-MODES.md) for isolated setup and rollback.

@@ -105,3 +105,4 @@ login were observed. See `docs/GOOGLE-ACCEPTANCE.md` for the sanitized evidence.
 | 77  | Composable capabilities and business navigation (#144)                         | done   |
 | 78  | Three independent project portability acceptance (#145)                        | done   |
 | 79  | Honor documented empty provider defaults (#152)                                | done   |
+| 80  | Reject checkout with incomplete Stripe fulfillment configuration (#153)        | done   |

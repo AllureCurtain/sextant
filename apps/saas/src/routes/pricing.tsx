@@ -61,8 +61,8 @@ function createCheckoutKey(productCode: string) {
 function Pricing() {
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const hydrated = useHydrated();
-  const checkoutReady = hydrated && !sessionPending;
   const { data: config } = useAppConfig();
+  const checkoutReady = hydrated && !sessionPending && config?.stripe === true;
   const navigate = useNavigate();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -144,6 +144,11 @@ function Pricing() {
         </section>
 
         <div className="mx-auto w-full max-w-4xl px-4 py-16">
+          {config?.stripe === false && (
+            <p role="status" className="mb-6 text-center text-sm text-ink-2">
+              Paid plans are currently unavailable. You can still create a free account.
+            </p>
+          )}
           <div className="grid max-w-2xl items-start gap-6 sm:grid-cols-2 mx-auto">
             {subscriptionPlans.map((plan) => (
               <PlanCard
@@ -218,7 +223,7 @@ interface PlanCardProps {
 }
 
 function PlanCard({ plan, highlighted, loading, ready, loggedIn, onCheckout }: PlanCardProps) {
-  const paid = Boolean(plan.stripePriceId);
+  const paid = plan.id !== "free";
   return (
     <Card
       className={
@@ -255,13 +260,15 @@ function PlanCard({ plan, highlighted, loading, ready, loggedIn, onCheckout }: P
             variant="primary"
             className="w-full"
             onClick={onCheckout}
-            disabled={loading || !ready}
+            disabled={loading || !ready || !plan.stripePriceId}
           >
             {loading
               ? "Redirecting…"
-              : loggedIn
-                ? plan.cta.label
-                : `Sign up & ${plan.cta.label.toLowerCase()}`}
+              : !plan.stripePriceId
+                ? "Unavailable"
+                : loggedIn
+                  ? plan.cta.label
+                  : `Sign up & ${plan.cta.label.toLowerCase()}`}
           </Button>
         ) : (
           <Link
@@ -278,7 +285,7 @@ function PlanCard({ plan, highlighted, loading, ready, loggedIn, onCheckout }: P
 
 /** Smaller horizontal card for one-time purchases (e.g. credit packs). */
 function CreditPackCard({ plan, loading, ready, loggedIn, onCheckout }: PlanCardProps) {
-  const paid = Boolean(plan.stripePriceId);
+  const paid = plan.id !== "free";
   return (
     <Card>
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -301,8 +308,18 @@ function CreditPackCard({ plan, loading, ready, loggedIn, onCheckout }: PlanCard
         </div>
         <div className="shrink-0 sm:self-center">
           {paid ? (
-            <Button variant="outline" onClick={onCheckout} disabled={loading || !ready}>
-              {loading ? "Redirecting…" : loggedIn ? plan.cta.label : `Sign up & buy`}
+            <Button
+              variant="outline"
+              onClick={onCheckout}
+              disabled={loading || !ready || !plan.stripePriceId}
+            >
+              {loading
+                ? "Redirecting…"
+                : !plan.stripePriceId
+                  ? "Unavailable"
+                  : loggedIn
+                    ? plan.cta.label
+                    : `Sign up & buy`}
             </Button>
           ) : (
             <Link

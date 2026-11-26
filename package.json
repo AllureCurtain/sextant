@@ -20,6 +20,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:integration": "node scripts/test-runtime.mjs integration",
+    "test:checkout:config": "node scripts/test-checkout-config.mjs",
+    "test:postgres:checkout:config": "node scripts/test-checkout-config.mjs --postgres",
     "test:e2e": "node scripts/test-runtime.mjs e2e",
     "test:auth:email": "node scripts/test-runtime.mjs auth-email",
     "test:auth:google": "node scripts/test-runtime.mjs auth-google",

@@ -10,14 +10,9 @@ export function getStripe(): Stripe {
   stripeMode(env);
   const options: Stripe.StripeConfig = { typescript: true, maxNetworkRetries: 2 };
   if (env.STRIPE_API_BASE_URL) {
+    // stripeMode validates the same endpoint before availability is advertised.
     const url = new URL(env.STRIPE_API_BASE_URL);
-    if (
-      env.APP_ENV !== "test" ||
-      !["localhost", "127.0.0.1"].includes(url.hostname) ||
-      url.protocol !== "http:"
-    )
-      throw new Error("Provider test endpoint is restricted to loopback in test mode");
-    Object.assign(options, { host: url.hostname, port: Number(url.port), protocol: "http" });
+    Object.assign(options, { host: url.hostname, port: Number(url.port || 80), protocol: "http" });
   }
   return new Stripe(env.STRIPE_SECRET_KEY, options);
 }

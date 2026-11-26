@@ -5,6 +5,10 @@ its first product, ReleaseKit. It separates executable regression coverage from
 hosted provider observations. Feature completeness is not a production capacity
 or commercial launch claim.
 
+The owner's existing-defaults audit is recorded in
+[default integration acceptance](DEFAULT-INTEGRATION-ACCEPTANCE.md). It prioritizes
+usable configuration and complete business flows over additional providers.
+
 ## Executable contracts
 
 | Area                                 | Covered behavior                                                                                                                                                                       | Evidence                                                                                                                      |
