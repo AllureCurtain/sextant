@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { PLAN_ENTITLEMENTS, planLimits, SIGNUP_CREDITS } from "./entitlements";
 import { buildPlans } from "./pricing";
 
@@ -19,3 +19,13 @@ test("published quotas share the enforceable plan policy", () => {
   }
   expect(plans[0].limits.credits).toBe(SIGNUP_CREDITS);
 });
+
+vi.mock("./commerce", async () => ({
+  commerce: (await import("../../../../tests/fixtures/template-commerce")).templateCommerce,
+}));
+vi.mock("@sextant/site-config", async (original) => ({
+  ...(await original<typeof import("@sextant/site-config")>()),
+  capabilities: (
+    await import("../../../../packages/site-config/src/capability-schema")
+  ).presetCapabilities("full"),
+}));

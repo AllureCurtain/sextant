@@ -85,8 +85,9 @@ test("already-configured template bindings and origins are replaced by structure
     r2_buckets: [{ binding: "BUCKET", bucket_name: settings.bucketName }],
     kv_namespaces: [{ binding: "KV", id: kvId }],
     vars: { PUBLIC_SITE_URL: settings.saasUrl, APP_ENV: "production" },
-    ai: { binding: "AI" },
+    ...(parseConfig(source).ai ? { ai: { binding: "AI" } } : {}),
   });
+  expect(configured.ai).toEqual(parseConfig(source).ai);
   const fresh = { ...parseConfig(source), kv_namespaces: undefined };
   expect(
     parseConfig(configureSaas(JSON.stringify(fresh), settings, { databaseId, kvId })).kv_namespaces,

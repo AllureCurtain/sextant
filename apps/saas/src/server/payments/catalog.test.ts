@@ -12,3 +12,13 @@ test("price mapping validates configured names, unique IDs and unavailable produ
   const products = await getCatalog();
   expect(products.every((p) => p.stripePriceId === null)).toBe(true);
 });
+
+vi.mock("../../config/commerce", async () => ({
+  commerce: (await import("../../../../../tests/fixtures/template-commerce")).templateCommerce,
+}));
+vi.mock("@sextant/site-config", async (original) => ({
+  ...(await original<typeof import("@sextant/site-config")>()),
+  capabilities: (
+    await import("../../../../../packages/site-config/src/capability-schema")
+  ).presetCapabilities("full"),
+}));

@@ -38,6 +38,8 @@ test("presets make modules explicit while retaining core account-mail infrastruc
 });
 test("business navigation extends app/account destinations without overriding builtin guards", () => {
   const config = structuredClone(siteConfig);
+  config.navigation.app = [];
+  config.navigation.account = [];
   config.navigation.app.push({ key: "business:projects", to: "/tools", label: "Projects" });
   config.navigation.account.push({
     key: "business:usage",

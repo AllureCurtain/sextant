@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { PRODUCTS, refundCredits } from "./products";
 import { checkoutRequestSchema } from "../server/api";
 
@@ -39,3 +39,13 @@ test("checkout accepts only known product codes; client price, amount and mode c
   ])
     expect(checkoutRequestSchema.safeParse(body).success).toBe(false);
 });
+
+vi.mock("./commerce", async () => ({
+  commerce: (await import("../../../../tests/fixtures/template-commerce")).templateCommerce,
+}));
+vi.mock("@sextant/site-config", async (original) => ({
+  ...(await original<typeof import("@sextant/site-config")>()),
+  capabilities: (
+    await import("../../../../packages/site-config/src/capability-schema")
+  ).presetCapabilities("full"),
+}));

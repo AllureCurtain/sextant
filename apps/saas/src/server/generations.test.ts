@@ -348,3 +348,10 @@ test("turning off AI settles an already queued task without inference or file wr
     capabilities.ai = original;
   }
 });
+
+vi.mock("@sextant/site-config", async (original) => ({
+  ...(await original<typeof import("@sextant/site-config")>()),
+  capabilities: (
+    await import("../../../../packages/site-config/src/capability-schema")
+  ).presetCapabilities("full"),
+}));

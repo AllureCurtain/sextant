@@ -51,6 +51,21 @@ test("configured modules govern direct API access, core auth and readiness", asy
       expect((await api(account, "keys", "POST", { name: `Key ${i}` })).status).toBe(201);
     expect((await api(account, "keys", "POST", { name: "Over limit" })).status).toBe(409);
   }
+  if (capabilities.files) {
+    const limits = (await balance(account)).limits;
+    const upload = () => {
+      const data = new FormData();
+      data.set("file", new Blob(["private fixture"]), "fixture.txt");
+      const headers = { ...account.headers };
+      delete headers["Content-Type"];
+      return fetch(`${origin}/api/files/upload`, { method: "POST", headers, body: data });
+    };
+    for (let i = 0; i < limits.storageFiles; i++) expect((await upload()).status).toBe(201);
+    expect((await upload()).status).toBe(409);
+    const outsider = await register();
+    const files = await api(account, "files").then((r) => r.json());
+    expect((await api(outsider, `files/${files.files[0].id}`)).status).toBe(404);
+  }
 });
 
 test("active configured products settle with the selected plan and invoice interval", async () => {

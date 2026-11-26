@@ -209,3 +209,5 @@ write coherent public module, catalog, homepage and navigation selections. The
 default `full` preserves the template demo. The saved plan and manifest record
 the selected preset, and `--resume` reuses it. Configure the resulting public
 files and add your own ordinary business routes; see [Capabilities](CAPABILITIES.md).
+
+Product presets also select portable CI suites; the full template keeps its demonstration regressions. Existing projects review `.github/workflows/ci.yml` separately when adopting this change.
