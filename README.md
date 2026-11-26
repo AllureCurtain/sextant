@@ -8,10 +8,11 @@ and a designated inbox. See [authentication acceptance](docs/AUTH-ACCEPTANCE.md)
 
 `pnpm test:auth:google` checks OAuth consent, signed callbacks and logout against
 a local controlled provider. Canceled sign-in returns a retryable login message.
-Hosted Google acceptance uses a dedicated staging client and user consent.
+Real Google consent, verified sessions, logout and repeat login passed on dedicated
+D1 staging on 2026-11-26; see [Google acceptance](docs/GOOGLE-ACCEPTANCE.md).
 OAuth failures include a support reference and safe stage records. Follow
 [hosted OAuth diagnostics](docs/OAUTH-TROUBLESHOOTING.md) to validate Google
-login later with an existing account on your own Cloudflare deployment.
+login with an existing account on your own Cloudflare deployment.
 SaaS configurations retain application records in Workers Logs for later lookup
 by that reference, subject to Cloudflare's retention and account limits.
 
@@ -36,7 +37,9 @@ The template includes durable AI tasks, account lifecycle, administrator workflo
 and newsletter synchronization. Acceptance records distinguish local contracts,
 hosted execution and observed delivery. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)
 records implemented capabilities, intentional differences and owner-dependent acceptance; [TODO](TODO.md)
-tracks remaining acceptance work. Hosted Google consent remains owner-deferred.
+tracks remaining acceptance work. [Hosted Google consent](docs/GOOGLE-ACCEPTANCE.md)
+passed with the owner on D1 staging, including logout protection and one signup
+credit grant across repeat login. The dedicated client remains in Testing mode.
 ReleaseKit is a [verified first-party adoption example](docs/RELEASEKIT-ADOPTION.md); Sextant's TanStarter alignment is
 the main template roadmap, independent of the product repository's CI account limits.
 

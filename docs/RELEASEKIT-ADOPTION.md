@@ -57,8 +57,10 @@ is separate from the completed TanStarter template comparison.
 
 A real sender, email verification/recovery, final domain/brand, operator contact,
 retention/support arrangements and external users' own releases remain launch
-work. Real Google consent remains owner-deferred in Sextant #23. Recurring usage,
-AI cost, customer demand and live billing have not been validated. Generated text
+work. Sextant #23 subsequently passed real Google acceptance on dedicated D1
+staging on 2026-11-26; see [Google evidence](GOOGLE-ACCEPTANCE.md). ReleaseKit
+still needs its own client/callback acceptance if offering Google sign-in.
+Recurring usage, AI cost, customer demand and live billing have not been validated. Generated text
 still needs editorial review: the audit's social drafts included source IDs in
 prose even though references also exist separately. One successful factual sample
 cannot establish model accuracy. No invented customer or commercial claim is made.

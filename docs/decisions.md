@@ -698,3 +698,17 @@ its response or a provider idempotency record aged out. Existing provider sessio
 remain authoritative. A private request-alias table preserves each UUID across resumed orders and is
 backfilled for existing orders. It is deleted with the account; payment amounts
 and retained financial records are unchanged.
+
+## 2026-11-26 — Retain isolated Google staging after owner acceptance (#23)
+
+The owner's real Google consent, verified session, single signup credit grant,
+logout protection and repeat login passed on dedicated D1 staging. This completes
+the deferred hosted acceptance recorded on 2026-11-22; isolated signed-provider
+CI coverage remains separate and enabled. See `GOOGLE-ACCEPTANCE.md` for evidence.
+
+Keep the dedicated client in External / Testing mode for continued owner testing,
+with no linked billing account and only identity/email/profile scopes. Secrets
+stay in ignored configuration and the dedicated D1 staging Worker. Production,
+PostgreSQL staging and ReleaseKit require their own Google acceptance if enabled.
+Retain the intentionally paused staging Cron configuration when deploying or
+rolling back OAuth; generic profile regeneration must not restore those schedules.

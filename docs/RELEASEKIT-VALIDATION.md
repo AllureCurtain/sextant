@@ -61,11 +61,13 @@ GitHub did not start the private product CI jobs, reporting an account billing o
 spending-limit problem. Local evidence cannot be described as a green remote CI
 run. No paid upgrade, billing change or branch-check bypass was performed.
 
-## Outstanding gates
+## Outstanding gates at the time of this run
 
 #57 stays active while the product PR awaits working CI and final acceptance.
 #56 still needs observed independent scheduled monitoring; a product Cron trigger
-is a different mechanism. #23 remains deferred for owner Google consent. Invited
+is a different mechanism. #23 was deferred for owner Google consent at this point;
+dedicated D1 staging subsequently passed on 2026-11-26, as recorded in
+[Google acceptance](GOOGLE-ACCEPTANCE.md). Invited
 users, product email delivery, operator/support/retention details, a reviewed name
 and domain, measured usage and explicit live billing remain product launch gates.
 No customer demand or revenue is established by this first-party exercise.
