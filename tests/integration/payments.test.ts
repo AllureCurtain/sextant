@@ -286,3 +286,185 @@ test("both Stripe cancellation representations persist without removing paid cre
     expect(await balance(account)).toMatchObject({ credits: 1010, plan: "pro", status: "active" });
   }
 });
+
+test("distinct subscription keys resume one pending order and one provider session", async () => {
+  const account = await register();
+  const orders = await Promise.all(Array.from({ length: 4 }, () => checkout(account, "pro")));
+  expect(new Set(orders.map((row) => row.orderId)).size).toBe(1);
+  expect(new Set(orders.map((row) => row.sessionId)).size).toBe(1);
+  const first = orders[0];
+  expect((await checkout(account, "pro", first.key)).orderId).toBe(first.orderId);
+  expect((await checkout(account, "pro")).orderId).toBe(first.orderId);
+  const oneTime = await checkout(account, "credit-pack");
+  expect(oneTime.orderId).not.toBe(first.orderId);
+  const sessions = (await provider("state")).sessions.filter(
+    (row: { metadata: { userId: string }; mode: string }) =>
+      row.metadata.userId === account.userId && row.mode === "subscription",
+  );
+  expect(sessions).toHaveLength(1);
+  const [row] = await sql(`SELECT created_at FROM billing_order WHERE id='${first.orderId}'`);
+  expect(sessions[0].expires_at).toBe(Math.floor(Number(row.created_at) / 1000) + 86400);
+  expect((await balance(account)).credits).toBe(10);
+});
+
+test("interrupted subscription creation resumes the reserved order with a new request key", async () => {
+  const account = await register();
+  await provider("checkout-failure", { enabled: true });
+  try {
+    expect(
+      (
+        await api(
+          account,
+          "checkout",
+          "POST",
+          { productCode: "pro" },
+          {
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+        )
+      ).status,
+    ).toBe(503);
+  } finally {
+    await provider("checkout-failure", { enabled: false });
+  }
+  const [reserved] = await sql(`SELECT id FROM billing_order WHERE user_id='${account.userId}'`);
+  expect((await checkout(account, "pro")).orderId).toBe(reserved.id);
+  expect(await sql(`SELECT id FROM billing_order WHERE user_id='${account.userId}'`)).toHaveLength(
+    1,
+  );
+});
+
+test("expired subscription checkout releases its slot; complete checkout waits for settlement", async () => {
+  const account = await register();
+  const first = await checkout(account, "pro");
+  const alias = await checkout(account, "pro");
+  await provider(`patch-session/${first.sessionId}`, { status: "expired", url: null });
+  expect(
+    (
+      await api(
+        account,
+        "checkout",
+        "POST",
+        { productCode: "pro" },
+        {
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+      )
+    ).status,
+  ).toBe(409);
+  const second = await checkout(account, "pro");
+  expect(second.orderId).not.toBe(first.orderId);
+  for (const key of [first.key, alias.key]) {
+    expect(
+      (await api(account, "checkout", "POST", { productCode: "pro" }, { "Idempotency-Key": key }))
+        .status,
+    ).toBe(409);
+    expect(
+      (
+        await api(
+          account,
+          "checkout",
+          "POST",
+          { productCode: "credit-pack" },
+          { "Idempotency-Key": key },
+        )
+      ).status,
+    ).toBe(409);
+  }
+
+  await provider(`complete/${second.sessionId}`, { deliver: false });
+  expect(
+    (
+      await api(
+        account,
+        "checkout",
+        "POST",
+        { productCode: "pro" },
+        {
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+      )
+    ).status,
+  ).toBe(409);
+  expect(
+    (await sql(`SELECT status FROM billing_order WHERE id='${second.orderId}'`))[0].status,
+  ).toBe("pending");
+});
+
+test.each(["unpaid", "paused"])(
+  "%s subscriptions deny another recurring checkout",
+  async (status) => {
+    const account = await register();
+    const order = await checkout(account, "pro");
+    const payment = await provider(`complete/${order.sessionId}`, {});
+    await provider(`subscription/${payment.subscriptionId}`, { status });
+    await emit("customer.subscription.updated", payment.subscriptionId);
+    expect(
+      (
+        await api(
+          account,
+          "checkout",
+          "POST",
+          { productCode: "pro" },
+          {
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+        )
+      ).status,
+    ).toBe(409);
+  },
+);
+
+test.each(["expired", "complete"])(
+  "aged ambiguous checkout resolves provider %s before releasing its slot",
+  async (status) => {
+    const account = await register();
+    const first = await checkout(account, "pro");
+    await provider(`patch-session/${first.sessionId}`, { status, url: null });
+    await sql(
+      `UPDATE billing_order SET created_at=${Date.now() - 25 * 3600000},checkout_session_id=NULL,checkout_url=NULL,status='creating' WHERE id='${first.orderId}'`,
+    );
+    expect(
+      (
+        await api(
+          account,
+          "checkout",
+          "POST",
+          { productCode: "pro" },
+          {
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+        )
+      ).status,
+    ).toBe(409);
+    expect(
+      (await sql(`SELECT status FROM billing_order WHERE id='${first.orderId}'`))[0].status,
+    ).toBe(status === "expired" ? "expired" : "creating");
+    const sessions = (await provider("state")).sessions.filter(
+      (row: { metadata: { userId: string } }) => row.metadata.userId === account.userId,
+    );
+    expect(sessions).toHaveLength(1);
+  },
+);
+
+test("an expired reservation with no provider session can start a fresh checkout", async () => {
+  const account = await register();
+  // A historical order that stopped after customer attachment but before session creation.
+  const pack = await checkout(account, "credit-pack");
+  const [{ customer_id: customerId }] = await sql(
+    `SELECT customer_id FROM billing_order WHERE id='${pack.orderId}'`,
+  );
+  const id = crypto.randomUUID();
+  const key = crypto.randomUUID();
+  const created = Date.now() - 25 * 3600000;
+  await sql(`INSERT INTO billing_order (id,user_id,request_key,product_code,product_name,amount_cents,currency,mode,credits,stripe_price_id,customer_id,created_at,updated_at)
+    VALUES ('${id}','${account.userId}','${key}','pro','Pro',1900,'usd','subscription',1000,'price_test_pro','${customerId}',${created},${created})`);
+  await sql(
+    `INSERT INTO checkout_request (id,user_id,request_key,order_id) VALUES ('${crypto.randomUUID()}','${account.userId}','${key}','${id}')`,
+  );
+  expect(
+    (await api(account, "checkout", "POST", { productCode: "pro" }, { "Idempotency-Key": key }))
+      .status,
+  ).toBe(409);
+  expect((await checkout(account, "pro")).orderId).not.toBe(id);
+});

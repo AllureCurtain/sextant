@@ -31,14 +31,8 @@ export async function createOrderCheckout(
   const provider = getProvider();
   const item = (await getCatalog()).find((item) => item.code === productCode);
   if (!item?.stripePriceId) throw new CheckoutConflict("Product is unavailable");
-  if (productCode === "pro") {
-    const existing = await store.orders.hasActiveSubscription(user.id);
-    const retry = await store.orders.findByRequest(user.id, requestKey);
-    if (existing && !retry)
-      throw new CheckoutConflict("Manage your existing subscription in the billing portal");
-  }
   const now = Date.now();
-  await store.orders.create({
+  const order = await store.orders.create({
     id: crypto.randomUUID(),
     userId: user.id,
     requestKey,
@@ -49,14 +43,44 @@ export async function createOrderCheckout(
     mode: item.mode,
     credits: item.credits,
     stripePriceId: item.stripePriceId,
+    checkoutExpiresAt: item.mode === "subscription" ? Math.floor(now / 1000) + 86400 : null,
     createdAt: now,
     updatedAt: now,
   });
-  const order = await store.orders.findByRequest(user.id, requestKey);
-  if (!order || order.productCode !== productCode)
+  if (!order) throw new CheckoutConflict("Manage your existing subscription in the billing portal");
+  if (order.productCode !== productCode)
     throw new CheckoutConflict("Idempotency key belongs to a different product");
   console.log(JSON.stringify({ requestId, orderId: order.id, action: "checkout" }));
-  if (order.checkoutUrl) return { url: order.checkoutUrl, orderId: order.id };
+  if (order.mode === "subscription") {
+    if (!["creating", "pending"].includes(order.status))
+      throw new CheckoutConflict(
+        "Checkout is closed. Review billing before starting a new request",
+      );
+    // One immutable expiry also fences delayed session creation after recovery.
+    const expired = Date.now() >= order.createdAt + 86400000;
+    if (order.checkoutSessionId || expired) {
+      const current = order.customerId
+        ? await provider.inspectCheckout({
+            orderId: order.id,
+            userId: user.id,
+            customerId: order.customerId,
+            sessionId: order.checkoutSessionId,
+          })
+        : null;
+      if (current?.status === "open" && current.url) return { url: current.url, orderId: order.id };
+      if (current?.status === "complete")
+        throw new CheckoutConflict("Payment is awaiting confirmation. Review your billing history");
+      if (current?.status === "expired" || (expired && !current)) {
+        await store.orders.expire(order.id, user.id);
+        throw new CheckoutConflict("Checkout expired. Start a new request to continue");
+      }
+      throw new Error("Checkout state unavailable");
+    }
+    if (Date.now() >= order.createdAt + 23 * 3600000)
+      throw new CheckoutConflict(
+        "Checkout recovery is waiting for its expiry. Retry after 24 hours from the original request",
+      );
+  } else if (order.checkoutUrl) return { url: order.checkoutUrl, orderId: order.id };
   if (order.mode !== "payment" && order.mode !== "subscription")
     throw new Error("Invalid catalogue mode");
   const row = await getOrCreateEntitlement(user.id);
@@ -75,6 +99,7 @@ export async function createOrderCheckout(
     customerId,
     successUrl: `${env.PUBLIC_SITE_URL}/dashboard?order=${order.id}`,
     cancelUrl: `${env.PUBLIC_SITE_URL}/dashboard?order=${order.id}&cancelled=1`,
+    ...(order.checkoutExpiresAt ? { expiresAt: order.checkoutExpiresAt } : {}),
   });
   await store.orders.markCheckout(order.id, checkout.sessionId, checkout.url);
   return { url: checkout.url, orderId: order.id };

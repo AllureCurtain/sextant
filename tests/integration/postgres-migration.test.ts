@@ -26,6 +26,25 @@ test.skipIf(process.env.SEXTANT_TEST_DATABASE !== "postgres")(
       await pool.query(
         `INSERT INTO "user" (id,name,email) VALUES ('legacy','Legacy','legacy@example.test'); INSERT INTO entitlement (user_id,credits,plan,status) VALUES ('legacy',37,'pro','active')`,
       );
+      const preAliasJournal = JSON.parse(
+        readFileSync(resolve(migrations, "meta/_journal.json"), "utf8"),
+      );
+      preAliasJournal.entries = preAliasJournal.entries.slice(
+        0,
+        preAliasJournal.entries.findIndex((entry: { tag: string }) =>
+          entry.tag.endsWith("checkout-request"),
+        ),
+      );
+      writeFileSync(resolve(legacy, "meta/_journal.json"), JSON.stringify(preAliasJournal));
+      for (const entry of preAliasJournal.entries)
+        copyFileSync(resolve(migrations, `${entry.tag}.sql`), resolve(legacy, `${entry.tag}.sql`));
+      await migratePostgres(instance.url, legacy);
+      await pool.query(
+        `INSERT INTO "user" (id,name,email) VALUES ('removed','Removed Fixture','removed@example.test');
+         INSERT INTO billing_order (id,user_id,request_key,product_code,product_name,amount_cents,currency,mode,credits,stripe_price_id,status,checkout_session_id,checkout_url,created_at,updated_at)
+         VALUES ('legacy-order','legacy','legacy-request','pro','Pro',1900,'usd','subscription',1000,'price_legacy','pending','cs_legacy','https://checkout.example.test/legacy',1,1),
+                ('orphan-order','removed','orphan-request','pro','Pro',1900,'usd','subscription',1000,'price_legacy','paid','cs_orphan',NULL,1,1); DELETE FROM "user" WHERE id='removed'`,
+      );
       await migratePostgres(instance.url);
       await migratePostgres(instance.url);
       expect(
@@ -42,12 +61,34 @@ test.skipIf(process.env.SEXTANT_TEST_DATABASE !== "postgres")(
           )
         ).rows,
       ).toEqual([{ amount: "37", kind: "opening", balance_after: "37" }]);
+      expect(
+        (await pool.query("SELECT user_id,request_key,order_id FROM checkout_request")).rows,
+      ).toEqual([{ user_id: "legacy", request_key: "legacy-request", order_id: "legacy-order" }]);
+      expect(
+        (
+          await pool.query(
+            "SELECT checkout_expires_at,checkout_session_id,checkout_url FROM billing_order WHERE id='legacy-order'",
+          )
+        ).rows,
+      ).toEqual([
+        {
+          checkout_expires_at: null,
+          checkout_session_id: "cs_legacy",
+          checkout_url: "https://checkout.example.test/legacy",
+        },
+      ]);
       await pool.query(
         "BEGIN; CREATE ROLE sextant_test_anon; GRANT SELECT ON ALL TABLES IN SCHEMA public TO sextant_test_anon; SET LOCAL ROLE sextant_test_anon",
       );
       expect((await pool.query('SELECT * FROM "user"')).rows).toHaveLength(0);
       expect((await pool.query("SELECT * FROM entitlement")).rows).toHaveLength(0);
+      expect((await pool.query("SELECT * FROM checkout_request")).rows).toHaveLength(0);
       await pool.query("ROLLBACK");
+      await pool.query(`DELETE FROM "user" WHERE id='legacy'`);
+      expect((await pool.query("SELECT * FROM checkout_request")).rows).toHaveLength(0);
+      expect(
+        (await pool.query("SELECT user_id FROM billing_order WHERE id='legacy-order'")).rows,
+      ).toEqual([{ user_id: null }]);
     } finally {
       await pool.end();
       await instance.close();

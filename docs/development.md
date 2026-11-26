@@ -1259,3 +1259,31 @@ retry/failure visibility. They do not log the message as a substitute for delive
 Resend requires its key and verified sender; local generated projects use the
 private `test` provider. Observed Resend inbox receipts do not establish Cloudflare
 delivery. The adopting owner must validate their sender and actual recipient flow.
+
+### Concurrent subscription checkout
+
+Subscription checkout atomically reserves or resumes one `creating`/`pending`
+order per account. Concurrent UUID request keys reuse that order and its provider
+idempotency key. Request aliases persist every supplied UUID so an old key cannot
+create a different checkout after expiry; the migration backfills original keys.
+Nonterminal subscriptions, including `unpaid` and `paused`,
+require the billing portal; one-time credit packs remain independently purchasable.
+An existing checkout is retrieved from Stripe before returning its URL. Completed
+checkout waits for signed settlement; expired checkout frees the reservation and
+returns 409, after which the caller starts a new request key.
+
+Subscription sessions have an immutable expiry 24 hours after order creation.
+Interrupted creation can resume with any new key during the first 23 hours.
+During the last hour, callers wait for expiry instead of risking a new session
+outside Stripe's allowed expiry range. After expiry, recovery retrieves a known
+session or searches up to 1,000 customer sessions for the order's metadata before
+releasing an unresolved reservation. Provider errors or incomplete search fail
+closed; an operator must reconcile larger histories. Already completed payment
+never frees a subscription slot just because a webhook is delayed. Legacy
+sessions use their actual provider status and expiry; a nullable expiry column
+preserves their original creation parameters on idempotent retries.
+
+The upgrade backfills request aliases for owned orders and leaves existing
+checkout parameters unchanged. It does not merge or cancel duplicate provider
+sessions created before the fix. Reconcile any such historical duplicates in the
+provider dashboard before enabling recurring purchases for those accounts.

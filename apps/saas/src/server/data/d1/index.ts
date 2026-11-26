@@ -1,3 +1,4 @@
+import { requireD1 } from "./binding";
 import { paymentAlertStore } from "./payment-alerts";
 
 import { AVATAR_PREFIX } from "../../avatar";
@@ -159,10 +160,6 @@ export function createD1Store(): AppStore {
         db.query.billingOrder.findFirst({
           where: and(eq(s.billingOrder.id, id), eq(s.billingOrder.userId, userId)),
         }),
-      findByRequest: (userId, requestKey) =>
-        db.query.billingOrder.findFirst({
-          where: and(eq(s.billingOrder.userId, userId), eq(s.billingOrder.requestKey, requestKey)),
-        }),
       list: (userId) =>
         db
           .select()
@@ -170,23 +167,91 @@ export function createD1Store(): AppStore {
           .where(eq(s.billingOrder.userId, userId))
           .orderBy(desc(s.billingOrder.createdAt))
           .limit(50),
-      async hasActiveSubscription(userId) {
-        return Boolean(
-          await db.query.billingSubscription.findFirst({
-            where: and(
-              eq(s.billingSubscription.userId, userId),
-              inArray(s.billingSubscription.status, [
-                "active",
-                "trialing",
-                "past_due",
-                "incomplete",
-              ]),
-            ),
-          }),
-        );
-      },
       async create(input) {
-        await db.insert(s.billingOrder).values(input).onConflictDoNothing();
+        const binding = requireD1();
+        await binding.batch([
+          binding
+            .prepare(
+              `INSERT INTO billing_order
+            (id,user_id,request_key,product_code,product_name,amount_cents,currency,mode,credits,stripe_price_id,checkout_expires_at,created_at,updated_at)
+            SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?
+            WHERE NOT EXISTS (SELECT 1 FROM checkout_request WHERE user_id=? AND request_key=?)
+            AND (? <> 'subscription' OR (
+              NOT EXISTS (SELECT 1 FROM billing_subscription WHERE user_id=? AND status NOT IN ('canceled','incomplete_expired'))
+              AND NOT EXISTS (SELECT 1 FROM billing_order WHERE user_id=? AND mode='subscription' AND status IN ('creating','pending'))
+            )) ON CONFLICT DO NOTHING`,
+            )
+            .bind(
+              input.id,
+              input.userId,
+              input.requestKey,
+              input.productCode,
+              input.productName,
+              input.amountCents,
+              input.currency,
+              input.mode,
+              input.credits,
+              input.stripePriceId,
+              input.checkoutExpiresAt,
+              input.createdAt,
+              input.updatedAt,
+              input.userId,
+              input.requestKey,
+              input.mode,
+              input.userId,
+              input.userId,
+            ),
+          binding
+            .prepare(
+              `INSERT INTO checkout_request (id,user_id,request_key,order_id)
+            SELECT ?,?,?,id FROM billing_order WHERE user_id=?
+            AND (request_key=? OR (?='subscription' AND mode='subscription' AND status IN ('creating','pending')))
+            ORDER BY CASE WHEN request_key=? THEN 0 ELSE 1 END,created_at,id LIMIT 1
+            ON CONFLICT(user_id,request_key) DO NOTHING`,
+            )
+            .bind(
+              crypto.randomUUID(),
+              input.userId,
+              input.requestKey,
+              input.userId,
+              input.requestKey,
+              input.mode,
+              input.requestKey,
+            ),
+        ]);
+        if (
+          input.mode === "subscription" &&
+          (await db.query.billingSubscription.findFirst({
+            where: and(
+              eq(s.billingSubscription.userId, input.userId),
+              sql`${s.billingSubscription.status} NOT IN ('canceled','incomplete_expired')`,
+            ),
+          }))
+        )
+          return undefined;
+        const alias = await db.query.checkoutRequest.findFirst({
+          where: and(
+            eq(s.checkoutRequest.userId, input.userId),
+            eq(s.checkoutRequest.requestKey, input.requestKey),
+          ),
+        });
+        return alias
+          ? db.query.billingOrder.findFirst({ where: eq(s.billingOrder.id, alias.orderId) })
+          : undefined;
+      },
+      async expire(id, userId) {
+        await db
+          .update(s.billingOrder)
+          .set({ status: "expired", updatedAt: Date.now() })
+          .where(
+            and(
+              eq(s.billingOrder.id, id),
+              eq(s.billingOrder.userId, userId),
+              inArray(s.billingOrder.status, ["creating", "pending"]),
+              isNull(s.billingOrder.initialSettlementKey),
+              isNull(s.billingOrder.subscriptionId),
+            ),
+          );
       },
       async attachCustomer(userId, orderId, customerId) {
         await db

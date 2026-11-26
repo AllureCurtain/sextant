@@ -297,6 +297,7 @@ export const billingOrder = sqliteTable(
     mode: text("mode").notNull(),
     credits: integer("credits").notNull(),
     stripePriceId: text("stripe_price_id").notNull(),
+    checkoutExpiresAt: integer("checkout_expires_at"),
     status: text("status").default("creating").notNull(),
     customerId: text("customer_id"),
     checkoutSessionId: text("checkout_session_id").unique(),
@@ -408,4 +409,20 @@ export const paymentAlert = sqliteTable(
     createdAt: integer("created_at").notNull(),
   },
   (table) => [index("payment_alert_due_idx").on(table.status, table.availableAt)],
+);
+
+/** Request aliases preserve idempotency when concurrent callers resume one order. */
+export const checkoutRequest = sqliteTable(
+  "checkout_request",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    requestKey: text("request_key").notNull(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => billingOrder.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("checkout_request_user_key").on(t.userId, t.requestKey)],
 );

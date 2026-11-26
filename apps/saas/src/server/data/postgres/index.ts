@@ -159,10 +159,6 @@ export function createPostgresStore(): AppStore {
         db.query.billingOrder.findFirst({
           where: and(eq(s.billingOrder.id, id), eq(s.billingOrder.userId, userId)),
         }),
-      findByRequest: (userId, requestKey) =>
-        db.query.billingOrder.findFirst({
-          where: and(eq(s.billingOrder.userId, userId), eq(s.billingOrder.requestKey, requestKey)),
-        }),
       list: (userId) =>
         db
           .select()
@@ -170,23 +166,65 @@ export function createPostgresStore(): AppStore {
           .where(eq(s.billingOrder.userId, userId))
           .orderBy(desc(s.billingOrder.createdAt))
           .limit(50),
-      async hasActiveSubscription(userId) {
-        return Boolean(
-          await db.query.billingSubscription.findFirst({
-            where: and(
-              eq(s.billingSubscription.userId, userId),
-              inArray(s.billingSubscription.status, [
-                "active",
-                "trialing",
-                "past_due",
-                "incomplete",
-              ]),
-            ),
-          }),
-        );
-      },
       async create(input) {
-        await db.insert(s.billingOrder).values(input).onConflictDoNothing();
+        return db.transaction(async (tx) => {
+          await tx.execute(
+            sql`SELECT pg_advisory_xact_lock(hashtextextended(${`checkout:${input.userId}`},0))`,
+          );
+          if (input.mode === "subscription") {
+            const active = await tx.query.billingSubscription.findFirst({
+              where: and(
+                eq(s.billingSubscription.userId, input.userId),
+                sql`${s.billingSubscription.status} NOT IN ('canceled','incomplete_expired')`,
+              ),
+            });
+            if (active) return undefined;
+          }
+          const alias = await tx.query.checkoutRequest.findFirst({
+            where: and(
+              eq(s.checkoutRequest.userId, input.userId),
+              eq(s.checkoutRequest.requestKey, input.requestKey),
+            ),
+          });
+          if (alias)
+            return tx.query.billingOrder.findFirst({ where: eq(s.billingOrder.id, alias.orderId) });
+          const remember = async (row: typeof s.billingOrder.$inferSelect) => {
+            await tx.insert(s.checkoutRequest).values({
+              id: crypto.randomUUID(),
+              userId: input.userId,
+              requestKey: input.requestKey,
+              orderId: row.id,
+            });
+            return row;
+          };
+          if (input.mode === "subscription") {
+            const pending = await tx.query.billingOrder.findFirst({
+              where: and(
+                eq(s.billingOrder.userId, input.userId),
+                eq(s.billingOrder.mode, "subscription"),
+                inArray(s.billingOrder.status, ["creating", "pending"]),
+              ),
+              orderBy: s.billingOrder.createdAt,
+            });
+            if (pending) return remember(pending);
+          }
+          const [row] = await tx.insert(s.billingOrder).values(input).returning();
+          return remember(row);
+        });
+      },
+      async expire(id, userId) {
+        await db
+          .update(s.billingOrder)
+          .set({ status: "expired", updatedAt: Date.now() })
+          .where(
+            and(
+              eq(s.billingOrder.id, id),
+              eq(s.billingOrder.userId, userId),
+              inArray(s.billingOrder.status, ["creating", "pending"]),
+              isNull(s.billingOrder.initialSettlementKey),
+              isNull(s.billingOrder.subscriptionId),
+            ),
+          );
       },
       async attachCustomer(userId, orderId, customerId) {
         await db

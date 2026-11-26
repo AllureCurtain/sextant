@@ -96,6 +96,7 @@ export interface OrderRecord {
   mode: string;
   credits: number;
   stripePriceId: string;
+  checkoutExpiresAt: number | null;
   status: string;
   customerId: string | null;
   checkoutSessionId: string | null;
@@ -113,7 +114,8 @@ export type NewOrder = Omit<
   | "checkoutUrl"
   | "subscriptionId"
   | "initialSettlementKey"
->;
+  | "userId"
+> & { userId: string };
 export interface LedgerRecord {
   id: string;
   userId: string | null;
@@ -257,10 +259,10 @@ export interface AppStore {
   };
   orders: {
     findOwned(id: string, userId: string): Promise<OrderRecord | undefined>;
-    findByRequest(userId: string, requestKey: string): Promise<OrderRecord | undefined>;
     list(userId: string): Promise<OrderRecord[]>;
-    hasActiveSubscription(userId: string): Promise<boolean>;
-    create(input: NewOrder): Promise<void>;
+    /** Atomically reserve or resume one pending subscription order per account. */
+    create(input: NewOrder): Promise<OrderRecord | undefined>;
+    expire(id: string, userId: string): Promise<void>;
     attachCustomer(userId: string, orderId: string, customerId: string): Promise<void>;
     markCheckout(id: string, sessionId: string, url: string): Promise<void>;
   };

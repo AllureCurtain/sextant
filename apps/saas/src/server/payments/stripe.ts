@@ -124,6 +124,7 @@ export const stripeProvider: PaymentProvider = {
         line_items: [{ price: params.priceId, quantity: 1 }],
         success_url: params.successUrl,
         cancel_url: params.cancelUrl,
+        ...(params.expiresAt ? { expires_at: params.expiresAt } : {}),
         allowed_payment_method_types: ["card"],
         metadata,
         ...(params.mode === "subscription"
@@ -135,6 +136,40 @@ export const stripeProvider: PaymentProvider = {
     testObject(session);
     if (!session.url) throw new Error("Checkout URL missing");
     return { url: session.url, sessionId: session.id };
+  },
+  async inspectCheckout(params) {
+    const stripe = getStripe();
+    let session: Stripe.Checkout.Session | undefined;
+    if (params.sessionId) session = await stripe.checkout.sessions.retrieve(params.sessionId);
+    else {
+      // Recover a lost create acknowledgement after the idempotency window.
+      // Exhaust the bounded customer history before declaring a session absent.
+      let after: string | undefined;
+      for (let page = 0; page < 10; page++) {
+        const rows = await stripe.checkout.sessions.list({
+          customer: params.customerId,
+          limit: 100,
+          ...(after ? { starting_after: after } : {}),
+        });
+        session = rows.data.find((row) => row.metadata?.orderId === params.orderId);
+        if (session || !rows.has_more) break;
+        after = rows.data.at(-1)?.id;
+        if (!after || page === 9) throw new Error("Checkout history requires reconciliation");
+      }
+    }
+    if (!session) return null;
+    testObject(session);
+    if (
+      foreignOrigin(session.metadata) ||
+      session.metadata?.orderId !== params.orderId ||
+      session.metadata?.userId !== params.userId ||
+      ref(session.customer) !== params.customerId ||
+      !session.status
+    )
+      throw new Error("Checkout ownership mismatch");
+    if (session.status === "open" || session.status === "complete" || session.status === "expired")
+      return { status: session.status as "open" | "complete" | "expired", url: session.url };
+    throw new Error("Unsupported checkout status");
   },
   async createPortal({ customerId, returnUrl }) {
     const portal = await getStripe().billingPortal.sessions.create({
