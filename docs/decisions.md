@@ -723,3 +723,13 @@ owner and entitlement while checking usage and inserting. API keys count only
 unrevoked rows. File limits include unfinished and deleting rows, including AI
 outputs. Downgrades never delete resources. Existing explicit storage overrides
 remain ceilings and must be removed to expose larger paid-plan capacity.
+
+## 2026-11-26 — Explicit Stripe payment mode (#141)
+
+Keep test as the default. Live requires explicit mode, production environment,
+HTTPS and matching live credentials; reject Stripe doubles on that path.
+Validate canonical resources and signed event/object modes before accounting.
+A valid signature from the wrong mode is a verification failure, not an event to
+process or deduplicate. Keep test and live deployments, data and signing secrets
+isolated. Local signed fixtures verify the new contract without activating or
+charging a live account.

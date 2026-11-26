@@ -156,6 +156,7 @@ const vars = {
   EMAIL_PROVIDER: emailAcceptance ? "resend" : "test",
   REQUIRE_EMAIL_VERIFICATION: emailAcceptance ? "true" : "false",
   PAYMENT_PROVIDER: "stripe",
+  STRIPE_MODE: "test",
 };
 writeJson(saasConfig, {
   name: `${prefix}-saas`,

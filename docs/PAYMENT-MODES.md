@@ -1,0 +1,58 @@
+# Stripe payment modes
+
+Payment mode is an explicit server deployment choice. `STRIPE_MODE=test` is the
+default, including when the variable is absent. Both secret and restricted keys
+are supported, provided their prefix matches the selected mode. Invalid modes,
+missing/mismatched keys and mixed canonical resources fail closed. Public config
+reports Stripe unavailable when its mode/key configuration is invalid.
+
+`STRIPE_MODE=live` additionally requires `APP_ENV=production`, an HTTPS public
+origin and no `STRIPE_API_BASE_URL`. Local development, staging acceptance and
+provider doubles cannot select live mode. Staging/test harnesses explicitly pin
+`test`. The webhook signature remains mandatory in both modes; a correctly
+signed event with the wrong mode returns 400 before any accounting effects.
+
+## Operator production setup
+
+1. Finish the test-mode purchase, renewal, cancellation, refund, ownership and
+   replay checks. Confirm the catalog amounts, currency, credits and intervals.
+2. Prepare a dedicated production deployment and database. Do not switch an
+   existing test database in place: Stripe customer, price, session and
+   subscription identifiers belong to their original mode. Preserve test staging
+   for future acceptance. Apply the schema migrations to production.
+3. In the owner's Stripe production account, create the matching live catalog
+   and production webhook endpoint. Configure the event list documented in
+   `development.md`. Use that endpoint's own signing secret, never a test/CLI
+   endpoint secret. Confirm the production billing portal configuration.
+4. Set production secrets and price IDs in the Worker, plus `STRIPE_MODE=live`,
+   `APP_ENV=production` and the exact HTTPS `PUBLIC_SITE_URL`. Omit the provider
+   double URL. Keep all secret values outside Git and browser configuration.
+5. Review readiness, checkout returns, webhook delivery visibility, integer
+   accounting and operational recovery. The owner then separately authorizes a
+   real purchase/refund acceptance if desired. Code fixture success does not
+   establish real card processing or commercial readiness.
+
+## Rollback
+
+Deploy the last known-good application revision while preserving its production
+mode, keys, database and webhook endpoint. Keep handling existing live events
+so retries, refunds and renewals can reconcile. Never change a live database to
+test mode as a rollback: it will reject production events and cannot use its
+live customer references. If payment writes must stop, use the provider's
+checkout controls and record/reconcile pending events before resuming. Preserve
+financial records and provider event history; do not delete them to clear an
+error. Mode mismatches require correcting configuration, then replaying the
+original provider event after the matching endpoint is restored.
+
+## Verification boundary
+
+Unit tests cover explicit mode selection, production-only restrictions, key
+prefixes and canonical resource mismatch. Real local HMAC signatures exercise
+valid, invalid and mixed-mode webhook envelopes for test and live fixtures.
+Worker integration verifies a rejected signed live-mode event leaves no event
+marker or credit grant in a test deployment and that a subsequent matching event
+settles once. These fixtures initiate no live API requests or charges.
+
+On 2026-11-26, 312 unit tests and both complete Worker integration suites passed
+(93 passed / 8 environment-specific skips per adapter). Format, lint, typecheck
+and SaaS build passed; lint retains two unrelated pre-existing warnings.

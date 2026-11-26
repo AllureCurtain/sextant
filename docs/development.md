@@ -82,6 +82,7 @@ SaaS app (see `apps/saas/.dev.vars.example` for names and comments):
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`  | Google OAuth login                                                                                |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`  | GitHub OAuth login (optional)                                                                     |
 | `REQUIRE_EMAIL_VERIFICATION`                 | Set to `"true"` to require email verification before login (optional, default off)                |
+| `STRIPE_MODE`                                | `test` (default) or explicit `live`; live requires a production HTTPS deployment                  |
 | `STRIPE_SECRET_KEY`                          | Stripe API (test mode keys while developing)                                                      |
 | `STRIPE_WEBHOOK_SECRET`                      | Stripe webhook signature verification                                                             |
 | `STRIPE_PRICE_ID`                            | Recurring price id for the Pro plan — served to the client via `/api/config`                      |
@@ -103,7 +104,7 @@ Never commit real values. Never print a secret in logs.
 The SaaS app ships with:
 
 - **Auth** — Better Auth (email/password + Google/GitHub OAuth), sessions on the selected D1 or PostgreSQL database
-- **Billing** — Stripe checkout, billing portal, webhook → entitlement (test mode)
+- **Billing** — Stripe checkout, billing portal, webhook → entitlement (test by default)
 - **Usage credits** — integer balances, paywalled action consumes 1 credit
 - **API keys** — `sk_live_` + 32 hex, SHA-256 hashed, Bearer auth on `/api/credits/consume`
 - **Usage history** — `usage_event` table, last 50 actions in settings
@@ -1328,3 +1329,13 @@ already-expired order. Clients may discard the old UUID for the next user attemp
 only on that explicit flag. Provider/network failures, product-key mismatch and
 completed or existing subscriptions preserve the key. The pricing page follows
 this contract and never automatically starts another payment request.
+
+## Stripe payment modes
+
+`STRIPE_MODE` defaults to `test`; live keys never enable live mode implicitly.
+`live` requires `APP_ENV=production`, an HTTPS public origin, a matching live
+secret/restricted key and no Stripe provider-double endpoint. Staging/local
+acceptance pins test mode. Canonical provider objects and verified events must
+match the selected mode before reconciliation. See [Payment modes](PAYMENT-MODES.md)
+for the production setup and rollback procedure. Implementation fixtures prove
+the contracts only; no live charge or production activation is part of acceptance.

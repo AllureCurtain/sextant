@@ -66,6 +66,8 @@ export interface Env {
   GITHUB_CLIENT_SECRET: string;
   /** Set to "true" to require email verification before sign-in (default off). */
   REQUIRE_EMAIL_VERIFICATION?: string;
+  /** Defaults to test; live additionally requires APP_ENV=production and HTTPS. */
+  STRIPE_MODE?: string;
   STRIPE_SECRET_KEY: string;
   /** Loopback-only Stripe double; rejected unless APP_ENV=test. */
   STRIPE_API_BASE_URL?: string;

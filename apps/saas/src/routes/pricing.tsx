@@ -21,11 +21,11 @@ export const Route = createFileRoute("/pricing")({ component: Pricing });
 const PRICING_FAQ = [
   {
     q: "Is this a subscription?",
-    a: "Pro is a monthly Stripe subscription in test mode; the credit pack is a one-time payment. For a real deployment you can swap price IDs or intervals — the checkout and webhook plumbing stays the same.",
+    a: "Pro is a monthly Stripe subscription; the credit pack is a one-time payment. The template defaults to test payments. Production payment mode is configured by the site owner.",
   },
   {
     q: "Can I get a refund?",
-    a: "Stripe runs in test mode. Refunds reverse credits in proportion to the refunded amount. Spent credits become a credit debt, repaid by future purchases. Canceling a subscription keeps previously purchased credits.",
+    a: "Refunds reverse credits in proportion to the refunded amount. Spent credits become a credit debt, repaid by future purchases. Canceling a subscription keeps previously purchased credits.",
   },
   {
     q: "What payment methods do you accept?",
@@ -115,7 +115,7 @@ function Pricing() {
           />
           <div className="relative mx-auto max-w-4xl px-4 pt-32 pb-14 text-center sm:pt-36">
             <p className="rise hb-panel hb-border hb-ink-2 inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-medium backdrop-blur-sm">
-              Test mode — no real charges
+              {config?.paymentMode === "test" ? "Test mode — no real charges" : "Choose your plan"}
             </p>
             <h1 className="rise stagger-1 hb-ink-1 mt-6 text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
               Simple, honest pricing

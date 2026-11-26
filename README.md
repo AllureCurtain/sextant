@@ -189,6 +189,10 @@ configuration, isolation and evidence handling.
 
 ### Reconciled billing and credits
 
+Stripe defaults to test mode. Production billing requires explicit `STRIPE_MODE=live`,
+`APP_ENV=production`, HTTPS and matching live credentials. See
+[Payment modes](docs/PAYMENT-MODES.md) for isolated setup and rollback.
+
 The server owns the USD 9 / 100-credit pack and USD 19 monthly Pro product.
 Plan limits in `apps/saas/src/config/entitlements.ts` drive pricing and atomic
 backend enforcement: Free has 2 active API keys / 100 MiB / 100 files; Pro has

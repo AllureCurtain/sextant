@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { assertStripeMode, stripeMode } from "./config";
 import { getEnv } from "../env";
 import type { PaymentProvider, Settlement, SubscriptionSnapshot } from "./types";
 import { WebhookVerificationError } from "./types";
@@ -6,8 +7,7 @@ import { WebhookVerificationError } from "./types";
 /** SDK-bundled API version is used for all canonical resource retrievals. */
 export function getStripe(): Stripe {
   const env = getEnv();
-  if (!/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY ?? ""))
-    throw new Error("Stripe test key required");
+  stripeMode(env);
   const options: Stripe.StripeConfig = { typescript: true, maxNetworkRetries: 2 };
   if (env.STRIPE_API_BASE_URL) {
     const url = new URL(env.STRIPE_API_BASE_URL);
@@ -23,9 +23,7 @@ export function getStripe(): Stripe {
 }
 const ref = (value: string | { id: string } | null | undefined) =>
   typeof value === "string" ? value : (value?.id ?? "");
-const testObject = (item: { livemode: boolean }) => {
-  if (item.livemode) throw new Error("Live Stripe object rejected");
-};
+const configuredObject = (item: { livemode: boolean }) => assertStripeMode(item, getEnv());
 const foreignOrigin = (metadata: Stripe.Metadata | null | undefined) =>
   Boolean(
     (metadata?.application && metadata.application !== "sextant") ||
@@ -34,9 +32,10 @@ const foreignOrigin = (metadata: Stripe.Metadata | null | undefined) =>
 
 async function subscriptionSnapshot(id: string): Promise<SubscriptionSnapshot | null> {
   const subscription = await getStripe().subscriptions.retrieve(id);
-  testObject(subscription);
+  configuredObject(subscription);
   if (foreignOrigin(subscription.metadata)) return null;
   const item = subscription.items.data[0];
+  if (item) configuredObject(item.price);
   if (subscription.items.data.length !== 1 || subscription.items.has_more)
     throw new Error("Unsupported subscription items");
   return {
@@ -64,7 +63,7 @@ async function settlement(
   const intent = await getStripe().paymentIntents.retrieve(paymentIntentId, {
     expand: ["latest_charge"],
   });
-  testObject(intent);
+  configuredObject(intent);
   if (
     intent.status !== "succeeded" ||
     intent.amount_received !== amountCents ||
@@ -72,6 +71,7 @@ async function settlement(
   )
     throw new Error("Payment is not settled for the expected amount");
   const charge = typeof intent.latest_charge === "object" ? intent.latest_charge : null;
+  if (charge) configuredObject(charge);
   return {
     id,
     invoiceId,
@@ -93,13 +93,13 @@ export const stripeProvider: PaymentProvider = {
       },
       { idempotencyKey: `customer:${getEnv().PUBLIC_SITE_URL}:${userId}` },
     );
-    testObject(customer);
+    configuredObject(customer);
     return { customerId: customer.id };
   },
   async createCheckout(params) {
     const stripe = getStripe();
     const price = await stripe.prices.retrieve(params.priceId);
-    testObject(price);
+    configuredObject(price);
     if (
       !price.active ||
       price.currency !== params.currency ||
@@ -133,7 +133,7 @@ export const stripeProvider: PaymentProvider = {
       },
       { idempotencyKey: `checkout:${params.orderId}` },
     );
-    testObject(session);
+    configuredObject(session);
     if (!session.url) throw new Error("Checkout URL missing");
     return { url: session.url, sessionId: session.id };
   },
@@ -158,7 +158,7 @@ export const stripeProvider: PaymentProvider = {
       }
     }
     if (!session) return null;
-    testObject(session);
+    configuredObject(session);
     if (
       foreignOrigin(session.metadata) ||
       session.metadata?.orderId !== params.orderId ||
@@ -176,6 +176,7 @@ export const stripeProvider: PaymentProvider = {
       customer: customerId,
       return_url: returnUrl,
     });
+    configuredObject(portal);
     return { url: portal.url };
   },
   async handleWebhook(request) {
@@ -192,16 +193,22 @@ export const stripeProvider: PaymentProvider = {
     } catch {
       throw new WebhookVerificationError();
     }
-    testObject(event);
+    try {
+      configuredObject(event);
+      if ("livemode" in event.data.object) configuredObject(event.data.object);
+    } catch {
+      throw new WebhookVerificationError();
+    }
     const base = { id: event.id, type: event.type, created: event.created };
     const objectId = "id" in event.data.object ? String(event.data.object.id) : "";
     if (event.type.startsWith("checkout.session.")) {
       const session = await stripe.checkout.sessions.retrieve(objectId);
-      testObject(session);
+      configuredObject(session);
       if (foreignOrigin(session.metadata) || !session.metadata?.orderId)
         return { ...base, action: "ignore" };
       const items = await stripe.checkout.sessions.listLineItems(session.id, { limit: 2 });
       if (items.data.length !== 1 || items.has_more) throw new Error("Unexpected checkout items");
+      if (items.data[0].price) configuredObject(items.data[0].price);
       const paid = session.status === "complete" && session.payment_status === "paid";
       const paymentIntentId = ref(session.payment_intent);
       return {
@@ -245,7 +252,7 @@ export const stripeProvider: PaymentProvider = {
       ["invoice.paid", "invoice.payment_succeeded", "invoice.payment_failed"].includes(event.type)
     ) {
       const invoice = await stripe.invoices.retrieve(objectId);
-      testObject(invoice);
+      configuredObject(invoice);
       const subscriptionId = ref(invoice.parent?.subscription_details?.subscription);
       if (!subscriptionId) return { ...base, action: "ignore" };
       const subscription = await subscriptionSnapshot(subscriptionId);
@@ -255,6 +262,7 @@ export const stripeProvider: PaymentProvider = {
       const payments = paid
         ? await stripe.invoicePayments.list({ invoice: invoice.id, limit: 2 })
         : null;
+      for (const payment of payments?.data ?? []) configuredObject(payment);
       const paymentIntentId = ref(
         payments?.data.find((payment) => payment.status === "paid")?.payment.payment_intent,
       );
@@ -290,7 +298,7 @@ export const stripeProvider: PaymentProvider = {
     }
     if (event.type === "charge.refunded") {
       const charge = await stripe.charges.retrieve(objectId);
-      testObject(charge);
+      configuredObject(charge);
       if (foreignOrigin(charge.metadata)) return { ...base, action: "ignore" };
       return {
         ...base,
