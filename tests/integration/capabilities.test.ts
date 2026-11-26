@@ -29,6 +29,12 @@ test("configured modules govern direct API access, core auth and readiness", asy
   ]) {
     const module = apiCapability(`/api/${path}`)!;
     if (!capabilities[module]) {
+      const anonymous = await fetch(`${origin}/api/${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        ...(method === "POST" ? { body: "{}" } : {}),
+      });
+      expect(anonymous.status, `anonymous ${path}`).toBe(404);
       const response = await api(account, path, method, method === "POST" ? {} : undefined);
       expect(response.status, path).toBe(404);
       expect(await response.json()).toEqual({ error: "feature unavailable" });
@@ -65,6 +71,7 @@ test("active configured products settle with the selected plan and invoice inter
     });
     if (product.mode === "subscription") {
       expect((await balance(account)).plan).toBe(product.planId);
+      expect((await balance(account)).limits.apiKeys).toBe(commerce.plans[product.planId!].apiKeys);
       const renewal = await provider(`renew/${paid.subscriptionId}`, { deliver: false });
       await emit("invoice.paid", renewal.invoiceId);
       await emit("invoice.payment_succeeded", renewal.invoiceId);
