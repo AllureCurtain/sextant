@@ -106,16 +106,33 @@ test("publisher failure leaves a durable job and scheduled maintenance republish
   expect(JSON.stringify(log.mock.calls)).not.toContain("private");
   log.mockRestore();
 });
-test("concurrent deliveries acquire one lease and replay cannot resend a completed message", async () => {
+test.each(["resend", ""])(
+  "email provider %j acquires one lease and never resends a completed message",
+  async (provider) => {
+    env.EMAIL_PROVIDER = provider;
+    await enqueueMail(mail);
+    const job = saved();
+    await Promise.all([processJob(job.id), processJob(job.id)]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][2]).toBe(`sextant-email/${job.id}`);
+    expect(saved().status).toBe("sent");
+    expect(saved()).not.toHaveProperty("mail");
+    expect(await processJob(job.id)).toBe("ack");
+    expect(send).toHaveBeenCalledTimes(1);
+  },
+);
+test("blank email selection retains Resend and does not redirect pending mail after a provider change", async () => {
+  env.EMAIL_PROVIDER = "";
   await enqueueMail(mail);
   const job = saved();
-  await Promise.all([processJob(job.id), processJob(job.id)]);
-  expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0][2]).toBe(`sextant-email/${job.id}`);
-  expect(saved().status).toBe("sent");
-  expect(saved()).not.toHaveProperty("mail");
-  expect(await processJob(job.id)).toBe("ack");
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(job.provider).toBe("resend");
+  env.EMAIL_PROVIDER = "cloudflare";
+  const cloudflareSend = vi.fn();
+  env.SEND_EMAIL = { send: cloudflareSend };
+  await processJob(job.id);
+  expect(send).not.toHaveBeenCalled();
+  expect(cloudflareSend).not.toHaveBeenCalled();
+  expect(saved().status).not.toBe("sent");
 });
 test("failures back off, stop after six attempts and explicit replay preserves the id", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});

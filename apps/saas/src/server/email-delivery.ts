@@ -10,7 +10,7 @@ export const mailSchema = z.strictObject({
 export type MailInput = z.infer<typeof mailSchema>;
 export type MailProvider = "test" | "resend" | "cloudflare";
 export function mailProvider(): MailProvider {
-  const value = getEnv().EMAIL_PROVIDER ?? "resend";
+  const value = getEnv().EMAIL_PROVIDER || "resend";
   if (!["test", "resend", "cloudflare"].includes(value)) throw new Error("Invalid email provider");
   return value as MailProvider;
 }

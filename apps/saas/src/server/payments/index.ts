@@ -19,7 +19,7 @@ const providers: Record<string, PaymentProvider> = {
  * an explicit `name` argument overrides the env var.
  */
 export function getProvider(name?: string): PaymentProvider {
-  const key = name ?? getEnv().PAYMENT_PROVIDER ?? "stripe";
+  const key = name ?? (getEnv().PAYMENT_PROVIDER || "stripe");
   const provider = providers[key];
   if (!provider) {
     throw new Error(

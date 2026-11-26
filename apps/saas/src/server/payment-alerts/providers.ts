@@ -21,7 +21,7 @@ export class AlertDeliveryError extends Error {
   }
 }
 export function paymentAlertConfig(env: ConfigEnv): PaymentAlertConfig | null {
-  const provider = env.PAYMENT_ALERT_PROVIDER ?? "none";
+  const provider = env.PAYMENT_ALERT_PROVIDER || "none";
   if (provider === "none") return null;
   if (provider !== "discord" && provider !== "feishu")
     throw new AlertDeliveryError("configuration");

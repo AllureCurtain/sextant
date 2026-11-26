@@ -121,6 +121,10 @@ try {
     vars: {
       APP_ENV: "test",
       STRIPE_MODE: "test",
+      // Match the blank optional selectors in the documented environment example.
+      PAYMENT_PROVIDER: "",
+      ANALYTICS_PROVIDER: "",
+      NEWSLETTER_PROVIDER: "",
       ...(authMethodsMode
         ? {
             AUTH_CREDENTIALS_ENABLED: "false",
