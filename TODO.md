@@ -96,3 +96,4 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 69  | Serialize subscription checkout and recover pending sessions (#130)            | done     |
 | 70  | Verify transient generation storage recovery and backend evidence (#132)       | done     |
 | 71  | Recover pricing checkout after confirmed session expiry (#135)                 | done     |
+| 72  | Avoid idle maintenance KV mutations (#137)                                     | done     |

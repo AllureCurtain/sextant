@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { waitUntil } from "cloudflare:workers";
 import { getEnv } from "./env";
+import { saveMaintenanceCursor } from "./maintenance-cursor";
 import {
   deliverMail,
   mailProvider,
@@ -190,10 +191,12 @@ export async function maintainJobs() {
       failed++;
     }
   }
-  if (env.KV) {
-    if (objects.truncated) await env.KV.put("maintenance:jobs:cursor", objects.cursor);
-    else await env.KV.delete("maintenance:jobs:cursor");
-  }
+  await saveMaintenanceCursor(
+    env.KV,
+    "maintenance:jobs:cursor",
+    cursor,
+    objects.truncated ? objects.cursor : undefined,
+  );
   console.log(JSON.stringify({ event: "job_maintenance", published, failed }));
   if (failed) event("job_backlog_attention");
   return { published, failed };

@@ -60,6 +60,38 @@ function saved() {
   return JSON.parse([...records.values()][0].body);
 }
 
+test("outbox maintenance resumes pages and does not delete absent cursors", async () => {
+  let cursor: string | null = null;
+  const kv = {
+    get: vi.fn(async () => cursor),
+    put: vi.fn(async (_key: string, value: string) => {
+      cursor = value;
+    }),
+    delete: vi.fn(async () => {
+      cursor = null;
+    }),
+  };
+  env.KV = kv;
+  const list = vi.fn().mockResolvedValue({ objects: [], truncated: false });
+  Object.assign(env.BUCKET as object, { list });
+  await maintainJobs();
+  expect(kv.delete).not.toHaveBeenCalled();
+  expect(kv.put).not.toHaveBeenCalled();
+
+  list.mockResolvedValueOnce({ objects: [], truncated: true, cursor: "next-page" });
+  await maintainJobs();
+  expect(kv.put).toHaveBeenCalledWith("maintenance:jobs:cursor", "next-page");
+  await maintainJobs();
+  expect(list).toHaveBeenLastCalledWith({
+    prefix: "_jobs/v1/",
+    limit: 50,
+    cursor: "next-page",
+  });
+  expect(kv.delete).toHaveBeenCalledExactlyOnceWith("maintenance:jobs:cursor");
+  await maintainJobs();
+  expect(kv.delete).toHaveBeenCalledOnce();
+});
+
 test("publisher failure leaves a durable job and scheduled maintenance republishes only its id", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   const queue = env.JOBS as { send: ReturnType<typeof vi.fn> };
