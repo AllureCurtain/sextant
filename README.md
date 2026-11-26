@@ -29,6 +29,9 @@ coverage, tested Stripe sandbox billing, real email verification/recovery, durab
 mail delivery, file quotas and recovery checks. See [hosted acceptance](docs/HARDENING-ACCEPTANCE.md)
 for the tested environments and limits.
 
+Scheduled recovery saves KV cursors only when scan progress changes. Empty scans
+do not write or delete cursor keys; see [KV usage](docs/OPERATIONS.md#kv-usage).
+
 The template includes durable AI tasks, account lifecycle, administrator workflows
 and newsletter synchronization. Acceptance records distinguish local contracts,
 hosted execution and observed delivery. The [TanStarter comparison](docs/TANSTARTER-ALIGNMENT.md)

@@ -13,6 +13,7 @@ import { createServerEntry } from "@tanstack/react-start/server-entry";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import apiApp from "./server/app";
 import { getEnv } from "./server/env";
+import { saveMaintenanceCursor } from "./server/maintenance-cursor";
 
 /**
  * Custom server entry.
@@ -101,10 +102,12 @@ export default {
         const env = getEnv();
         const cursor = (await env.KV?.get("maintenance:files:cursor")) ?? undefined;
         const result = await cleanupFiles(getStore().files, env.BUCKET, cursor);
-        if (env.KV) {
-          if (result.cursor) await env.KV.put("maintenance:files:cursor", result.cursor);
-          else await env.KV.delete("maintenance:files:cursor");
-        }
+        await saveMaintenanceCursor(
+          env.KV,
+          "maintenance:files:cursor",
+          cursor,
+          result.cursor ?? undefined,
+        );
         if (result.failed) throw new Error("File maintenance incomplete");
       }),
     ]);

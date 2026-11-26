@@ -30,6 +30,42 @@ private outbox objects, email bodies or database connection strings into tickets
 For email recovery follow the durable-jobs section of `development.md`; retain
 provider idempotency keys and original expiry when manually retrying.
 
+## KV usage
+
+Cloudflare's free KV allowance is account-wide: 100,000 reads and 1,000 each of
+writes, deletes and list requests per day. Daily limits reset at 00:00 UTC
+(08:00 Asia/Shanghai). A 50% notification is an early warning, not a quota failure.
+Operations on missing keys also consume usage. Dashboard/CLI key operations
+count too; local emulated KV tests do not use the hosted namespace. Check the
+[current pricing](https://developers.cloudflare.com/kv/platform/pricing/) before
+planning capacity.
+
+The five-minute Cron reads two scan cursors, at most 576 cursor reads per full day
+per deployment. It now persists only changed progress and deletes a cursor only
+when a previously paginated scan finishes. An idle deployment therefore makes no
+cursor writes or deletes. Recovery cadence and queue behavior are unchanged.
+
+An investigation on 2026-11-26 queried `kvOperationsAdaptiveGroups`, grouped by
+UTC date, operation and namespace. Cloudflare reported:
+
+| UTC date   | Sextant deletes | PostgreSQL staging deletes | ReleaseKit deletes | Account deletes |
+| ---------- | --------------- | -------------------------- | ------------------ | --------------- |
+| 2026-11-24 | 256             | 256                        | 0                  | 512             |
+| 2026-11-25 | 388             | 100                        | 290                | 778             |
+
+These analytics are the provider's reported request counts, not an exact billing
+ledger. The original alert email's timestamp remains unverified. The previous
+unconditional deletes explain the pattern: two calls every five minutes would
+produce 576 deletes per full idle deployment-day. On the inspection date, only
+Sextant production and ReleaseKit had active recovery Crons; both Sextant staging
+Crons were absent. Preserve that allocation during deployment.
+
+Use [KV analytics](https://developers.cloudflare.com/kv/observability/metrics-analytics/)
+to compare each namespace and operation before changing plans. `/api/ready` uses
+one KV read, while the public configuration cache can write on cache misses;
+neither explains the repeated idle cursor deletes. A fix does not reset usage
+already incurred. Verify the next Cron window and the next complete UTC day.
+
 ## Backup policy to activate before launch
 
 Choose an RPO (maximum lost data) and RTO (recovery time) for the actual product.
