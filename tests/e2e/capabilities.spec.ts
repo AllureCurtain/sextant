@@ -18,6 +18,16 @@ test("a fresh visitor sees only enabled modules, authenticates and follows busin
       page.getByRole("heading", { name: siteConfig.brand.tagline, exact: true }),
     ).toBeVisible();
   if (!capabilities.billing) await expect(page.locator('a[href="/pricing"]')).toHaveCount(0);
+  await page.goto("/login");
+  await expect(
+    page.getByRole("heading", { name: siteConfig.brand.tagline, exact: true }),
+  ).toBeVisible();
+  if (!capabilities.billing)
+    await expect(
+      page.getByText("Subscription and billing management", { exact: true }),
+    ).toHaveCount(0);
+  if (!capabilities.ai)
+    await expect(page.getByText("AI workspace", { exact: true })).toHaveCount(0);
   await page.goto("/signup");
   await page.getByLabel("Name", { exact: true }).fill("Preset Visitor");
   const email = `preset-${crypto.randomUUID()}@example.test`;
