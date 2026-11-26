@@ -59,8 +59,10 @@ processes; no deployed database trigger or external AI/payment call is needed.
 - Real Workers AI and Stripe sandbox product journeys are recorded in
   [ReleaseKit adoption](RELEASEKIT-ADOPTION.md) and its independent acceptance
   report. They do not establish model factuality, recurring usage or revenue.
-- Real owner Google consent remains deferred in #23. Controlled OAuth callback
-  tests cannot close that external gate.
+- Real owner Google consent, verified sessions, logout protection and repeat
+  login passed on dedicated D1 staging under #23 on 2026-11-26; see
+  [Google evidence](GOOGLE-ACCEPTANCE.md). ReleaseKit and new product deployments
+  still need their own client/callback acceptance if offering Google sign-in.
 - Hosted D1/R2 restore and a small business workload passed. PostgreSQL has
   local restore evidence plus hosted database acceptance, not an equivalent
   hosted restore drill. No production load, RTO or RPO promise is established.

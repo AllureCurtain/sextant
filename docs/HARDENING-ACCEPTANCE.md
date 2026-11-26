@@ -57,8 +57,9 @@ under #22. It used a dedicated sending-only API key in the owner's existing
 account and an exact recipient allowlist. Old passwords and sessions returned
 401; reset-token replay returned 400. See [authentication evidence](AUTH-ACCEPTANCE.md).
 The email-template escaping follow-up merged as PR #53 after 112 unit tests,
-both database email suites and both full CI jobs passed. Google consent remains
-owner-deferred under #23.
+both database email suites and both full CI jobs passed. Google consent was
+owner-deferred under #23 at the time of this report. It subsequently passed on
+dedicated D1 staging on 2026-11-26; see [Google evidence](GOOGLE-ACCEPTANCE.md).
 
 External alert delivery, hosted database plus object recovery, meaningful
 business-load tests and successful AI generation remain unproven. There is no

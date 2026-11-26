@@ -368,8 +368,10 @@ callbacks, then the rendered Google button, consent, dashboard and logout.
 CI runs it on every PR. `GOOGLE_OAUTH_TEST_BASE_URL` is test-only and rejected
 unless both provider/application origins are loopback and `APP_ENV=test`.
 
-The owner will complete real Google consent later on their deployed Cloudflare
-site with an existing account. No new external account is required now.
+The owner completed real Google consent on dedicated D1 staging on 2026-11-26
+with an existing account. Session, credit and logout evidence is recorded in
+[Google acceptance](GOOGLE-ACCEPTANCE.md). Each new deployment repeats acceptance
+with its own client and callback; no new Google account is required.
 Authentication failures have safe stage records and a support reference on the
 login page. `pnpm -s auth:logs` streams only sanitized authentication records;
 use `--staging`, `--config <path>` or `--reference <UUID>` as needed. Start it
@@ -383,12 +385,18 @@ Register the exact callback
 `https://sextant-staging-saas.alluresocina.workers.dev/api/auth/callback/google`
 and add the designated consenting user to the provider's test-user list.
 
+The profile commands below generate staging configuration. If staging Cron is
+intentionally paused, preserve `triggers.crons: []` in a reviewed configuration
+and install secrets directly against that configuration instead of invoking
+profile regeneration. The completed acceptance retained the dedicated client
+for further owner testing; the last two commands are the optional rollback.
+
 ```bash
 pnpm staging:google:check       # credentials/callback preflight; no consent
 pnpm staging:secrets --google  # dedicated staging client only
 pnpm staging:deploy --google   # private test mailbox, optional verification
-pnpm staging:secrets            # clear Google/email acceptance credentials
-pnpm staging:deploy             # restore defaults
+pnpm staging:secrets            # optional rollback: clear acceptance credentials
+pnpm staging:deploy             # optional rollback: restore reviewed defaults
 ```
 
 Email and Google acceptance profiles are separate. Google credentials are
