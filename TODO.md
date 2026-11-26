@@ -20,8 +20,9 @@ ledger. ReleaseKit #57 is a separate first-party product and does not block the
 template benchmark. Its independent public product, observed user journeys and
 remaining commercial gates are recorded in `docs/RELEASEKIT-ADOPTION.md`.
 
-For #23, isolated signed Google callback acceptance is implemented; hosted
-consent is deferred until the owner validates their deployed Cloudflare site.
+For #23, isolated signed Google callback acceptance is implemented. The owner
+resumed hosted acceptance on 2026-11-26; Google client setup and real consent are
+in progress. See `docs/GOOGLE-ACCEPTANCE.md` for the sanitized session ledger.
 
 | #   | Task                                                                           | Status   |
 | --- | ------------------------------------------------------------------------------ | -------- |
@@ -41,7 +42,7 @@ consent is deferred until the owner validates their deployed Cloudflare site.
 | 14  | Independent staging and real Worker regression harness (#18, PR #20)           | done     |
 | 15  | Stripe orders, lifecycle reconciliation and atomic credit ledger (#19, PR #21) | done     |
 | 16  | Verify transactional email delivery and password recovery on staging (#22)     | done     |
-| 17  | Owner-run Google sign-in and callbacks on Cloudflare (#23)                     | deferred |
+| 17  | Owner-run Google sign-in and callbacks on Cloudflare (#23)                     | active   |
 | 18  | Safe hosted OAuth diagnostics and manual verification runbook (#27)            | done     |
 | 19  | Isolate user KV demo values and internal configuration (#28)                   | done     |
 | 20  | First-deploy setup from an already-configured template (#29)                   | done     |
