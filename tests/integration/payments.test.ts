@@ -339,26 +339,27 @@ test("expired subscription checkout releases its slot; complete checkout waits f
   const first = await checkout(account, "pro");
   const alias = await checkout(account, "pro");
   await provider(`patch-session/${first.sessionId}`, { status: "expired", url: null });
-  expect(
-    (
-      await api(
-        account,
-        "checkout",
-        "POST",
-        { productCode: "pro" },
-        {
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-      )
-    ).status,
-  ).toBe(409);
+  const expired = await api(
+    account,
+    "checkout",
+    "POST",
+    { productCode: "pro" },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(expired.status).toBe(409);
+  expect(await expired.json()).toMatchObject({ retryWithNewKey: true });
   const second = await checkout(account, "pro");
   expect(second.orderId).not.toBe(first.orderId);
   for (const key of [first.key, alias.key]) {
-    expect(
-      (await api(account, "checkout", "POST", { productCode: "pro" }, { "Idempotency-Key": key }))
-        .status,
-    ).toBe(409);
+    const replay = await api(
+      account,
+      "checkout",
+      "POST",
+      { productCode: "pro" },
+      { "Idempotency-Key": key },
+    );
+    expect(replay.status).toBe(409);
+    expect(await replay.json()).toMatchObject({ retryWithNewKey: true });
     expect(
       (
         await api(
@@ -373,19 +374,15 @@ test("expired subscription checkout releases its slot; complete checkout waits f
   }
 
   await provider(`complete/${second.sessionId}`, { deliver: false });
-  expect(
-    (
-      await api(
-        account,
-        "checkout",
-        "POST",
-        { productCode: "pro" },
-        {
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-      )
-    ).status,
-  ).toBe(409);
+  const completed = await api(
+    account,
+    "checkout",
+    "POST",
+    { productCode: "pro" },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(completed.status).toBe(409);
+  expect(await completed.json()).toMatchObject({ retryWithNewKey: false });
   expect(
     (await sql(`SELECT status FROM billing_order WHERE id='${second.orderId}'`))[0].status,
   ).toBe("pending");

@@ -402,3 +402,6 @@ billing portal. One-time credit pack purchases remain independent.
 
 Backend regression coverage, recovery behavior and remaining hosted acceptance
 are tracked in the [backend acceptance ledger](docs/BACKEND-ACCEPTANCE.md).
+
+An explicitly expired subscription checkout lets the next pricing-page attempt
+start a fresh request. Ambiguous network/provider responses retain their retry key.

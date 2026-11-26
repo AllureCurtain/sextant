@@ -534,7 +534,8 @@ app.post("/api/checkout", async (c) => {
       ),
     );
   } catch (error) {
-    if (error instanceof CheckoutConflict) return c.json({ error: error.message }, 409);
+    if (error instanceof CheckoutConflict)
+      return c.json({ error: error.message, retryWithNewKey: error.retryWithNewKey }, 409);
     const details = error as { type?: string; code?: string; param?: string };
     console.error("Checkout creation failed; retry with the same idempotency key", {
       requestId: c.res.headers.get("X-Request-Id"),

@@ -6,7 +6,14 @@ import { getProvider } from "./index";
 import { getCatalog } from "./catalog";
 import type { ProductCode } from "../../config/products";
 
-export class CheckoutConflict extends Error {}
+export class CheckoutConflict extends Error {
+  constructor(
+    message: string,
+    readonly retryWithNewKey = false,
+  ) {
+    super(message);
+  }
+}
 export type OrderRow = OrderRecord;
 export const publicOrder = (order: OrderRow) => ({
   id: order.id,
@@ -55,6 +62,7 @@ export async function createOrderCheckout(
     if (!["creating", "pending"].includes(order.status))
       throw new CheckoutConflict(
         "Checkout is closed. Review billing before starting a new request",
+        order.status === "expired",
       );
     // One immutable expiry also fences delayed session creation after recovery.
     const expired = Date.now() >= order.createdAt + 86400000;
@@ -72,7 +80,7 @@ export async function createOrderCheckout(
         throw new CheckoutConflict("Payment is awaiting confirmation. Review your billing history");
       if (current?.status === "expired" || (expired && !current)) {
         await store.orders.expire(order.id, user.id);
-        throw new CheckoutConflict("Checkout expired. Start a new request to continue");
+        throw new CheckoutConflict("Checkout expired. Start a new request to continue", true);
       }
       throw new Error("Checkout state unavailable");
     }

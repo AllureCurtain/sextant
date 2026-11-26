@@ -1295,3 +1295,12 @@ current evidence and external launch gates. The regular D1/PostgreSQL integratio
 suites inject a task-specific database claim failure, observe queue handling and
 recover the same task through scheduled maintenance. These are disposable local
 fixtures; they do not alter staging or send external messages.
+
+### Checkout conflict recovery
+
+`POST /api/checkout` returns `{ error, retryWithNewKey }` for 409 conflicts.
+Only confirmed expiry sets `retryWithNewKey: true`, including replay of an
+already-expired order. Clients may discard the old UUID for the next user attempt
+only on that explicit flag. Provider/network failures, product-key mismatch and
+completed or existing subscriptions preserve the key. The pricing page follows
+this contract and never automatically starts another payment request.
