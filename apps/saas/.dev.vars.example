@@ -148,3 +148,7 @@ FILE_ALLOWED_EXTENSIONS=
 AUTH_CREDENTIALS_ENABLED=true
 AUTH_GOOGLE_ENABLED=true
 AUTH_GITHUB_ENABLED=true
+
+# Deployment tooling only (do not install as Worker secrets):
+# DEPLOY_HYPERDRIVE_ID and DEPLOY_DATABASE_MIGRATION_URL are used by explicit
+# environment profiles; see the root .env.example and docs/DEPLOYMENT-PROFILES.md.

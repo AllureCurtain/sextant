@@ -349,7 +349,7 @@ export function prepareFiles(
         ai: { binding: "AI" },
         ratelimits: rateLimitBindings(settings.saasName),
         queues: jobsConfig(settings.saasName),
-        triggers: { crons: ["*/5 * * * *"] },
+        triggers: { crons: [] },
         vars: {
           APP_ENV: "development",
           DATABASE_PROVIDER: "d1",

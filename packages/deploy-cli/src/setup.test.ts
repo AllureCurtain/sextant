@@ -310,3 +310,44 @@ test("changing provider restores the selected binding and preserves unrelated da
   expect(d1.vars).toMatchObject({ DATABASE_PROVIDER: "d1" });
   expect(d1.d1_databases).toHaveLength(2);
 });
+
+test("provider-double setup preserves paused Cron and omits unselected resources on repeated runs", () => {
+  const item = fixture(true, true);
+  const path = resolve(item.options.root, "apps/saas/wrangler.jsonc");
+  const configured = parseConfig(source);
+  configured.triggers = { crons: [] };
+  configured.r2_buckets = [];
+  configured.kv_namespaces = [];
+  configured.queues = { producers: [], consumers: [] };
+  delete configured.ai;
+  item.files.set(path, JSON.stringify(configured));
+  runSetup(item.options);
+  runSetup(item.options);
+  expect(parseConfig(item.files.get(path)!)).toMatchObject({
+    triggers: { crons: [] },
+    r2_buckets: [],
+    kv_namespaces: [],
+  });
+  const calls = item.calls.map(({ args }) => args.join(" "));
+  expect(calls.some((s) => /r2 bucket|kv namespace|jobs-setup|secret put/.test(s))).toBe(false);
+  expect(calls.filter((s) => s.includes("wrangler deploy"))).toHaveLength(4);
+});
+
+test("setup retains an existing chosen recovery schedule instead of adding a default", () => {
+  const configured = { ...parseConfig(source), triggers: { crons: ["0 * * * *"] } };
+  expect(
+    parseConfig(configureSaas(JSON.stringify(configured), settings, { databaseId, kvId })).triggers,
+  ).toEqual({ crons: ["0 * * * *"] });
+});
+
+test("malformed schedules stop before provider calls or writes", () => {
+  const item = fixture();
+  const path = resolve(item.options.root, "apps/saas/wrangler.jsonc");
+  item.files.set(
+    path,
+    JSON.stringify({ ...parseConfig(source), triggers: { crons: ["*/0 * * * *"] } }),
+  );
+  expect(() => runSetup(item.options)).toThrow("Cron");
+  expect(item.calls).toEqual([]);
+  expect(item.writes).toEqual([]);
+});

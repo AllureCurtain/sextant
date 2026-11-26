@@ -35,7 +35,8 @@ export function wrangler(args, options = {}) {
 }
 
 export function rootEnv() {
-  return parseEnv(readFileSync(resolve(primary, ".env"), "utf8"));
+  const path = resolve(primary, ".env");
+  return existsSync(path) ? parseEnv(readFileSync(path, "utf8")) : {};
 }
 
 export function saveRootEnv(patch) {
