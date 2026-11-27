@@ -905,3 +905,15 @@ ordinary CI synthetic. Verify stored UUIDs, one person, consent cutoff and the
 ordered provider funnel separately from HTTP response observations. Navigation
 cancellation can occur after successful ingestion, and provider raw rows may
 contain transient/retried duplicates; no exactly-once financial claim is made.
+
+## 2026-11-28 — Content directory URLs follow the asset host (#172)
+
+Use trailing slashes for content HTML pages, explicit Astro directory output and
+Cloudflare `force-trailing-slash` asset handling. Keep file endpoints and SaaS
+routes independent. Emit normalized discovery, canonical/JSON-LD and internal
+links; aliases in both old shapes land directly on the final canonical page.
+Reject output that requires an internal redirect or advertises a noncanonical
+page. Preserve query strings through host redirects and verify fragments in the
+browser. No mass withdrawal of legacy sample URLs: review product relevance and
+prepare explicit redirects before consolidation. Technical checks do not establish
+indexing, rankings or AI citation outcomes.

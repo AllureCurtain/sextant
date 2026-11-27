@@ -115,14 +115,15 @@ For each real product:
 
 - Configure final HTTPS domains, canonical origins, social images and public
   indexing flags. Verify redirects, sitemap URLs, renderable content and mobile
-  behavior on the deployed host. The current content host adds trailing slashes
-  with 307 redirects while the inventory uses paths without them; align the final
-  host/canonical convention in a dedicated routing change before scaling content
-  ([#172](https://github.com/AllureCurtain/sextant/issues/172)).
+  behavior on the deployed host. Content directory pages use trailing slashes consistently in links, canonicals,
+  structured data, sitemap and llms links. Old unsuffixed URLs redirect with 307;
+  renamed guide aliases use 301 directly to the final URL. Run
+  `pnpm test:content:urls` and verify the same behavior on the deployed host.
 - Verify each domain in your search webmaster tools and submit its sitemap. Inspect
   representative URLs, then record dated indexing, impressions and clicks. These
   external account actions have not been performed by this template task.
-- Review crawl errors, duplicates and thin pages. Fix the content and links before
+- Follow the [sample-content review inventory](CONTENT-REVIEW.md) before adoption.
+  Review crawl errors, duplicates and thin pages. Fix the content and links before
   increasing page count. Measure performance on real pages; the framework choice
   alone does not establish Core Web Vitals results.
 - Use a small, documented set of relevant questions to observe generative search

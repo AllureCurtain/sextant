@@ -72,13 +72,67 @@ try {
   assert(await exists(resolve(out.dist, "guides/lifecycle-first/index.html")));
   assert(out.llms.includes(fixture.body));
   assert(out.sitemap.includes("/guides/lifecycle-first"));
+  // Corrupt independent output surfaces, not just the generator's own return values.
+  async function rejectsOutput(file, mutate, message) {
+    const target = resolve(out.dist, file);
+    const original = await readFile(target, "utf8");
+    try {
+      await writeFile(target, mutate(original));
+      const result = spawnSync("node", ["scripts/validate-publication.mjs"], {
+        cwd: temp,
+        encoding: "utf8",
+      });
+      assert.notEqual(result.status, 0);
+      assert((result.stdout + result.stderr).includes(message), result.stdout + result.stderr);
+    } finally {
+      await writeFile(target, original);
+    }
+  }
+  await rejectsOutput(
+    "content-manifest.json",
+    (raw) => {
+      const manifest = JSON.parse(raw);
+      manifest.pages.find((page) => page.path === "/guides/lifecycle-first/").path =
+        "/guides/lifecycle-first";
+      return JSON.stringify(manifest);
+    },
+    "Noncanonical directory path",
+  );
+  await rejectsOutput(
+    "guides/lifecycle-first/index.html",
+    (html) =>
+      html.replace(
+        'href="https://content.example.org/guides/lifecycle-first/"',
+        'href="https://content.example.org/guides/lifecycle-first"',
+      ),
+    "Canonical differs from hosted directory URL",
+  );
+  await rejectsOutput(
+    "guides/lifecycle-first/index.html",
+    (html) => html.replace('href="/guides/"', 'href="/guides"'),
+    "Link requires a redirect",
+  );
+  await rejectsOutput(
+    "content-manifest.json",
+    (raw) => {
+      const manifest = JSON.parse(raw);
+      manifest.redirects = [{ from: "/guides/old", to: "/guides/lifecycle-first" }];
+      return JSON.stringify(manifest);
+    },
+    "Invalid redirect",
+  );
+  await rejectsOutput(
+    "llms.txt",
+    (raw) => raw.replace("(/guides/lifecycle-first/)", "(/guides/lifecycle-first)"),
+    "LLMs links differ",
+  );
   fixture.body = "Substantively updated lifecycle answer";
   fixture.updated = "2026-11-21";
   fixture.slug = "lifecycle-renamed";
   fixture.aliases = ["lifecycle-first"];
   out = await build(fixture);
   assert.equal(await exists(resolve(out.dist, "guides/lifecycle-first/index.html")), false);
-  assert(out.redirects.includes("/guides/lifecycle-first /guides/lifecycle-renamed 301"));
+  assert(out.redirects.includes("/guides/lifecycle-first /guides/lifecycle-renamed/ 301"));
   assert(out.llms.includes(fixture.body));
   assert(out.sitemap.includes("<lastmod>2026-11-21</lastmod>"));
   out = await build(fixture, true);

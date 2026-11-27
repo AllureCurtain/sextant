@@ -1,3 +1,4 @@
+import { contentPath } from "./paths";
 import sanitizeHtml from "sanitize-html";
 import { siteConfig } from "@sextant/site-config";
 /**
@@ -31,7 +32,9 @@ export const NO_INDEX =
 
 /** Path for a keyword page kind, e.g. `/keywords/foo` and `/keywords/foo/questions`. */
 export function pagePath(row: KeywordRow, kind: "overview" | "questions"): string {
-  return kind === "overview" ? `/keywords/${row.slug}` : `/keywords/${row.slug}/questions`;
+  return contentPath(
+    kind === "overview" ? `/keywords/${row.slug}` : `/keywords/${row.slug}/questions`,
+  );
 }
 
 /** Deterministic slug for a question, used in its page path. */
@@ -49,8 +52,8 @@ export function questionPath(row: KeywordRow, question: string): string {
   const entry = row.faq.find((item) => item.question === question);
   const slug = entry?.slug ?? questionSlug(question);
   return entry?.standalone === true
-    ? `/keywords/${row.slug}/questions/${slug}`
-    : `/keywords/${row.slug}/questions#${slug}`;
+    ? `/keywords/${row.slug}/questions/${slug}/`
+    : `/keywords/${row.slug}/questions/#${slug}`;
 }
 
 /** Every page on the site as a `SeoPage` — feeds all generated files. */
@@ -111,7 +114,7 @@ export function allPages(): SeoPage[] {
       updated: entry.updated,
     })),
   );
-  return pages;
+  return pages.map((page) => ({ ...page, path: contentPath(page.path) }));
 }
 
 export function buildSitemap(): string {
@@ -142,5 +145,5 @@ export function faqLdForEntry(entry: FaqEntry): Record<string, unknown> {
 }
 
 export function canonical(path: string): string {
-  return SITE + path;
+  return SITE + contentPath(path);
 }

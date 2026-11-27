@@ -27,13 +27,13 @@ import { KEYWORDS } from "../data/keywords";
     </p>
     <div class="mt-8 flex items-center gap-3">
       <a
-        href="/keywords"
+        href="/keywords/"
         class="inline-flex h-10 items-center justify-center rounded-lg bg-signal px-5 text-sm font-medium text-paper shadow-sm transition-all duration-150 hover:-translate-y-px hover:bg-signal-hover hover:shadow-md"
       >
         Browse topics
       </a>
       <a
-        href="/search"
+        href="/search/"
         class="inline-flex h-10 items-center justify-center rounded-lg border border-border-strong bg-paper-raised px-5 text-sm font-medium text-ink transition-all duration-150 hover:-translate-y-px hover:border-ink-3 hover:bg-paper"
       >
         Search the site
@@ -46,7 +46,7 @@ import { KEYWORDS } from "../data/keywords";
     <ul class="mt-6 space-y-5">
       {inventory.published.map((entry) => (
         <li>
-          <a class="font-medium text-signal underline" href={`/guides/${entry.slug}`}>
+          <a class="font-medium text-signal underline" href={`/guides/${entry.slug}/`}>
             {entry.title}
           </a>
           <p class="mt-1 text-ink-2">{entry.description}</p>
@@ -65,7 +65,7 @@ import { KEYWORDS } from "../data/keywords";
       {KEYWORDS.map((row, i) => (
         <li>
           <a
-            href={`/keywords/${row.slug}`}
+            href={`/keywords/${row.slug}/`}
             class="group flex items-baseline gap-4 py-4 transition-colors hover:bg-paper-raised"
           >
             <span class="mono-data w-6 shrink-0 text-right text-sm text-ink-4">

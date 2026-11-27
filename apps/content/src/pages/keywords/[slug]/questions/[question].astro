@@ -32,21 +32,21 @@ const { row, entry } = Astro.props;
     <nav class="text-sm text-ink-3">
       <a
         class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
-        href="/keywords"
+        href="/keywords/"
       >
         Topics
       </a>
       <span class="mx-1.5 text-ink-4">/</span>
       <a
         class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
-        href={`/keywords/${row.slug}`}
+        href={`/keywords/${row.slug}/`}
       >
         {row.keyword}
       </a>
       <span class="mx-1.5 text-ink-4">/</span>
       <a
         class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
-        href={`/keywords/${row.slug}/questions`}
+        href={`/keywords/${row.slug}/questions/`}
       >
         Questions
       </a>

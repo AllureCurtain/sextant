@@ -13,6 +13,25 @@ test.describe("content site", () => {
     expect(response?.status()).toBe(200);
   });
 
+  test("content navigation preserves queries and fragments at the canonical URL", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/keywords/cloudflare-workers/questions?source=link#what-is-cloudflare-workers",
+    );
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === "/keywords/cloudflare-workers/questions/" &&
+        url.search === "?source=link" &&
+        url.hash === "#what-is-cloudflare-workers",
+    );
+    await expect(page.locator("#what-is-cloudflare-workers")).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `${process.env.PUBLIC_SITE_URL ?? "http://localhost:4321"}/keywords/cloudflare-workers/questions/`,
+    );
+  });
+
   test("sitemap.xml is served", async ({ request }) => {
     const response = await request.get("/sitemap.xml");
     expect(response.status()).toBe(200);

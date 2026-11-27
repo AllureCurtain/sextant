@@ -50,7 +50,7 @@ it("paginates, maps metadata and rewrites known links without copying active con
     format: "html",
   });
   expect(items[0].body).not.toMatch(/<script|iframe|javascript:|onerror/);
-  expect(items[0].body).toContain('href="/guides/second"');
+  expect(items[0].body).toContain('href="/guides/second/"');
   expect(items[0].body).toContain('src="https://cms.example.org/content/images/a.png"');
   expect(items[0].body).toContain('id="ghost-steps"');
 });
@@ -96,7 +96,7 @@ it("carries explicit rename aliases and removes them with withdrawal", async () 
     vi.fn().mockResolvedValue(response([renamed])),
   );
   expect(publicationInventory(loaded).redirects).toEqual([
-    { from: "/guides/remote-guide", to: "/guides/new-guide" },
+    { from: "/guides/remote-guide", to: "/guides/new-guide/" },
   ]);
   const withdrawn = await loadGhost(
     { ...settings, allowEmpty: true },

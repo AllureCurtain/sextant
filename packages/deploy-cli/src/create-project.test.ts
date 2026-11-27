@@ -170,6 +170,7 @@ test("exports only committed source, resets cloud bindings and creates independe
   expect(read("apps/saas/.dev.vars")).toMatch(/BETTER_AUTH_SECRET=[\w-]{43}/);
   expect(read("apps/saas/.dev.vars")).not.toContain("must-not-copy");
   expect(read(".github/workflows/ci.yml").match(/SEXTANT_DEPLOY_ENABLED/g)).toHaveLength(2);
+  expect(read("apps/content/wrangler.toml")).toContain('html_handling = "force-trailing-slash"');
   expect(state.files).not.toContain("apps/saas/.dev.vars");
   expect(f.calls.every((call) => call.args[0] === "--version")).toBe(true);
 });

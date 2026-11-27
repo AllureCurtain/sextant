@@ -132,8 +132,8 @@ checks remain explicit.
 
 | 88 | Repository onboarding, architecture and SEO/GEO documentation (#171) | done |
 
-| 89 | Align content canonical URLs and review sample-content quality (#172) | open |
+| 89 | Align content canonical URLs and review sample-content quality (#172) | done |
 | 90 | Enforce app/shared-package import boundaries in CI (#173) | open |
 
 Completion of #171 takes effect when its PR merges. Architecture import enforcement
-and content URL/editorial follow-ups remain open as #172–#173.
+remains open as #173. Completion of #172 takes effect when its PR merges.

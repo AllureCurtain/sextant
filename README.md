@@ -173,3 +173,8 @@ participation follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 [MIT](LICENSE). Dependency and reused-code notices are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Content pages use consistent trailing-slash canonical URLs, with old links and
+renamed guide aliases preserved. Before replacing the sample content, follow the
+[editorial review checklist](docs/CONTENT-REVIEW.md) and verify the deployed URLs
+with the [content publishing checks](docs/CONTENT-PUBLISHING.md).

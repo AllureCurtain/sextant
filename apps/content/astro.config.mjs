@@ -10,6 +10,8 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL ?? "https://example.com",
   output: "static",
+  trailingSlash: "always",
+  build: { format: "directory" },
   adapter: cloudflare({
     configPath: process.env.SEXTANT_WRANGLER_CONFIG || undefined,
     prerenderEnvironment: "node",
