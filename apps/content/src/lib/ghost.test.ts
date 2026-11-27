@@ -115,3 +115,35 @@ it("removes clobbering attributes and unsafe image sources", () => {
   expect(html).toContain('id="ghost-main"');
   expect(html).toContain('href="#ghost-main"');
 });
+it("bounds hung requests and does not disclose credentials in timeout errors", async () => {
+  vi.useFakeTimers();
+  try {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            "abort",
+            () => reject(new Error(`private ${settings.key}`)),
+            { once: true },
+          );
+        }),
+    );
+    // AbortSignal.timeout uses the runtime timer rather than Vitest's fake clock.
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), ms);
+      return controller.signal;
+    });
+    const pending = loadGhost(settings, {}, fetcher).catch((error: Error) => error);
+    await vi.advanceTimersByTimeAsync(20_001);
+    const result = await pending;
+    expect(result).toBeInstanceOf(Error);
+    expect(String(result)).toContain("snapshot failed");
+    expect(String(result)).not.toContain(settings.key);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    timeout.mockRestore();
+  } finally {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});
