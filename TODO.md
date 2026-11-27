@@ -117,3 +117,8 @@ Growth stages G1–G5 (#156–#160) are implemented and merged in PRs #161–#16
 Controlled acceptance is complete. Real PostHog receipt, Ghost instance publishing,
 Chatwoot inbox roundtrips and external indexing remain separate acceptance work;
 see `docs/GROWTH-ROADMAP.md`.
+
+| 86 | Real local growth provider acceptance and browser handoff (#167) | done |
+
+Completion of #167 takes effect when its PR merges. Local provider acceptance and
+remaining hosted checks are recorded in `docs/GROWTH-PROVIDER-ACCEPTANCE.md`.

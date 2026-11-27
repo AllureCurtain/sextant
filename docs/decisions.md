@@ -863,3 +863,17 @@ reset the anonymous conversation on new documents and account changes, including
 same-origin cross-tab signals. Keep hidden until reset completes; provider faults
 must not affect navigation. No automatic account identity, email or name is shared.
 Verified identity association and inbox channels/bots remain outside this release.
+
+## 2026-11-27 — Real local provider acceptance (#167)
+
+Retain the controlled provider suites and add a browser handoff journey plus a
+real workerd trigger restart/alarm check to CI. The trigger previously declared
+2026-11-27, but the locked runtime supports at most 2026-11-20; bundle-only checks
+did not detect the startup failure. Use the supported date in both the template
+and generated project configuration. No application relies on a newer flag.
+
+Run real Ghost and Chatwoot in disposable local services when hosted accounts are
+unavailable. Record exact versions, backend receipt and browser evidence. Keep
+public TLS, hosted GitHub dispatch/deploy, actual PostHog storage and external
+indexing separate from these results. Optional providers remain disabled in the
+public deployment until their intended production configuration is accepted.

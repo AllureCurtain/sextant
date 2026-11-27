@@ -50,3 +50,11 @@ Remaining external acceptance:
 PostHog, Ghost and Chatwoot remain optional and disabled by default. These external
 acceptance items do not change the completed implementation status, and must not be
 reported as passed until their evidence is recorded.
+
+## Follow-up acceptance (#167)
+
+The detailed provider audit adds complete browser handoff coverage, actual local
+Ghost/Chatwoot services, and real workerd restart/alarm acceptance. It found and
+corrected the trigger compatibility-date startup failure missed by bundle-only
+checks. See [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md) for the per-stage
+evidence matrix and remaining hosted acceptance.

@@ -43,6 +43,8 @@ jobs:
       - name: Growth conversion acceptance
         run: pnpm test:growth
 
+      - name: Durable content trigger runtime
+        run: pnpm test:content-trigger
       - name: Ghost publication lifecycle
         run: pnpm test:ghost
 
