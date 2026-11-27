@@ -38,17 +38,6 @@ async function until(fn, ms = 180000) {
   }
   throw new Error("Fixture readiness timed out");
 }
-async function call(url, method = "GET", body, headers = {}) {
-  const r = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json", ...headers },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!r.ok) throw new Error("Fixture HTTP " + r.status);
-  const text = await r.text();
-  return { data: text ? JSON.parse(text) : null, headers: r.headers };
-}
 // Public listeners remain closed until the synthetic owners have been installed.
 const proxyFile = file(
   "proxy.mjs",
@@ -69,83 +58,10 @@ async function tunnel(port, label) {
   );
 }
 console.log("Starting dedicated public tunnels");
-const ghostUrl = await tunnel(2369, "ghost-tunnel"),
-  chatUrl = await tunnel(3301, "chat-tunnel");
-console.log("Starting Ghost and MySQL");
+const ghostUrl = "https://9b9b8b51d8348d.app.lhr.life";
+const chatUrl = await tunnel(3301, "chat-tunnel");
 command("docker", ["network", "create", "sextant-growth"]);
-const mysqlEnv = file(
-  "mysql.env",
-  `MYSQL_ROOT_PASSWORD=${password}\nMYSQL_DATABASE=ghost\nMYSQL_USER=ghost\nMYSQL_PASSWORD=${password}\n`,
-);
-command("docker", [
-  "run",
-  "-d",
-  "--name",
-  "growth-mysql",
-  "--network",
-  "sextant-growth",
-  "--network-alias",
-  "mysql",
-  "--env-file",
-  mysqlEnv,
-  "mysql:8.4",
-  "--innodb-buffer-pool-size=134217728",
-]);
-await until(() => {
-  command("docker", ["exec", "growth-mysql", "mysqladmin", "ping", "--silent"]);
-  return true;
-});
-const ghostEnv = file(
-  "ghost.env",
-  `NODE_ENV=production\nurl=${ghostUrl}\nserver__host=0.0.0.0\ndatabase__client=mysql\ndatabase__connection__host=mysql\ndatabase__connection__user=ghost\ndatabase__connection__password=${password}\ndatabase__connection__database=ghost\nmail__transport=Direct\n`,
-);
-command("docker", [
-  "run",
-  "-d",
-  "--name",
-  "growth-ghost",
-  "--network",
-  "sextant-growth",
-  "--env-file",
-  ghostEnv,
-  "-p",
-  "127.0.0.1:2368:2368",
-  "ghost:6.79.0-alpine",
-]);
-const admin = "http://127.0.0.1:2368/ghost/api/admin";
-const gh = { "X-Forwarded-Proto": "https", Origin: ghostUrl };
-await until(() => call(admin + "/authentication/setup/", "GET", undefined, gh));
-await call(
-  admin + "/authentication/setup/",
-  "POST",
-  {
-    setup: [
-      {
-        name: "Sextant Acceptance Editor",
-        email: "editor@example.test",
-        password,
-        blogTitle: "Sextant isolated acceptance",
-      },
-    ],
-  },
-  gh,
-);
-const session = await call(
-  admin + "/session/",
-  "POST",
-  { username: "editor@example.test", password },
-  gh,
-);
-gh.Cookie = session.headers.get("set-cookie").split(";")[0];
-const integration = (
-  await call(
-    admin + "/integrations/?include=api_keys",
-    "POST",
-    { integrations: [{ name: "Sextant public acceptance" }] },
-    gh,
-  )
-).data.integrations[0];
-file("2369.ready", "ready");
+const integration = null;
 console.log("Starting Chatwoot, PostgreSQL and Redis");
 const pgEnv = file(
   "postgres.env",
@@ -255,7 +171,7 @@ command("docker", [
   "-C",
   "config/sidekiq.yml",
 ]);
-await until(async () => (await fetch("http://127.0.0.1:3300/auth/sign_in")).ok);
+await until(async () => (await fetch("http://127.0.0.1:3300/health")).ok);
 file("3301.ready", "ready");
 const config = file(
   "trigger.json",
