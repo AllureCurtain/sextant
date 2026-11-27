@@ -204,7 +204,9 @@ try {
   env = {
     ...process.env,
     ...analyticsEnv,
-    VITE_CHAT_IN_DEVELOPMENT: process.argv.includes("--chat") ? "true" : "false",
+    VITE_CHAT_IN_DEVELOPMENT:
+      process.argv.includes("--chat") || process.argv.includes("--chat-suite") ? "true" : "false",
+    SEXTANT_CHAT_TEST: process.argv.includes("--chat-suite") ? "true" : "",
     SEXTANT_ANALYTICS_TEST: analyticsMode ?? "",
     SEXTANT_GROWTH_TEST: growthMode ? "true" : "",
     DATABASE_PROVIDER: databaseProvider,
@@ -295,6 +297,7 @@ try {
             ...(checkoutConfigMode ? ["tests/e2e/checkout-config.spec.ts"] : []),
 
             ...(process.argv.includes("--seo-public") ? ["tests/e2e/saas.spec.ts"] : []),
+            ...(process.argv.includes("--chat-suite") ? ["tests/e2e/chat.spec.ts"] : []),
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
             ...(analyticsMode
               ? [

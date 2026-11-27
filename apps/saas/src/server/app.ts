@@ -1,3 +1,4 @@
+import { resolveChatConfig } from "../lib/chat-config";
 import { CONSENT_AGE_MS } from "@sextant/analytics";
 import { analyticsHandoffSchema, analyticsPreferenceSchema } from "./api";
 import { growthConfig, recordGrowth } from "./analytics/growth";
@@ -483,7 +484,8 @@ app.get("/api/config", async (c) => {
     resend: Boolean(env.RESEND_API_KEY),
     requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === "true",
     // Public (not a secret): Crisp puts the website id in the page anyway.
-    crisp: env.CRISP_WEBSITE_ID ?? null,
+    crisp: resolveChatConfig(env).provider === "crisp" ? (env.CRISP_WEBSITE_ID ?? null) : null,
+    chat: resolveChatConfig(env),
     // Availability information for marketing; checkout accepts product codes only.
     prices: capabilities.billing
       ? { ...catalogPrices(env), creditPack: catalogPrices(env)["credit-pack"] ?? null }

@@ -466,3 +466,8 @@ can import public posts at build time, with HTML sanitization, shared SEO/search
 explicit rename aliases and failure-safe deployment. An independently configured
 signed webhook trigger can request a new validated build. Ghost Admin, hosting,
 memberships and newsletters remain external; the default source is local.
+
+Optional [support chat](docs/CHAT.md) selects off, Crisp or Chatwoot, with a
+configurable bubble position and route visibility. Anonymous conversations reset
+on account changes; development stays off unless explicitly enabled. The actual
+support inbox and service hosting remain with the chosen provider.

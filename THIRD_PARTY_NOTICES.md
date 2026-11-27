@@ -91,3 +91,7 @@ Optional Ghost imports use `sanitize-html` (MIT), `@types/sanitize-html` (MIT),
 `nanoid`, `picocolors` and `source-map-js` (MIT). Installed package licenses are
 retained. Ghost is accessed through its API; no Ghost server or theme code is
 vendored. Verify the separately operated Ghost installation's own license/terms.
+
+Optional Chatwoot/Crisp widgets are loaded from the configured external service.
+No SDK package, server application or vendor source is bundled or copied. Operators
+choose and maintain their own service instance and applicable service terms.

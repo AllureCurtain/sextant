@@ -111,6 +111,12 @@ export interface Env {
   PUBLIC_CF_ANALYTICS_TOKEN?: string;
 
   /** Crisp Chat website id (optional — when set, the widget is injected). */
+  CHAT_PROVIDER?: string;
+  CHATWOOT_BASE_URL?: string;
+  CHATWOOT_WEBSITE_TOKEN?: string;
+  CHAT_POSITION?: string;
+  CHAT_INCLUDE_PATHS?: string;
+  CHAT_EXCLUDE_PATHS?: string;
   CRISP_WEBSITE_ID?: string;
 
   /**
