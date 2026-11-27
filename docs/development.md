@@ -1425,3 +1425,20 @@ browser builds use `PUBLIC_` / `VITE_POSTHOG_PROJECT_TOKEN` and corresponding ho
 Content can additionally set `PUBLIC_POSTHOG_HANDOFF_ORIGIN`. Project tokens are
 public ingestion credentials, never personal/admin API keys. Use `pnpm test:growth`
 and `pnpm test:growth:browser`; test overrides are loopback-only.
+
+## Optional Ghost content and rebuilding
+
+See [GHOST.md](GHOST.md) for the complete publishing/preview/recovery runbook.
+Build variables: `CONTENT_SOURCE=local|ghost|both`, `GHOST_URL`,
+`GHOST_CONTENT_API_KEY`, `GHOST_ALLOW_EMPTY=false`, and existing public origins and
+`PUBLIC_NO_INDEX`. Keep Ghost keys build-only. GitHub `GHOST_CONTENT_ENABLED=true`
+must agree with a remote source; both publication workflows consume those settings.
+
+Commands: `pnpm test:ghost` exercises isolated HTTP-fixture builds;
+`pnpm content:check-config` validates deployment source switches;
+`pnpm content:check-head` refuses publishing an obsolete main revision;
+`pnpm deploy:content-trigger` deploys the optional independent trigger Worker.
+Its runtime values are `GITHUB_REPOSITORY`, `GITHUB_REF`, `GHOST_WEBHOOK_SECRET`
+and `GITHUB_ACTIONS_TOKEN`; configure them separately from both apps.
+Test-only build variables `SEXTANT_CONTENT_TEST=true`, `GHOST_TEST_BASE_URL` accept
+only a loopback HTTP origin. No real Ghost or GitHub request is made by that test.

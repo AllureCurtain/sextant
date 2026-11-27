@@ -831,3 +831,25 @@ telemetry cannot alter business results; the financial ledger remains authoritat
 This intentionally accepts loss after a claim/crash or exhausted attempts instead
 of adding a financial-grade analytics outbox. Paid settlement, including zero-credit
 subscriptions, is distinct from credit-grant success. See POSTHOG.md for limits.
+
+## 2026-11-27 — Public Ghost snapshots and a separate rebuild trigger (#159)
+
+Adapt public Ghost posts at build time to the existing publication inventory.
+Keep local content as the default. Reject malformed, partial, empty-unless-approved
+or canonical-conflicting snapshots; sanitize remote HTML before rendering. Leave
+images on Ghost's HTTPS host and draft preview inside authenticated Ghost Admin.
+Use explicit aliases for renamed posts. Do not import memberships or billing.
+
+An optional separate Durable Object Worker validates Ghost's verified raw-body
+HMAC format, deduplicates bounded recent bodies, coalesces events and dispatches a
+serialized success-only build/deployment workflow. Configuration must explicitly
+opt in to the remote source in both main deployment and rebuild paths. Build
+failure preserves the running deployment; trigger dispatch success is not proof
+of publishing. See GHOST.md for recovery and live acceptance boundaries.
+
+Keep the main content deployment in its own job, sharing the content-production
+environment and concurrency group with webhook rebuilds. SaaS migrations and
+deployment stay outside this group because GitHub replaces an older pending job
+when another arrives, even with cancel-in-progress disabled. A content trigger
+must never displace a queued SaaS deployment. Exported projects gate both push
+deployment jobs on their deployment opt-in variable.

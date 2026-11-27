@@ -1,0 +1,14 @@
+name = "sextant-content-trigger"
+main = "src/index.ts"
+compatibility_date = "2026-11-27"
+
+[[durable_objects.bindings]]
+name = "REBUILD"
+class_name = "ContentRebuild"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ContentRebuild"]
+
+# Set GITHUB_REPOSITORY and GITHUB_REF only for the repository/environment you intend to publish.
+# Store GHOST_WEBHOOK_SECRET and GITHUB_ACTIONS_TOKEN with wrangler secret put.

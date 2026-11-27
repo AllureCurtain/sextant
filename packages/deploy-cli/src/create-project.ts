@@ -412,6 +412,12 @@ export function prepareFiles(
     "apps/content/wrangler.toml",
     `name = "${settings.contentName}"\ncompatibility_date = "2025-09-02"\ncompatibility_flags = ["nodejs_compat"]\n`,
   );
+  if (files.has("packages/content-trigger/wrangler.toml")) {
+    set(
+      "packages/content-trigger/wrangler.toml",
+      `name = "${options.name}-trigger"\nmain = "src/index.ts"\ncompatibility_date = "2026-11-27"\n\n[[durable_objects.bindings]]\nname = "REBUILD"\nclass_name = "ContentRebuild"\n\n[[migrations]]\ntag = "v1"\nnew_sqlite_classes = ["ContentRebuild"]\n`,
+    );
+  }
   set(
     "apps/saas/.dev.vars",
     `APP_ENV=development\nPUBLIC_SITE_URL=http://localhost:3000\nDATABASE_PROVIDER=d1\nEMAIL_PROVIDER=test\nBETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}\n`,
@@ -424,7 +430,7 @@ export function prepareFiles(
   if (ci)
     set(
       ".github/workflows/ci.yml",
-      (options.preset && options.preset !== "full" ? productWorkflow(ci) : ci).replace(
+      (options.preset && options.preset !== "full" ? productWorkflow(ci) : ci).replaceAll(
         "if: github.ref == 'refs/heads/main' && github.event_name == 'push'",
         "if: vars.SEXTANT_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'push'",
       ),

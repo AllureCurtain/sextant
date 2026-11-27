@@ -84,3 +84,10 @@ The PostgreSQL driver adds MIT-licensed `pg-cloudflare`, `pg-connection-string`,
 `split2`. Their installed packages retain the upstream license files.
 
 Growth content validation also uses `parse5` 8.1.1 (MIT) to inspect generated HTML.
+
+Optional Ghost imports use `sanitize-html` (MIT), `@types/sanitize-html` (MIT),
+`htmlparser2`, `domhandler`, `domutils`, `dom-serializer`, `domelementtype`, `entities`,
+`deepmerge`, `escape-string-regexp`, `is-plain-object`, `parse-srcset`, `postcss`,
+`nanoid`, `picocolors` and `source-map-js` (MIT). Installed package licenses are
+retained. Ghost is accessed through its API; no Ghost server or theme code is
+vendored. Verify the separately operated Ghost installation's own license/terms.

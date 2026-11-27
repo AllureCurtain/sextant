@@ -1,0 +1,62 @@
+name: Rebuild public content
+on:
+  workflow_dispatch:
+    inputs:
+      source_event:
+        description: "Optional opaque source event digest"
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: vars.GHOST_CONTENT_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: content-production
+    concurrency:
+      group: sextant-content-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify source before publishing
+        run: pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
+      - name: Fetch and validate complete publication
+        run: pnpm content:check-config && pnpm build:content
+        env:
+          GHOST_CONTENT_ENABLED: ${{ vars.GHOST_CONTENT_ENABLED }}
+          CONTENT_SOURCE: ${{ vars.CONTENT_SOURCE }}
+          GHOST_URL: ${{ vars.GHOST_URL }}
+          GHOST_CONTENT_API_KEY: ${{ secrets.GHOST_CONTENT_API_KEY }}
+          GHOST_ALLOW_EMPTY: ${{ vars.GHOST_ALLOW_EMPTY }}
+          PUBLIC_NO_INDEX: ${{ vars.PUBLIC_NO_INDEX }}
+          PUBLIC_SITE_URL: ${{ vars.CONTENT_SITE_URL }}
+          PUBLIC_SAAS_SITE_URL: ${{ vars.SAAS_SITE_URL }}
+          PUBLIC_BROWSER_ANALYTICS_PROVIDER: ${{ vars.PUBLIC_BROWSER_ANALYTICS_PROVIDER }}
+          PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
+          PUBLIC_GA_MEASUREMENT_ID: ${{ vars.PUBLIC_GA_MEASUREMENT_ID }}
+          PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.PUBLIC_UMAMI_WEBSITE_ID }}
+          PUBLIC_UMAMI_SCRIPT_URL: ${{ vars.PUBLIC_UMAMI_SCRIPT_URL }}
+          PUBLIC_PLAUSIBLE_SCRIPT_URL: ${{ vars.PUBLIC_PLAUSIBLE_SCRIPT_URL }}
+          PUBLIC_CLARITY_PROJECT_ID: ${{ vars.PUBLIC_CLARITY_PROJECT_ID }}
+          PUBLIC_POSTHOG_PROJECT_TOKEN: ${{ vars.PUBLIC_POSTHOG_PROJECT_TOKEN }}
+          PUBLIC_POSTHOG_HOST: ${{ vars.PUBLIC_POSTHOG_HOST }}
+          PUBLIC_POSTHOG_HANDOFF_ORIGIN: ${{ vars.PUBLIC_POSTHOG_HANDOFF_ORIGIN }}
+      - name: Retain validated public version
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-${{ github.run_id }}
+          path: apps/content/dist
+          retention-days: 14
+      - name: Publish validated content
+        run: pnpm content:check-head && pnpm deploy:content
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
