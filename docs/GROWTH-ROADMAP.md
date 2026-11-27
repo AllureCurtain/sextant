@@ -19,3 +19,34 @@ Obsidian project notes. Do not mark unmerged PRs or unavailable live checks done
 New services are optional and disabled by default. Reuse provider APIs rather
 than importing entire applications or replacing authentication, storage or billing.
 Public deployment is a separate step: merging main triggers deployment.
+
+## Implementation completion (2026-11-27)
+
+All five stages merged into main in dependency order through PRs #161–#165.
+Their final PR revisions passed the complete `checks` and `postgres` CI jobs.
+The merged application tree is identical to the tested G5 tree (`721ba19`).
+Main CI runs again before either application deploys.
+
+The implementation includes 367 unit tests, isolated content and Ghost publication
+lifecycle builds, D1/PostgreSQL conversion checks, browser preference and identity
+checks, optional chat account-isolation checks, and independent project export
+verification. Provider fixtures establish integration contracts, not real service
+receipt or growth outcomes. Operational deployment evidence is maintained in the
+owner's Obsidian project notes.
+
+Remaining external acceptance:
+
+- PostHog: configure a dedicated project and observe real receipt and the conversion
+  funnel. Delivery remains best-effort; the payment ledger is authoritative.
+- Ghost: use a real instance to publish, update, rename and withdraw content, then
+  verify the separately deployed signed trigger, rebuild and recovery path.
+- Chatwoot: use a dedicated inbox to verify the actual vendor SDK, mobile layout,
+  account isolation and browser-to-operator reply roundtrip.
+- SEO/GEO: observe search indexing and AI citations over time; successful technical
+  checks do not establish rankings or acquisition results.
+- Open SaaS: the fixed-source comparison and executable local prerequisites are
+  recorded; the upstream full signup/payment journey was not executed.
+
+PostHog, Ghost and Chatwoot remain optional and disabled by default. These external
+acceptance items do not change the completed implementation status, and must not be
+reported as passed until their evidence is recorded.
