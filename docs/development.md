@@ -1464,20 +1464,37 @@ doubles. This checks browser origin/storage boundaries, not public DNS or TLS.
 
 `pnpm test:content-trigger` starts the real local workerd Durable Object, checks
 signature rejection and deduplication, restarts the process with the same storage,
-and waits for its persisted alarm. GitHub dispatch credentials are deliberately
-absent, so its expected terminal result is a recorded configuration failure. It
-uses port 8789, stores sanitized results under `.sextant.local/trigger-runs`, and
-runs in CI. A dry-run bundle cannot replace this runtime check.
+and waits for its persisted alarm. It first verifies missing-configuration failure,
+then exercises native fetch through a loopback HTTP receiver without contacting
+GitHub. The fixture preserves the native function receiver check that exposed the
+hosted dispatch defect. Ports 8789 and 8790 must be available. Sanitized results
+are written under `.sextant.local/trigger-runs`; this check runs in CI.
 
-`pnpm test:chat:local` requires a dedicated local Chatwoot service served through
-HTTPS at `https://localhost:3343`. It starts the usual isolated Sextant Worker and
-uses the real SDK and authenticated operator API. It sends disposable messages
-only to that local inbox. See [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md)
-for setup and evidence. The command never provisions a hosted account.
+`pnpm test:chat:local` starts an isolated Sextant Worker and uses a dedicated real
+Chatwoot inbox. Its default provider is `https://localhost:3343`, with the local
+test certificate accepted. The private fixture can instead provide an HTTPS
+`origin`; this enables normal certificate verification and public-provider waits.
+The command never provisions a hosted account. See
+[provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md) for setup and evidence.
 
 Set the tooling variable `SEXTANT_CHATWOOT_ACCEPTANCE_FILE` to a private JSON file,
 or use `.sextant.local/provider-acceptance/chat-private.json` in the primary
 checkout. Required fields are `account_id`, `website_token`, and `access_token`
-(operator API credential); `version` records the service version. Do not commit
-this file or upload the tooling variable as a Worker secret. The local TLS
-certificate is accepted only by this dedicated browser test.
+(operator API credential); `version` records the service version. An optional
+`operator_password` makes the test sign in to the synthetic `operator@example.test`
+account and reply through the actual Chatwoot dashboard; otherwise it uses the
+operator API. Never point this command at a customer inbox. Do not commit the
+fixture or upload tooling variables as Worker secrets.
+
+Export `SEXTANT_CHATWOOT_BLOCK_THIRD_PARTY=true` to exercise Chromium's third-party
+cookie restriction with metadata and heuristic exceptions disabled on the primary
+visitor tab. This is a specific browser policy check, not all browsers or every
+production CSP. The companion tab still verifies account and conversation isolation.
+
+`pnpm test:posthog:live` runs the actual local content/SaaS journey against a
+separate real PostHog Cloud project. Export tooling-only
+`SEXTANT_POSTHOG_ACCEPTANCE_FILE` to a private JSON file with `project_id`, `host`
+and `token`; see [POSTHOG.md](POSTHOG.md). There is no implicit live credential
+fallback. Normal CI stays on controlled receivers. The run records expected IDs;
+provider storage, person linkage and ordered funnel queries must then be checked
+in the authenticated project. Add `--postgres` to select that local adapter.

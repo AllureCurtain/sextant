@@ -112,4 +112,57 @@ produced one delivery at the receiver, without relying on receiver deduplication
 Unsigned/early returns did not create a paid event. Revocation and invalid-origin
 checks passed; provider failure did not reject checkout. Both applications passed
 browser opt-in, private query exclusion, revocation and account/cross-tab isolation.
-A dedicated real PostHog project has not been configured or observed.
+Dedicated real Cloud acceptance was completed in #169; see below.
+
+## Real Cloud acceptance (#169)
+
+On 2026-11-27 a dedicated free US Cloud project received the actual local-app
+journey. The final query returned 11 events, one merged person for the content
+anonymous ID and registered account, and all browser UUIDs/server claims. The
+ordered `product.entered` → `user.signed_up` → `product.activated` →
+`checkout.started` → `payment.succeeded` funnel returned one person at each step.
+Repeated signed payment notifications and a resumed checkout yielded one paid
+event (1900 USD cents), including a zero-credit subscription. No new events
+appeared after consent revocation and a subsequent synthetic renewal.
+
+This exposed a timestamp defect: signup waited for identity delivery before
+recording its time, allowing fast activation to precede signup. Signup now retains
+business occurrence time across the preceding request and retries. A regression
+advances time during identity delivery; it fails against the old implementation.
+
+The browser journey uses real PostHog TLS/CORS and no capture interception. The
+applications run locally behind reserved HTTPS test origins; AI and Stripe use
+controlled fixtures. Browser `ERR_ABORTED` during navigation can coexist with
+successful stored events, so match UUIDs in the provider instead of equating a
+missing HTTP response with missing ingestion. Delivery remains best-effort.
+Earlier exploratory raw queries also exposed duplicate UUID rows; the final
+accepted query had 11 unique rows. This does not establish exactly-once delivery
+for every network/retry condition or make analytics a billing ledger.
+
+To reproduce, create a dedicated free Cloud project and save a private JSON file:
+
+```json
+{
+  "project_id": 123456,
+  "host": "https://us.i.posthog.com",
+  "token": "phc_DEDICATED_TEST_PROJECT_TOKEN"
+}
+```
+
+Export `SEXTANT_POSTHOG_ACCEPTANCE_FILE` to its absolute path, then run
+`pnpm test:posthog:live` (or append `--postgres`). The explicit opt-in is mandatory;
+ordinary CI never contacts Cloud. The command uses fresh local data and writes
+`posthog-live-browser.json` under its reported test-run directory. It checks the
+business/browser journey and records sanitized expected identifiers; **provider
+acceptance remains pending until you inspect the actual project**. Do not commit
+credentials or use a customer project. Keep the project token out of shared logs.
+
+In the authenticated PostHog project, run a `HogQLQuery` against `/api/projects/<id>/query/`
+for `event, distinct_id, person.id, uuid, timestamp, properties`, bounded to the
+run's time range and its anonymous/account IDs. Match every saved browser UUID and
+server claim; require one merged person and one paid event. Inspect campaign,
+integer amount, private-field exclusion and the revocation cutoff. Then run an
+ordered `FunnelsQuery` for the five events above, filtered to that person, and
+save the rendered insight with a synthetic-data label. HTTP ingestion responses
+alone are insufficient. Keep raw provider metadata private; the provider can add
+network metadata such as source IP even though the client requests no GeoIP enrichment.

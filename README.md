@@ -459,7 +459,9 @@ withdrawal, author/date/source metadata and product entry links. See
 [growth integrations roadmap](docs/GROWTH-ROADMAP.md).
 
 Optional [PostHog product analytics](docs/POSTHOG.md) adds explicit opt-in,
-account isolation and server-confirmed conversion events. It is disabled by default.
+account isolation and server-confirmed conversion events. Signup retains its business
+occurrence time so slow identity delivery does not reorder the conversion funnel.
+It is disabled by default.
 
 Optional [Ghost content](docs/GHOST.md) keeps the local publication workflow and
 can import public posts at build time, with HTML sanitization, shared SEO/search,
@@ -476,3 +478,7 @@ Growth integration checks now include a complete consent-controlled browser
 handoff and a real Durable Object restart/alarm test. Dedicated local Ghost and
 Chatwoot acceptance is recorded separately from hosted service acceptance; see
 [provider acceptance](docs/GROWTH-PROVIDER-ACCEPTANCE.md).
+
+The optional Ghost rebuild trigger has a real workerd native-dispatch regression;
+public provider acceptance and remaining production-specific checks are recorded in
+[Growth provider acceptance](docs/GROWTH-PROVIDER-ACCEPTANCE.md).

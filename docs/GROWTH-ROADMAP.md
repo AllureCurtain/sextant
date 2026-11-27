@@ -34,7 +34,7 @@ verification. Provider fixtures establish integration contracts, not real servic
 receipt or growth outcomes. Operational deployment evidence is maintained in the
 owner's Obsidian project notes.
 
-Remaining external acceptance:
+Remaining external acceptance after the initial five stages (historical):
 
 - PostHog: configure a dedicated project and observe real receipt and the conversion
   funnel. Delivery remains best-effort; the payment ledger is authoritative.
@@ -58,3 +58,19 @@ Ghost/Chatwoot services, and real workerd restart/alarm acceptance. It found and
 corrected the trigger compatibility-date startup failure missed by bundle-only
 checks. See [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md) for the per-stage
 evidence matrix and remaining hosted acceptance.
+
+## Public provider follow-up (#169)
+
+Real PostHog Cloud receipt, identity merge and the ordered five-step funnel passed
+on a dedicated free project. Ghost 6/MySQL production-mode lifecycle and public
+signed webhook → cloud alarm → Actions → content deployment/recovery passed.
+Public HTTPS Chatwoot passed the real operator-dashboard reply and account/mobile
+journey, including the specified primary-tab cookie restriction. Runtime testing
+fixed native fetch invocation; Cloud testing fixed signup occurrence timestamps.
+See [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md) for evidence and limitations.
+
+Remaining work is production-domain/CSP acceptance when configuring a concrete
+product, long-lived service operations, optional Crisp live receipt, and observed
+search indexing/AI citations. Upstream Open SaaS full signup/payment remains an
+unexecuted comparison item. Temporary Ghost/Chatwoot resources were removed;
+PostHog's dedicated free project and synthetic insight are retained for review.

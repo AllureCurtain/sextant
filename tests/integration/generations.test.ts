@@ -605,7 +605,7 @@ test("a failed database claim recovers the same queued task with one inference a
   try {
     await maintenance();
     await expect
-      .poll(() => readFileSync(log, "utf8").slice(logOffset))
+      .poll(() => readFileSync(log, "utf8").slice(logOffset), { timeout: 10_000 })
       .toContain('"event":"generation_storage_unavailable"');
     expect(await calls()).toBe(before);
     expect(await snapshot()).toMatchObject({

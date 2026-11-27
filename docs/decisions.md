@@ -877,3 +877,31 @@ unavailable. Record exact versions, backend receipt and browser evidence. Keep
 public TLS, hosted GitHub dispatch/deploy, actual PostHog storage and external
 indexing separate from these results. Optional providers remain disabled in the
 public deployment until their intended production configuration is accepted.
+
+## 2026-11-27 — Native fetch receiver and public provider evidence (#169)
+
+Call platform fetch through a closure when it is a controller dependency. Cloudflare
+rejects a native fetch stored and invoked as an instance method with an illegal
+receiver. The previously exercised missing-config alarm branch could not reveal
+this. Preserve a receiver-sensitive unit regression and an actual workerd alarm
+that redirects only the expected GitHub URL to a local HTTP receiver while retaining
+native fetch invocation semantics.
+
+Use isolated production-mode Ghost/MySQL and public TLS Chatwoot test services with
+synthetic accounts. Keep short-lived test workflows and resource credentials out
+of the final template. Public provider receipt does not establish the future
+production origin's CSP, uptime, search indexing or AI citation outcomes.
+
+## 2026-11-27 — Occurrence timestamps and real Cloud analytics acceptance (#169)
+
+Record signup occurrence time before deferred identity delivery. Real Cloud
+latency exposed activation preceding the old signup timestamp and breaking an
+ordered funnel despite successful receipt. Preserve the timestamp through retries;
+keep business responses independent of best-effort analytics. A deterministic
+clock-advancing regression reproduces this ordering defect.
+
+Provide explicit private-file opt-in for real Cloud browser acceptance, keeping
+ordinary CI synthetic. Verify stored UUIDs, one person, consent cutoff and the
+ordered provider funnel separately from HTTP response observations. Navigation
+cancellation can occur after successful ingestion, and provider raw rows may
+contain transient/retried duplicates; no exactly-once financial claim is made.
