@@ -15,7 +15,7 @@ Sextant is a Cloudflare-native template for building outbound sites fast: one re
 | Auth            | Better Auth                                                     |
 | Payments        | Stripe (test mode by default)                                   |
 | Email           | Resend (free tier) or Cloudflare Email                          |
-| Analytics       | Cloudflare Web Analytics                                        |
+| Analytics       | Optional browser providers; separate server business events     |
 | Styling         | Tailwind CSS v4                                                 |
 | Components      | shadcn/ui (SaaS app)                                            |
 | Icons           | lucide-react                                                    |
@@ -25,7 +25,7 @@ Sextant is a Cloudflare-native template for building outbound sites fast: one re
 | Jobs            | Cloudflare Queues                                               |
 | Cron            | Cloudflare Cron Triggers                                        |
 | Content search  | Pagefind                                                        |
-| Testing         | Vitest + Playwright smoke                                       |
+| Testing         | Vitest + Worker integration + Playwright regression             |
 | Lint/format     | ESLint (flat config) + Prettier                                 |
 | Package manager | pnpm workspaces                                                 |
 
@@ -48,8 +48,11 @@ sextant/
     content/              # Astro content / GEO site; rules in apps/content/AGENTS.md
     saas/                 # TanStack Start SaaS app; rules in apps/saas/AGENTS.md
   packages/
-    email/                # Resend wrapper + react-email templates
-    analytics/            # Web Analytics snippet
+    site-config/          # public brand, navigation, SEO defaults, capabilities
+    content-trigger/      # optional Ghost webhook Worker
+    deploy-cli/           # project creation, setup, launch, reviewed updates
+    email/                # Resend wrapper + escaped email templates
+    analytics/            # browser providers, consent and handoff
     seo/                  # shared SEO/GEO generators
     deploy/               # shared deploy scripts
 ```
@@ -123,6 +126,9 @@ Never bypass checks. CI runs the same gates.
 | When                                | Read                     |
 | ----------------------------------- | ------------------------ |
 | Starting any task                   | `TODO.md`                |
+| Current docs and onboarding         | `docs/README.md`         |
+| App/package responsibilities        | `docs/ARCHITECTURE.md`   |
+| SEO/GEO implementation and outcomes | `docs/SEO-GEO.md`        |
 | Template shape and build order      | `docs/PLAN.md`           |
 | Commands, env vars, deploy, release | `docs/development.md`    |
 | Technical decisions                 | `docs/decisions.md`      |

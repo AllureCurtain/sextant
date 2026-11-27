@@ -1,19 +1,31 @@
 # @sextant/content
 
-The content / GEO site. Astro, static-first, deploys to Cloudflare Workers.
+The public content and GEO site: Astro, static-first, deployed independently to
+Cloudflare Workers. It does not import SaaS auth, billing or database code.
 
-A keyword table (`src/data/keywords.ts`) is the single source of truth: each row
-becomes an overview page, a Q&A index, and one page per question. Build-time
-output includes `sitemap.xml`, `robots.txt`, `llms.txt`, `llms-full.txt`, and a
-Pagefind search index.
+Published local guides in `src/data/publications.ts`, an optional sanitized Ghost
+snapshot, and the topic table in `src/data/keywords.ts` feed one public inventory.
+Short questions stay on topic pages unless explicitly marked `standalone`.
+Build output includes pages, sitemap/robots, llms exports, a publication manifest,
+301 aliases and Pagefind search. Drafts and withdrawn guides are not emitted.
 
 ## Commands
 
+From this workspace:
+
 ```bash
 pnpm dev        # http://localhost:4321
-pnpm build      # astro build + pagefind index
-pnpm check      # astro check (typecheck)
-pnpm deploy     # wrangler deploy
+pnpm build      # Astro, publication validation, then Pagefind
+pnpm check      # Astro type and template checks
 ```
 
-Rules for this app live in `AGENTS.md` in this directory.
+From the repository root, `pnpm test:content` exercises publication lifecycle
+and `pnpm test:ghost` exercises controlled Ghost imports. See [development](../../docs/development.md)
+for setup and deploy commands. Configure your own bindings/origins before deployment.
+
+## Guides
+
+- [SEO and GEO](../../docs/SEO-GEO.md): both sites, outputs, checks and external outcomes.
+- [Content publishing](../../docs/CONTENT-PUBLISHING.md): authoring, status, dates, aliases and validation.
+- [Ghost](../../docs/GHOST.md): optional CMS source and rebuild trigger.
+- [App rules](AGENTS.md) and [architecture](../../docs/ARCHITECTURE.md).

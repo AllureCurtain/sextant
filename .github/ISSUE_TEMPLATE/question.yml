@@ -1,0 +1,25 @@
+name: Usage question
+description: Ask about template setup, configuration or behavior.
+title: "[Question]: "
+body:
+  - type: input
+    id: revision
+    attributes:
+      label: Template revision and environment
+      description: Commit/baseline, Node/pnpm, selected preset and database.
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: Include the relevant command/page and expected outcome. Do not paste secrets or customer data.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: Guides and steps already tried
+      description: Link the guide and describe where its instructions diverge from your result.
+    validations:
+      required: true

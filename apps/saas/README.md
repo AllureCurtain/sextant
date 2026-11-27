@@ -1,35 +1,39 @@
 # @sextant/saas
 
-The SaaS app. TanStack Start + Hono, React 19, deploys to Cloudflare Workers.
+The product application: TanStack Start, React 19 and Hono on Cloudflare Workers.
+It owns Better Auth, accounts/admin, Stripe billing and integer credits, private
+R2 files, durable AI/email jobs and optional growth integrations.
 
-Sign-up, login, password reset (Better Auth on D1), a dashboard with usage
-credits, a paywalled action that consumes 1 credit, Stripe test-mode billing
-(Checkout + portal + webhook), and an admin console.
+`src/server-entry.ts` dispatches API, SSR, public discovery, queue and scheduled
+work. `src/server/api.ts` defines application contracts. `src/server/data/`
+provides D1 and PostgreSQL implementations of the same business data interface.
+The app has its own public Markdown blog and does not import the Astro pipeline.
 
-## Commands
+## Local start
+
+Use the root [project creator](../../docs/PROJECT-CREATION.md) for a product with
+fresh local bindings, auth secret, dependencies and migrations. Contributor
+checkouts follow [development setup](../../docs/development.md#setup); optional
+provider credentials are needed only for the services you exercise.
+
+From this workspace:
 
 ```bash
 pnpm dev                # http://localhost:3000
-pnpm build              # vite build
-pnpm typecheck          # tsc --noEmit
-pnpm deploy             # wrangler deploy
-pnpm db:generate        # generate a D1 migration from src/db/schema.ts
-pnpm db:migrate:local   # apply migrations to the local D1
-pnpm db:migrate:remote  # apply migrations to the remote D1
+pnpm typecheck          # TypeScript
+pnpm build              # Validate blog, generate commit feed, build SSR/client
+pnpm db:migrate:local   # Migrate the selected local database
 ```
 
-## Setup
+Use root `pnpm test:integration` and `pnpm test:e2e` for isolated Worker/browser
+checks; `pnpm test:postgres` and `pnpm test:postgres:e2e` exercise PostgreSQL.
+See [development](../../docs/development.md) for provider setup, database generation,
+remote migrations and deployment. Do not deploy the template's existing bindings
+as your own product configuration.
 
-```bash
-cp .dev.vars.example .dev.vars   # fill in your own values; never commit it
-pnpm db:migrate:local            # create the local D1 schema
-```
+## Guides
 
-`.dev.vars` needs `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`,
-`GOOGLE_CLIENT_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
-`STRIPE_PRICE_ID`, `RESEND_API_KEY`, `PUBLIC_SITE_URL` — see `.dev.vars.example`
-for comments. Before deploying, create the real D1 database
-(`wrangler d1 create sextant-saas`) and paste its `database_id` into
-`wrangler.jsonc`.
-
-Rules for this app live in `AGENTS.md` in this directory.
+- [Architecture](../../docs/ARCHITECTURE.md) and [app rules](AGENTS.md).
+- [Commerce](../../docs/COMMERCE.md), [storage](../../docs/STORAGE.md), [capabilities](../../docs/CAPABILITIES.md).
+- [SaaS SEO](../../docs/PUBLIC-SEO.md), [blog](../../docs/BLOG.md), [operations](../../docs/OPERATIONS.md).
+- [Full documentation index](../../docs/README.md).

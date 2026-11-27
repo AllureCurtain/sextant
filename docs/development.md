@@ -1,5 +1,10 @@
 # Development
 
+Use the [documentation index](README.md) for task-oriented guides,
+[architecture](ARCHITECTURE.md) for code boundaries, and [SEO/GEO](SEO-GEO.md) for
+public discovery and editorial workflow. Contributors should start with
+[CONTRIBUTING.md](../CONTRIBUTING.md).
+
 ## Prerequisites
 
 - Node 22.23.4 or newer
@@ -39,7 +44,7 @@ cp apps/saas/.dev.vars.example apps/saas/.dev.vars   # fill in your own values; 
 | `pnpm lint`                                | ESLint                                                                                                       |
 | `pnpm format` / `pnpm format:check`        | Prettier write / check                                                                                       |
 | `pnpm test`                                | Vitest unit tests                                                                                            |
-| `pnpm test:e2e`                            | Playwright smoke tests                                                                                       |
+| `pnpm test:e2e`                            | Full Playwright regression suite                                                                             |
 | `pnpm deploy:content` / `pnpm deploy:saas` | Deploy one app to Workers                                                                                    |
 | `pnpm deploy:setup`                        | Configure both apps for a named project, provision/reuse selected database/R2/KV, migrate, deploy and verify |
 | `pnpm project:create`                      | Create a clean branded project; optional GitHub/Cloudflare setup, dry run and saved continuation             |
@@ -252,7 +257,7 @@ verification. After merging the PR (or rerunning a failed deploy), confirm
 ## Testing
 
 - Vitest for unit tests. While iterating, run the affected app's suite only.
-- Playwright smoke tests: pages return 200; sign-up, login, and a paywalled action consuming 1 credit (Stripe test mode).
+- Full Playwright regression suite: pages return 200; sign-up, login, and a paywalled action consuming 1 credit (Stripe test mode).
 - Run the full suite before a release, not on every iteration.
 
 Every PR runs all unit, Worker integration and Playwright regression tests,

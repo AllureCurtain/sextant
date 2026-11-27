@@ -1,0 +1,137 @@
+# SEO and GEO
+
+Sextant provides crawlable public pages, truthful metadata and a publication
+workflow. SEO concerns search discovery; GEO here means making useful, sourced
+content easy for generative search systems to understand and cite. Neither is a
+promise of indexing, ranking or AI citations.
+
+## Two origins, two content responsibilities
+
+| Surface            | Content                                                        | Configuration and implementation                                     |
+| ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Astro content site | Acquisition guides, use cases, comparisons and topic/Q&A pages | `apps/content/src/data/publications.ts`, `keywords.ts`, `lib/geo.ts` |
+| SaaS public pages  | Product/pricing/tools/docs and its own Markdown blog           | `apps/saas/src/lib/public-seo.ts`, `src/content/blog/`               |
+| SaaS private pages | Account, dashboard, billing operations and admin               | Authentication/authorization plus noindex; excluded from sitemap     |
+
+Each app's `PUBLIC_SITE_URL` is **its own canonical origin**. The content build's
+`PUBLIC_SAAS_SITE_URL` points to the product. These variables have the same names
+in different environments; do not give both apps the same origin accidentally.
+The content site and SaaS blog are independent. Choose one home for an article
+and link to it; do not publish an identical article on both by default.
+
+## What is generated today
+
+| Capability          | Content site                                                                                  | SaaS site                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| HTML                | Static Astro pages with readable body text                                                    | TanStack Start SSR for public routes                                          |
+| Page identity       | Title, description, canonical, Open Graph and Twitter metadata                                | Curated page metadata plus blog-specific title/excerpt/image                  |
+| Structured data     | Article, FAQPage and guide breadcrumbs; guide author/date/source fields match visible content | Homepage SoftwareApplication and Organization without invented prices/ratings |
+| Discovery           | `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`, public manifest                 | `/sitemap.xml` and `/robots.txt`; enabled public routes/blog entries only     |
+| Site search         | Pagefind generated after publication validation                                               | No shared Pagefind/content-pipeline import                                    |
+| Publication changes | Draft/published/withdrawn states, stable IDs/slugs, aliases generating 301 redirects          | Independent validated Markdown blog and configurable visibility               |
+| Product attribution | Authored guide campaign and product entry URL                                                 | Optional consent-controlled PostHog conversion events                         |
+
+Shared generators live in [`packages/seo`](../packages/seo/src/index.ts).
+Content uses [`lib/geo.ts`](../apps/content/src/lib/geo.ts) and
+[`Base.astro`](../apps/content/src/layouts/Base.astro). SaaS metadata and public
+route selection live in [`public-seo.ts`](../apps/saas/src/lib/public-seo.ts).
+Adding a new public SaaS route requires adding its metadata entry and checking
+capability visibility; private routes must stay outside that list.
+
+`llms.txt` is a convenience export for consumers that choose to read it. It is
+not a required search integration or proof that an AI system crawls the site.
+FAQ markup describes visible Q&A content; do not market it as guaranteed special
+search presentation. Google explains that its AI search features rely on the
+usual search fundamentals and require no special AI markup or machine-readable
+AI file in its [AI features guidance](https://developers.google.com/search/docs/appearance/ai-features).
+
+## Publish useful material
+
+1. Choose a concrete reader problem and one durable URL. Prefer an original
+   tutorial, comparison with explicit criteria, or a verified product workflow.
+2. Add a `draft` in `apps/content/src/data/publications.ts`: permanent ID, stable
+   slug, type, author, real publication/update dates, description, sources and body.
+3. Answer the main question early. Add evidence, examples, limitations and source
+   links; make the author and substantive update date visible. Human review is
+   required for factual accuracy and image permissions.
+4. Link related published guides. Add a product action only when it helps the
+   reader; permitted targets are `/`, `/signup`, `/pricing` and `/tools`.
+5. Set `published` after review. The build rejects duplicate IDs/paths, invalid or
+   future publication dates and references to unpublished content. Rename slugs
+   with `aliases`; withdrawal removes the page and its aliases and returns 404,
+   not a retained archive or permanent 410.
+6. Review the generated page, its search result and its product destination on
+   desktop and mobile. See [content publishing](CONTENT-PUBLISHING.md).
+
+The legacy fixture contains ten topics and many very short standalone answers.
+Its page count demonstrates route generation, not editorial quality. Replace
+these examples for your product; keep a new short answer on the topic Q&A page
+unless it has enough independent value to opt into `standalone: true`. A source
+URL/date passing validation does not make a claim true.
+
+Optional [Ghost](GHOST.md) imports public posts into the same validation/search
+pipeline at build time. It is an editorial source, not an automatic SEO booster.
+PostHog measures consented product conversion, not search-engine indexing.
+Chatwoot is support chat and has no role in generating SEO pages.
+
+## Indexing controls
+
+- Content builds with placeholder/local origins or `PUBLIC_NO_INDEX=true` emit
+  noindex pages and empty sitemap/llms discovery lists. Draft bodies are never
+  emitted. Pagefind remains usable for published local previews.
+- SaaS `NO_INDEX=true` makes the sitemap empty and applies noindex metadata/headers.
+  Invalid canonical origins suppress canonical indexing; sitemap returns 503.
+  Do not assume the content app's placeholder rules automatically apply to SaaS.
+- Robots/noindex are crawler directives, not privacy controls. Authentication
+  must protect private data; do not deploy confidential drafts as public previews.
+- Product exports still require an explicit launch review. Verify the built and
+  deployed output after changing origins or indexing flags.
+
+See [public SaaS discovery](PUBLIC-SEO.md) and
+[launch configuration](LAUNCH-CONFIGURATION.md) for deployment details.
+
+## Validate the implementation
+
+Run these from an isolated checkout, sequentially because the fixture runners
+modify temporary configuration and use local test servers:
+
+```bash
+pnpm build:content
+pnpm test:content
+pnpm test:seo
+pnpm test:growth:browser
+```
+
+The content build checks canonical links, headings, descriptions, JSON-LD syntax,
+internal links/anchors and sitemap parity before Pagefind runs. The content
+lifecycle suite exercises draft, publish, edit/rename, noindex and withdrawal.
+The SaaS SEO suite checks indexing and blog visibility. Growth browser acceptance
+covers search/product entry and optional analytics handoff. These are technical
+checks; they do not ask search engines to index or validate factual content.
+
+## Launch and measure outcomes
+
+For each real product:
+
+- Configure final HTTPS domains, canonical origins, social images and public
+  indexing flags. Verify redirects, sitemap URLs, renderable content and mobile
+  behavior on the deployed host. The current content host adds trailing slashes
+  with 307 redirects while the inventory uses paths without them; align the final
+  host/canonical convention in a dedicated routing change before scaling content
+  ([#172](https://github.com/AllureCurtain/sextant/issues/172)).
+- Verify each domain in your search webmaster tools and submit its sitemap. Inspect
+  representative URLs, then record dated indexing, impressions and clicks. These
+  external account actions have not been performed by this template task.
+- Review crawl errors, duplicates and thin pages. Fix the content and links before
+  increasing page count. Measure performance on real pages; the framework choice
+  alone does not establish Core Web Vitals results.
+- Use a small, documented set of relevant questions to observe generative search
+  mentions/citations. Record date, product/system, query, cited URL and evidence;
+  repeated observations are more useful than a single favorable answer.
+- If using PostHog, relate consented article-to-product visits to signup and useful
+  product actions. Keep search exposure and on-site conversion as separate metrics.
+
+The current acceptance evidence establishes build/lifecycle behavior, public
+HTTP outputs and selected provider flows. Search rankings, customer acquisition
+and AI citations remain unmeasured. See [growth acceptance](GROWTH-PROVIDER-ACCEPTANCE.md)
+and the [verification index](README.md#verification-and-evidence).
