@@ -817,3 +817,17 @@ pages and aliases (404). Local/placeholder/noindex builds omit crawler discovery
 but retain a local search over published content. Structured data reflects visible
 facts without invented prices or reviews. Use fixed campaign identifiers for
 product entry, with no automatic cross-origin identity sharing.
+
+## 2026-11-27 — Opt-in explicit PostHog events (#158)
+
+Use the Capture API with an authored field allowlist instead of loading a broad
+browser SDK. Keep operational Cloudflare analytics separate. Store account consent
+in the selected database; never treat a missing preference as consent. Allow a
+short-lived encrypted anonymous handoff only between configured origins and after
+consent at both ends. Reset browser identity across logout/account changes.
+
+Claim server event UUIDs atomically before bounded best-effort delivery. Conversion
+telemetry cannot alter business results; the financial ledger remains authoritative.
+This intentionally accepts loss after a claim/crash or exhausted attempts instead
+of adding a financial-grade analytics outbox. Paid settlement, including zero-credit
+subscriptions, is distinct from credit-grant success. See POSTHOG.md for limits.

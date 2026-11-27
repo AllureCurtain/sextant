@@ -182,7 +182,20 @@ export interface TaskStore {
 }
 
 /** Atomic operations include all associated ledger, balance, usage and event writes. */
+export interface AnalyticsPreference {
+  userId: string;
+  granted: boolean;
+  campaign: string | null;
+  updatedAt: number;
+  activatedAt: number | null;
+}
 export interface AppStore {
+  analytics: {
+    claimEvent(userId: string, id: string): Promise<boolean>;
+    preference(userId: string): Promise<AnalyticsPreference | undefined>;
+    setPreference(userId: string, granted: boolean, campaign: string | null): Promise<void>;
+    activate(userId: string, now: number): Promise<boolean>;
+  };
   admin: {
     list(query: AdminUsersQuery): Promise<AdminUsersPage>;
     detail(id: string): Promise<AdminUserRow | undefined>;

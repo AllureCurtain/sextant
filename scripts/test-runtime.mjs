@@ -1,3 +1,4 @@
+import { startGrowthDouble } from "./growth-double.mjs";
 import { capabilities } from "./capabilities.mjs";
 import { assertPortsAvailable, waitForTestServer } from "./test-server.mjs";
 import { startPaymentAlertDouble } from "./payment-alert-double.mjs";
@@ -23,7 +24,7 @@ const suiteIndex = process.argv.indexOf("--suite");
 const suite = suiteIndex >= 0 ? process.argv[suiteIndex + 1] : undefined;
 if (
   suiteIndex >= 0 &&
-  !["catalog", "payments", "entitlements", "capabilities"].includes(suite ?? "")
+  !["catalog", "payments", "entitlements", "capabilities", "growth"].includes(suite ?? "")
 )
   throw new Error("Unknown focused suite");
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
@@ -54,10 +55,13 @@ const analyticsIndex = process.argv.indexOf("--analytics");
 const analyticsMode = analyticsIndex >= 0 ? process.argv[analyticsIndex + 1] : undefined;
 if (
   analyticsIndex >= 0 &&
-  !["none", "cloudflare", "google", "umami", "plausible", "clarity"].includes(analyticsMode)
+  !["none", "cloudflare", "google", "umami", "plausible", "clarity", "posthog"].includes(
+    analyticsMode,
+  )
 ) {
   throw new Error("Choose a supported browser analytics fixture provider");
 }
+const growthMode = suite === "growth" || analyticsMode === "posthog";
 const analyticsEnv = Object.fromEntries(
   ["PUBLIC", "VITE"].flatMap((prefix) =>
     Object.entries({
@@ -69,6 +73,8 @@ const analyticsEnv = Object.fromEntries(
       UMAMI_SCRIPT_URL: "https://analytics.example.test/umami.js",
       PLAUSIBLE_SCRIPT_URL: "https://analytics.example.test/pa-fixture.js",
       CLARITY_PROJECT_ID: "test1234",
+      POSTHOG_PROJECT_TOKEN: "phc_fixture_token",
+      POSTHOG_HOST: "https://analytics.example.test",
     }).map(([key, value]) => [`${prefix}_${key}`, value]),
   ),
 );
@@ -87,6 +93,7 @@ let googleDouble;
 let aiDouble;
 let newsletterDouble;
 let paymentAlertDouble;
+let growthDouble;
 let env;
 let passed = false;
 let contentStarted = false;
@@ -97,6 +104,7 @@ try {
     3400,
     3402,
     3404,
+    ...(growthMode ? [3405] : []),
     ...(mode === "e2e" ? [4322] : []),
     ...(newsletterMode ? [3403] : []),
     ...(googleFixture ? [3401] : []),
@@ -132,6 +140,14 @@ try {
       // Match the blank optional selectors in the documented environment example.
       PAYMENT_PROVIDER: checkoutConfigMode === "unknown-provider" ? "unknown" : "",
       ANALYTICS_PROVIDER: "",
+      ...(growthMode
+        ? {
+            POSTHOG_ENABLED: "true",
+            POSTHOG_PROJECT_TOKEN: "phc_fixture_token",
+            POSTHOG_TEST_BASE_URL: "http://127.0.0.1:3405",
+            POSTHOG_CONTENT_ORIGIN: "http://localhost:4322",
+          }
+        : {}),
       NEWSLETTER_PROVIDER: "",
       ...(authMethodsMode
         ? {
@@ -190,6 +206,7 @@ try {
     ...analyticsEnv,
     VITE_CHAT_IN_DEVELOPMENT: process.argv.includes("--chat") ? "true" : "false",
     SEXTANT_ANALYTICS_TEST: analyticsMode ?? "",
+    SEXTANT_GROWTH_TEST: growthMode ? "true" : "",
     DATABASE_PROVIDER: databaseProvider,
     DATABASE_MIGRATION_URL: postgres?.url ?? "",
     CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgres?.url ?? "",
@@ -230,6 +247,7 @@ try {
   }
   stripeDouble = await startStripeDouble("http://localhost:3100/api/webhooks/stripe", runDirectory);
   aiDouble = await startAiDouble();
+  if (growthMode) growthDouble = await startGrowthDouble();
   paymentAlertDouble = await startPaymentAlertDouble();
   newsletterDouble = newsletterMode ? await startNewsletterDouble() : undefined;
   googleDouble = googleFixture ? await startGoogleDouble() : undefined;
@@ -278,7 +296,13 @@ try {
 
             ...(process.argv.includes("--seo-public") ? ["tests/e2e/saas.spec.ts"] : []),
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
-            ...(analyticsMode ? ["tests/e2e/analytics.spec.ts"] : []),
+            ...(analyticsMode
+              ? [
+                  analyticsMode === "posthog"
+                    ? "tests/e2e/growth.spec.ts"
+                    : "tests/e2e/analytics.spec.ts",
+                ]
+              : []),
           ]
         : [
             "exec",
@@ -299,6 +323,8 @@ try {
   }
   passed = true;
 } finally {
+  growthDouble?.closeAllConnections();
+  growthDouble?.close();
   paymentAlertDouble?.closeAllConnections();
   paymentAlertDouble?.close();
   newsletterDouble?.closeAllConnections();

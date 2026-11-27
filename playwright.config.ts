@@ -19,7 +19,7 @@ export default defineConfig({
     {
       name: "analytics",
       use: { baseURL: process.env.SAAS_SITE_URL ?? "http://localhost:3100" },
-      testMatch: /analytics\.spec\.ts/,
+      testMatch: /(?:analytics|growth)\.spec\.ts/,
     },
     {
       name: "business",

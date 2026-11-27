@@ -428,3 +428,21 @@ export const checkoutRequest = sqliteTable(
   },
   (t) => [uniqueIndex("checkout_request_user_key").on(t.userId, t.requestKey)],
 );
+
+export const analyticsPreference = sqliteTable("analytics_preference", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  granted: integer("granted", { mode: "boolean" }).notNull(),
+  campaign: text("campaign"),
+  updatedAt: integer("updated_at").notNull(),
+  activatedAt: integer("activated_at"),
+});
+
+export const analyticsEvent = sqliteTable("analytics_event", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: integer("created_at").notNull(),
+});

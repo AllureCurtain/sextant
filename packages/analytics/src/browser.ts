@@ -1,3 +1,4 @@
+import { startPosthog, type GrowthController } from "./posthog-browser";
 import { analyticsReferrer, analyticsUrl, type BrowserAnalyticsConfig } from "./config";
 
 type Command = (...args: unknown[]) => void;
@@ -6,7 +7,7 @@ type Plausible = Command & {
   o?: Record<string, unknown>;
   init?: (options: Record<string, unknown>) => void;
 };
-type Controller = { pageview: (url: string) => void };
+type Controller = { pageview: (url: string) => void; account?: GrowthController["account"] };
 type AnalyticsWindow = Window & {
   dataLayer?: unknown[];
   gtag?: Command;
@@ -21,6 +22,7 @@ export function startBrowserAnalytics(config: BrowserAnalyticsConfig): Controlle
   if (typeof window === "undefined" || config.provider === "none") {
     return { pageview() {} };
   }
+  if (config.provider === "posthog") return startPosthog(config);
   const win = window as AnalyticsWindow;
   const key = JSON.stringify(config);
   if (win.__sextantBrowserAnalytics) {

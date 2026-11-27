@@ -145,3 +145,8 @@ Verified on 2026-11-25:
 - [Plausible manual pageviews and initialization](https://plausible.io/docs/script-extensions)
 - [Plausible URL/referrer stripping](https://plausible.io/docs/stop-tracking-utm-tags)
 - [Clarity API](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-api)
+
+PostHog is now an additional optional provider with its own explicit consent,
+identity reset and conversion contract. The earlier pageview-only description
+continues to apply to the original providers. See [PostHog](POSTHOG.md) for setup,
+server consent, cross-origin linkage, delivery guarantees and acceptance limits.

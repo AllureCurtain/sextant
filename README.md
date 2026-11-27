@@ -457,3 +457,6 @@ Growth content now supports validated drafts, publication, stable URLs, redirect
 withdrawal, author/date/source metadata and product entry links. See
 [Content publishing](docs/CONTENT-PUBLISHING.md) and the
 [growth integrations roadmap](docs/GROWTH-ROADMAP.md).
+
+Optional [PostHog product analytics](docs/POSTHOG.md) adds explicit opt-in,
+account isolation and server-confirmed conversion events. It is disabled by default.

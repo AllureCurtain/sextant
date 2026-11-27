@@ -40,6 +40,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Growth conversion acceptance
+        run: pnpm test:growth
+
       - name: Content publication lifecycle
         run: pnpm test:content
 
@@ -68,6 +71,9 @@ jobs:
 
       - name: Public SEO and disabled-blog acceptance
         run: pnpm test:seo
+
+      - name: PostHog preference and identity acceptance
+        run: pnpm test:growth:browser
 
       - name: Isolated browser analytics provider acceptance
         run: pnpm test:analytics
@@ -121,6 +127,9 @@ jobs:
         run: pnpm build
       - name: Disposable PostgreSQL backup and restore drill
         run: pnpm test:recovery:postgres
+      - name: PostgreSQL growth conversion acceptance
+        run: node scripts/test-runtime.mjs integration --suite growth --postgres
+
       - name: PostgreSQL Worker integration and migration acceptance
         run: pnpm test:postgres
       - name: PostgreSQL Stripe checkout configuration acceptance
@@ -183,6 +192,8 @@ jobs:
           VITE_UMAMI_SCRIPT_URL: ${{ vars.VITE_UMAMI_SCRIPT_URL }}
           VITE_PLAUSIBLE_SCRIPT_URL: ${{ vars.VITE_PLAUSIBLE_SCRIPT_URL }}
           VITE_CLARITY_PROJECT_ID: ${{ vars.VITE_CLARITY_PROJECT_ID }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
 
       - name: Build content site with deployed origins
         run: pnpm build:content
@@ -196,6 +207,9 @@ jobs:
           PUBLIC_UMAMI_SCRIPT_URL: ${{ vars.PUBLIC_UMAMI_SCRIPT_URL }}
           PUBLIC_PLAUSIBLE_SCRIPT_URL: ${{ vars.PUBLIC_PLAUSIBLE_SCRIPT_URL }}
           PUBLIC_CLARITY_PROJECT_ID: ${{ vars.PUBLIC_CLARITY_PROJECT_ID }}
+          PUBLIC_POSTHOG_PROJECT_TOKEN: ${{ vars.PUBLIC_POSTHOG_PROJECT_TOKEN }}
+          PUBLIC_POSTHOG_HOST: ${{ vars.PUBLIC_POSTHOG_HOST }}
+          PUBLIC_POSTHOG_HANDOFF_ORIGIN: ${{ vars.PUBLIC_POSTHOG_HANDOFF_ORIGIN }}
 
       - name: Apply selected SaaS database migrations (remote)
         run: pnpm db:migrate:remote

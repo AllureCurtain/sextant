@@ -156,3 +156,11 @@ AUTH_GITHUB_ENABLED=true
 # Deployment tooling only (do not install as Worker secrets):
 # DEPLOY_HYPERDRIVE_ID and DEPLOY_DATABASE_MIGRATION_URL are used by explicit
 # environment profiles; see the root .env.example and docs/DEPLOYMENT-PROFILES.md.
+
+# Optional consent-controlled conversion events (independent of operational Analytics Engine).
+POSTHOG_ENABLED=false
+POSTHOG_PROJECT_TOKEN=
+POSTHOG_HOST=https://us.i.posthog.com
+# Exact content origin allowed to create encrypted anonymous handoffs; empty disables handoff.
+POSTHOG_CONTENT_ORIGIN=
+# POSTHOG_TEST_BASE_URL is for loopback APP_ENV=test fixtures only; never deploy it.

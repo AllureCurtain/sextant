@@ -1,3 +1,4 @@
+import { recordProductSuccess } from "./analytics/growth";
 import { capabilities } from "@sextant/site-config";
 import { z } from "zod";
 import { imageForm, multipartImagePayload } from "./generation-image-edit";
@@ -199,6 +200,7 @@ export async function processGeneration(id: string) {
     } else result = structuredGenerationResult(input, output);
     stage = "settlement";
     if (!(await store.settle(id, lease, result, null))) throw new Error("Generation lease expired");
+    await recordProductSuccess(task.userId, task.kind);
   } catch (cause) {
     const error =
       cause instanceof SearchPaymentRequired ? "search_payment_required" : "generation_failed";

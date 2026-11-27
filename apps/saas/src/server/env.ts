@@ -100,6 +100,12 @@ export interface Env {
   NEWSLETTER_TEST_BASE_URL?: string;
   /** Analytics provider for the server-side abstraction (default "cloudflare"). */
   ANALYTICS_PROVIDER?: string;
+  POSTHOG_ENABLED?: string;
+  POSTHOG_PROJECT_TOKEN?: string;
+  POSTHOG_HOST?: string;
+  POSTHOG_CONTENT_ORIGIN?: string;
+  /** Loopback-only controlled receiver, accepted only in APP_ENV=test. */
+  POSTHOG_TEST_BASE_URL?: string;
 
   /** Cloudflare Web Analytics token (optional). */
   PUBLIC_CF_ANALYTICS_TOKEN?: string;

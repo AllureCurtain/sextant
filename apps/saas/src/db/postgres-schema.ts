@@ -443,3 +443,21 @@ export const checkoutRequest = pgTable(
   },
   (t) => [uniqueIndex("checkout_request_user_key").on(t.userId, t.requestKey)],
 ).enableRLS();
+
+export const analyticsPreference = pgTable("analytics_preference", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  granted: boolean("granted").notNull(),
+  campaign: text("campaign"),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  activatedAt: bigint("activated_at", { mode: "number" }),
+});
+
+export const analyticsEvent = pgTable("analytics_event", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+});
