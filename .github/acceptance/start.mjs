@@ -68,8 +68,10 @@ async function tunnel(port, label) {
       )?.[0],
   );
 }
+console.log("Starting dedicated public tunnels");
 const ghostUrl = await tunnel(2369, "ghost-tunnel"),
   chatUrl = await tunnel(3301, "chat-tunnel");
+console.log("Starting Ghost and MySQL");
 command("docker", ["network", "create", "sextant-growth"]);
 const mysqlEnv = file(
   "mysql.env",
@@ -144,6 +146,7 @@ const integration = (
   )
 ).data.integrations[0];
 file("2369.ready", "ready");
+console.log("Starting Chatwoot, PostgreSQL and Redis");
 const pgEnv = file(
   "postgres.env",
   `POSTGRES_DB=chatwoot\nPOSTGRES_USER=postgres\nPOSTGRES_PASSWORD=${password}\n`,
