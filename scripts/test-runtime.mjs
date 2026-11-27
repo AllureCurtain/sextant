@@ -150,7 +150,7 @@ try {
       ...(localChat
         ? {
             CHAT_PROVIDER: "chatwoot",
-            CHATWOOT_BASE_URL: "https://localhost:3343",
+            CHATWOOT_BASE_URL: localChat.origin ?? "https://localhost:3343",
             CHATWOOT_WEBSITE_TOKEN: localChat.website_token,
             CHAT_EXCLUDE_PATHS: "/blog",
           }

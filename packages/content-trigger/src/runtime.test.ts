@@ -115,3 +115,31 @@ it("bounds dispatch retries and exposes only authenticated sanitized status", as
     failed: true,
   });
 });
+
+it("uses the platform fetch without a controller receiver", async () => {
+  const { env, storage } = fixture();
+  const platformFetch = vi.fn(function (this: unknown) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+    return Promise.resolve(new Response(null, { status: 204 }));
+  });
+  vi.stubGlobal("fetch", platformFetch);
+  try {
+    const controller = new RebuildController(
+      { storage, blockConcurrencyWhile: async (fn) => fn() },
+      env,
+    );
+    await controller.fetch(
+      new Request("https://internal/event", { method: "POST", body: "event-id" }),
+    );
+    await controller.alarm();
+    expect(platformFetch).toHaveBeenCalledTimes(1);
+    expect(await storage.get("state")).toMatchObject({
+      pending: false,
+      attempts: 1,
+      failed: false,
+      lastDispatch: expect.any(Number),
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

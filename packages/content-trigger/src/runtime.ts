@@ -29,7 +29,7 @@ export class RebuildController {
   constructor(
     private ctx: Context,
     private env: Env,
-    private fetcher: typeof fetch = fetch,
+    private fetcher: typeof fetch = (...args) => fetch(...args),
   ) {}
   async fetch(request: Request) {
     return this.ctx.blockConcurrencyWhile(async () => {
