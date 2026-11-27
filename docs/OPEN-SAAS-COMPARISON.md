@@ -69,3 +69,23 @@ A fresh `subscription-saas` project was actually exported with brand
 `--skip-install --yes` at the baseline revision. Export completed in under one
 second (observational, not a benchmark). No provider or deployment flags were
 used. The exported project has not yet been installed, started or paid through.
+
+## Repository presentation review — November 27, 2026 (#171)
+
+The upstream default branch still resolved to
+`284ee1a963df08855b5da1ca5debe1d11e0d3eb1`. Its README puts the product/demo,
+documentation, included tools, short creation command, support and contributing
+entry points ahead of development details. Its About panel includes a homepage
+and relevant topics. Source and rendered GitHub page were reviewed; this is not a
+new runtime acceptance of the upstream product.
+
+Sextant adopts that information hierarchy with its own copy: two real demo
+screenshots, a verified creator path, a feature/provider matrix, documentation
+index, architecture/SEO guides and contribution/reporting templates. Existing
+provider evidence stays in dated reports. No upstream application code, awards,
+community statistics or deployment claims are copied.
+
+The recommended product entry remains `pnpm project:create`, which resets public
+bindings and creates fresh local configuration. A generic GitHub template copy
+would retain the source deployment configuration; enabling a template button is
+not a substitute for the creator's isolation workflow.

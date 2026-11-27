@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible problem in Sextant.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Search existing issues first. Remove secrets and customer data from all evidence. Use the private security reporting link for vulnerabilities.
+  - type: input
+    id: revision
+    attributes:
+      label: Template revision
+      description: Commit SHA or the baseline in sextant.project.json.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node/pnpm versions, preset, database, affected providers and local/staging/production context. No credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Minimal commands or page actions using disposable test data.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Include a redacted error or screenshot if useful.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Proposed acceptance criteria
+      description: What observable result would demonstrate the problem is fixed?
