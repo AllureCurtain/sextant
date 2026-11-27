@@ -175,3 +175,7 @@ CHAT_POSITION=right
 CHAT_INCLUDE_PATHS=/
 CHAT_EXCLUDE_PATHS=
 # VITE_CHAT_IN_DEVELOPMENT=false is build-time; see .env.example.
+
+# Tooling environment only: optional private fixture-file path for pnpm test:chat:local.
+# Export to pnpm; never upload as a Worker secret or put operator credentials here.
+SEXTANT_CHATWOOT_ACCEPTANCE_FILE=

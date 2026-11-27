@@ -1,6 +1,6 @@
 name = "sextant-content-trigger"
 main = "src/index.ts"
-compatibility_date = "2026-11-27"
+compatibility_date = "2026-11-20"
 
 [[durable_objects.bindings]]
 name = "REBUILD"

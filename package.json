@@ -76,7 +76,9 @@
     "content:check-config": "node scripts/check-content-publication.mjs",
     "content:check-head": "node scripts/check-content-publication.mjs --head",
     "deploy:content-trigger": "pnpm --filter @sextant/content-trigger deploy",
-    "test:chat": "node scripts/test-runtime.mjs e2e --chat-suite"
+    "test:chat": "node scripts/test-runtime.mjs e2e --chat-suite",
+    "test:chat:local": "node scripts/test-runtime.mjs e2e --chatwoot-local",
+    "test:content-trigger": "node scripts/test-content-trigger.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

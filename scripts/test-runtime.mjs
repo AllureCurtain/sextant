@@ -7,7 +7,7 @@ import { startAiDouble } from "./ai-double.mjs";
 import { jobsConfig } from "./jobs-config.mjs";
 import { startTestPostgres } from "./postgres-test.mjs";
 import { spawn } from "node:child_process";
-import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
+import { createWriteStream, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
 import { commerce } from "../apps/saas/src/config/commerce.ts";
@@ -61,7 +61,17 @@ if (
 ) {
   throw new Error("Choose a supported browser analytics fixture provider");
 }
+const localChatFile = process.argv.includes("--chatwoot-local")
+  ? process.env.SEXTANT_CHATWOOT_ACCEPTANCE_FILE ||
+    resolve(local, "provider-acceptance/chat-private.json")
+  : undefined;
+const localChat = localChatFile ? JSON.parse(readFileSync(localChatFile, "utf8")) : undefined;
 const growthMode = suite === "growth" || analyticsMode === "posthog";
+// Separate HTTPS browser origins exercise secure cookies and cross-origin consent.
+// Playwright forwards these reserved test hosts to the actual local app servers.
+const growthBrowser = mode === "e2e" && analyticsMode === "posthog";
+const productOrigin = growthBrowser ? "https://product.example.test" : "http://localhost:3100";
+const contentOrigin = growthBrowser ? "https://content.example.test" : "http://localhost:4322";
 const analyticsEnv = Object.fromEntries(
   ["PUBLIC", "VITE"].flatMap((prefix) =>
     Object.entries({
@@ -75,6 +85,7 @@ const analyticsEnv = Object.fromEntries(
       CLARITY_PROJECT_ID: "test1234",
       POSTHOG_PROJECT_TOKEN: "phc_fixture_token",
       POSTHOG_HOST: "https://analytics.example.test",
+      POSTHOG_HANDOFF_ORIGIN: growthBrowser ? productOrigin : "",
     }).map(([key, value]) => [`${prefix}_${key}`, value]),
   ),
 );
@@ -136,6 +147,14 @@ try {
     kv_namespaces: [{ binding: "KV", id: "00000000000000000000000000000001" }],
     vars: {
       APP_ENV: "test",
+      ...(localChat
+        ? {
+            CHAT_PROVIDER: "chatwoot",
+            CHATWOOT_BASE_URL: "https://localhost:3343",
+            CHATWOOT_WEBSITE_TOKEN: localChat.website_token,
+            CHAT_EXCLUDE_PATHS: "/blog",
+          }
+        : {}),
       STRIPE_MODE: "test",
       // Match the blank optional selectors in the documented environment example.
       PAYMENT_PROVIDER: checkoutConfigMode === "unknown-provider" ? "unknown" : "",
@@ -145,7 +164,7 @@ try {
             POSTHOG_ENABLED: "true",
             POSTHOG_PROJECT_TOKEN: "phc_fixture_token",
             POSTHOG_TEST_BASE_URL: "http://127.0.0.1:3405",
-            POSTHOG_CONTENT_ORIGIN: "http://localhost:4322",
+            POSTHOG_CONTENT_ORIGIN: contentOrigin,
           }
         : {}),
       NEWSLETTER_PROVIDER: "",
@@ -205,7 +224,10 @@ try {
     ...process.env,
     ...analyticsEnv,
     VITE_CHAT_IN_DEVELOPMENT:
-      process.argv.includes("--chat") || process.argv.includes("--chat-suite") ? "true" : "false",
+      process.argv.includes("--chat") || process.argv.includes("--chat-suite") || localChat
+        ? "true"
+        : "false",
+    SEXTANT_CHATWOOT_ACCEPTANCE_FILE: localChatFile ?? "",
     SEXTANT_CHAT_TEST: process.argv.includes("--chat-suite") ? "true" : "",
     SEXTANT_ANALYTICS_TEST: analyticsMode ?? "",
     SEXTANT_GROWTH_TEST: growthMode ? "true" : "",
@@ -217,10 +239,10 @@ try {
     SEXTANT_TEST_RUN: runDirectory,
     SEXTANT_TEST_DATABASE: databaseProvider,
     SEXTANT_TEST_DATABASE_URL: postgres?.url ?? "",
-    SAAS_SITE_URL: "http://localhost:3100",
-    CONTENT_SITE_URL: "http://localhost:4322",
-    PUBLIC_SITE_URL: "http://localhost:4322",
-    PUBLIC_SAAS_SITE_URL: "http://localhost:3100",
+    SAAS_SITE_URL: productOrigin,
+    CONTENT_SITE_URL: contentOrigin,
+    PUBLIC_SITE_URL: contentOrigin,
+    PUBLIC_SAAS_SITE_URL: productOrigin,
     PUBLIC_NO_INDEX: "true",
     SEXTANT_AUTH_TEST: authMode ?? "",
     SEXTANT_STORAGE_POLICY: storagePolicy ? "true" : "",
@@ -298,6 +320,7 @@ try {
 
             ...(process.argv.includes("--seo-public") ? ["tests/e2e/saas.spec.ts"] : []),
             ...(process.argv.includes("--chat-suite") ? ["tests/e2e/chat.spec.ts"] : []),
+            ...(localChat ? ["tests/e2e/chatwoot-local.spec.ts"] : []),
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
             ...(analyticsMode
               ? [

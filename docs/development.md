@@ -1454,3 +1454,30 @@ incomplete settings disable chat. Public `/api/config.chat` returns only the
 selected validated settings; its legacy `crisp` field is null for other providers.
 Build-only `VITE_CHAT_IN_DEVELOPMENT=false` keeps development offline by default.
 `pnpm test:chat` opts into controlled fixtures, never a real inbox.
+
+## Additional growth acceptance
+
+`pnpm test:growth:browser` uses two reserved HTTPS browser origins, forwards them
+to the isolated local apps, and exercises the authored content CTA through separate
+product consent and real local signup. The Worker retains loopback-only provider
+doubles. This checks browser origin/storage boundaries, not public DNS or TLS.
+
+`pnpm test:content-trigger` starts the real local workerd Durable Object, checks
+signature rejection and deduplication, restarts the process with the same storage,
+and waits for its persisted alarm. GitHub dispatch credentials are deliberately
+absent, so its expected terminal result is a recorded configuration failure. It
+uses port 8789, stores sanitized results under `.sextant.local/trigger-runs`, and
+runs in CI. A dry-run bundle cannot replace this runtime check.
+
+`pnpm test:chat:local` requires a dedicated local Chatwoot service served through
+HTTPS at `https://localhost:3343`. It starts the usual isolated Sextant Worker and
+uses the real SDK and authenticated operator API. It sends disposable messages
+only to that local inbox. See [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md)
+for setup and evidence. The command never provisions a hosted account.
+
+Set the tooling variable `SEXTANT_CHATWOOT_ACCEPTANCE_FILE` to a private JSON file,
+or use `.sextant.local/provider-acceptance/chat-private.json` in the primary
+checkout. Required fields are `account_id`, `website_token`, and `access_token`
+(operator API credential); `version` records the service version. Do not commit
+this file or upload the tooling variable as a Worker secret. The local TLS
+certificate is accepted only by this dedicated browser test.

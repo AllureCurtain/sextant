@@ -128,9 +128,9 @@ Pagefind. Failed builds cannot be promoted by the workflow's success-only steps.
 `SEXTANT_CONTENT_TEST=true` and `GHOST_TEST_BASE_URL` are test-only loopback controls.
 Unit tests additionally cover pagination, hostile HTML, canonical conflicts,
 signatures, expiry, body bounds, duplicate/coalesced triggers, persistence across
-controller reconstruction and bounded dispatch failure. The trigger wrapper is
-validated by Wrangler's dry-run bundle; controller tests use an in-memory storage
-fixture and are not a hosted Durable Object acceptance claim.
+controller reconstruction and bounded dispatch failure. The trigger also runs in actual local workerd through
+`pnpm test:content-trigger`, including process restart, durable storage and alarm
+delivery. Its dispatch credentials are absent, so no remote workflow runs.
 
 Before production use, repeat publish/edit/rename/withdraw against the target Ghost
 instance, verify actual signed webhooks and GitHub build/deployment evidence, test
@@ -147,3 +147,8 @@ GitHub's default concurrency behavior retains one pending job, replacing an olde
 pending job with a newer one. The separate content job deliberately coalesces
 publication work without cancelling SaaS deployment. See
 `https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency`.
+
+Real local Ghost 6.79.0 Content API lifecycle and signed publish webhook acceptance
+are recorded in [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md). Hosted
+GitHub dispatch, content promotion and the intended production instance remain
+separate acceptance.

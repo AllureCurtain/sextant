@@ -1,5 +1,48 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 test.skip(process.env.SEXTANT_ANALYTICS_TEST !== "posthog", "Dedicated PostHog fixture only");
+test.beforeEach(async ({ context }) => {
+  await context.setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
+  for (const [origin, local] of [
+    [process.env.SAAS_SITE_URL!, "http://localhost:3100"],
+    [process.env.CONTENT_SITE_URL!, "http://localhost:4322"],
+  ]) {
+    await context.route(`${origin}/**`, async (route) => {
+      const url = new URL(route.request().url());
+      const headers = await route.request().allHeaders();
+      // The isolated Worker retains its loopback origin for test-only providers.
+      // Forward same-origin product requests as the reverse proxy would see them.
+      if (headers.origin === process.env.SAAS_SITE_URL) headers.origin = local;
+      if (headers.referer?.startsWith(process.env.SAAS_SITE_URL!))
+        headers.referer = headers.referer.replace(process.env.SAAS_SITE_URL!, local);
+      const response = await route.fetch({
+        headers,
+        url: local + url.pathname + url.search,
+        maxRedirects: 0,
+      });
+      await route.fulfill({ response });
+    });
+  }
+  await context.route("https://fonts.googleapis.com/**", (route) => route.abort());
+});
+
+test.afterEach(async ({ context }) => {
+  await context.unrouteAll({ behavior: "wait" });
+});
+
+async function browserPost(page: Page, path: string, data: unknown) {
+  return page.evaluate(
+    async ({ path, data }) => {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      return { ok: response.ok, body: await response.json() };
+    },
+    { path, data },
+  );
+}
+
 for (const surface of ["content", "product"] as const) {
   test(`${surface}: explicit opt-in, private query removal and revocation`, async ({ page }) => {
     const captured: Record<string, unknown>[] = [];
@@ -38,16 +81,13 @@ test("account changes reset identity and cross-tab revocation stops collection",
   await page.getByRole("button", { name: "Allow analytics" }).click();
   await expect.poll(() => captured.length).toBe(1);
   const anonymous = captured[0].distinct_id;
-  const signup = await context.request.post("/api/auth/sign-up/email", {
-    headers: { Origin: process.env.SAAS_SITE_URL! },
-    data: {
-      name: "Growth test",
-      email: `growth-${crypto.randomUUID()}@example.test`,
-      password: "Growth-test-password-123!",
-    },
+  const signup = await browserPost(page, "/api/auth/sign-up/email", {
+    name: "Growth test",
+    email: `growth-${crypto.randomUUID()}@example.test`,
+    password: "Growth-test-password-123!",
   });
-  expect(signup.ok()).toBe(true);
-  const user = (await signup.json()).user;
+  expect(signup.ok, JSON.stringify(signup.body)).toBe(true);
+  const user = signup.body.user;
   await page.reload();
   await expect.poll(() => captured.some((e) => e.distinct_id === `user:${user.id}`)).toBe(true);
   const second = await context.newPage();
@@ -57,11 +97,8 @@ test("account changes reset identity and cross-tab revocation stops collection",
   await expect(second.getByRole("complementary", { name: "Analytics preferences" })).toContainText(
     "Product analytics off",
   );
-  const signedOut = await context.request.post("/api/auth/sign-out", {
-    headers: { Origin: process.env.SAAS_SITE_URL! },
-    data: {},
-  });
-  expect(signedOut.ok()).toBe(true);
+  const signedOut = await browserPost(page, "/api/auth/sign-out", {});
+  expect(signedOut.ok).toBe(true);
   await page.reload();
   await page.getByRole("button", { name: "Allow analytics" }).click();
   await expect
@@ -82,4 +119,124 @@ test("blocked capture leaves navigation usable", async ({ page }) => {
   await page.getByRole("link", { name: "Blog", exact: true }).first().click();
   await expect(page).toHaveURL((url) => url.pathname === "/blog");
   expect(errors).toEqual([]);
+});
+
+test("content click requires product consent and links signup to the original visitor", async ({
+  page,
+  context,
+}) => {
+  const captured: Array<{
+    event: string;
+    distinct_id: string;
+    properties: Record<string, unknown>;
+  }> = [];
+  const handoffs: string[] = [];
+  await context.route("https://analytics.example.test/**", async (route) => {
+    captured.push(route.request().postDataJSON());
+    await route.fulfill({ json: { status: 1 } });
+  });
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/analytics/handoff") && request.method() === "POST")
+      handoffs.push(request.postDataJSON().action);
+  });
+  await page.goto(
+    process.env.CONTENT_SITE_URL! +
+      "/guides/content-site-and-product-blog?token=private@example.test",
+  );
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect.poll(() => captured.length).toBe(1);
+  const anonymous = captured[0].distinct_id;
+  await page.locator("a[data-product-entry]").click();
+  await expect(page).toHaveURL((url) => url.origin === process.env.SAAS_SITE_URL && !url.hash);
+  await expect(page.getByRole("button", { name: "Allow analytics" })).toBeVisible();
+  expect(handoffs).toEqual(["create"]);
+  expect(captured.filter((event) => event.properties.surface === "product")).toHaveLength(0);
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect.poll(() => handoffs).toEqual(["create", "redeem"]);
+  await expect
+    .poll(() =>
+      captured.some(
+        (event) =>
+          event.event === "$pageview" &&
+          event.properties.surface === "product" &&
+          event.distinct_id === anonymous,
+      ),
+    )
+    .toBe(true);
+  await page.locator('a[href="/signup"]').first().click();
+  await page.getByLabel("Name", { exact: true }).fill("Handoff test");
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill(`handoff-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel("Password", { exact: true }).fill("Handoff-test-password-123!");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect
+    .poll(() =>
+      captured.some(
+        (event) => event.event === "$identify" && event.properties.$anon_distinct_id === anonymous,
+      ),
+    )
+    .toBe(true);
+  const identity = captured.find(
+    (event) => event.event === "$identify" && event.properties.$anon_distinct_id === anonymous,
+  )!;
+  await expect
+    .poll(async () => {
+      const { events } = await (await context.request.get("http://127.0.0.1:3405/_events")).json();
+      return events.some(
+        (event: typeof identity) =>
+          event.event === "user.signed_up" &&
+          event.distinct_id === identity.distinct_id &&
+          event.properties.campaign === "two-app-content-ownership",
+      );
+    })
+    .toBe(true);
+  expect(JSON.stringify(captured)).not.toContain("private@example.test");
+});
+
+test("declining product consent never redeems the content identity", async ({ page, context }) => {
+  const actions: string[] = [];
+  await context.route("https://analytics.example.test/**", (route) =>
+    route.fulfill({ json: { status: 1 } }),
+  );
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/analytics/handoff") && request.method() === "POST")
+      actions.push(request.postDataJSON().action);
+  });
+  await page.goto(process.env.CONTENT_SITE_URL! + "/guides/content-site-and-product-blog");
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect(page.getByRole("status")).toContainText("Product analytics on");
+  await page.locator("a[data-product-entry]").click();
+  await page.getByRole("button", { name: "Keep analytics off" }).click();
+  await expect(page.getByRole("status")).toContainText("Product analytics off");
+  expect(actions).toEqual(["create"]);
+  expect(await page.evaluate(() => document.cookie)).not.toContain("sextant_growth");
+});
+
+test("failed handoff still opens the product and uses an independent visitor", async ({
+  page,
+  context,
+}) => {
+  const captured: Array<{ distinct_id: string; properties: Record<string, unknown> }> = [];
+  await context.route("https://analytics.example.test/**", async (route) => {
+    captured.push(route.request().postDataJSON());
+    await route.fulfill({ json: { status: 1 } });
+  });
+  await context.route(process.env.SAAS_SITE_URL! + "/api/analytics/handoff", (route) =>
+    route.abort(),
+  );
+  await page.goto(process.env.CONTENT_SITE_URL! + "/guides/content-site-and-product-blog");
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect.poll(() => captured.length).toBe(1);
+  const anonymous = captured[0].distinct_id;
+  await page.locator("a[data-product-entry]").click();
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect
+    .poll(() =>
+      captured.some(
+        (event) => event.properties.surface === "product" && event.distinct_id !== anonymous,
+      ),
+    )
+    .toBe(true);
 });
