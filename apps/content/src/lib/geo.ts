@@ -16,11 +16,17 @@ import {
   type SeoPage,
 } from "@sextant/seo";
 
+import { inventory } from "./publication-source";
+import { siteOrigin } from "./publication";
+
 export { SITE_NAME };
 
 // Canonical origin for sitemap/JSON-LD/canonical links. Set PUBLIC_SITE_URL
 // at build time; falls back to the same placeholder as astro.config.mjs.
-const SITE = import.meta.env.PUBLIC_SITE_URL ?? "https://example.com";
+export const SITE = siteOrigin(import.meta.env.PUBLIC_SITE_URL ?? "https://example.com");
+export const NO_INDEX =
+  import.meta.env.PUBLIC_NO_INDEX === "true" ||
+  ["example.com", "localhost", "127.0.0.1", "[::1]"].includes(new URL(SITE).hostname);
 
 /** Path for a keyword page kind, e.g. `/keywords/foo` and `/keywords/foo/questions`. */
 export function pagePath(row: KeywordRow, kind: "overview" | "questions"): string {
@@ -39,7 +45,11 @@ export function questionSlug(question: string): string {
 
 /** Path for a single question page, e.g. `/keywords/foo/questions/what-is-x`. */
 export function questionPath(row: KeywordRow, question: string): string {
-  return `/keywords/${row.slug}/questions/${questionSlug(question)}`;
+  const entry = row.faq.find((item) => item.question === question);
+  const slug = entry?.slug ?? questionSlug(question);
+  return entry?.standalone === true
+    ? `/keywords/${row.slug}/questions/${slug}`
+    : `/keywords/${row.slug}/questions#${slug}`;
 }
 
 /** Every page on the site as a `SeoPage` — feeds all generated files. */
@@ -71,7 +81,7 @@ export function allPages(): SeoPage[] {
       }
     }
     // One page per question.
-    for (const entry of row.faq) {
+    for (const entry of row.faq.filter((entry) => entry.standalone === true)) {
       pages.push({
         path: questionPath(row, entry.question),
         title: entry.question,
@@ -80,17 +90,34 @@ export function allPages(): SeoPage[] {
       });
     }
   }
+  pages.push(
+    { path: "/keywords", title: "Topics", description: "Browse product and engineering topics." },
+    {
+      path: "/guides",
+      title: "Guides",
+      description: "Practical product guides with sources and publishing history.",
+    },
+  );
+  pages.push(
+    ...inventory.published.map((entry) => ({
+      path: `/guides/${entry.slug}`,
+      title: entry.title,
+      description: entry.description,
+      body: entry.body,
+      updated: entry.updated,
+    })),
+  );
   return pages;
 }
 
 export function buildSitemap(): string {
-  return sitemapXml(SITE, allPages());
+  return sitemapXml(SITE, NO_INDEX ? [] : allPages());
 }
 export function buildLlmsTxt(): string {
-  return llmsTxt(SITE_NAME, allPages());
+  return llmsTxt(SITE_NAME, NO_INDEX ? [] : allPages());
 }
 export function buildLlmsFullTxt(): string {
-  return llmsFullTxt(SITE_NAME, allPages());
+  return llmsFullTxt(SITE_NAME, NO_INDEX ? [] : allPages());
 }
 
 export function articleLd(row: KeywordRow): Record<string, unknown> {

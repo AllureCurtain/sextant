@@ -1407,3 +1407,11 @@ checks the configured backend contract; `node scripts/test-runtime.mjs e2e
 unconfigured-provider state and `--postgres` for the alternate adapter.
 
 `pnpm test:capabilities [--missing-ai]` runs the focused public-capability browser journey. See `docs/CAPABILITIES.md` for adapter contract commands.
+
+## Growth content publishing
+
+See [content publishing](CONTENT-PUBLISHING.md) for the draft/publish/rename/withdraw
+workflow and [growth roadmap](GROWTH-ROADMAP.md) for staged integrations.
+Run `pnpm test:content` for isolated lifecycle builds. `pnpm build:content` includes
+the generated-page validation gate and Pagefind. Set `PUBLIC_SITE_URL`,
+`PUBLIC_SAAS_SITE_URL` and optionally `PUBLIC_NO_INDEX` before content builds.

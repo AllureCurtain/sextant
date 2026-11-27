@@ -1,0 +1,29 @@
+---
+import Base from "../../layouts/Base.astro";
+import { inventory } from "../../lib/publication-source";
+---
+
+<Base
+  title="Guides"
+  description="Practical product guides with sources and publishing history."
+  path="/guides"
+>
+  <h1 class="display-type text-5xl">Practical guides</h1>
+  <p class="mt-6 text-lg text-ink-2">Tutorials and decisions you can apply to your product.</p>
+  <ul class="mt-10 divide-y divide-border">
+    {inventory.published.map((entry) => (
+      <li class="py-6">
+        <p class="label-caps text-signal">{entry.type}</p>
+        <h2 class="mt-3 text-2xl">
+          <a class="hover:text-signal" href={`/guides/${entry.slug}`}>
+            {entry.title}
+          </a>
+        </h2>
+        <p class="mt-3 text-ink-2">{entry.description}</p>
+        <p class="mt-3 text-sm text-ink-3">
+          {entry.author.name} · Updated {entry.updated}
+        </p>
+      </li>
+    ))}
+  </ul>
+</Base>

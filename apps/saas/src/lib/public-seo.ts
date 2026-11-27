@@ -1,3 +1,4 @@
+import { productJsonLd } from "@sextant/seo";
 import { siteConfig, capabilities, pageCapability } from "@sextant/site-config";
 
 export const publicPages = [
@@ -126,6 +127,21 @@ export function pageHead(
       ...(article?.imageAlt ? [{ property: "og:image:alt", content: article.imageAlt }] : []),
       ...(article ? [{ property: "article:published_time", content: article.date }] : []),
     ],
+    scripts:
+      path === "/" && context.origin
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify(
+                productJsonLd({
+                  name: siteConfig.brand.name,
+                  description: siteConfig.seo.saasDescription,
+                  url: context.origin,
+                }),
+              ).replace(/</g, "\\u003c"),
+            },
+          ]
+        : [],
     links: canonical ? [{ rel: "canonical", href: canonical }] : [],
   };
 }

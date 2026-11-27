@@ -2,7 +2,7 @@
 import { siteConfig } from "@sextant/site-config";
 import BrowserAnalytics from "../components/BrowserAnalytics.astro";
 import SocialLinks from "../components/SocialLinks.astro";
-import { canonical, SITE_NAME } from "../lib/geo";
+import { canonical, SITE_NAME, NO_INDEX, allPages } from "../lib/geo";
 import "../styles/global.css";
 
 interface Props {
@@ -12,10 +12,12 @@ interface Props {
   path: string;
   /** Optional JSON-LD object to embed. */
   jsonLd?: Record<string, unknown>;
+  article?: boolean;
 }
 
-const { title, description, path, jsonLd } = Astro.props;
+const { title, description, path, jsonLd, article = false } = Astro.props;
 const canonicalUrl = canonical(path);
+const searchable = allPages().some((page) => page.path === path);
 ---
 
 <!doctype html>
@@ -28,9 +30,7 @@ const canonicalUrl = canonical(path);
     <link rel="canonical" href={canonicalUrl} />
     {siteConfig.seo.contentIcon && <link rel="icon" href={siteConfig.seo.contentIcon} />}
     <meta name="generator" content={Astro.generator} />
-    {import.meta.env.PUBLIC_NO_INDEX === "true" && (
-      <meta name="robots" content="noindex, nofollow" />
-    )}
+    {NO_INDEX && <meta name="robots" content="noindex, nofollow" />}
     <meta name="app-revision" content={import.meta.env.PUBLIC_APP_REVISION ?? "development"} />
 
     <!-- Fonts -->
@@ -42,7 +42,7 @@ const canonicalUrl = canonical(path);
     />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="article" />
+    <meta property="og:type" content={article ? "article" : "website"} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -110,7 +110,12 @@ const canonicalUrl = canonical(path);
         </nav>
       </div>
     </header>
-    <main id="main" class="page-in relative z-[5] mx-auto w-full max-w-3xl px-4 py-12 sm:py-16">
+    <main
+      data-pagefind-body={searchable || undefined}
+      data-pagefind-ignore={!searchable || undefined}
+      id="main"
+      class="page-in relative z-[5] mx-auto w-full max-w-3xl px-4 py-12 sm:py-16"
+    >
       <slot />
     </main>
     <footer class="relative z-[5] border-t border-border">

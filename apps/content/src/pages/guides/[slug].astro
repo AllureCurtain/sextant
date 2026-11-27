@@ -1,0 +1,106 @@
+---
+import { marked } from "marked";
+import { articleJsonLd } from "@sextant/seo";
+import Base from "../../layouts/Base.astro";
+import { inventory } from "../../lib/publication-source";
+import { productEntry, type Publication } from "../../lib/publication";
+import { canonical, SITE_NAME } from "../../lib/geo";
+
+export function getStaticPaths() {
+  return inventory.published.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
+}
+interface Props {
+  entry: Publication;
+}
+const { entry } = Astro.props;
+const path = `/guides/${entry.slug}`;
+const html = entry.format === "html" ? entry.body : await marked(entry.body);
+const cta = productEntry(import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000", entry);
+const related = inventory.published.filter((item) => entry.related.includes(item.id));
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    articleJsonLd({
+      title: entry.title,
+      description: entry.description,
+      url: canonical(path),
+      siteName: SITE_NAME,
+      author: entry.author,
+      published: entry.published,
+      updated: entry.updated,
+      sources: entry.sources.map((source) => source.url),
+      image: entry.image,
+    }),
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: canonical("/") },
+        { "@type": "ListItem", position: 2, name: "Guides", item: canonical("/guides") },
+        { "@type": "ListItem", position: 3, name: entry.title, item: canonical(path) },
+      ],
+    },
+  ],
+};
+---
+
+<Base title={entry.title} description={entry.description} path={path} jsonLd={jsonLd} article>
+  <article>
+    <nav aria-label="Breadcrumb" class="text-sm text-ink-2">
+      <a href="/">Home</a> / <a href="/guides">Guides</a>
+    </nav>
+    <p class="label-caps mt-8 text-signal">{entry.type}</p>
+    <h1 class="display-type mt-3 text-4xl sm:text-5xl">{entry.title}</h1>
+    <p class="mt-5 text-lg text-ink-2">{entry.description}</p>
+    <p class="mt-5 text-sm text-ink-2">
+      By {entry.author.url ? <a href={entry.author.url}>{entry.author.name}</a> : entry.author.name}{" "}
+      · Published <time datetime={entry.published}>{entry.published}</time> · Updated{" "}
+      <time datetime={entry.updated}>{entry.updated}</time>
+    </p>
+    {entry.image && (
+      <img
+        class="mt-8 w-full rounded-lg"
+        src={entry.image}
+        alt=""
+        loading="lazy"
+        referrerpolicy="no-referrer"
+      />
+    )}
+    <div class="publication-body mt-10" set:html={html} />
+    <section class="mt-10 border-t border-border pt-6">
+      <h2 class="text-xl font-medium">Sources</h2>
+      <ul class="mt-4 space-y-2">
+        {entry.sources.map((source) => (
+          <li>
+            <a class="text-signal underline" href={source.url}>
+              {source.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+    {cta && (
+      <aside
+        data-pagefind-ignore
+        class="mt-10 rounded-lg border border-border-strong bg-paper-raised p-6"
+      >
+        <a class="font-medium text-signal underline" data-product-entry={entry.id} href={cta}>
+          {entry.cta!.label} →
+        </a>
+      </aside>
+    )}
+    {related.length > 0 && (
+      <section class="mt-10">
+        <h2 class="text-xl font-medium">Related guides</h2>
+        <ul class="mt-4 space-y-2">
+          {related.map((item) => (
+            <li>
+              <a class="text-signal underline" href={`/guides/${item.slug}`}>
+                {item.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </article>
+</Base>

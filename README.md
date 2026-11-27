@@ -452,3 +452,8 @@ Three independent product presets have completed local adoption, both-database
 contracts, browser checkout/recovery and reviewed update acceptance. See
 [portability evidence](docs/PORTABILITY-ACCEPTANCE.md) for exact revisions and
 provider boundaries. Product presets generate CI for their configured features.
+
+Growth content now supports validated drafts, publication, stable URLs, redirects,
+withdrawal, author/date/source metadata and product entry links. See
+[Content publishing](docs/CONTENT-PUBLISHING.md) and the
+[growth integrations roadmap](docs/GROWTH-ROADMAP.md).

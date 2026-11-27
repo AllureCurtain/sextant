@@ -48,7 +48,7 @@ const description = `Common questions about ${row.keyword}.`;
 
     <dl class="mt-10 divide-y divide-border border-y border-border">
       {row.faq.map((entry) => (
-        <div class="group py-5 first:pt-0 last:pb-0">
+        <div id={entry.slug} class="group py-5 first:pt-0 last:pb-0">
           <dt class="text-base font-medium text-ink">
             <a
               class="flex items-start justify-between gap-4 transition-colors hover:text-signal"

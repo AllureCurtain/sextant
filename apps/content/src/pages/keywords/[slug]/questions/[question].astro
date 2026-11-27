@@ -1,14 +1,16 @@
 ---
 import Base from "../../../../layouts/Base.astro";
-import { canonical, faqLdForEntry, questionPath, questionSlug } from "../../../../lib/geo";
+import { canonical, faqLdForEntry, questionPath } from "../../../../lib/geo";
 import { KEYWORDS, type FaqEntry, type KeywordRow } from "../../../../data/keywords";
 
 export function getStaticPaths() {
   return KEYWORDS.flatMap((row) =>
-    row.faq.map((entry) => ({
-      params: { slug: row.slug, question: questionSlug(entry.question) },
-      props: { row, entry },
-    })),
+    row.faq
+      .filter((entry) => entry.standalone === true)
+      .map((entry) => ({
+        params: { slug: row.slug, question: entry.slug },
+        props: { row, entry },
+      })),
   );
 }
 

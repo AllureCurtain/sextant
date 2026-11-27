@@ -801,3 +801,19 @@ defaults. Advertised Stripe checkout availability must also require webhook
 signing configuration, and direct checkout must reject incomplete configuration
 before any order or provider writes. Configuration checks do not prove credentials,
 registered endpoints or delivery; real signed sandbox acceptance remains separate.
+
+## 2026-11-27 — Explicit growth content lifecycle (#157)
+
+Keep the existing SaaS blog and legacy keyword URLs. New acquisition content uses
+one validated build-time inventory with stable IDs/slugs, publication states,
+sources, authors and real dates. Plain authored data and Markdown keep this small
+initial collection inspectable and provider-neutral; no auth/billing imports enter
+the content app. Optional remote providers must adapt to the same inventory.
+
+Only published entries create pages, aliases or discovery records. Fail builds on
+invalid dates, collisions, broken related links, canonical mismatch and broken
+local links. Generate 301 asset rules for explicit aliases; withdrawal removes
+pages and aliases (404). Local/placeholder/noindex builds omit crawler discovery
+but retain a local search over published content. Structured data reflects visible
+facts without invented prices or reviews. Use fixed campaign identifiers for
+product entry, with no automatic cross-origin identity sharing.
