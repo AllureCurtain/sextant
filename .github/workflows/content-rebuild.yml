@@ -26,6 +26,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Verify source before publishing
+        run: pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
       - name: Fetch and validate complete publication
         run: pnpm content:check-config && pnpm build:content
         env:

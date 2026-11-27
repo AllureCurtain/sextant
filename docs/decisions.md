@@ -846,3 +846,10 @@ serialized success-only build/deployment workflow. Configuration must explicitly
 opt in to the remote source in both main deployment and rebuild paths. Build
 failure preserves the running deployment; trigger dispatch success is not proof
 of publishing. See GHOST.md for recovery and live acceptance boundaries.
+
+Keep the main content deployment in its own job, sharing the content-production
+environment and concurrency group with webhook rebuilds. SaaS migrations and
+deployment stay outside this group because GitHub replaces an older pending job
+when another arrives, even with cancel-in-progress disabled. A content trigger
+must never displace a queued SaaS deployment. Exported projects gate both push
+deployment jobs on their deployment opt-in variable.

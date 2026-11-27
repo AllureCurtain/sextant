@@ -103,10 +103,13 @@ Set GitHub repository variable `GHOST_CONTENT_ENABLED=true` and `CONTENT_SOURCE`
 to `ghost` or `both`, the other build variables above, and secret
 `GHOST_CONTENT_API_KEY`. Configure the `content-production` environment and the
 existing Cloudflare secrets. `pnpm content:check-config` rejects inconsistent
-source/enable switches. Both the regular main deployment and
-`content-rebuild.yml` use the same Ghost settings and deployment concurrency group;
+source/enable switches. Both the regular main content job and
+`content-rebuild.yml` use the same environment, Ghost settings and deployment concurrency group;
+the SaaS deployment runs independently so a pending content rebuild cannot replace
+a pending SaaS deployment in GitHub's concurrency queue;
 `pnpm content:check-head` refuses an older queued revision if main has advanced.
-The rebuild workflow checks out current main, builds first, retains validated public
+The rebuild workflow checks out current main, runs format/lint/type/unit checks,
+builds content, retains validated public
 artifacts for 14 days and deploys only on success. Manual `workflow_dispatch` is the
 fallback when webhooks are unavailable. No webhook changes repository content.
 
@@ -139,3 +142,8 @@ Sources: Ghost Content API, webhooks and Jamstack documentation at
 `https://docs.ghost.org/content-api/`, `https://docs.ghost.org/webhooks/`,
 `https://docs.ghost.org/jamstack/`; signature implementation in the fixed upstream
 `ghost/core/server/services/webhooks/webhook-trigger.js` source above.
+
+GitHub's default concurrency behavior retains one pending job, replacing an older
+pending job with a newer one. The separate content job deliberately coalesces
+publication work without cancelling SaaS deployment. See
+`https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency`.

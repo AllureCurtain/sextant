@@ -98,7 +98,7 @@ function fixture() {
   put(".gitignore", ".sextant.local/\n.dev.vars\nnode_modules/\n");
   put(
     ".github/workflows/ci.yml",
-    "if: github.ref == 'refs/heads/main' && github.event_name == 'push'\n",
+    "if: github.ref == 'refs/heads/main' && github.event_name == 'push'\nif: github.ref == 'refs/heads/main' && github.event_name == 'push'\n",
   );
   const git = (args: string[]) => execFileSync("git", args, { cwd: source, stdio: "pipe" });
   git(["init", "-b", "main"]);
@@ -171,7 +171,7 @@ test("exports only committed source, resets cloud bindings and creates independe
   expect(read("packages/site-config/src/site.ts")).toContain("social: []");
   expect(read("apps/saas/.dev.vars")).toMatch(/BETTER_AUTH_SECRET=[\w-]{43}/);
   expect(read("apps/saas/.dev.vars")).not.toContain("must-not-copy");
-  expect(read(".github/workflows/ci.yml")).toContain("SEXTANT_DEPLOY_ENABLED");
+  expect(read(".github/workflows/ci.yml").match(/SEXTANT_DEPLOY_ENABLED/g)).toHaveLength(2);
   expect(state.files).not.toContain("apps/saas/.dev.vars");
   expect(f.calls.every((call) => call.args[0] === "--version")).toBe(true);
 });

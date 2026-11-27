@@ -430,7 +430,7 @@ export function prepareFiles(
   if (ci)
     set(
       ".github/workflows/ci.yml",
-      (options.preset && options.preset !== "full" ? productWorkflow(ci) : ci).replace(
+      (options.preset && options.preset !== "full" ? productWorkflow(ci) : ci).replaceAll(
         "if: github.ref == 'refs/heads/main' && github.event_name == 'push'",
         "if: vars.SEXTANT_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'push'",
       ),
