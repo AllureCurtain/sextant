@@ -5,7 +5,7 @@ follow-up distinguishes executable contracts, real local services and hosted
 acceptance. Passing tests is evidence for the exercised versions and scenarios,
 not a guarantee for every configuration or future vendor release.
 
-## Evidence matrix
+## Initial evidence matrix (#167)
 
 | Area                 | Executed evidence                                                                                                                                                                                  | Boundary                                                                                               |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -94,7 +94,7 @@ The test deliberately accepts the local self-signed certificate in its isolated
 browser context. Generic CI does not have this private inbox and skips this test;
 the deterministic `pnpm test:chat` suite continues to run on every PR.
 
-## Remaining hosted acceptance
+## Remaining after #167
 
 - PostHog: a dedicated project must show actual ingested events, the anonymous to
   account association and the conversion funnel. A successful controlled HTTP
@@ -108,3 +108,73 @@ the deterministic `pnpm test:chat` suite continues to run on every PR.
 
 The public optional providers remain disabled. Sanitized run evidence and exact
 local directories are indexed in the owner's Obsidian project acceptance notes.
+
+## Public-provider follow-up (#169)
+
+On 2026-11-27, Ghost 6.79.0 with MySQL 8.4 in production mode passed actual
+publish, rename/301 and withdrawal builds. Its public HTTPS Content API then fed
+an isolated GitHub Actions deployment to `sextant-growth-accept-content`. The
+trigger ran as an actual Cloudflare Durable Object, using an ephemeral Actions
+job token restricted to this repository and `actions: write`. Synthetic Ghost
+webhooks reached the hosted signature verifier.
+
+### Dispatch defect and regression
+
+The hosted alarm failed with `TypeError: Illegal invocation` because native fetch
+was stored as an instance method and called with the controller as its receiver.
+A closure now invokes the platform function without that receiver. A new unit
+regression fails on the original implementation. The actual workerd test also
+executes its alarm with native fetch and a loopback receiver, asserting one real
+HTTP POST and successful durable state. It never contacts GitHub. All 368
+repository unit tests passed after the fix; this is the whole repository count.
+
+The fixed cloud alarm dispatched the real workflow. A network-unavailable Ghost
+snapshot failed without replacing the existing page. A separate canonical-conflict
+run (`46009972559`) reached the real Content API, rejected the conflicting article,
+and preserved the baseline page SHA-256. Recovery run `46011274278` then promoted version two through the complete genuine
+Ghost webhook → fixed cloud alarm → Actions → Cloudflare path; the final page
+content and changed SHA-256 were verified at 21:57 Asia/Shanghai. The initial
+independent publication was
+run `46006368813`, Worker version `23bda94d-ec93-4744-baa2-b4ba87991568`.
+
+### Public Chatwoot and operator dashboard
+
+Real Chatwoot 4.20.1 ran in an ephemeral GitHub runner with PostgreSQL and Redis,
+behind a trusted HTTPS tunnel. The full browser scenario passed in 2.3 minutes:
+real SDK loading, visitor delivery, synthetic operator dashboard login and reply,
+reply shown in the visitor iframe, 390px layout, signup/logout, second account,
+two tabs, distinct backend contacts, reload isolation, excluded route and one SDK.
+Normal certificate validation was enabled. Chromium third-party cookie restrictions
+were enabled on the primary visitor tab, with metadata/heuristic exceptions off.
+Screenshots of the operator dashboard and mobile reply were inspected.
+
+The website under test was the isolated local Sextant app; the provider was public.
+This proves that tested cross-site provider path, not a production website's CSP
+or every browser policy. The site did not impose a restrictive CSP for this run.
+The companion tab exercised isolation with its default cookie controls. A future
+custom-domain deployment still needs its actual response headers checked.
+
+The harness now accepts optional `origin` and `operator_password` fields in its
+private Chatwoot fixture. Without an operator password, it retains the operator
+API route. It no longer sends a synthetic Cloudflare client-IP header to a public
+provider. Public requests allow bounded extra time and search newest conversations
+first; no product reset or privacy check was weakened to make the test pass.
+
+### Infrastructure boundaries
+
+The providers used synthetic data and temporary public ingress, not a purchased
+long-lived service. Initial Cloudflare tunnel startup attempts failed from local
+network routing and a remote provisioning HTTP 429. A rotating SSH tunnel later
+made some Ghost snapshots unavailable; failed builds correctly preserved the live
+version. A dedicated container host mapping to the public Worker IP corrected the
+local proxy's fake-IP DNS without disabling Ghost's private-address protection.
+Neither the production content app nor production SaaS provider settings changed.
+
+PostHog Cloud signup has been authorized, but actual ingestion/person/funnel
+acceptance still requires the owner's completed login. Real Crisp receipt remains
+untested. Public search queries found no matching site pages in this observation;
+this is neither proof of non-indexing nor evidence of rankings or AI citations.
+
+Temporary provider containers and public ingress were stopped; the isolated content
+and trigger Workers, encrypted access artifact and acceptance environment were
+removed after evidence capture. The production applications keep providers disabled.

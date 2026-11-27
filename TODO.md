@@ -123,4 +123,8 @@ see `docs/GROWTH-ROADMAP.md`.
 Completion of #167 takes effect when its PR merges. Local provider acceptance and
 remaining hosted checks are recorded in `docs/GROWTH-PROVIDER-ACCEPTANCE.md`.
 
-| 87 | Isolated public growth provider acceptance (#169) | in progress |
+| 87 | Isolated public growth provider acceptance and native dispatch fix (#169) | done |
+
+Completion of #169 takes effect when its PR merges. Public Ghost dispatch/recovery
+and Chatwoot dashboard evidence are recorded in `docs/GROWTH-PROVIDER-ACCEPTANCE.md`;
+owner-dependent PostHog/Crisp and production-specific checks remain explicit.

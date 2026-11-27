@@ -79,8 +79,9 @@ website, reload/logout/account switch in two tabs, provider cookies, CSP and
 visibility settings. Record the service version, inbox, build revision and redacted
 result. A real local Chatwoot 4.20.1 SDK/backend roundtrip and account isolation
 are recorded in [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md), with
-`pnpm test:chat:local` as the dedicated runner. A hosted inbox and real Crisp
-roundtrip remain unverified.
+`pnpm test:chat:local` as the dedicated runner. A subsequent public HTTPS Chatwoot inbox and operator-dashboard roundtrip
+passed under #169; its visitor app was local, so production-site CSP and other
+browser policies remain separate. A real Crisp roundtrip remains unverified.
 
 SDK behavior was checked against Chatwoot revision
 `1c5d15ff30be1e7f77112e6248afce8e5bd74eec`, specifically

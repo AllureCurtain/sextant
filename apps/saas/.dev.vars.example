@@ -179,3 +179,5 @@ CHAT_EXCLUDE_PATHS=
 # Tooling environment only: optional private fixture-file path for pnpm test:chat:local.
 # Export to pnpm; never upload as a Worker secret or put operator credentials here.
 SEXTANT_CHATWOOT_ACCEPTANCE_FILE=
+# Tooling only: enable Chromium third-party cookie restrictions in chat acceptance.
+SEXTANT_CHATWOOT_BLOCK_THIRD_PARTY=

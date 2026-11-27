@@ -476,3 +476,7 @@ Growth integration checks now include a complete consent-controlled browser
 handoff and a real Durable Object restart/alarm test. Dedicated local Ghost and
 Chatwoot acceptance is recorded separately from hosted service acceptance; see
 [provider acceptance](docs/GROWTH-PROVIDER-ACCEPTANCE.md).
+
+The optional Ghost rebuild trigger has a real workerd native-dispatch regression;
+public provider acceptance and remaining production-specific checks are recorded in
+[Growth provider acceptance](docs/GROWTH-PROVIDER-ACCEPTANCE.md).
