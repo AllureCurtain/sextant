@@ -122,3 +122,5 @@ see `docs/GROWTH-ROADMAP.md`.
 
 Completion of #167 takes effect when its PR merges. Local provider acceptance and
 remaining hosted checks are recorded in `docs/GROWTH-PROVIDER-ACCEPTANCE.md`.
+
+| 87 | Isolated public growth provider acceptance (#169) | in progress |
