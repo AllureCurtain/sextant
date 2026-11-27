@@ -106,3 +106,5 @@ login were observed. See `docs/GOOGLE-ACCEPTANCE.md` for the sanitized evidence.
 | 78  | Three independent project portability acceptance (#145)                        | done   |
 | 79  | Honor documented empty provider defaults (#152)                                | done   |
 | 80  | Reject checkout with incomplete Stripe fulfillment configuration (#153)        | done   |
+
+| 81 | Fixed-version Open SaaS comparison and growth scope (#156) | in progress |
