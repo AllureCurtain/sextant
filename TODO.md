@@ -107,8 +107,13 @@ login were observed. See `docs/GOOGLE-ACCEPTANCE.md` for the sanitized evidence.
 | 79  | Honor documented empty provider defaults (#152)                                | done   |
 | 80  | Reject checkout with incomplete Stripe fulfillment configuration (#153)        | done   |
 
-| 81 | Fixed-version Open SaaS comparison and growth scope (#156) | in progress |
-| 82 | Validated content lifecycle and discovery (#157) | in progress |
-| 83 | Optional consent-controlled PostHog conversion analytics (#158) | in progress |
-| 84 | Optional Ghost public content import and publishing (#159) | in progress |
-| 85 | Optional Chatwoot with provider selection and account isolation (#160) | in progress |
+| 81 | Fixed-version Open SaaS comparison and growth scope (#156) | done |
+| 82 | Validated content lifecycle and discovery (#157) | done |
+| 83 | Optional consent-controlled PostHog conversion analytics (#158) | done |
+| 84 | Optional Ghost public content import and publishing (#159) | done |
+| 85 | Optional Chatwoot with provider selection and account isolation (#160) | done |
+
+Growth stages G1–G5 (#156–#160) are implemented and merged in PRs #161–#165.
+Controlled acceptance is complete. Real PostHog receipt, Ghost instance publishing,
+Chatwoot inbox roundtrips and external indexing remain separate acceptance work;
+see `docs/GROWTH-ROADMAP.md`.
