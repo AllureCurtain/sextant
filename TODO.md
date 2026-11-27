@@ -108,3 +108,4 @@ login were observed. See `docs/GOOGLE-ACCEPTANCE.md` for the sanitized evidence.
 | 80  | Reject checkout with incomplete Stripe fulfillment configuration (#153)        | done   |
 
 | 81 | Fixed-version Open SaaS comparison and growth scope (#156) | in progress |
+| 82 | Validated content lifecycle and discovery (#157) | in progress |

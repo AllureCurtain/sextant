@@ -68,7 +68,8 @@
     "test:seo": "node scripts/test-seo.mjs",
     "environment": "node scripts/staging.mjs",
     "stripe:catalog": "node scripts/stripe-catalog.mjs",
-    "test:capabilities": "node scripts/test-runtime.mjs e2e --capabilities"
+    "test:capabilities": "node scripts/test-runtime.mjs e2e --capabilities",
+    "test:content": "node scripts/test-content.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

@@ -1,0 +1,108 @@
+import { readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { resolve, relative } from "node:path";
+import { parse } from "parse5";
+
+const root = resolve("dist/client");
+const manifest = JSON.parse(await readFile(resolve(root, "content-manifest.json"), "utf8"));
+const failures = [];
+const pages = new Map();
+async function walk(dir) {
+  for (const item of await readdir(dir, { withFileTypes: true })) {
+    const path = resolve(dir, item.name);
+    if (item.isDirectory()) await walk(path);
+    else if (path.endsWith(".html")) {
+      const nodes = [];
+      const visit = (node) => {
+        nodes.push(node);
+        (node.childNodes ?? []).forEach(visit);
+      };
+      visit(parse(await readFile(path, "utf8")));
+      pages.set(path, nodes);
+    }
+  }
+}
+await walk(root);
+const attr = (node, name) => node.attrs?.find((item) => item.name === name)?.value;
+async function fileFor(path) {
+  const plain = resolve(root, `.${path}`);
+  if (plain !== root && !plain.startsWith(root + "/")) return null;
+  for (const candidate of [plain, resolve(plain, "index.html"), `${plain}.html`]) {
+    try {
+      if ((await stat(candidate)).isFile()) return candidate;
+    } catch {
+      /* Try the next static output convention. */
+    }
+  }
+  return null;
+}
+const paths = new Set();
+for (const entry of manifest.pages) {
+  if (paths.has(entry.path)) failures.push(`Duplicate public path: ${entry.path}`);
+  paths.add(entry.path);
+  const file = await fileFor(entry.path);
+  if (!file || !pages.has(file)) {
+    failures.push(`Missing page: ${entry.path}`);
+    continue;
+  }
+  const nodes = pages.get(file);
+  const canonical = nodes.filter((node) => attr(node, "rel") === "canonical");
+  if (canonical.length !== 1 || attr(canonical[0], "href") !== manifest.origin + entry.path)
+    failures.push(`Invalid canonical: ${entry.path}`);
+  if (!nodes.some((node) => node.tagName === "h1")) failures.push(`Missing heading: ${entry.path}`);
+  if (!nodes.some((node) => attr(node, "name") === "description" && attr(node, "content")))
+    failures.push(`Missing description: ${entry.path}`);
+  const noIndex = nodes.some(
+    (node) => attr(node, "name") === "robots" && attr(node, "content")?.includes("noindex"),
+  );
+  if (noIndex !== manifest.noIndex) failures.push(`Index policy differs: ${entry.path}`);
+  for (const node of nodes.filter((node) => attr(node, "type") === "application/ld+json")) {
+    try {
+      JSON.parse((node.childNodes ?? []).map((child) => child.value ?? "").join(""));
+    } catch {
+      failures.push(`Invalid JSON-LD: ${entry.path}`);
+    }
+  }
+}
+for (const [file, nodes] of pages) {
+  const base = new URL("/" + relative(root, file).replace(/index\.html$/, ""), manifest.origin);
+  for (const node of nodes.filter((node) => node.tagName === "a")) {
+    const href = attr(node, "href");
+    if (!href) continue;
+    let url;
+    try {
+      url = new URL(href, base);
+    } catch {
+      failures.push(`Invalid link in ${relative(root, file)}`);
+      continue;
+    }
+    if (url.origin !== manifest.origin) continue;
+    const redirect = manifest.redirects.find((entry) => entry.from === url.pathname);
+    const destination = await fileFor(redirect?.to ?? url.pathname);
+    if (!destination) failures.push(`Broken link: ${relative(root, file)} -> ${url.pathname}`);
+    else if (
+      url.hash &&
+      pages.has(destination) &&
+      !pages
+        .get(destination)
+        .some((item) => attr(item, "id") === decodeURIComponent(url.hash.slice(1)))
+    )
+      failures.push(`Missing anchor: ${relative(root, file)} -> ${url.pathname}${url.hash}`);
+  }
+}
+const sitemap = await readFile(resolve(root, "sitemap.xml"), "utf8");
+const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+const expected = manifest.noIndex
+  ? []
+  : manifest.pages.map((entry) => manifest.origin + entry.path);
+if (JSON.stringify(listed.sort()) !== JSON.stringify(expected.sort()))
+  failures.push("Sitemap differs from publication inventory");
+if (failures.length) throw new Error([...new Set(failures)].join("\n"));
+// Cloudflare Workers static assets understands this file. Withdrawn aliases disappear.
+await writeFile(
+  resolve(root, "_redirects"),
+  manifest.redirects.map(({ from, to }) => `${from} ${to} 301\n${from}/ ${to} 301`).join("\n") +
+    "\n",
+);
+console.log(
+  `Publication validation passed: ${manifest.pages.length} public pages, ${manifest.redirects.length} redirects; noIndex=${manifest.noIndex}`,
+);

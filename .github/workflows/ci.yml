@@ -40,6 +40,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Content publication lifecycle
+        run: pnpm test:content
+
       - name: Disposable D1 backup and restore drill
         run: pnpm test:recovery:d1
 

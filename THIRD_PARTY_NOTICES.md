@@ -32,7 +32,7 @@ Versions below are the resolved versions recorded in `pnpm-lock.yaml`.
 | zod                           | ^4.6.7   | MIT        | Validation everywhere                                  |
 | react-hook-form               | ^7.92.0  | MIT        | Forms                                                  |
 | @hookform/resolvers           | ^5.9.2   | MIT        | react-hook-form + Zod bridge                           |
-| marked                        | ^18.2.0  | MIT        | Markdown → HTML for blog posts                         |
+| marked                        | ^18.3.0  | MIT        | Markdown → HTML for blog posts and guides              |
 | tailwindcss                   | ^4.3.5   | MIT        | Styling                                                |
 | @tailwindcss/vite             | ^4.3.5   | MIT        | Tailwind Vite integration                              |
 | lucide-react                  | ^0.562.0 | ISC        | Icons                                                  |
@@ -82,3 +82,5 @@ The PostgreSQL driver adds MIT-licensed `pg-cloudflare`, `pg-connection-string`,
 `pg-pool`, `pg-protocol`, `pg-types`, `pgpass`, `postgres-array`, `postgres-bytea`,
 `postgres-date`, `postgres-interval`, and `xtend`, plus ISC-licensed `pg-int8` and
 `split2`. Their installed packages retain the upstream license files.
+
+Growth content validation also uses `parse5` 8.1.1 (MIT) to inspect generated HTML.

@@ -2,6 +2,7 @@
 import { siteConfig, capabilities } from "@sextant/site-config";
 import Base from "../layouts/Base.astro";
 import Newsletter from "../components/Newsletter.astro";
+import { inventory } from "../lib/publication-source";
 import { KEYWORDS } from "../data/keywords";
 ---
 
@@ -21,8 +22,8 @@ import { KEYWORDS } from "../data/keywords";
     </h1>
     <p class="mt-6 max-w-xl text-lg leading-relaxed text-ink-2">
       {siteConfig.brand.name} pairs a generated content site, where every keyword becomes an
-      overview page and a Q&amp;A tuned for search engines and AI answers, with a working SaaS app
-      for auth, billing, and credits. Both deploy to Cloudflare Workers.
+      overview page and a Q&amp;A for readers, with a working SaaS app for auth, billing, and
+      credits. Both deploy to Cloudflare Workers.
     </p>
     <div class="mt-8 flex items-center gap-3">
       <a
@@ -38,6 +39,20 @@ import { KEYWORDS } from "../data/keywords";
         Search the site
       </a>
     </div>
+  </section>
+
+  <section class="mt-14">
+    <h2 class="display-type text-3xl">Practical guides</h2>
+    <ul class="mt-6 space-y-5">
+      {inventory.published.map((entry) => (
+        <li>
+          <a class="font-medium text-signal underline" href={`/guides/${entry.slug}`}>
+            {entry.title}
+          </a>
+          <p class="mt-1 text-ink-2">{entry.description}</p>
+        </li>
+      ))}
+    </ul>
   </section>
 
   <hr class="my-14 border-border" />

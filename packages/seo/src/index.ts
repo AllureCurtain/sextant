@@ -17,6 +17,7 @@ export interface SeoPage {
   description: string;
   /** Body text (markdown-ish) used by llms-full.txt. Optional. */
   body?: string;
+  updated?: string;
 }
 
 const XML_ESCAPES: Record<string, string> = {
@@ -37,7 +38,10 @@ function escapeXml(value: string): string {
  */
 export function sitemapXml(site: string, pages: SeoPage[]): string {
   const urls = pages
-    .map((page) => `  <url>\n    <loc>${escapeXml(site + page.path)}</loc>\n  </url>`)
+    .map(
+      (page) =>
+        `  <url>\n    <loc>${escapeXml(site + page.path)}</loc>${page.updated ? `\n    <lastmod>${escapeXml(page.updated)}</lastmod>` : ""}\n  </url>`,
+    )
     .join("\n");
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -99,6 +103,11 @@ export function articleJsonLd(input: {
   description: string;
   url: string;
   siteName: string;
+  author?: { name: string; type: "Person" | "Organization"; url?: string };
+  published?: string;
+  updated?: string;
+  image?: string;
+  sources?: string[];
 }): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
@@ -107,5 +116,42 @@ export function articleJsonLd(input: {
     description: input.description,
     mainEntityOfPage: { "@type": "WebPage", "@id": input.url },
     publisher: { "@type": "Organization", name: input.siteName },
+    ...(input.author
+      ? {
+          author: {
+            "@type": input.author.type,
+            name: input.author.name,
+            ...(input.author.url ? { url: input.author.url } : {}),
+          },
+        }
+      : {}),
+    ...(input.published ? { datePublished: input.published } : {}),
+    ...(input.updated ? { dateModified: input.updated } : {}),
+    ...(input.image ? { image: input.image } : {}),
+    ...(input.sources ? { citation: input.sources } : {}),
+  };
+}
+
+/** Only visible product identity; no invented offers, ratings or endorsements. */
+export function productJsonLd(input: { name: string; description: string; url: string }) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${input.url}/#software`,
+        name: input.name,
+        description: input.description,
+        url: input.url,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web browser",
+      },
+      {
+        "@type": "Organization",
+        "@id": `${input.url}/#organization`,
+        name: input.name,
+        url: input.url,
+      },
+    ],
   };
 }

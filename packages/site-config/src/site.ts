@@ -59,6 +59,7 @@ export const siteConfig = defineSiteConfig({
     content: [
       { to: "$saas", label: "Open app" },
       { to: "/keywords", label: "Topics" },
+      { to: "/guides", label: "Guides" },
       { to: "/search", label: "Search" },
     ],
     contentFooter: [

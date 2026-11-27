@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && pagefind --site dist/client",
+    "build": "astro build && node scripts/validate-publication.mjs && pagefind --site dist/client",
     "check": "astro check",
     "typecheck": "astro check",
     "preview": "astro preview",
@@ -15,18 +15,21 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@sextant/analytics": "workspace:*",
-    "@sextant/seo": "workspace:*",
-    "astro": "^7.4.12",
     "@astrojs/check": "^0.9.6",
     "@astrojs/cloudflare": "^14.4.8",
+    "@sextant/analytics": "workspace:*",
+    "@sextant/seo": "workspace:*",
+    "@sextant/site-config": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.12",
+    "marked": "^18.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.2",
-    "@sextant/site-config": "workspace:*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "pagefind": "^1.6.0",
+    "parse5": "^8.1.1",
     "wrangler": "^4.162.0"
   }
 }

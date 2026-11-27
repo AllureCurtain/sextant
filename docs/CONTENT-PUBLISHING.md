@@ -1,0 +1,64 @@
+# Content publication
+
+New acquisition guides live in `apps/content/src/data/publications.ts`. The SaaS
+Markdown blog remains independent; existing articles are not migrated or copied.
+Each guide has a permanent ID, stable slug, type, status, author, real dates,
+sources, body and optional related IDs, aliases, image and product action.
+
+Use `draft` until editorial review is complete. `published` emits a page under
+`/guides/<slug>`; `withdrawn` emits neither that page nor its old redirects.
+Dates must be real calendar dates, updates cannot precede publication, and future
+published dates fail the build. Change `updated` for substantive edits. A title
+edit leaves the URL alone. To rename a URL, put previous slugs in `aliases`.
+Aliases generate Cloudflare static-asset 301 rules in `dist/client/_redirects`.
+Withdrawn URLs return the host's normal 404 after deployment; no archive copy or
+permanent 410 registry is maintained. Remove related references before withdrawal.
+
+IDs and paths are unique across all states, including aliases. Related IDs must
+resolve to another published entry. New short answers can remain on a topic's
+questions page: the keyword helper requires a stable slug, and separate pages
+are an explicit `standalone` opt-in. Existing question URLs are retained.
+
+`pnpm build:content` validates generated canonical links, headings, descriptions,
+JSON-LD, local links/anchors and sitemap consistency before building Pagefind.
+`pnpm test:content` executes draft, publication, edit/rename, noindex and withdrawal
+in isolated temporary copies, including real Astro and Pagefind builds.
+
+Set `PUBLIC_SITE_URL` to an HTTPS origin without paths, credentials, queries or
+fragments. Invalid origins fail. The placeholder `example.com`, local origins and
+`PUBLIC_NO_INDEX=true` emit noindex pages and empty sitemap/llms discovery lists.
+Pagefind still searches the published local preview; it never sees draft bodies.
+Noindex is not access control. Do not use a publicly reachable build for private
+drafts. The public manifest contains only public paths and active redirects.
+
+Local Markdown is maintained by trusted repository authors and can contain HTML.
+Review it like source code. Remote content must be separately sanitized before
+entering this model. Sources and dates are validated structurally; authors remain
+responsible for factual accuracy and permission to publish images.
+
+Guide pages expose the same author, dates and citations in visible text and
+Article JSON-LD, with breadcrumbs. The SaaS homepage's SoftwareApplication and
+Organization use configured identity and description; no prices, ratings or
+reviews are invented. Offers can be added only when they agree with visible,
+provider-backed product terms.
+
+Product actions allow only `/`, `/signup`, `/pricing` and `/tools` on
+`PUBLIC_SAAS_SITE_URL`. Their campaign values are authored `content`, `guide` and
+the stable article ID. Incoming queries and personal identifiers are never copied.
+This records a source, not automatic cross-origin user identity or consent.
+
+The two sample guides document actual repository workflows and cite official
+sources. They are not customer case studies. Before adoption, review the older
+keyword examples for your product, accuracy and standalone value. Search indexing,
+rankings and AI citations require separate dated observations. A valid build and
+llms files are not evidence of those outcomes.
+
+## Controlled acceptance (2026-11-27)
+
+Format, lint (two pre-existing warnings), typecheck, 348 unit tests and both app
+builds passed. The isolated lifecycle runner completed five real content builds.
+Browser acceptance found the new guide via Pagefind and verified visible metadata,
+source links and the generated product action. A 390px mobile viewport had 390px
+scroll width. Local screenshots are retained under the ignored
+`.sextant.local/growth-evidence/` directory. No production deployment, external
+indexing or AI citation observation was performed.
