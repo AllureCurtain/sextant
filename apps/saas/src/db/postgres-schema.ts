@@ -452,7 +452,7 @@ export const analyticsPreference = pgTable("analytics_preference", {
   campaign: text("campaign"),
   updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   activatedAt: bigint("activated_at", { mode: "number" }),
-});
+}).enableRLS();
 
 export const analyticsEvent = pgTable("analytics_event", {
   id: text("id").primaryKey(),
@@ -460,4 +460,4 @@ export const analyticsEvent = pgTable("analytics_event", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
-});
+}).enableRLS();
