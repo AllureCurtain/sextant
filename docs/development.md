@@ -1490,3 +1490,11 @@ Export `SEXTANT_CHATWOOT_BLOCK_THIRD_PARTY=true` to exercise Chromium's third-pa
 cookie restriction with metadata and heuristic exceptions disabled on the primary
 visitor tab. This is a specific browser policy check, not all browsers or every
 production CSP. The companion tab still verifies account and conversation isolation.
+
+`pnpm test:posthog:live` runs the actual local content/SaaS journey against a
+separate real PostHog Cloud project. Export tooling-only
+`SEXTANT_POSTHOG_ACCEPTANCE_FILE` to a private JSON file with `project_id`, `host`
+and `token`; see [POSTHOG.md](POSTHOG.md). There is no implicit live credential
+fallback. Normal CI stays on controlled receivers. The run records expected IDs;
+provider storage, person linkage and ordered funnel queries must then be checked
+in the authenticated project. Add `--postgres` to select that local adapter.

@@ -66,6 +66,24 @@ const localChatFile = process.argv.includes("--chatwoot-local")
     resolve(local, "provider-acceptance/chat-private.json")
   : undefined;
 const localChat = localChatFile ? JSON.parse(readFileSync(localChatFile, "utf8")) : undefined;
+const livePosthogFile = process.argv.includes("--posthog-live")
+  ? process.env.SEXTANT_POSTHOG_ACCEPTANCE_FILE
+  : undefined;
+if (
+  process.argv.includes("--posthog-live") &&
+  (!livePosthogFile || mode !== "e2e" || analyticsMode !== "posthog")
+)
+  throw new Error(
+    "Live PostHog acceptance requires an explicit private fixture file and browser mode",
+  );
+const livePosthog = livePosthogFile ? JSON.parse(readFileSync(livePosthogFile, "utf8")) : undefined;
+if (
+  livePosthog &&
+  (!/^phc_[a-zA-Z0-9_-]{8,200}$/.test(livePosthog.token ?? "") ||
+    !["https://us.i.posthog.com", "https://eu.i.posthog.com"].includes(livePosthog.host) ||
+    !Number.isSafeInteger(livePosthog.project_id))
+)
+  throw new Error("Invalid dedicated PostHog Cloud fixture");
 const growthMode = suite === "growth" || analyticsMode === "posthog";
 // Separate HTTPS browser origins exercise secure cookies and cross-origin consent.
 // Playwright forwards these reserved test hosts to the actual local app servers.
@@ -83,8 +101,8 @@ const analyticsEnv = Object.fromEntries(
       UMAMI_SCRIPT_URL: "https://analytics.example.test/umami.js",
       PLAUSIBLE_SCRIPT_URL: "https://analytics.example.test/pa-fixture.js",
       CLARITY_PROJECT_ID: "test1234",
-      POSTHOG_PROJECT_TOKEN: "phc_fixture_token",
-      POSTHOG_HOST: "https://analytics.example.test",
+      POSTHOG_PROJECT_TOKEN: livePosthog?.token ?? "phc_fixture_token",
+      POSTHOG_HOST: livePosthog?.host ?? "https://analytics.example.test",
       POSTHOG_HANDOFF_ORIGIN: growthBrowser ? productOrigin : "",
     }).map(([key, value]) => [`${prefix}_${key}`, value]),
   ),
@@ -162,8 +180,10 @@ try {
       ...(growthMode
         ? {
             POSTHOG_ENABLED: "true",
-            POSTHOG_PROJECT_TOKEN: "phc_fixture_token",
-            POSTHOG_TEST_BASE_URL: "http://127.0.0.1:3405",
+            POSTHOG_PROJECT_TOKEN: livePosthog?.token ?? "phc_fixture_token",
+            ...(livePosthog
+              ? { POSTHOG_HOST: livePosthog.host }
+              : { POSTHOG_TEST_BASE_URL: "http://127.0.0.1:3405" }),
             POSTHOG_CONTENT_ORIGIN: contentOrigin,
           }
         : {}),
@@ -231,6 +251,7 @@ try {
     SEXTANT_CHAT_TEST: process.argv.includes("--chat-suite") ? "true" : "",
     SEXTANT_ANALYTICS_TEST: analyticsMode ?? "",
     SEXTANT_GROWTH_TEST: growthMode ? "true" : "",
+    SEXTANT_POSTHOG_ACCEPTANCE_FILE: livePosthogFile ?? "",
     DATABASE_PROVIDER: databaseProvider,
     DATABASE_MIGRATION_URL: postgres?.url ?? "",
     CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgres?.url ?? "",
@@ -271,7 +292,7 @@ try {
   }
   stripeDouble = await startStripeDouble("http://localhost:3100/api/webhooks/stripe", runDirectory);
   aiDouble = await startAiDouble();
-  if (growthMode) growthDouble = await startGrowthDouble();
+  if (growthMode && !livePosthog) growthDouble = await startGrowthDouble();
   paymentAlertDouble = await startPaymentAlertDouble();
   newsletterDouble = newsletterMode ? await startNewsletterDouble() : undefined;
   googleDouble = googleFixture ? await startGoogleDouble() : undefined;
@@ -325,7 +346,9 @@ try {
             ...(analyticsMode
               ? [
                   analyticsMode === "posthog"
-                    ? "tests/e2e/growth.spec.ts"
+                    ? livePosthog
+                      ? "tests/e2e/posthog-live.spec.ts"
+                      : "tests/e2e/growth.spec.ts"
                     : "tests/e2e/analytics.spec.ts",
                 ]
               : []),

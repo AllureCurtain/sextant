@@ -119,6 +119,7 @@ export function consentFromCookie(cookie: string | null) {
 }
 
 export async function recordSignup(userId: string, cookie: string | null) {
+  const timestamp = Date.now();
   try {
     if (!growthConfig(getEnv())) return;
     const consent = consentFromCookie(cookie);
@@ -126,10 +127,17 @@ export async function recordSignup(userId: string, cookie: string | null) {
     await getStore().analytics.setPreference(userId, true, consent.campaign);
     deferDataWork(
       (async () => {
-        await recordGrowth(userId, "$identify", `identify:${userId}:${consent.id}`, {
-          anonymous_id: consent.id,
-        });
-        await recordGrowth(userId, "user.signed_up", `signup:${userId}`);
+        await recordGrowth(
+          userId,
+          "$identify",
+          `identify:${userId}:${consent.id}`,
+          {
+            anonymous_id: consent.id,
+          },
+          timestamp,
+        );
+        // Use business occurrence time even if identity delivery is slow or retried.
+        await recordGrowth(userId, "user.signed_up", `signup:${userId}`, {}, timestamp);
       })(),
     );
   } catch {

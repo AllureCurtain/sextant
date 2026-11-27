@@ -181,3 +181,7 @@ CHAT_EXCLUDE_PATHS=
 SEXTANT_CHATWOOT_ACCEPTANCE_FILE=
 # Tooling only: enable Chromium third-party cookie restrictions in chat acceptance.
 SEXTANT_CHATWOOT_BLOCK_THIRD_PARTY=
+
+# Tooling only: private dedicated Cloud fixture for pnpm test:posthog:live.
+# Never upload this local file path as a Worker secret.
+SEXTANT_POSTHOG_ACCEPTANCE_FILE=

@@ -70,6 +70,7 @@
     "stripe:catalog": "node scripts/stripe-catalog.mjs",
     "test:capabilities": "node scripts/test-runtime.mjs e2e --capabilities",
     "test:content": "node scripts/test-content.mjs",
+    "test:posthog:live": "node scripts/test-runtime.mjs e2e --analytics posthog --posthog-live",
     "test:growth": "node scripts/test-runtime.mjs integration --suite growth",
     "test:growth:browser": "node scripts/test-runtime.mjs e2e --analytics posthog",
     "test:ghost": "node scripts/test-ghost.mjs",

@@ -170,11 +170,48 @@ version. A dedicated container host mapping to the public Worker IP corrected th
 local proxy's fake-IP DNS without disabling Ghost's private-address protection.
 Neither the production content app nor production SaaS provider settings changed.
 
-PostHog Cloud signup has been authorized, but actual ingestion/person/funnel
-acceptance still requires the owner's completed login. Real Crisp receipt remains
-untested. Public search queries found no matching site pages in this observation;
+Real PostHog Cloud ingestion/person/funnel acceptance subsequently passed as
+recorded below. Real Crisp receipt remains untested. Public search queries found no matching site pages in this observation;
 this is neither proof of non-indexing nor evidence of rankings or AI citations.
 
 Temporary provider containers and public ingress were stopped; the isolated content
 and trigger Workers, encrypted access artifact and acceptance environment were
 removed after evidence capture. The production applications keep providers disabled.
+
+### Real PostHog Cloud and ordered funnel
+
+The owner completed login to a dedicated free US project on 2026-11-27. The real
+local content/application journey sent directly to Cloud with normal TLS/CORS;
+AI and Stripe remained controlled business fixtures. Saved insight `KzSvQzZl`
+in project `772106` is explicitly labeled synthetic acceptance.
+
+Final run `1795789149985-d1-e2e-e86eb3` passed the browser journey. Authenticated
+provider queries verified all seven browser captures and five server claims
+(the identify UUID overlaps): 11 unique events, one merged person, campaign
+`two-app-content-ownership`, one paid event with 1900 USD cents, and no events
+after revocation despite a subsequent synthetic renewal. Repeated signed payment
+notifications and checkout retries did not duplicate paid conversion. The ordered
+five-step funnel returned `[1, 1, 1, 1, 1]`; the rendered insight was saved and
+visually inspected. This represents one synthetic user, not commercial conversion.
+
+Cloud testing found another defect: `user.signed_up` previously took its timestamp
+after awaiting identity HTTP delivery. Under real latency, activation occurred
+first and the ordered funnel returned `[1, 1, 0, 0, 0]`. Signup now preserves its
+business occurrence timestamp. The delay regression failed before the fix and
+passed after it; the complete Cloud journey was repeated on the fixed code.
+
+Browser cancellation observations and provider storage are recorded separately.
+Some navigations reported `ERR_ABORTED` while all corresponding UUIDs were stored.
+Earlier exploratory runs contained raw duplicate UUIDs; the final accepted query
+contained none. Best-effort analytics is not an exactly-once financial ledger.
+
+Sanitized evidence is retained in the primary checkout's ignored
+`.sextant.local/growth-evidence/2026-11-27-posthog-acceptance.json`, with browser,
+query, funnel and screenshot companion files. The repeatable opt-in procedure is
+in [POSTHOG.md](POSTHOG.md). The free test project and saved insight remain for the
+owner; no personal API key was created and no production application was enabled.
+
+The first PR CI also exposed a short polling window in the existing queue storage
+failure test: its default poll can expire before the one-second batch wait plus
+runner overhead. It now waits up to ten seconds for the same failure evidence,
+retaining the queued-state, one-inference and one-charge assertions.

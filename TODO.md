@@ -114,8 +114,8 @@ login were observed. See `docs/GOOGLE-ACCEPTANCE.md` for the sanitized evidence.
 | 85 | Optional Chatwoot with provider selection and account isolation (#160) | done |
 
 Growth stages G1–G5 (#156–#160) are implemented and merged in PRs #161–#165.
-Controlled acceptance is complete. Real PostHog receipt, Ghost instance publishing,
-Chatwoot inbox roundtrips and external indexing remain separate acceptance work;
+Controlled acceptance is complete. Real PostHog, Ghost and Chatwoot follow-up
+results and the remaining production-specific/indexing boundaries are recorded;
 see `docs/GROWTH-ROADMAP.md`.
 
 | 86 | Real local growth provider acceptance and browser handoff (#167) | done |
@@ -127,4 +127,5 @@ remaining hosted checks are recorded in `docs/GROWTH-PROVIDER-ACCEPTANCE.md`.
 
 Completion of #169 takes effect when its PR merges. Public Ghost dispatch/recovery
 and Chatwoot dashboard evidence are recorded in `docs/GROWTH-PROVIDER-ACCEPTANCE.md`;
-owner-dependent PostHog/Crisp and production-specific checks remain explicit.
+real PostHog receipt/person/funnel also passed. Crisp and production-specific
+checks remain explicit.

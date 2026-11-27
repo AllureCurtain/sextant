@@ -5,21 +5,34 @@ const state = vi.hoisted(() => ({
     POSTHOG_PROJECT_TOKEN: "phc_fixture_token",
     POSTHOG_HOST: "https://analytics.example.test",
   },
+  deferred: [] as Promise<unknown>[],
   preference: { granted: true, updatedAt: Date.now(), campaign: "guide-one" },
 }));
 vi.mock("../env", () => ({ getEnv: () => state.env }));
 vi.mock("../data", () => ({
   getStore: () => ({
-    analytics: { preference: async () => state.preference, claimEvent: async () => true },
+    analytics: {
+      preference: async () => state.preference,
+      claimEvent: async () => true,
+      setPreference: async () => {},
+    },
   }),
 }));
-vi.mock("../data/context", () => ({ deferDataWork: () => {} }));
-import { recordGrowth, consentFromCookie } from "./growth";
+vi.mock("../data/context", () => ({
+  deferDataWork: (work: Promise<unknown>) => {
+    state.deferred.push(work);
+  },
+}));
+import { recordGrowth, recordSignup, consentFromCookie } from "./growth";
 beforeEach(() => {
+  state.deferred = [];
   state.env.POSTHOG_ENABLED = "true";
   state.preference.granted = true;
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 it("retries a failed receiver with identical IDs without throwing", async () => {
   const fetcher = vi
     .fn()
@@ -66,4 +79,22 @@ it("validates consent cookies without forwarding arbitrary values", () => {
       `sextant_growth=${encodeURIComponent(JSON.stringify({ granted: true, id, at: 0 }))}`,
     ),
   ).toBeNull();
+});
+
+it("timestamps signup before a slow identity delivery so ordered funnels retain activation", async () => {
+  const startedAt = Date.now();
+  let now = startedAt;
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  const fetcher = vi.fn().mockImplementation(async () => {
+    now += 5000;
+    return new Response("ok");
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const cookie = `sextant_growth=${encodeURIComponent(JSON.stringify({ granted: true, id: crypto.randomUUID(), at: startedAt }))}`;
+  await recordSignup("new-user", cookie);
+  await Promise.all(state.deferred);
+  const payloads = fetcher.mock.calls.map((call) => JSON.parse(call[1].body));
+  expect(payloads.map((payload) => payload.event)).toEqual(["$identify", "user.signed_up"]);
+  expect(payloads[1].timestamp).toBe(new Date(startedAt).toISOString());
+  expect(payloads[0].timestamp).toBe(payloads[1].timestamp);
 });
