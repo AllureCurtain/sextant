@@ -88,6 +88,10 @@ function fixture() {
     readFileSync(resolve(repository, "apps/saas/src/config/commerce.ts"), "utf8"),
   );
   put("apps/content/wrangler.toml", 'name="source-content"\naccount_id="source-account"');
+  put(
+    "packages/content-trigger/wrangler.toml",
+    'name="source-trigger"\naccount_id="source-account"\n[vars]\nGITHUB_REPOSITORY="source/private"',
+  );
   put(".env", "SECRET=must-not-copy");
   put("apps/saas/.dev.vars", "SECRET=must-not-copy");
   put("apps/saas/.dev.vars.example", "SECRET=");
@@ -157,6 +161,11 @@ test("exports only committed source, resets cloud bindings and creates independe
   expect(wrangler.env).toBeUndefined();
   expect(read("apps/saas/wrangler.jsonc")).not.toContain("must-not-copy");
   expect(read("apps/content/wrangler.toml")).not.toContain("source-account");
+  expect(read("packages/content-trigger/wrangler.toml")).toContain(
+    'name = "northstar-content-trigger"',
+  );
+  expect(read("packages/content-trigger/wrangler.toml")).not.toContain("source-");
+  expect(read("packages/content-trigger/wrangler.toml")).not.toContain("source/private");
   expect(read("packages/site-config/src/site.ts")).toContain('name: "Northstar & Co"');
   expect(read("packages/site-config/src/site.ts")).toContain("github: null");
   expect(read("packages/site-config/src/site.ts")).toContain("social: []");

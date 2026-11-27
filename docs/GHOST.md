@@ -75,6 +75,9 @@ Configure `GITHUB_REPOSITORY=owner/repo`, `GITHUB_REF=main` and secrets
 (a fine-grained token limited to Actions write on that repository). Use Wrangler
 secret storage from the trigger package; never place these secrets in public build
 variables. Run `pnpm deploy:content-trigger` only for the intended environment.
+`project:create` generates a unique `<project>-content-trigger` Worker name and
+clears source account/repository values. For a manual clone, choose a unique
+Worker name in its Wrangler config before deployment.
 
 Register Ghost events `site.changed`, `post.published`, `post.published.edited`,
 `post.unpublished` and `post.deleted` at the trigger's `/webhook`. Ghost must be
