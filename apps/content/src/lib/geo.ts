@@ -1,3 +1,4 @@
+import sanitizeHtml from "sanitize-html";
 import { siteConfig } from "@sextant/site-config";
 /**
  * Build-time SEO/GEO helpers for the content site.
@@ -103,7 +104,10 @@ export function allPages(): SeoPage[] {
       path: `/guides/${entry.slug}`,
       title: entry.title,
       description: entry.description,
-      body: entry.body,
+      body:
+        entry.format === "html"
+          ? sanitizeHtml(entry.body, { allowedTags: [], allowedAttributes: {} })
+          : entry.body,
       updated: entry.updated,
     })),
   );

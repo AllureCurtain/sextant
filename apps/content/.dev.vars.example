@@ -18,3 +18,11 @@
 
 # Content publication settings are build-time values in .env.example:
 # PUBLIC_SITE_URL, PUBLIC_SAAS_SITE_URL, PUBLIC_NO_INDEX.
+
+# Ghost build-time settings belong in .env.local, NOT runtime bindings:
+# CONTENT_SOURCE=local (local|ghost|both)
+# GHOST_URL=
+# GHOST_CONTENT_API_KEY=
+# GHOST_ALLOW_EMPTY=false
+# CI repository variable GHOST_CONTENT_ENABLED=true must accompany ghost/both.
+# Test harness only: SEXTANT_CONTENT_TEST=true and GHOST_TEST_BASE_URL=loopback origin.

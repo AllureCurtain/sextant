@@ -460,3 +460,9 @@ withdrawal, author/date/source metadata and product entry links. See
 
 Optional [PostHog product analytics](docs/POSTHOG.md) adds explicit opt-in,
 account isolation and server-confirmed conversion events. It is disabled by default.
+
+Optional [Ghost content](docs/GHOST.md) keeps the local publication workflow and
+can import public posts at build time, with HTML sanitization, shared SEO/search,
+explicit rename aliases and failure-safe deployment. An independently configured
+signed webhook trigger can request a new validated build. Ghost Admin, hosting,
+memberships and newsletters remain external; the default source is local.

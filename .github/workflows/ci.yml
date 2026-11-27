@@ -43,6 +43,9 @@ jobs:
       - name: Growth conversion acceptance
         run: pnpm test:growth
 
+      - name: Ghost publication lifecycle
+        run: pnpm test:ghost
+
       - name: Content publication lifecycle
         run: pnpm test:content
 
@@ -160,6 +163,9 @@ jobs:
           retention-days: 7
 
   deploy:
+    concurrency:
+      group: sextant-content-production
+      cancel-in-progress: false
     needs: [checks, postgres]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -196,8 +202,14 @@ jobs:
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
 
       - name: Build content site with deployed origins
-        run: pnpm build:content
+        run: pnpm content:check-config && pnpm build:content
         env:
+          GHOST_CONTENT_ENABLED: ${{ vars.GHOST_CONTENT_ENABLED }}
+          CONTENT_SOURCE: ${{ vars.CONTENT_SOURCE }}
+          GHOST_URL: ${{ vars.GHOST_URL }}
+          GHOST_CONTENT_API_KEY: ${{ secrets.GHOST_CONTENT_API_KEY }}
+          GHOST_ALLOW_EMPTY: ${{ vars.GHOST_ALLOW_EMPTY }}
+          PUBLIC_NO_INDEX: ${{ vars.PUBLIC_NO_INDEX }}
           PUBLIC_SITE_URL: ${{ vars.CONTENT_SITE_URL }}
           PUBLIC_SAAS_SITE_URL: ${{ vars.SAAS_SITE_URL }}
           PUBLIC_BROWSER_ANALYTICS_PROVIDER: ${{ vars.PUBLIC_BROWSER_ANALYTICS_PROVIDER }}
@@ -222,7 +234,7 @@ jobs:
         run: pnpm jobs:setup
 
       - name: Deploy content site
-        run: pnpm deploy:content
+        run: pnpm content:check-head && pnpm deploy:content
 
       - name: Deploy SaaS app
         run: pnpm deploy:saas
