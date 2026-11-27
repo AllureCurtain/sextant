@@ -33,6 +33,28 @@ export const avatarResponseSchema = z.object({
 });
 export type AvatarResponse = z.infer<typeof avatarResponseSchema>;
 
+// Opt-in product analytics. These endpoints never authorize product access.
+export const analyticsPreferenceSchema = z.strictObject({
+  granted: z.boolean(),
+  campaign: z
+    .string()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .max(100)
+    .nullable()
+    .optional(),
+});
+export const analyticsHandoffSchema = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("create"),
+    anonymousId: z.uuid(),
+    campaign: z
+      .string()
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+      .max(100),
+  }),
+  z.strictObject({ action: z.literal("redeem"), token: z.string().min(20).max(1500) }),
+]);
+
 // ── Schemas ───────────────────────────────────────────────────────────────
 
 export const publicUserSchema = z.object({
@@ -456,6 +478,9 @@ export const API_ROUTES = {
   ledger: { method: "GET", path: "/api/credits/ledger" },
   readiness: { method: "GET", path: "/api/ready" },
   health: { method: "GET", path: "/api/health" },
+  analyticsPreferences: { method: "GET", path: "/api/analytics/preferences" },
+  analyticsPreferenceUpdate: { method: "POST", path: "/api/analytics/preferences" },
+  analyticsHandoff: { method: "POST", path: "/api/analytics/handoff" },
   config: { method: "GET", path: "/api/config" },
   waitlist: { method: "POST", path: "/api/waitlist" },
   session: { method: "GET", path: "/api/session" },

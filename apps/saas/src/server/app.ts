@@ -1,3 +1,7 @@
+import { CONSENT_AGE_MS } from "@sextant/analytics";
+import { analyticsHandoffSchema, analyticsPreferenceSchema } from "./api";
+import { growthConfig, recordGrowth } from "./analytics/growth";
+import { createHandoff, redeemHandoff } from "./analytics/handoff";
 import { capabilities, apiCapability } from "@sextant/site-config";
 import { stripeConfigured, stripeMode } from "./payments/config";
 import { planLimits } from "../config/entitlements";
@@ -103,6 +107,16 @@ for (const path of ["/api/newsletter/subscribe", "/api/newsletter/unsubscribe"])
     }),
   );
 }
+
+app.use(
+  "/api/analytics/handoff",
+  cors({
+    origin: (origin) => (origin === getEnv().POSTHOG_CONTENT_ORIGIN ? origin : ""),
+    allowMethods: ["POST", "OPTIONS"],
+    allowHeaders: ["Content-Type"],
+    credentials: false,
+  }),
+);
 
 app.get("/api/health", (c) => {
   const env = getEnv();
@@ -277,6 +291,64 @@ app.post(
     }
   },
 );
+
+// Preferences are separate from auth and never make an account usable.
+app.get("/api/analytics/preferences", async (c) => {
+  const session = await requireUser(c.req.raw);
+  if (!session) return c.json({ userId: null, granted: false, campaign: null });
+  const preference = await getStore().analytics.preference(session.user.id);
+  return c.json({
+    userId: session.user.id,
+    granted: Boolean(preference?.granted && Date.now() - preference.updatedAt <= CONSENT_AGE_MS),
+    campaign: preference?.campaign ?? null,
+  });
+});
+app.post("/api/analytics/preferences", bodyLimit({ maxSize: 2048 }), async (c) => {
+  if (c.req.header("origin") !== new URL(getEnv().PUBLIC_SITE_URL).origin)
+    return c.json({ error: "invalid origin" }, 403);
+  const parsed = analyticsPreferenceSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: "invalid preference" }, 400);
+  const session = await requireUser(c.req.raw);
+  if (session)
+    await getStore().analytics.setPreference(
+      session.user.id,
+      parsed.data.granted,
+      parsed.data.campaign ?? null,
+    );
+  return c.json({ saved: true, userId: session?.user.id ?? null });
+});
+app.post("/api/analytics/handoff", bodyLimit({ maxSize: 2048 }), async (c) => {
+  const limited = await limitOrReply(
+    c,
+    `growth-handoff:${c.req.header("CF-Connecting-IP") ?? "local"}`,
+    30,
+  );
+  if (limited) return limited;
+  try {
+    const env = getEnv();
+    if (!growthConfig(env) || !env.POSTHOG_CONTENT_ORIGIN)
+      return c.json({ error: "unavailable" }, 404);
+    const parsed = analyticsHandoffSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: "invalid handoff" }, 400);
+    const audience = new URL(env.PUBLIC_SITE_URL).origin;
+    const origin = c.req.header("origin");
+    if (parsed.data.action === "create") {
+      if (origin !== env.POSTHOG_CONTENT_ORIGIN) return c.json({ error: "invalid origin" }, 403);
+      return c.json({
+        token: await createHandoff(
+          env.BETTER_AUTH_SECRET,
+          audience,
+          parsed.data.anonymousId,
+          parsed.data.campaign,
+        ),
+      });
+    }
+    if (origin !== audience) return c.json({ error: "invalid origin" }, 403);
+    return c.json(await redeemHandoff(env.BETTER_AUTH_SECRET, audience, parsed.data.token));
+  } catch {
+    return c.json({ error: "invalid or expired handoff" }, 400);
+  }
+});
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -541,14 +613,19 @@ app.post("/api/checkout", async (c) => {
   if (!parsed.success || !key.success)
     return c.json({ error: "Product code and UUID Idempotency-Key required" }, 400);
   try {
-    return c.json(
-      await createOrderCheckout(
-        session.user,
-        parsed.data.productCode,
-        key.data,
-        c.res.headers.get("X-Request-Id")!,
-      ),
+    const checkout = await createOrderCheckout(
+      session.user,
+      parsed.data.productCode,
+      key.data,
+      c.res.headers.get("X-Request-Id")!,
     );
+    if (getEnv().POSTHOG_ENABLED === "true")
+      deferDataWork(
+        recordGrowth(session.user.id, "checkout.started", `checkout:${checkout.orderId}`, {
+          product: parsed.data.productCode,
+        }),
+      );
+    return c.json(checkout);
   } catch (error) {
     if (error instanceof CheckoutConflict)
       return c.json({ error: error.message, retryWithNewKey: error.retryWithNewKey }, 409);

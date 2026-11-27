@@ -6,18 +6,17 @@ export type { AnalyticsProvider } from "./types";
 export type { TrackEventParams, TrackPageViewParams } from "./types";
 
 /**
- * Registry of analytics providers. To add one (e.g. Plausible or PostHog):
+ * Registry of operational analytics providers. To add one:
  * implement `AnalyticsProvider` in a sibling file, add it to `providers`,
  * and point `ANALYTICS_PROVIDER` at it.
  *
  * Stubs to implement later:
  *   plausible: plausibleProvider  — POST https://plausible.io/api/event
- *   posthog:   posthogProvider    — POST https://us.i.posthog.com/capture/
+ * Consent-controlled PostHog conversions live in growth.ts, separately.
  */
 const providers: Record<string, AnalyticsProvider> = {
   cloudflare: cloudflareProvider,
   // plausible: plausibleProvider,
-  // posthog: posthogProvider,
 };
 
 /**

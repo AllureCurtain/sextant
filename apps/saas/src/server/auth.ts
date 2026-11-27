@@ -1,3 +1,4 @@
+import { recordSignup } from "./analytics/growth";
 import { authMethods, disabledAuthMethod } from "./auth-methods";
 import { siteConfig } from "@sextant/site-config";
 import { createAuthMiddleware, APIError } from "better-auth/api";
@@ -76,8 +77,10 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
         create: {
           // Welcome email + in-app notification + analytics on every new
           // account (email+password and OAuth). Email waits for durable enqueue.
-          after: async (user) => {
+          after: async (user, context) => {
             await getOrCreateEntitlement(user.id);
+            if (env.POSTHOG_ENABLED === "true")
+              await recordSignup(user.id, context?.headers?.get("cookie") ?? null);
             await sendWelcomeEmail(user.email, user.name);
             deferDataWork(
               getStore()

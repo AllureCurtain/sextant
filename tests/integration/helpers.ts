@@ -5,13 +5,14 @@ import { promisify } from "node:util";
 const execute = promisify(execFile);
 
 export const origin = process.env.SAAS_SITE_URL ?? "http://localhost:3100";
-export async function register() {
+export async function register(extraHeaders: Record<string, string> = {}) {
   const response = await fetch(`${origin}/api/auth/sign-up/email`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Origin: origin,
       "CF-Connecting-IP": crypto.randomUUID(),
+      ...extraHeaders,
     },
     body: JSON.stringify({
       name: "Acceptance User",

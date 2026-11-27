@@ -17,6 +17,41 @@ import type { AppStore } from "../contracts";
 export function createPostgresStore(): AppStore {
   const db = getDb();
   return {
+    analytics: {
+      async claimEvent(userId, id) {
+        const rows = await db
+          .insert(s.analyticsEvent)
+          .values({ id, userId, createdAt: Date.now() })
+          .onConflictDoNothing()
+          .returning({ id: s.analyticsEvent.id });
+        return rows.length === 1;
+      },
+      preference: (userId) =>
+        db.query.analyticsPreference.findFirst({ where: eq(s.analyticsPreference.userId, userId) }),
+      async setPreference(userId, granted, campaign) {
+        await db
+          .insert(s.analyticsPreference)
+          .values({ userId, granted, campaign: granted ? campaign : null, updatedAt: Date.now() })
+          .onConflictDoUpdate({
+            target: s.analyticsPreference.userId,
+            set: { granted, campaign: granted ? campaign : null, updatedAt: Date.now() },
+          });
+      },
+      async activate(userId, now) {
+        const rows = await db
+          .update(s.analyticsPreference)
+          .set({ activatedAt: now })
+          .where(
+            and(
+              eq(s.analyticsPreference.userId, userId),
+              eq(s.analyticsPreference.granted, true),
+              isNull(s.analyticsPreference.activatedAt),
+            ),
+          )
+          .returning({ userId: s.analyticsPreference.userId });
+        return rows.length === 1;
+      },
+    },
     admin: adminStore(),
     paymentAlerts: paymentAlertStore(),
     tasks: taskStore(),

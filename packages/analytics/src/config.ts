@@ -1,5 +1,13 @@
+import { posthogOrigin } from "./growth-contract";
 export type BrowserAnalyticsConfig =
   | { provider: "none" }
+  | {
+      provider: "posthog";
+      token: string;
+      host: string;
+      surface: "content" | "product";
+      handoffOrigin?: string;
+    }
   | { provider: "cloudflare"; token: string }
   | { provider: "google"; measurementId: string }
   | { provider: "umami"; websiteId: string; scriptUrl: string }
@@ -43,6 +51,20 @@ export function browserAnalyticsConfig(
   switch (provider) {
     case "none":
       return { provider };
+    case "posthog":
+      return {
+        provider,
+        token: publicId(
+          value("POSTHOG_PROJECT_TOKEN"),
+          /^phc_[a-zA-Z0-9_-]{8,200}$/,
+          "PostHog project token",
+        ),
+        host: posthogOrigin(value("POSTHOG_HOST") || "https://us.i.posthog.com"),
+        surface: prefix === "PUBLIC" ? "content" : "product",
+        ...(prefix === "PUBLIC" && value("POSTHOG_HANDOFF_ORIGIN")
+          ? { handoffOrigin: posthogOrigin(value("POSTHOG_HANDOFF_ORIGIN")) }
+          : {}),
+      };
     case "cloudflare":
       return {
         provider,

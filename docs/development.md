@@ -1415,3 +1415,13 @@ workflow and [growth roadmap](GROWTH-ROADMAP.md) for staged integrations.
 Run `pnpm test:content` for isolated lifecycle builds. `pnpm build:content` includes
 the generated-page validation gate and Pagefind. Set `PUBLIC_SITE_URL`,
 `PUBLIC_SAAS_SITE_URL` and optionally `PUBLIC_NO_INDEX` before content builds.
+
+## Product analytics
+
+See [PostHog](POSTHOG.md). Apply D1 `0013_growth-analytics.sql` or PostgreSQL
+`0010_growth-analytics.sql` before enabling server events. New settings:
+`POSTHOG_ENABLED`, `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `POSTHOG_CONTENT_ORIGIN`;
+browser builds use `PUBLIC_` / `VITE_POSTHOG_PROJECT_TOKEN` and corresponding hosts.
+Content can additionally set `PUBLIC_POSTHOG_HANDOFF_ORIGIN`. Project tokens are
+public ingestion credentials, never personal/admin API keys. Use `pnpm test:growth`
+and `pnpm test:growth:browser`; test overrides are loopback-only.
