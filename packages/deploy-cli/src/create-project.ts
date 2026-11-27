@@ -415,7 +415,7 @@ export function prepareFiles(
   if (files.has("packages/content-trigger/wrangler.toml")) {
     set(
       "packages/content-trigger/wrangler.toml",
-      `name = "${options.name}-content-trigger"\nmain = "src/index.ts"\ncompatibility_date = "2026-11-27"\n\n[[durable_objects.bindings]]\nname = "REBUILD"\nclass_name = "ContentRebuild"\n\n[[migrations]]\ntag = "v1"\nnew_sqlite_classes = ["ContentRebuild"]\n`,
+      `name = "${options.name}-trigger"\nmain = "src/index.ts"\ncompatibility_date = "2026-11-27"\n\n[[durable_objects.bindings]]\nname = "REBUILD"\nclass_name = "ContentRebuild"\n\n[[migrations]]\ntag = "v1"\nnew_sqlite_classes = ["ContentRebuild"]\n`,
     );
   }
   set(

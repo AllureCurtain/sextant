@@ -161,9 +161,7 @@ test("exports only committed source, resets cloud bindings and creates independe
   expect(wrangler.env).toBeUndefined();
   expect(read("apps/saas/wrangler.jsonc")).not.toContain("must-not-copy");
   expect(read("apps/content/wrangler.toml")).not.toContain("source-account");
-  expect(read("packages/content-trigger/wrangler.toml")).toContain(
-    'name = "northstar-content-trigger"',
-  );
+  expect(read("packages/content-trigger/wrangler.toml")).toContain('name = "northstar-trigger"');
   expect(read("packages/content-trigger/wrangler.toml")).not.toContain("source-");
   expect(read("packages/content-trigger/wrangler.toml")).not.toContain("source/private");
   expect(read("packages/site-config/src/site.ts")).toContain('name: "Northstar & Co"');
