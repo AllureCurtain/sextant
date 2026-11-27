@@ -1,3 +1,4 @@
+import { chatConfigSchema } from "../lib/chat-config";
 export {
   fileFolderSchema,
   filePageQuerySchema,
@@ -278,6 +279,7 @@ export const appConfigSchema = z.object({
   paymentMode: z.enum(["test", "live"]).nullable().default(null),
   resend: z.boolean(),
   crisp: z.string().nullable(),
+  chat: chatConfigSchema.default({ provider: "none" }),
   prices: z.record(z.string(), z.string().nullable()),
 });
 
@@ -581,6 +583,7 @@ export const publicConfigSchema = z.object({
   resend: z.boolean(),
   requireEmailVerification: z.boolean(),
   crisp: z.string().nullable(),
+  chat: chatConfigSchema.default({ provider: "none" }),
   prices: z.record(z.string(), z.string().nullable()),
 });
 

@@ -1442,3 +1442,15 @@ Its runtime values are `GITHUB_REPOSITORY`, `GITHUB_REF`, `GHOST_WEBHOOK_SECRET`
 and `GITHUB_ACTIONS_TOKEN`; configure them separately from both apps.
 Test-only build variables `SEXTANT_CONTENT_TEST=true`, `GHOST_TEST_BASE_URL` accept
 only a loopback HTTP origin. No real Ghost or GitHub request is made by that test.
+
+## Optional support chat
+
+See [CHAT.md](CHAT.md) for provider setup, account boundaries and real inbox
+acceptance. SaaS runtime variables: `CHAT_PROVIDER=none|crisp|chatwoot`,
+`CRISP_WEBSITE_ID`, `CHATWOOT_BASE_URL`, `CHATWOOT_WEBSITE_TOKEN`,
+`CHAT_POSITION=right|left`, `CHAT_INCLUDE_PATHS=/`, `CHAT_EXCLUDE_PATHS=`.
+An omitted provider preserves valid legacy Crisp configuration. Invalid or
+incomplete settings disable chat. Public `/api/config.chat` returns only the
+selected validated settings; its legacy `crisp` field is null for other providers.
+Build-only `VITE_CHAT_IN_DEVELOPMENT=false` keeps development offline by default.
+`pnpm test:chat` opts into controlled fixtures, never a real inbox.

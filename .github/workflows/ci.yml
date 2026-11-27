@@ -78,6 +78,9 @@ jobs:
       - name: PostHog preference and identity acceptance
         run: pnpm test:growth:browser
 
+      - name: Optional chat and account isolation acceptance
+        run: pnpm test:chat
+
       - name: Isolated browser analytics provider acceptance
         run: pnpm test:analytics
 

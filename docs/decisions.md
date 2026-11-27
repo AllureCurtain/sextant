@@ -853,3 +853,13 @@ deployment stay outside this group because GitHub replaces an older pending job
 when another arrives, even with cancel-in-progress disabled. A content trigger
 must never displace a queued SaaS deployment. Exported projects gate both push
 deployment jobs on their deployment opt-in variable.
+
+## 2026-11-27 — One anonymous support widget with account reset (#160)
+
+Add explicit none/Crisp/Chatwoot selection, keeping legacy Crisp website IDs as an
+omitted-selector fallback. Validate public config before loading one provider.
+Use provider runtime APIs for position/route visibility. Wait for settled auth and
+reset the anonymous conversation on new documents and account changes, including
+same-origin cross-tab signals. Keep hidden until reset completes; provider faults
+must not affect navigation. No automatic account identity, email or name is shared.
+Verified identity association and inbox channels/bots remain outside this release.

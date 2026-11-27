@@ -78,7 +78,7 @@ ANALYTICS_PROVIDER=
 # Public URL of this deployment (used for callbacks and email links)
 PUBLIC_SITE_URL=http://localhost:3000
 
-# Crisp Chat website id (optional — when set, the chat widget loads on every page)
+# Legacy Crisp website ID; see optional support provider settings below.
 CRISP_WEBSITE_ID=
 
 # Tooling only: export NODE_EXTRA_CA_CERTS=/absolute/path/to/provider-ca.crt
@@ -164,3 +164,14 @@ POSTHOG_HOST=https://us.i.posthog.com
 # Exact content origin allowed to create encrypted anonymous handoffs; empty disables handoff.
 POSTHOG_CONTENT_ORIGIN=
 # POSTHOG_TEST_BASE_URL is for loopback APP_ENV=test fixtures only; never deploy it.
+
+# Optional support widget. Empty selector retains CRISP_WEBSITE_ID compatibility.
+# none|crisp|chatwoot; invalid or incomplete selection disables chat.
+CHAT_PROVIDER=
+CHATWOOT_BASE_URL=
+CHATWOOT_WEBSITE_TOKEN=
+CHAT_POSITION=right
+# Comma-separated path prefixes; exclusions win, / matches all routes.
+CHAT_INCLUDE_PATHS=/
+CHAT_EXCLUDE_PATHS=
+# VITE_CHAT_IN_DEVELOPMENT=false is build-time; see .env.example.
