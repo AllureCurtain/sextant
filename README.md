@@ -65,6 +65,10 @@ Optional providers are configured explicitly:
 | [Chatwoot or Crisp](docs/CHAT.md)              | Support chat bubble connected to an external inbox                     | Off           |
 | [Browser analytics](docs/BROWSER-ANALYTICS.md) | Cloudflare Web Analytics, GA4, Umami, Plausible or Clarity             | Off           |
 
+The topic reference keeps short answers together and preserves old question URLs
+with permanent redirects. See the [D1/PostgreSQL guide](https://guides.sextant.785777.xyz/guides/choose-d1-or-postgresql/)
+for a concrete database adoption workflow and migration boundaries.
+
 An optional external [BeatGEO workbench](docs/DISCOVERY-OPERATIONS.md) supports
 operator-run question tracking; it is not a template runtime dependency.
 

@@ -134,7 +134,7 @@ const FAQ_ITEMS = [
 
 const STATS = [
   { value: "2", label: "decoupled apps" },
-  { value: "100+", label: "content pages" },
+  { value: "2", label: "independent apps" },
   { value: "2", label: "database backends" },
   { value: "MIT", label: "license" },
 ];

@@ -1,4 +1,5 @@
 ---
+import TopicSources from "../../../components/TopicSources.astro";
 import Base from "../../../layouts/Base.astro";
 import { articleLd, canonical, questionPath } from "../../../lib/geo";
 import { KEYWORDS, type KeywordRow } from "../../../data/keywords";
@@ -120,5 +121,6 @@ const related = KEYWORDS.filter((k) => k.slug !== row.slug);
         ],
       })}
     />
+    <TopicSources row={row} />
   </article>
 </Base>
