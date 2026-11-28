@@ -55,6 +55,10 @@ jobs:
           name: content-${{ github.run_id }}
           path: apps/content/dist
           retention-days: 14
+      - name: Prepare optional content IndexNow ownership proof
+        run: pnpm indexnow:prepare content
+        env:
+          INDEXNOW_KEY: ${{ secrets.CONTENT_INDEXNOW_KEY }}
       - name: Publish validated content
         run: pnpm content:check-head && pnpm deploy:content
         env:

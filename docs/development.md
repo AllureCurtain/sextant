@@ -1584,3 +1584,15 @@ license expressions fail. CI checks macOS-independent source plus its Linux
 installed graph. Retain notice files and review actual distribution obligations
 when shipping fonts, bundles or native tooling. The inventory is not a guarantee
 that every transitive native component is covered by a package-level declaration.
+
+## Optional IndexNow ownership proof
+
+After building an app, `pnpm indexnow:prepare content` or
+`pnpm indexnow:prepare saas` writes its optional ownership proof into the built
+public assets. `INDEXNOW_KEY` is a tooling-only environment variable containing
+32 lowercase hexadecimal characters; empty disables the feature. It is not a
+Worker binding or a PUBLIC_/VITE_ variable. CI maps `CONTENT_INDEXNOW_KEY` and
+`SAAS_INDEXNOW_KEY` GitHub secrets into this command after building each app.
+Ghost rebuilds preserve the content proof. Local builds/deployments must run the
+command explicitly after every build. See [Discovery tools](DISCOVERY-TOOLS.md)
+for rotation, proof verification, bounded manual notifications and status meanings.
