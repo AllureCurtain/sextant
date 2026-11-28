@@ -303,8 +303,13 @@ export function checkBoundaries(root) {
         }
         for (const target of globSync(item.specifier, { cwd: dirname(file) })) {
           const path = realpathSync(resolve(dirname(file), target));
-          if (!allowed[from].includes(domain(slash(relative(root, path)))))
+          const toPath = slash(relative(root, path));
+          if (!allowed[from].includes(domain(toPath)))
             fail(item, "Glob crosses a runtime boundary");
+          else if (generated(toPath) && toPath !== "apps/saas/src/routeTree.gen.ts")
+            fail(item, "Glob includes unchecked generated sources");
+          else if (from === "server" && toPath.startsWith("apps/saas/src/db/"))
+            fail(item, "Business services must use the data adapter");
         }
         continue;
       }
@@ -323,7 +328,8 @@ export function checkBoundaries(root) {
         const specifier = item.specifier;
         const orm = /^(?:drizzle-orm|pg)(?:\/|$)/.test(specifier);
         const privateService =
-          /^(?:stripe|resend|better-auth)(?:\/|$)/.test(specifier) &&
+          (/^(?:stripe|resend|better-auth|drizzle-kit)(?:\/|$)/.test(specifier) ||
+            /^@tanstack\/react-start\/server(?:$|[-/])/.test(specifier)) &&
           !(
             from === "browser" &&
             /^(?:better-auth\/react$|better-auth\/client(?:\/|$))/.test(specifier)

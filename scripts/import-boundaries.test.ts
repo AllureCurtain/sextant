@@ -57,6 +57,16 @@ function fixture() {
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 
 it.each([
+  [
+    "apps/saas/src/server/illegal.ts",
+    'import.meta.glob("../db/*.ts");',
+    "must use the data adapter",
+  ],
+  [
+    "apps/saas/src/lib/illegal.ts",
+    'import "@tanstack/react-start/server";',
+    "Private runtime dependency",
+  ],
   ["apps/saas/src/lib/illegal.ts", 'import "@private/missing";', "Unresolved"],
   ["apps/content/src/illegal.ts", "import.meta.glob(pattern);", "Computed imports"],
   ["apps/content/src/illegal.ts", "import {;", "parse failed"],
