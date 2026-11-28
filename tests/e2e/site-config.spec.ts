@@ -1,8 +1,13 @@
 import { contentPath } from "../../apps/content/src/lib/paths";
 import { expect, test } from "@playwright/test";
-import { publicContactLinks, siteConfig } from "../../packages/site-config/src/index";
+import { capabilities, publicContactLinks, siteConfig } from "../../packages/site-config/src/index";
 import { browserAnalyticsConfig } from "../../packages/analytics/src/index";
 import { mailbox } from "../auth/helpers";
+
+const template = siteConfig.homepage !== "product" && Object.values(capabilities).every(Boolean);
+const loginLabel = template ? "Demo log in" : "Log in";
+const publicLinkLabel = (link: { to: string; label: string }) =>
+  template && link.to === "/pricing" ? "Demo pricing" : link.label;
 
 test("configured public identity, metadata, contacts and navigation reach both apps", async ({
   page,
@@ -32,10 +37,9 @@ test("configured public identity, metadata, contacts and navigation reach both a
   ).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Public navigation", exact: true });
   for (const link of siteConfig.navigation.public)
-    await expect(nav.getByRole("link", { name: link.label, exact: true })).toHaveAttribute(
-      "href",
-      link.to,
-    );
+    await expect(
+      nav.getByRole("link", { name: publicLinkLabel(link), exact: true }),
+    ).toHaveAttribute("href", link.to);
   await expect(page.locator('meta[property="og:image"]')).toHaveCount(
     siteConfig.seo.saasImage ? 1 : 0,
   );
@@ -43,9 +47,9 @@ test("configured public identity, metadata, contacts and navigation reach both a
     siteConfig.widgets.waitlist ? 1 : 0,
   );
   await expect(nav.locator("a")).toHaveText([
-    ...siteConfig.navigation.public.map((link) => link.label),
-    "Log in",
-    "Get started",
+    ...siteConfig.navigation.public.map(publicLinkLabel),
+    loginLabel,
+    template ? "Create a project" : "Get started",
   ]);
   await expect(
     page.getByRole("navigation", { name: "Footer navigation", exact: true }).locator("a"),
@@ -69,14 +73,13 @@ test("configured public identity, metadata, contacts and navigation reach both a
   else expect(chatConfigRequests).toBe(0);
   const mobile = page.getByRole("navigation", { name: "Mobile navigation", exact: true });
   for (const link of siteConfig.navigation.public)
-    await expect(mobile.getByRole("link", { name: link.label, exact: true })).toHaveAttribute(
-      "href",
-      link.to,
-    );
+    await expect(
+      mobile.getByRole("link", { name: publicLinkLabel(link), exact: true }),
+    ).toHaveAttribute("href", link.to);
   await expect(mobile.locator("ul a")).toHaveText([
-    ...siteConfig.navigation.public.map((link) => link.label),
-    "Log in",
-    "Get started",
+    ...siteConfig.navigation.public.map(publicLinkLabel),
+    loginLabel,
+    template ? "Create a project" : "Get started",
   ]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({
@@ -208,10 +211,10 @@ test("public account links wait for the session response", async ({ page }) => {
     await page.goto("/pricing", { waitUntil: "domcontentloaded" });
     await observed;
     const nav = page.getByRole("navigation", { name: "Public navigation", exact: true });
-    await expect(nav.getByRole("link", { name: "Log in", exact: true })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: loginLabel, exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Account menu", exact: true })).toHaveCount(0);
     release();
-    await expect(nav.getByRole("link", { name: "Log in", exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: loginLabel, exact: true })).toBeVisible();
   } finally {
     release();
   }
@@ -264,7 +267,7 @@ test("account menu follows configuration with keyboard, profile/billing destinat
 
   await page.goto("/pricing");
   const publicNav = page.getByRole("navigation", { name: "Public navigation", exact: true });
-  await expect(publicNav.getByRole("link", { name: "Log in", exact: true })).toHaveCount(0);
+  await expect(publicNav.getByRole("link", { name: loginLabel, exact: true })).toHaveCount(0);
   await expect(trigger).toBeVisible();
   const billing = siteConfig.navigation.account.find((item) => item.key === "billing");
   if (billing) {

@@ -129,6 +129,10 @@ Pre-merge validation completed:
   enabled (7), template with blog disabled (6 plus one intentional skip), and
   product homepage with blog enabled (7). Initial HTML, creation/source/demo
   links, mobile navigation, pricing context and metadata were checked.
+- Configured navigation/account regression passed five checks, with one expected
+  skip because custom logo assets are unset. Existing desktop/mobile navigation
+  assertions now account for template demo labels; session waiting, account
+  isolation, keyboard menu behavior and theme persistence remain checked.
 - Content lifecycle builds passed draft, publish, edit/rename, noindex and
   withdrawal. Worker URL acceptance covered 30 canonical pages, both URL shapes,
   preserved queries, 81 aliases, discovery/search assets and missing-page 404.
