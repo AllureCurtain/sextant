@@ -1023,3 +1023,14 @@ Run optional external GEO tools in a separate operator environment, pinned to a
 reviewed revision. Their lexical/structural outputs guide manual review; they are
 not runtime dependencies, CI score targets or evidence of AI recommendations.
 Preserve the existing external-discovery baseline and its independent acceptance.
+
+## 2026-11-28 — Keep discovery tools external and prepare ownership after build (#203)
+
+Use external Bing/Ahrefs reports and a pinned local SiteOne binary for operator
+work. Keep template dependencies unchanged. Generate optional IndexNow proof
+files after successful builds from per-deployment GitHub secrets; do not commit
+keys or add them to public configuration/browser code. The manual preparation
+command is network-free and removes only its own matching old proof files.
+Main and Ghost deployments both prepare the content proof. Notifications remain
+reviewed, bounded operator actions with separate receipt/index/citation evidence;
+no recurring task or automatic bulk submission is introduced.

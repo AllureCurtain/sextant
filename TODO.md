@@ -179,3 +179,5 @@ and controlled validation are recorded in `docs/CONTENT-REVIEW.md` and
 Completion of #201 takes effect when its PR merges. Local validation and external
 tool limitations are recorded in `docs/TEMPLATE-SELECTION-REVIEW.md`; search and
 provider recommendation outcomes remain under #194.
+
+| 104 | Optional discovery notifications and external tool acceptance (#203) | in progress |

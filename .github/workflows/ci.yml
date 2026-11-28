@@ -224,6 +224,11 @@ jobs:
       - name: Provision deployment job queues
         run: pnpm jobs:setup
 
+      - name: Prepare optional SaaS IndexNow ownership proof
+        run: pnpm indexnow:prepare saas
+        env:
+          INDEXNOW_KEY: ${{ secrets.SAAS_INDEXNOW_KEY }}
+
       - name: Deploy SaaS app
         run: pnpm deploy:saas
 
@@ -272,6 +277,11 @@ jobs:
           PUBLIC_POSTHOG_PROJECT_TOKEN: ${{ vars.PUBLIC_POSTHOG_PROJECT_TOKEN }}
           PUBLIC_POSTHOG_HOST: ${{ vars.PUBLIC_POSTHOG_HOST }}
           PUBLIC_POSTHOG_HANDOFF_ORIGIN: ${{ vars.PUBLIC_POSTHOG_HANDOFF_ORIGIN }}
+
+      - name: Prepare optional content IndexNow ownership proof
+        run: pnpm indexnow:prepare content
+        env:
+          INDEXNOW_KEY: ${{ secrets.CONTENT_INDEXNOW_KEY }}
 
       - name: Deploy content site
         run: pnpm content:check-head && pnpm deploy:content

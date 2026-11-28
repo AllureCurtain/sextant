@@ -26,3 +26,8 @@
 # GHOST_ALLOW_EMPTY=false
 # CI repository variable GHOST_CONTENT_ENABLED=true must accompany ghost/both.
 # Test harness only: SEXTANT_CONTENT_TEST=true and GHOST_TEST_BASE_URL=loopback origin.
+
+# Optional IndexNow ownership proof: tooling environment only, not a Worker binding.
+# Export INDEXNOW_KEY (32 lowercase hex characters) to pnpm indexnow:prepare content.
+# CI reads CONTENT_INDEXNOW_KEY from GitHub secrets after build. Empty disables it.
+# INDEXNOW_KEY=
