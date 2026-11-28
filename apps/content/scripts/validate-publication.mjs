@@ -68,8 +68,27 @@ for (const entry of manifest.pages) {
 const redirectPaths = new Set();
 for (const { from, to } of manifest.redirects) {
   const source = from.replace(/\/$/, "");
-  if (redirectPaths.has(source) || paths.has(source + "/") || !paths.has(to) || source + "/" === to)
+  const target = new URL(to, manifest.origin);
+  if (
+    !/^\/(?:[a-z0-9-]+\/)*[a-z0-9-]+$/.test(source) ||
+    !to.startsWith("/") ||
+    to.startsWith("//") ||
+    target.origin !== manifest.origin ||
+    target.search ||
+    redirectPaths.has(source) ||
+    paths.has(source + "/") ||
+    !paths.has(target.pathname) ||
+    source + "/" === target.pathname
+  )
     failures.push(`Invalid redirect: ${from} -> ${to}`);
+  const targetFile = await fileFor(target.pathname);
+  if (
+    target.hash &&
+    !pages
+      .get(targetFile)
+      ?.some((node) => attr(node, "id") === decodeURIComponent(target.hash.slice(1)))
+  )
+    failures.push(`Missing redirect anchor: ${from} -> ${to}`);
   redirectPaths.add(source);
 }
 for (const [file, nodes] of pages) {
@@ -108,7 +127,9 @@ for (const [file, nodes] of pages) {
     const redirect = manifest.redirects.find(
       (entry) => entry.from.replace(/\/$/, "") === url.pathname.replace(/\/$/, ""),
     );
-    const destination = await fileFor(redirect?.to ?? url.pathname);
+    const destination = await fileFor(
+      redirect ? new URL(redirect.to, manifest.origin).pathname : url.pathname,
+    );
     if (!destination) failures.push(`Broken link: ${relative(root, file)} -> ${url.pathname}`);
     else if (pages.has(destination) && (redirect || !url.pathname.endsWith("/")))
       failures.push(`Link requires a redirect: ${relative(root, file)} -> ${url.pathname}`);

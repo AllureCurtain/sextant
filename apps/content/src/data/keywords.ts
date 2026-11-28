@@ -1,104 +1,100 @@
 import { siteConfig } from "@sextant/site-config";
-/**
- * The keyword table — single source of truth for the content site.
- *
- * Each row is one search intent. The build turns every row into a set of
- * pages: an overview, a Q&A index, and one page per question. Adding a row or
- * a question adds pages; no hand-written sample pages exist.
- *
- * Keep entries deterministic: no timestamps or random values — the same table
- * must always produce the same site.
- */
 
+/** Reviewed topic references. Short answers stay in the topic Q&A. */
 export interface FaqEntry {
-  /** Stable URL segment, independent of question wording. */
+  /** Stable URL and anchor segment, independent of question wording. */
   slug: string;
-  /** Opt in only when the answer merits a separate page. Legacy URLs are preserved. */
+  /** Opt in only when a reviewed answer merits a separate page. */
   standalone?: boolean;
   question: string;
   answer: string;
 }
-
 export interface KeywordRow {
-  /** URL-safe slug used in the page path, e.g. `/keywords/<slug>`. */
   slug: string;
-  /** The search term / topic, human-readable. */
   keyword: string;
-  /** One-line description used in listings and meta descriptions. */
   description: string;
-  /** Q&A pairs. Each becomes its own page plus an entry on the Q&A index. */
   faq: FaqEntry[];
-  /** Short body copy for the overview page (plain text). */
   overview: string;
+  reviewed: string;
+  sources: { title: string; url: string }[];
 }
-
 export const SITE_NAME = siteConfig.brand.name;
 
-function faq(slug: string, question: string, answer: string, standalone = false): FaqEntry {
-  return { slug, question, answer, standalone };
-}
-
-/**
- * Ten sample keywords, each with eight Q&A entries — yielding one overview
- * page, one Q&A index, and eight question pages per keyword (100 keyword pages
- * plus the site index pages). Replace with a real table when starting a site.
- */
 export const KEYWORDS: KeywordRow[] = [
   {
     slug: "cloudflare-workers",
     keyword: "Cloudflare Workers",
     description: "What Cloudflare Workers is and when to use it for edge compute.",
     overview:
-      "Cloudflare Workers is a serverless platform that runs JavaScript, TypeScript, and WebAssembly on Cloudflare's global edge network. Code executes in data centres close to the user, which keeps latency low and removes the need to manage origin servers. It is well suited to APIs, redirects, auth checks, and lightweight rendering.",
+      "Sextant deploys its public content site and SaaS app as separate Cloudflare Workers. Workers supplies the runtime; the application's database, queues, files and third-party providers have their own configuration and limits. Test the complete deployed request path before making performance or cost claims.",
     faq: [
-      faq(
-        "what-is-cloudflare-workers",
-        "What is Cloudflare Workers?",
-        "Cloudflare Workers is a serverless compute platform that runs code on Cloudflare's edge network, close to end users, with no servers to manage.",
-        true,
-      ),
-      faq(
-        "when-should-i-use-cloudflare-workers",
-        "When should I use Cloudflare Workers?",
-        "Use it for low-latency APIs, edge middleware, redirects, auth, and anywhere you want code to run near your users instead of in one region.",
-        true,
-      ),
-      faq(
-        "does-cloudflare-workers-have-a-free-tier",
-        "Does Cloudflare Workers have a free tier?",
-        "Yes — the free tier includes a generous daily request allowance, enough for small sites and templates like this one.",
-        true,
-      ),
-      faq(
-        "how-do-i-deploy-a-cloudflare-worker",
-        "How do I deploy a Cloudflare Worker?",
-        "Deploy with Wrangler: run `wrangler deploy` in a project with a wrangler config, or let CI do it on push to main.",
-        true,
-      ),
-      faq(
-        "what-languages-run-on-workers",
-        "What languages run on Workers?",
-        "JavaScript and TypeScript natively, plus Rust, C, and others compiled to WebAssembly.",
-        true,
-      ),
-      faq(
-        "how-fast-are-workers-cold-starts",
-        "How fast are Workers cold starts?",
-        "Workers run in V8 isolates, not containers, so cold starts are effectively zero — measured in milliseconds.",
-        true,
-      ),
-      faq(
-        "can-workers-talk-to-a-database",
-        "Can Workers talk to a database?",
-        "Yes — Workers connect to D1 (SQLite), KV, Durable Objects, R2, and external databases over HTTP or TCP.",
-        true,
-      ),
-      faq(
-        "is-cloudflare-workers-good-for-a-saas-backend",
-        "Is Cloudflare Workers good for a SaaS backend?",
-        "Yes — it scales automatically and pairs well with D1, R2, and Queues for a full SaaS backend.",
-        true,
-      ),
+      {
+        slug: "what-is-cloudflare-workers",
+        question: "What is Cloudflare Workers?",
+        answer:
+          "Cloudflare Workers is a serverless compute platform that runs code on Cloudflare's edge network, close to end users, with no servers to manage.",
+        standalone: false,
+      },
+      {
+        slug: "when-should-i-use-cloudflare-workers",
+        question: "When should I use Cloudflare Workers?",
+        answer:
+          "Use Workers when your application fits its runtime and resource limits and benefits from managed deployment. Sextant uses it for both public content and the SaaS API. Database location, external services and application work still affect response time.",
+        standalone: false,
+      },
+      {
+        slug: "does-cloudflare-workers-have-a-free-tier",
+        question: "Does Cloudflare Workers have a free tier?",
+        answer:
+          "Cloudflare offers a Workers Free plan with usage limits. Check the current pricing and limits before deployment; D1, R2, Queues, email and other services have separate allowances and charges.",
+        standalone: false,
+      },
+      {
+        slug: "how-do-i-deploy-a-cloudflare-worker",
+        question: "How do I deploy a Cloudflare Worker?",
+        answer:
+          "In Sextant, configure each app with the setup or launch workflow, build it, then run pnpm deploy:content or pnpm deploy:saas. The repository CI also deploys main after its checks pass. Review bindings and the exact target before publishing.",
+        standalone: false,
+      },
+      {
+        slug: "what-languages-run-on-workers",
+        question: "What languages run on Workers?",
+        answer:
+          "Workers executes JavaScript and WebAssembly. Sextant is authored in TypeScript and compiled by its build tools. Other language routes depend on the provider toolchain and are not implemented by this template.",
+        standalone: false,
+      },
+      {
+        slug: "how-fast-are-workers-cold-starts",
+        question: "How fast are Workers cold starts?",
+        answer:
+          "Workers uses isolates, but that alone does not establish your request latency. Measure the deployed application, including database and third-party calls; Sextant has no published cold-start benchmark or latency guarantee.",
+        standalone: false,
+      },
+      {
+        slug: "can-workers-talk-to-a-database",
+        question: "Can Workers talk to a database?",
+        answer:
+          "Yes. Sextant supports a D1 binding or PostgreSQL through Hyperdrive for hosted deployments. KV is used for key-value data and R2 for objects; neither is interchangeable with the application SQL database.",
+        standalone: false,
+      },
+      {
+        slug: "is-cloudflare-workers-good-for-a-saas-backend",
+        question: "Is Cloudflare Workers good for a SaaS backend?",
+        answer:
+          "It can fit a SaaS backend whose runtime, data and workload requirements match Workers. Sextant demonstrates authentication, signed payments and queued work, but an adopter must verify their own provider configuration, limits and expected load.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "Cloudflare Workers documentation",
+        url: "https://developers.cloudflare.com/workers/",
+      },
+      {
+        title: "Workers pricing and limits",
+        url: "https://developers.cloudflare.com/workers/platform/pricing/",
+      },
     ],
   },
   {
@@ -106,56 +102,75 @@ export const KEYWORDS: KeywordRow[] = [
     keyword: "Astro framework",
     description: "Why Astro is a good fit for content-driven and GEO sites.",
     overview:
-      "Astro is a web framework built for content-driven sites. It ships zero JavaScript by default, renders pages to static HTML at build time, and lets you pull content from collections, Markdown, or data files. That makes it a natural fit for generating hundreds of SEO- and GEO-friendly pages from a keyword table.",
+      "Astro renders Sextant's public guides and topic references from validated local data or an optional Ghost snapshot. This repository uses typed publication data rather than Astro content collections. HTML, metadata and public links are checked before Pagefind search is built; page count is not a search outcome.",
     faq: [
-      faq(
-        "what-is-astro",
-        "What is Astro?",
-        "Astro is a web framework for content-driven sites that renders pages to static HTML and ships no JavaScript unless you add it.",
-        true,
-      ),
-      faq(
-        "why-use-astro-for-a-content-site",
-        "Why use Astro for a content site?",
-        "Astro builds fast, static pages from data or collections, which is exactly what a keyword-table-driven GEO site needs.",
-        true,
-      ),
-      faq(
-        "does-astro-work-on-cloudflare",
-        "Does Astro work on Cloudflare?",
-        "Yes — the @astrojs/cloudflare adapter deploys Astro sites to Cloudflare Workers.",
-        true,
-      ),
-      faq(
-        "what-are-astro-content-collections",
-        "What are Astro content collections?",
-        "Content collections are a typed way to organise Markdown, MDX, or data in Astro, with schema validation via Zod.",
-        true,
-      ),
-      faq(
-        "does-astro-ship-javascript-to-the-browser",
-        "Does Astro ship JavaScript to the browser?",
-        "Not by default — Astro renders HTML at build time and only hydrates interactive islands you opt into.",
-        true,
-      ),
-      faq(
-        "can-astro-generate-many-pages-from-data",
-        "Can Astro generate many pages from data?",
-        "Yes — `getStaticPaths` lets you generate one page per data row, ideal for a keyword table.",
-        true,
-      ),
-      faq(
-        "is-astro-good-for-seo",
-        "Is Astro good for SEO?",
-        "Yes — static HTML, full meta control, and easy JSON-LD make Astro strong for SEO and GEO.",
-        true,
-      ),
-      faq(
-        "how-does-astro-compare-to-nextjs",
-        "How does Astro compare to Next.js?",
-        "Astro is lighter for content sites and ships less JavaScript; Next.js is a larger React meta-framework.",
-        true,
-      ),
+      {
+        slug: "what-is-astro",
+        question: "What is Astro?",
+        answer:
+          "Astro is a web framework for content-driven sites that renders pages to static HTML and ships no JavaScript unless you add it.",
+        standalone: false,
+      },
+      {
+        slug: "why-use-astro-for-a-content-site",
+        question: "Why use Astro for a content site?",
+        answer:
+          "Astro can render readable HTML from reviewed content with optional interactive components. Sextant uses typed local publication data or a validated Ghost snapshot, then checks publication output before building search.",
+        standalone: false,
+      },
+      {
+        slug: "does-astro-work-on-cloudflare",
+        question: "Does Astro work on Cloudflare?",
+        answer:
+          "Yes \u2014 the @astrojs/cloudflare adapter deploys Astro sites to Cloudflare Workers.",
+        standalone: false,
+      },
+      {
+        slug: "what-are-astro-content-collections",
+        question: "What are Astro content collections?",
+        answer:
+          "Astro content collections provide a structured content loading and schema-validation system. Sextant currently uses its own typed publication data and validation inventory instead; its guides do not require migrating to collections.",
+        standalone: false,
+      },
+      {
+        slug: "does-astro-ship-javascript-to-the-browser",
+        question: "Does Astro ship JavaScript to the browser?",
+        answer:
+          "Astro does not require client hydration for ordinary HTML components. Sextant does ship JavaScript for site search and enabled interactive features, so this site should not be described as having zero browser JavaScript.",
+        standalone: false,
+      },
+      {
+        slug: "can-astro-generate-many-pages-from-data",
+        question: "Can Astro generate many pages from data?",
+        answer:
+          "Yes. getStaticPaths can generate routes from data. In Sextant, short answers stay in topic Q&A; a new standalone URL should serve a distinct reader task, not merely increase page count.",
+        standalone: false,
+      },
+      {
+        slug: "is-astro-good-for-seo",
+        question: "Is Astro good for SEO?",
+        answer:
+          "Astro can emit readable HTML, canonical metadata and structured data. Those are technical foundations; useful content, crawler access and actual indexing still need separate review and measurement.",
+        standalone: false,
+      },
+      {
+        slug: "how-does-astro-compare-to-nextjs",
+        question: "How does Astro compare to Next.js?",
+        answer:
+          "They support different rendering and application patterns. Sextant chooses Astro for its independent publication surface and TanStack Start for the product. No measured Astro-versus-Next.js size or performance comparison is provided here.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "Astro framework documentation",
+        url: "https://docs.astro.build/en/concepts/why-astro/",
+      },
+      {
+        title: "Astro content collections",
+        url: "https://docs.astro.build/en/guides/content-collections/",
+      },
     ],
   },
   {
@@ -163,56 +178,74 @@ export const KEYWORDS: KeywordRow[] = [
     keyword: "TanStack Start",
     description: "What TanStack Start is and why it suits a small SaaS app.",
     overview:
-      "TanStack Start is a full-stack React framework built on TanStack Router and Vite. It gives a small SaaS app type-safe routing, server functions, and SSR out of the box, and it deploys cleanly to Cloudflare Workers. For a template like Sextant it is a lean alternative to heavier meta-frameworks.",
+      "Sextant uses TanStack Start and TanStack Router for its React product interface, server rendering and reviewed server-function bridges. Hono handles the documented API. The app deploys independently of the Astro publication surface; provider readiness and application authorization remain separate responsibilities.",
     faq: [
-      faq(
-        "what-is-tanstack-start",
-        "What is TanStack Start?",
-        "TanStack Start is a full-stack React framework with type-safe file-based routing, SSR, and server functions, built on TanStack Router and Vite.",
-        true,
-      ),
-      faq(
-        "can-tanstack-start-run-on-cloudflare-workers",
-        "Can TanStack Start run on Cloudflare Workers?",
-        "Yes — it uses the Cloudflare Vite plugin and deploys to Workers as the official recipe.",
-        true,
-      ),
-      faq(
-        "is-tanstack-start-good-for-a-saas-app",
-        "Is TanStack Start good for a SaaS app?",
-        "Yes — it covers routing, server logic, and React 19 without a large framework footprint.",
-        true,
-      ),
-      faq(
-        "what-are-server-functions",
-        "What are server functions?",
-        "Server functions are isomorphic functions that run on the server but are callable from the client, typed end to end.",
-        true,
-      ),
-      faq(
-        "how-does-routing-work-in-tanstack-start",
-        "How does routing work in TanStack Start?",
-        "It uses TanStack Router's file-based routing: files under src/routes become routes with type-safe params and search.",
-        true,
-      ),
-      faq(
-        "does-tanstack-start-support-ssr",
-        "Does TanStack Start support SSR?",
-        "Yes — SSR and streaming are built in and can be toggled per route.",
-        true,
-      ),
-      faq(
-        "is-tanstack-start-production-ready",
-        "Is TanStack Start production-ready?",
-        "It is stable and used in production; the API has converged around the 1.x releases.",
-        true,
-      ),
-      faq(
-        "how-do-i-deploy-tanstack-start",
-        "How do I deploy TanStack Start?",
-        "Use the Cloudflare Vite plugin and `wrangler deploy`, or another supported adapter.",
-        true,
-      ),
+      {
+        slug: "what-is-tanstack-start",
+        question: "What is TanStack Start?",
+        answer:
+          "TanStack Start is a full-stack React framework with type-safe file-based routing, SSR, and server functions, built on TanStack Router and Vite.",
+        standalone: false,
+      },
+      {
+        slug: "can-tanstack-start-run-on-cloudflare-workers",
+        question: "Can TanStack Start run on Cloudflare Workers?",
+        answer:
+          "Yes \u2014 it uses the Cloudflare Vite plugin and deploys to Workers as the official recipe.",
+        standalone: false,
+      },
+      {
+        slug: "is-tanstack-start-good-for-a-saas-app",
+        question: "Is TanStack Start good for a SaaS app?",
+        answer:
+          "It provides routing, server functions and rendering that Sextant uses for its React product interface. Authentication, payment correctness, storage ownership and operational behavior remain application responsibilities.",
+        standalone: false,
+      },
+      {
+        slug: "what-are-server-functions",
+        question: "What are server functions?",
+        answer:
+          "TanStack Start server functions expose typed server-side operations to application callers. Treat each callable operation as an entry point that still needs validation and authorization; TypeScript types do not enforce permissions.",
+        standalone: false,
+      },
+      {
+        slug: "how-does-routing-work-in-tanstack-start",
+        question: "How does routing work in TanStack Start?",
+        answer:
+          "It uses TanStack Router's file-based routing: files under src/routes become routes with type-safe params and search.",
+        standalone: false,
+      },
+      {
+        slug: "does-tanstack-start-support-ssr",
+        question: "Does TanStack Start support SSR?",
+        answer: "Yes \u2014 SSR and streaming are built in and can be toggled per route.",
+        standalone: false,
+      },
+      {
+        slug: "is-tanstack-start-production-ready",
+        question: "Is TanStack Start production-ready?",
+        answer:
+          "Check the current upstream release status and the versions pinned by your project. Sextant records its own build, Worker and browser acceptance; those results do not certify every framework feature or production workload.",
+        standalone: false,
+      },
+      {
+        slug: "how-do-i-deploy-tanstack-start",
+        question: "How do I deploy TanStack Start?",
+        answer:
+          "Sextant uses the Cloudflare Vite integration. Configure deployment bindings and origin, run pnpm build:saas, then pnpm deploy:saas, or use the gated CI deployment. Its content app is deployed separately.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "TanStack Start overview",
+        url: "https://tanstack.com/start/latest/docs/framework/react/overview",
+      },
+      {
+        title: "Sextant architecture",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/ARCHITECTURE.md",
+      },
     ],
   },
   {
@@ -220,113 +253,158 @@ export const KEYWORDS: KeywordRow[] = [
     keyword: "Cloudflare D1",
     description: "What Cloudflare D1 is and how it pairs with Drizzle ORM.",
     overview:
-      "Cloudflare D1 is a serverless SQLite database that runs on Cloudflare's edge network. Paired with Drizzle ORM it gives a SaaS app typed queries, migrations, and a database that scales without managing servers. Each Sextant app gets its own D1 database.",
+      "Sextant's SaaS app uses Drizzle ORM with either Cloudflare D1 or PostgreSQL. D1 is the default SQLite-compatible database, with its own schema and migrations. The content app publishes public pages without accessing the SaaS business database.",
     faq: [
-      faq(
-        "what-is-cloudflare-d1",
-        "What is Cloudflare D1?",
-        "Cloudflare D1 is a serverless SQLite database that runs on Cloudflare's edge network.",
-        true,
-      ),
-      faq(
-        "how-do-i-query-d1",
-        "How do I query D1?",
-        "Use the D1 binding in a Worker directly, or Drizzle ORM for typed queries and migrations.",
-        true,
-      ),
-      faq(
-        "does-d1-support-migrations",
-        "Does D1 support migrations?",
-        "Yes — Drizzle Kit generates SQL migrations and `wrangler d1 migrations apply` runs them.",
-        true,
-      ),
-      faq(
-        "is-d1-sqlite",
-        "Is D1 SQLite?",
-        "Yes — D1 is built on SQLite and speaks the SQLite dialect of SQL.",
-        true,
-      ),
-      faq(
-        "how-do-i-set-up-drizzle-with-d1",
-        "How do I set up Drizzle with D1?",
-        "Point drizzle-orm/d1 at the DB binding in a Worker and configure drizzle-kit with the sqlite dialect.",
-        true,
-      ),
-      faq(
-        "does-d1-have-a-free-tier",
-        "Does D1 have a free tier?",
-        "Yes — D1 includes a free daily read and write allowance.",
-        true,
-      ),
-      faq(
-        "when-should-i-not-use-d1",
-        "When should I not use D1?",
-        "Avoid it for very large datasets, heavy joins, or when you need a full Postgres feature set.",
-        true,
-      ),
-      faq(
-        "can-two-apps-share-a-d1-database",
-        "Can two apps share a D1 database?",
-        "They can, but Sextant gives each app its own database so deleting one app never breaks the other.",
-        true,
-      ),
+      {
+        slug: "what-is-cloudflare-d1",
+        question: "What is Cloudflare D1?",
+        answer:
+          "D1 is Cloudflare's managed SQL database with SQLite semantics. In Sextant it is one supported backend for the SaaS app; the public content app does not require a business database.",
+        standalone: false,
+      },
+      {
+        slug: "how-do-i-query-d1",
+        question: "How do I query D1?",
+        answer:
+          "Use the D1 binding in a Worker directly, or Drizzle ORM for typed queries and migrations.",
+        standalone: false,
+      },
+      {
+        slug: "does-d1-support-migrations",
+        question: "Does D1 support migrations?",
+        answer:
+          "Yes. Sextant keeps D1 SQL migrations in apps/saas/drizzle and applies them locally with pnpm db:migrate:local. PostgreSQL has a separate migration history; never apply one engine's migrations to the other.",
+        standalone: false,
+      },
+      {
+        slug: "is-d1-sqlite",
+        question: "Is D1 SQLite?",
+        answer: "Yes \u2014 D1 is built on SQLite and speaks the SQLite dialect of SQL.",
+        standalone: false,
+      },
+      {
+        slug: "how-do-i-set-up-drizzle-with-d1",
+        question: "How do I set up Drizzle with D1?",
+        answer:
+          "Sextant already configures the D1 Drizzle adapter and DB binding. Use its local migration and deployment setup commands; keep application persistence inside the data layer rather than importing database schemas into content or browser modules.",
+        standalone: false,
+      },
+      {
+        slug: "does-d1-have-a-free-tier",
+        question: "Does D1 have a free tier?",
+        answer:
+          "D1 offers free-plan allowances and usage limits. Consult Cloudflare's current D1 pricing and limits for reads, writes and storage, and measure your queries before estimating costs.",
+        standalone: false,
+      },
+      {
+        slug: "when-should-i-not-use-d1",
+        question: "When should I not use D1?",
+        answer:
+          "Choose PostgreSQL when your requirements depend on PostgreSQL features, existing data or operational tooling. Check D1's current limits and representative query behavior instead of deciding from a generic database-size or heavy-join rule.",
+        standalone: false,
+      },
+      {
+        slug: "can-two-apps-share-a-d1-database",
+        question: "Can two apps share a D1 database?",
+        answer:
+          "Workers can bind to the same D1 database, but Sextant's content app does not access the SaaS business database. The SaaS app selects D1 or PostgreSQL. The apps deploy independently; removing a workspace directory still requires updating root scripts and configuration.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "Cloudflare D1",
+        url: "https://developers.cloudflare.com/d1/",
+      },
+      {
+        title: "D1 limits",
+        url: "https://developers.cloudflare.com/d1/platform/limits/",
+      },
+      {
+        title: "D1 pricing",
+        url: "https://developers.cloudflare.com/d1/platform/pricing/",
+      },
+      {
+        title: "Sextant database operations",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/development.md#postgresql-development",
+      },
     ],
   },
   {
     slug: "better-auth",
     keyword: "Better Auth",
-    description: "Auth for the SaaS app: email/password, OAuth, and sessions on D1.",
+    description:
+      "SaaS authentication with configurable login methods and D1 or PostgreSQL sessions.",
     overview:
-      "Better Auth is a TypeScript-first authentication library. Sextant uses it for email-and-password sign-up and login, Google OAuth, and session storage on D1. It runs inside the SaaS worker and keeps auth close to the database.",
+      "Better Auth runs inside Sextant's SaaS Worker. Email/password and optional Google or GitHub login follow server configuration. Accounts and sessions use the selected D1 or PostgreSQL database through the Drizzle adapter; the content site does not manage authentication.",
     faq: [
-      faq(
-        "what-is-better-auth",
-        "What is Better Auth?",
-        "Better Auth is a TypeScript authentication library with built-in email/password, OAuth, and session management.",
-        true,
-      ),
-      faq(
-        "does-better-auth-work-on-cloudflare-workers",
-        "Does Better Auth work on Cloudflare Workers?",
-        "Yes — it runs in the Worker and stores sessions in D1.",
-        true,
-      ),
-      faq(
-        "does-better-auth-support-google-login",
-        "Does Better Auth support Google login?",
-        "Yes — it has a Google OAuth provider that this template wires in.",
-        true,
-      ),
-      faq(
-        "where-are-sessions-stored",
-        "Where are sessions stored?",
-        "Sessions live in the D1 database via the Drizzle adapter — no separate session store needed.",
-        true,
-      ),
-      faq(
-        "does-better-auth-do-password-reset",
-        "Does Better Auth do password reset?",
-        "Yes — it has a request-password-reset flow; this template sends the email through Resend.",
-        true,
-      ),
-      faq(
-        "is-better-auth-free",
-        "Is Better Auth free?",
-        "Yes — it is open source (MIT) and free to self-host.",
-        true,
-      ),
-      faq(
-        "how-do-i-add-an-admin-role",
-        "How do I add an admin role?",
-        "Enable the admin plugin and assign users the admin role; the template's admin console uses it.",
-        true,
-      ),
-      faq(
-        "can-better-auth-run-on-the-edge",
-        "Can Better Auth run on the edge?",
-        "Yes — it is designed to run in serverless and edge runtimes, including Workers.",
-        true,
-      ),
+      {
+        slug: "what-is-better-auth",
+        question: "What is Better Auth?",
+        answer:
+          "Better Auth is a TypeScript authentication library with built-in email/password, OAuth, and session management.",
+        standalone: false,
+      },
+      {
+        slug: "does-better-auth-work-on-cloudflare-workers",
+        question: "Does Better Auth work on Cloudflare Workers?",
+        answer:
+          "Sextant runs Better Auth in its SaaS Worker. Its Drizzle adapter stores accounts and sessions in the selected D1 or PostgreSQL database; hosted PostgreSQL connects through Hyperdrive.",
+        standalone: false,
+      },
+      {
+        slug: "does-better-auth-support-google-login",
+        question: "Does Better Auth support Google login?",
+        answer:
+          "Yes. Sextant enables Google login only when the method is selected and its server credentials are configured. Register the deployment's callback URL and verify the real consent flow for that deployment.",
+        standalone: false,
+      },
+      {
+        slug: "where-are-sessions-stored",
+        question: "Where are sessions stored?",
+        answer:
+          "Sessions are stored in the selected SaaS database: D1 with the SQLite Drizzle adapter, or PostgreSQL with the PostgreSQL adapter. Changing DATABASE_PROVIDER selects another datastore; it does not copy accounts or sessions.",
+        standalone: false,
+      },
+      {
+        slug: "does-better-auth-do-password-reset",
+        question: "Does Better Auth do password reset?",
+        answer:
+          "Yes. Sextant enqueues reset emails in its private durable outbox and delivers them through the configured email provider, such as Resend or Cloudflare Email. Confirm delivery and reset-token behavior on your own deployment.",
+        standalone: false,
+      },
+      {
+        slug: "is-better-auth-free",
+        question: "Is Better Auth free?",
+        answer: "Yes \u2014 it is open source (MIT) and free to self-host.",
+        standalone: false,
+      },
+      {
+        slug: "how-do-i-add-an-admin-role",
+        question: "How do I add an admin role?",
+        answer:
+          "Sextant already enables Better Auth's role fields. Bootstrap the first administrator through the documented database setup, then use the guarded application admin workflow. Generic Better Auth admin endpoints are blocked; changing browser UI does not grant permission.",
+        standalone: false,
+      },
+      {
+        slug: "can-better-auth-run-on-the-edge",
+        question: "Can Better Auth run on the edge?",
+        answer:
+          "Sextant runs its configured Better Auth setup on Workers with the selected database adapter. Other plugins, providers and runtimes need their own compatibility and deployment checks.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "Sextant authentication and sessions",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/apps/saas/src/server/auth.ts",
+      },
+      {
+        title: "Sextant database adapters",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/apps/saas/src/server/data/index.ts",
+      },
     ],
   },
   {
@@ -334,56 +412,75 @@ export const KEYWORDS: KeywordRow[] = [
     keyword: "Stripe billing",
     description: "How the SaaS app bills in test mode with Stripe Checkout and webhooks.",
     overview:
-      "Stripe handles payments for the SaaS app. Sextant wires Stripe Checkout for the sample plan, a webhook that verifies signatures and updates entitlements, and a billing portal link — all in test mode by default so the template works without real money.",
+      "Stripe handles payments for the SaaS app. Sextant wires Stripe Checkout for the sample plan, a webhook that verifies signatures and updates entitlements, and a billing portal link \u2014 all in test mode by default so the template works without real money.",
     faq: [
-      faq(
-        "how-does-the-saas-app-take-payments",
-        "How does the SaaS app take payments?",
-        "It uses Stripe Checkout for the sample plan and a webhook to update the account.",
-        true,
-      ),
-      faq(
-        "is-stripe-in-test-mode",
-        "Is Stripe in test mode?",
-        "Yes — test mode is the default; switch to live keys when launching a real site.",
-        true,
-      ),
-      faq(
-        "how-are-stripe-webhooks-handled",
-        "How are Stripe webhooks handled?",
-        "The handler verifies the signature, deduplicates by event id, and applies one entitlement change.",
-        true,
-      ),
-      faq(
-        "what-is-stripe-checkout",
-        "What is Stripe Checkout?",
-        "Stripe Checkout is a hosted payment page — the app redirects to it rather than building card forms.",
-        true,
-      ),
-      faq(
-        "how-do-i-let-users-manage-billing",
-        "How do I let users manage billing?",
-        "The Stripe Billing Portal gives users a hosted page to update cards and cancel; the app links to it.",
-        true,
-      ),
-      faq(
-        "how-are-credits-charged",
-        "How are credits charged?",
-        "Credits are integers in minor units; a paywalled action checks entitlement then consumes credits.",
-        true,
-      ),
-      faq(
-        "do-i-need-real-money-to-test",
-        "Do I need real money to test?",
-        "No — Stripe test mode cards simulate the whole flow without charging anything.",
-        true,
-      ),
-      faq(
-        "what-events-does-the-webhook-handle",
-        "What events does the webhook handle?",
-        "Checkout completion, subscription create/update/delete, and renewal invoices.",
-        true,
-      ),
+      {
+        slug: "how-does-the-saas-app-take-payments",
+        question: "How does the SaaS app take payments?",
+        answer:
+          "Configured Stripe Checkout sessions sell subscriptions or credit packs. Signed webhook handling reconciles payment state and the integer ledger; the browser return page alone never proves a payment has settled.",
+        standalone: false,
+      },
+      {
+        slug: "is-stripe-in-test-mode",
+        question: "Is Stripe in test mode?",
+        answer:
+          "Test mode is the default. Production payments require explicit STRIPE_MODE=live, APP_ENV=production, an HTTPS public origin, matching live credentials and catalog, and the production webhook signing secret. Prepare a separate production database and complete the operator checks in docs/PAYMENT-MODES.md; changing keys alone is insufficient.",
+        standalone: false,
+      },
+      {
+        slug: "how-are-stripe-webhooks-handled",
+        question: "How are Stripe webhooks handled?",
+        answer:
+          "The handler verifies the signature and payment mode, deduplicates provider events, and reconciles authoritative payment resources before updating integer accounting. Test delivery, replay, cancellation and refund behavior for the configured endpoint.",
+        standalone: false,
+      },
+      {
+        slug: "what-is-stripe-checkout",
+        question: "What is Stripe Checkout?",
+        answer:
+          "Stripe Checkout is a hosted payment page \u2014 the app redirects to it rather than building card forms.",
+        standalone: false,
+      },
+      {
+        slug: "how-do-i-let-users-manage-billing",
+        question: "How do I let users manage billing?",
+        answer:
+          "The Stripe Billing Portal gives users a hosted page to update cards and cancel; the app links to it.",
+        standalone: false,
+      },
+      {
+        slug: "how-are-credits-charged",
+        question: "How are credits charged?",
+        answer:
+          "One credit is one integer unit; money uses integer minor units such as cents. The server checks entitlement and balance, reserves credits for queued generation, and settles or refunds the reservation according to the result.",
+        standalone: false,
+      },
+      {
+        slug: "do-i-need-real-money-to-test",
+        question: "Do I need real money to test?",
+        answer:
+          "No real charge is required for Stripe sandbox acceptance. Use Stripe's test payment details and test-mode resources. Sandbox success does not verify live account activation, production catalog or live delivery.",
+        standalone: false,
+      },
+      {
+        slug: "what-events-does-the-webhook-handle",
+        question: "What events does the webhook handle?",
+        answer:
+          "The application handles checkout, subscription, invoice and refund-related events according to the event list in docs/development.md. Configure that exact list for the deployment and verify signed delivery and replay behavior.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "Sextant production payment procedure",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/PAYMENT-MODES.md",
+      },
+      {
+        title: "Sextant commerce behavior",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/COMMERCE.md",
+      },
     ],
   },
   {
@@ -391,56 +488,78 @@ export const KEYWORDS: KeywordRow[] = [
     keyword: "Cloudflare R2",
     description: "Object storage on Cloudflare for files and uploads.",
     overview:
-      "Cloudflare R2 is object storage on Cloudflare's network, S3-compatible and without egress fees. Sextant reserves it for file storage needs in the SaaS app — uploads, exports, or any binary data that does not belong in D1.",
+      "Sextant uses R2 for private file bodies and the selected SQL database for ownership and metadata. Server routes enforce download access, upload policy and plan quotas. R2's S3 compatibility and pricing are defined by Cloudflare; verify the operations and delivery path your product needs.",
     faq: [
-      faq(
-        "what-is-cloudflare-r2",
-        "What is Cloudflare R2?",
-        "R2 is S3-compatible object storage on Cloudflare with no egress fees, used for files and uploads.",
-        true,
-      ),
-      faq(
-        "how-is-r2-different-from-d1",
-        "How is R2 different from D1?",
-        "D1 is a relational SQL database; R2 stores files and objects, not rows.",
-        true,
-      ),
-      faq(
-        "does-r2-have-a-free-tier",
-        "Does R2 have a free tier?",
-        "Yes — R2 includes a free monthly storage and request allowance.",
-        true,
-      ),
-      faq(
-        "is-r2-s3-compatible",
-        "Is R2 S3-compatible?",
-        "Yes — it implements the S3 API, so existing S3 tools and SDKs work with it.",
-        true,
-      ),
-      faq(
-        "when-should-i-use-r2",
-        "When should I use R2?",
-        "Use it for uploads, exports, backups, and any binary data that is too big or unstructured for D1.",
-        true,
-      ),
-      faq(
-        "how-do-workers-access-r2",
-        "How do Workers access R2?",
-        "Through an R2 bucket binding declared in wrangler config, exposed to the Worker at runtime.",
-        true,
-      ),
-      faq(
-        "does-r2-charge-for-egress",
-        "Does R2 charge for egress?",
-        "No — one of R2's main selling points is zero egress fees.",
-        true,
-      ),
-      faq(
-        "can-r2-serve-public-files",
-        "Can R2 serve public files?",
-        "Yes — buckets can be exposed publicly or served through a Worker for controlled access.",
-        true,
-      ),
+      {
+        slug: "what-is-cloudflare-r2",
+        question: "What is Cloudflare R2?",
+        answer:
+          "R2 is S3-compatible object storage on Cloudflare with no egress fees, used for files and uploads.",
+        standalone: false,
+      },
+      {
+        slug: "how-is-r2-different-from-d1",
+        question: "How is R2 different from D1?",
+        answer: "D1 is a relational SQL database; R2 stores files and objects, not rows.",
+        standalone: false,
+      },
+      {
+        slug: "does-r2-have-a-free-tier",
+        question: "Does R2 have a free tier?",
+        answer:
+          "R2 offers a free allowance for eligible storage and operations. Storage class, requests and connected services can have separate charges; consult the current pricing rather than assuming the complete file workflow is free.",
+        standalone: false,
+      },
+      {
+        slug: "is-r2-s3-compatible",
+        question: "Is R2 S3-compatible?",
+        answer:
+          "R2 implements a documented subset of the S3 API. Check its compatibility table for the exact operations and headers your client uses; compatibility does not mean every S3 feature is available.",
+        standalone: false,
+      },
+      {
+        slug: "when-should-i-use-r2",
+        question: "When should I use R2?",
+        answer:
+          "Use R2 for object bodies such as uploads and generated files. Sextant stores ownership and file metadata in the selected SQL database, checks access on the server and applies configured limits.",
+        standalone: false,
+      },
+      {
+        slug: "how-do-workers-access-r2",
+        question: "How do Workers access R2?",
+        answer:
+          "Through an R2 bucket binding declared in wrangler config, exposed to the Worker at runtime.",
+        standalone: false,
+      },
+      {
+        slug: "does-r2-charge-for-egress",
+        question: "Does R2 charge for egress?",
+        answer:
+          "Cloudflare lists direct R2 egress as free. Storage, operations and other connected services can still incur charges; check the current pricing and your delivery path.",
+        standalone: false,
+      },
+      {
+        slug: "can-r2-serve-public-files",
+        question: "Can R2 serve public files?",
+        answer:
+          "R2 supports public delivery, but Sextant's user files are private and served through ownership-checked application routes. Do not make the private upload bucket public to fix a download error.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "R2 S3 compatibility",
+        url: "https://developers.cloudflare.com/r2/api/s3/api/",
+      },
+      {
+        title: "R2 pricing",
+        url: "https://developers.cloudflare.com/r2/pricing/",
+      },
+      {
+        title: "Sextant private file storage",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/STORAGE.md",
+      },
     ],
   },
   {
@@ -448,113 +567,150 @@ export const KEYWORDS: KeywordRow[] = [
     keyword: "Pagefind",
     description: "Build-time search for the content site with Pagefind.",
     overview:
-      "Pagefind adds search to a static site without a backend. It indexes the built HTML at build time and serves a small client-side search bundle. For the content site that means search works with zero servers and zero client JavaScript unless someone searches.",
+      "Pagefind builds a static search index from published HTML. Sextant validates pages first, then indexes dist/client. Browser JavaScript powers search, while guides and topic navigation remain readable without it. Search results need a new successful build when content changes.",
     faq: [
-      faq(
-        "what-is-pagefind",
-        "What is Pagefind?",
-        "Pagefind is a build-time search library for static sites — it indexes built HTML and serves client-side search with no backend.",
-        true,
-      ),
-      faq(
-        "does-pagefind-need-a-server",
-        "Does Pagefind need a server?",
-        "No — it runs fully in the browser against a static index generated at build time.",
-        true,
-      ),
-      faq(
-        "is-pagefind-fast",
-        "Is Pagefind fast?",
-        "Yes — the index is chunked and only loads what a search needs.",
-        true,
-      ),
-      faq(
-        "how-do-i-add-pagefind-to-astro",
-        "How do I add Pagefind to Astro?",
-        "Build the site, run `pagefind --site dist`, then include the Pagefind UI bundle on a search page.",
-        true,
-      ),
-      faq(
-        "does-pagefind-cost-anything",
-        "Does Pagefind cost anything?",
-        "No — Pagefind is free and open source.",
-        true,
-      ),
-      faq(
-        "does-pagefind-work-without-javascript",
-        "Does Pagefind work without JavaScript?",
-        "The index is built at build time; the search UI is progressive enhancement, so the site works without it.",
-        true,
-      ),
-      faq(
-        "how-big-is-the-pagefind-index",
-        "How big is the Pagefind index?",
-        "It is chunked and compressed; only the fragments a query needs are downloaded.",
-        true,
-      ),
-      faq(
-        "can-pagefind-search-a-generated-site",
-        "Can Pagefind search a generated site?",
-        "Yes — that is exactly its purpose for a large generated site like the content app.",
-        true,
-      ),
+      {
+        slug: "what-is-pagefind",
+        question: "What is Pagefind?",
+        answer:
+          "Pagefind is a build-time search library for static sites \u2014 it indexes built HTML and serves client-side search with no backend.",
+        standalone: false,
+      },
+      {
+        slug: "does-pagefind-need-a-server",
+        question: "Does Pagefind need a server?",
+        answer:
+          "No \u2014 it runs fully in the browser against a static index generated at build time.",
+        standalone: false,
+      },
+      {
+        slug: "is-pagefind-fast",
+        question: "Is Pagefind fast?",
+        answer:
+          "Pagefind splits its static search index into chunks. Actual download size and responsiveness depend on the content and query; inspect the built output and test representative searches on your target devices.",
+        standalone: false,
+      },
+      {
+        slug: "how-do-i-add-pagefind-to-astro",
+        question: "How do I add Pagefind to Astro?",
+        answer:
+          "Sextant already integrates Pagefind. Run pnpm build:content: the build validates the publication inventory, then indexes dist/client. Search the built preview; the ordinary development server does not create a fresh search index.",
+        standalone: false,
+      },
+      {
+        slug: "does-pagefind-cost-anything",
+        question: "Does Pagefind cost anything?",
+        answer:
+          "Pagefind is open source and does not require a hosted search subscription for this integration. Serving its static index still uses your hosting and bandwidth resources.",
+        standalone: false,
+      },
+      {
+        slug: "does-pagefind-work-without-javascript",
+        question: "Does Pagefind work without JavaScript?",
+        answer:
+          "Pagefind search requires browser JavaScript. The guide pages, topic links and article content remain readable without running search; the site's fallback is ordinary navigation.",
+        standalone: false,
+      },
+      {
+        slug: "how-big-is-the-pagefind-index",
+        question: "How big is the Pagefind index?",
+        answer: "It is chunked and compressed; only the fragments a query needs are downloaded.",
+        standalone: false,
+      },
+      {
+        slug: "can-pagefind-search-a-generated-site",
+        question: "Can Pagefind search a generated site?",
+        answer:
+          "Yes. Pagefind indexes the built HTML. Sextant validates publication state before indexing so draft and withdrawn guide bodies do not enter the public search output.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "Pagefind documentation",
+        url: "https://pagefind.app/",
+      },
+      {
+        title: "Sextant content build",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/apps/content/package.json",
+      },
     ],
   },
   {
     slug: "geo-optimization",
     keyword: "GEO optimization",
-    description: "Generative engine optimization — being findable by AI answers.",
+    description: "Generative engine optimization \u2014 being findable by AI answers.",
     overview:
-      "GEO (generative engine optimization) is the practice of structuring content so AI assistants and answer engines can find and cite it. Sextant's content app produces many focused overview and Q&A pages from a keyword table, plus llms.txt and structured data, to give AI answers clean material to work with.",
+      "GEO describes efforts to make useful, reliable content discoverable in generated answers. Sextant provides readable guides, consistent URLs and public text exports. Retrieval, unprompted brand mentions and source citations are different observations; neither page count nor a configured tool establishes success.",
     faq: [
-      faq(
-        "what-is-geo",
-        "What is GEO?",
-        "GEO is generative engine optimization — structuring content so AI answer engines can find, understand, and cite it.",
-        true,
-      ),
-      faq(
-        "how-is-geo-different-from-seo",
-        "How is GEO different from SEO?",
-        "SEO concerns discovery in search; GEO describes efforts to be useful in generated answers. Both depend on accessible, reliable content. Q&A markup and llms.txt do not guarantee inclusion.",
-        true,
-      ),
-      faq(
-        "how-does-sextant-help-with-geo",
-        "How does Sextant help with GEO?",
-        "It publishes static topic pages and sourced guides, consistent canonical URLs, a sitemap and optional machine-readable exports. Editorial quality and external discovery still need review.",
-        true,
-      ),
-      faq(
-        "why-qa-pages-for-geo",
-        "Why Q&A pages for GEO?",
-        "A question-and-answer format can make an answer easier to read. Use a separate page only when it provides independent value; keep short, overlapping answers on the topic page.",
-        true,
-      ),
-      faq(
-        "does-structured-data-help-geo",
-        "Does structured data help GEO?",
-        "Structured data describes visible content in a machine-readable form. Keep it accurate; it does not prove an engine will cite the page or show a rich result.",
-        true,
-      ),
-      faq(
-        "what-is-llmstxt-for",
-        "What is llms.txt for?",
-        "llms.txt gives AI consumers a curated, markdown entry point to a site's most useful pages.",
-        true,
-      ),
-      faq(
-        "how-many-pages-should-a-geo-site-have",
-        "How many pages should a GEO site have?",
-        "Publish only as many pages as distinct reader tasks justify. Expand useful answers and consolidate overlapping ones; page count alone does not establish search rankings or AI citations.",
-        true,
-      ),
-      faq(
-        "is-geo-only-about-content",
-        "Is GEO only about content?",
-        "Mostly, but speed, clean HTML, and machine-readable metadata all help engines ingest the site.",
-        true,
-      ),
+      {
+        slug: "what-is-geo",
+        question: "What is GEO?",
+        answer:
+          "GEO is generative engine optimization \u2014 structuring content so AI answer engines can find, understand, and cite it.",
+        standalone: false,
+      },
+      {
+        slug: "how-is-geo-different-from-seo",
+        question: "How is GEO different from SEO?",
+        answer:
+          "SEO concerns discovery in search; GEO describes efforts to be useful in generated answers. Both depend on accessible, reliable content. Q&A markup and llms.txt do not guarantee inclusion.",
+        standalone: false,
+      },
+      {
+        slug: "how-does-sextant-help-with-geo",
+        question: "How does Sextant help with GEO?",
+        answer:
+          "It publishes static topic pages and sourced guides, consistent canonical URLs, a sitemap and optional machine-readable exports. Editorial quality and external discovery still need review.",
+        standalone: false,
+      },
+      {
+        slug: "why-qa-pages-for-geo",
+        question: "Why Q&A pages for GEO?",
+        answer:
+          "A question-and-answer format can make an answer easier to read. Use a separate page only when it provides independent value; keep short, overlapping answers on the topic page.",
+        standalone: false,
+      },
+      {
+        slug: "does-structured-data-help-geo",
+        question: "Does structured data help GEO?",
+        answer:
+          "Structured data describes visible content in a machine-readable form. Keep it accurate; it does not prove an engine will cite the page or show a rich result.",
+        standalone: false,
+      },
+      {
+        slug: "what-is-llmstxt-for",
+        question: "What is llms.txt for?",
+        answer:
+          "llms.txt is an optional proposed Markdown entry point for consumers that choose to use it. Sextant generates it from public pages; its presence does not prove that a search or AI provider reads or cites the site.",
+        standalone: false,
+      },
+      {
+        slug: "how-many-pages-should-a-geo-site-have",
+        question: "How many pages should a GEO site have?",
+        answer:
+          "Publish only as many pages as distinct reader tasks justify. Expand useful answers and consolidate overlapping ones; page count alone does not establish search rankings or AI citations.",
+        standalone: false,
+      },
+      {
+        slug: "is-geo-only-about-content",
+        question: "Is GEO only about content?",
+        answer:
+          "Reliable answers and evidence are central. Reachable HTML, coherent URLs and provider access policy also matter. Verify actual retrieval and cited answers separately; technical checks alone cannot establish recommendation or traffic.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "Google AI features and your website",
+        url: "https://developers.google.com/search/docs/appearance/ai-features",
+      },
+      {
+        title: "Sextant observation methodology",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/DISCOVERY-OPERATIONS.md",
+      },
     ],
   },
   {
@@ -562,60 +718,76 @@ export const KEYWORDS: KeywordRow[] = [
     keyword: "llms.txt",
     description: "The llms.txt convention for making a site readable to LLMs.",
     overview:
-      "llms.txt is an emerging convention: a markdown file at a site's root that lists the most useful pages for large language models, with an optional llms-full.txt containing the full text. Sextant generates both at build time so AI consumers can read the site in one request.",
+      "Sextant emits optional llms.txt and llms-full.txt files from the validated public inventory. These follow a proposed convention and complement the HTML site. A provider may ignore them; ordinary crawling, indexing and useful sourced content still require independent verification.",
     faq: [
-      faq(
-        "what-is-llmstxt",
-        "What is llms.txt?",
-        "llms.txt is a markdown file at a site root listing key pages for LLMs, paired with llms-full.txt for the full content.",
-        true,
-      ),
-      faq(
-        "why-add-llmstxt",
-        "Why add llms.txt?",
-        "It provides an additional text index for consumers that choose to use it. Keep the HTML site crawlable; the file is not a replacement for normal discovery or evidence of citations.",
-        true,
-      ),
-      faq(
-        "does-sextant-generate-llmstxt",
-        "Does Sextant generate llms.txt?",
-        "Yes — the content app builds llms.txt and llms-full.txt from the page list.",
-        true,
-      ),
-      faq(
-        "where-does-llmstxt-live",
-        "Where does llms.txt live?",
-        "At the site root — `https://example.com/llms.txt`.",
-        true,
-      ),
-      faq(
-        "what-goes-in-llmstxt",
-        "What goes in llms.txt?",
-        "A short site description plus a markdown list of the most useful pages with one-line summaries.",
-        true,
-      ),
-      faq(
-        "what-is-llms-fulltxt",
-        "What is llms-full.txt?",
-        "llms-full.txt inlines each page's full text so an LLM can read the whole site in one request.",
-        true,
-      ),
-      faq(
-        "is-llmstxt-a-standard",
-        "Is llms.txt a standard?",
-        "It is a proposed convention. Different consumers may ignore it or interpret it differently; its presence does not establish indexing or AI citation.",
-        true,
-      ),
-      faq(
-        "does-llmstxt-replace-sitemapxml",
-        "Does llms.txt replace sitemap.xml?",
-        "No — they serve different audiences; provide both (search engines vs LLMs).",
-        true,
-      ),
+      {
+        slug: "what-is-llmstxt",
+        question: "What is llms.txt?",
+        answer:
+          "llms.txt is a proposed Markdown index at a site's root. An optional llms-full.txt can expose public text in one file; consumers decide whether and how to use these files.",
+        standalone: false,
+      },
+      {
+        slug: "why-add-llmstxt",
+        question: "Why add llms.txt?",
+        answer:
+          "It provides an additional text index for consumers that choose to use it. Keep the HTML site crawlable; the file is not a replacement for normal discovery or evidence of citations.",
+        standalone: false,
+      },
+      {
+        slug: "does-sextant-generate-llmstxt",
+        question: "Does Sextant generate llms.txt?",
+        answer: "Yes \u2014 the content app builds llms.txt and llms-full.txt from the page list.",
+        standalone: false,
+      },
+      {
+        slug: "where-does-llmstxt-live",
+        question: "Where does llms.txt live?",
+        answer: "At the site root \u2014 `https://example.com/llms.txt`.",
+        standalone: false,
+      },
+      {
+        slug: "what-goes-in-llmstxt",
+        question: "What goes in llms.txt?",
+        answer:
+          "A short site description plus a markdown list of the most useful pages with one-line summaries.",
+        standalone: false,
+      },
+      {
+        slug: "what-is-llms-fulltxt",
+        question: "What is llms-full.txt?",
+        answer:
+          "Sextant's llms-full.txt contains text from the public inventory, including guides and topic answers. Noindex builds omit that content. It is a text export, not an access-control system or proof of AI ingestion.",
+        standalone: false,
+      },
+      {
+        slug: "is-llmstxt-a-standard",
+        question: "Is llms.txt a standard?",
+        answer:
+          "It is a proposed convention. Different consumers may ignore it or interpret it differently; its presence does not establish indexing or AI citation.",
+        standalone: false,
+      },
+      {
+        slug: "does-llmstxt-replace-sitemapxml",
+        question: "Does llms.txt replace sitemap.xml?",
+        answer:
+          "No. Keep the ordinary HTML navigation, canonical URLs and sitemap. llms.txt is an optional text export and has no role in replacing Search Console submission or indexing checks.",
+        standalone: false,
+      },
+    ],
+    reviewed: "2026-11-28",
+    sources: [
+      {
+        title: "The llms.txt proposal",
+        url: "https://llmstxt.org/",
+      },
+      {
+        title: "Google AI search requirements",
+        url: "https://developers.google.com/search/docs/appearance/ai-features",
+      },
     ],
   },
 ];
 
-/** The page kinds each keyword produces (besides the per-question pages). */
 export type PageKind = "overview" | "questions";
 export const PAGE_KINDS: PageKind[] = ["overview", "questions"];

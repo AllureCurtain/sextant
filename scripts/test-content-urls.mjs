@@ -94,13 +94,18 @@ try {
       );
   }
   for (const { from, to } of manifest.redirects) {
+    const target = new URL(to, origin);
+    target.search = "?source=alias&value=a%2Fb";
     for (const suffix of ["", "/"])
       await redirect(
         from + suffix + "?source=alias&value=a%2Fb",
-        to + "?source=alias&value=a%2Fb",
+        target.pathname + target.search + target.hash,
         301,
       );
-    assert.equal((await get(to)).status, 200);
+    const destination = await get(target.pathname);
+    assert.equal(destination.status, 200);
+    const html = await destination.text();
+    if (target.hash) assert(html.includes(`id="${target.hash.slice(1)}"`), to);
   }
   for (const path of [
     "/sitemap.xml",

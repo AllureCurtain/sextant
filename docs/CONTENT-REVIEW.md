@@ -2,7 +2,7 @@
 
 Review date: 2026-11-28. This is an editorial inventory of the template, not an
 indexing report. The template retains 10 topic overviews, 10 topic Q&A indexes and
-80 previously published standalone answers. A passing build does not make these
+80 former standalone answers now consolidated into their existing Q&A anchors. A passing build does not make these
 examples ready for a different product's acquisition strategy.
 
 ## Inventory decisions
@@ -24,9 +24,9 @@ examples ready for a different product's acquisition strategy.
 
 The GEO and llms examples now remove claims that more pages outperform fewer
 pages, that markup guarantees attribution, or that llms.txt is universally used.
-No published page is removed in this change. The remaining short answers are
-legacy examples awaiting product-specific editorial work, not approved landing
-pages. A word-count threshold cannot replace the review below.
+The per-question review and explicit redirect registry for #193 are recorded in
+[the legacy review](LEGACY-CONTENT-REVIEW.md). All answers remain available in their
+topic context. A word-count threshold cannot replace editorial review.
 
 The `deploy-astro-and-saas-independently` guide, added for #188, serves adopters
 who need a concrete two-app deployment path. It uses repository implementation
@@ -81,13 +81,12 @@ redirect directly to the final canonical directory URL. Retain aliases as long
 as external links need them. Withdrawal removes the page and its aliases and
 returns 404; remove related references and inspect discovery/search afterward.
 
-Legacy keyword URLs have no consolidation redirect registry. Before switching an
-existing standalone answer off, implement and test an explicit old-question URL
-mapping to its topic Q&A anchor (or a better replacement), update incoming links
-and discovery, and verify both old URL shapes plus queries and fragments on the
-actual host. Merely setting `standalone: false` would remove that URL. Do not do
-that silently. New answers default to the topic Q&A until standalone value is
-reviewed.
+Legacy question URLs are explicitly retained in `src/data/legacy-questions.ts`.
+Both slash forms redirect to the canonical Q&A URL with the stable question
+anchor. The registry fails on missing answers or a conflicting standalone page;
+publication validation checks the actual destination HTML anchor. Keep this
+registry when editing topic text. Internal links, sitemap, llms and Pagefind point
+to current pages; old standalone pages no longer appear in discovery output.
 
 ## Outcomes to measure separately
 
@@ -101,3 +100,16 @@ Reference: [Google's AI features guidance](https://developers.google.com/search/
 uses ordinary search eligibility and helpful-content practices; it does not
 require special AI files or special structured data. Review other consumers'
 requirements independently.
+
+## Completed legacy consolidation and database guide (#193)
+
+All 80 former standalone pages were individually reviewed and consolidated into
+their 10 existing topic Q&A indexes. Their concise answers remain visible with
+review dates and primary-source links. Removed unmeasured performance, framework
+maturity and universal compatibility claims; retained stable topics and anchors.
+The product homepage now states the two-app architecture instead of a page-count
+metric. The database guide explains isolated local setup, tested adapters, hosted
+connection requirements and the absence of automatic cross-engine migration.
+
+The older core-page review above is a dated record; its legacy-count and license
+limitations are superseded only by the separate #193 and #187 acceptance records.

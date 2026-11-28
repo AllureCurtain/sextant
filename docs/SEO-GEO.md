@@ -63,7 +63,8 @@ AI file in its [AI features guidance](https://developers.google.com/search/docs/
 6. Review the generated page, its search result and its product destination on
    desktop and mobile. See [content publishing](CONTENT-PUBLISHING.md).
 
-The legacy fixture contains ten topics and many very short standalone answers.
+The reference contains ten topics; its 80 former standalone answers now redirect
+to existing topic Q&A anchors after per-page review (#193).
 Its page count demonstrates route generation, not editorial quality. Replace
 these examples for your product; keep a new short answer on the topic Q&A page
 unless it has enough independent value to opt into `standalone: true`. A source

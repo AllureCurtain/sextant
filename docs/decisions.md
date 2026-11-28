@@ -977,3 +977,17 @@ Evaluate pinned BeatGEO as an optional local operator workbench. Its PostgreSQL,
 browser extension, provider sessions and optional paid research are independent
 of the Workers template. Use a fixed question ledger with failure denominators;
 never infer improvement from crawler counts or install an unrequested schedule.
+
+## 2026-11-28 — Consolidate short references with explicit URL preservation (#193)
+
+Keep the ten topic overviews and Q&A indexes. The 80 legacy standalone answers
+are short references, so preserve each answer at its stable Q&A anchor and add
+an explicit historical URL registry. Both old slash forms redirect permanently
+to that canonical page and anchor. Validate missing/colliding entries and actual
+built anchors, preserve queries at the asset host and test browser fragments.
+Discovery and search contain current pages only; no page-count acquisition claim.
+
+Use primary-source links and dated topic reviews; publish the database adoption
+workflow as a distinct guide with reproducible local steps and explicit hosted
+and cross-engine migration limits. This is an editorial and URL change, not
+evidence of search indexing or AI citation.
