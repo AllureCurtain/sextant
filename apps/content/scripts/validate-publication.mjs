@@ -1,5 +1,5 @@
 import { readFile, readdir, stat, writeFile } from "node:fs/promises";
-import { resolve, relative } from "node:path";
+import { resolve, relative, sep } from "node:path";
 import { parse } from "parse5";
 
 const root = resolve("dist/client");
@@ -25,7 +25,7 @@ await walk(root);
 const attr = (node, name) => node?.attrs?.find((item) => item.name === name)?.value;
 async function fileFor(path) {
   const plain = resolve(root, `.${path}`);
-  if (plain !== root && !plain.startsWith(root + "/")) return null;
+  if (plain !== root && !plain.startsWith(root + sep)) return null;
   for (const candidate of [plain, resolve(plain, "index.html"), `${plain}.html`]) {
     try {
       if ((await stat(candidate)).isFile()) return candidate;
@@ -73,9 +73,13 @@ for (const { from, to } of manifest.redirects) {
   redirectPaths.add(source);
 }
 for (const [file, nodes] of pages) {
-  const base = new URL("/" + relative(root, file).replace(/index\.html$/, ""), manifest.origin);
+  const outputPath = relative(root, file).split(sep).join("/");
+  const base = new URL("/" + outputPath.replace(/index\.html$/, ""), manifest.origin);
   const canonical = nodes.find((node) => attr(node, "rel") === "canonical");
-  if (!file.endsWith("/index.html") || attr(canonical, "href") !== base.href)
+  if (
+    (!outputPath.endsWith("/index.html") && outputPath !== "index.html") ||
+    attr(canonical, "href") !== base.href
+  )
     failures.push(`Canonical differs from hosted directory URL: ${relative(root, file)}`);
   for (const node of nodes.filter((node) => node.tagName === "a")) {
     const href = attr(node, "href");
