@@ -18,6 +18,7 @@ const postSchema = z.object({
   canonical_url: z.string().nullable().optional(),
   visibility: z.literal("public"),
   feature_image: z.string().nullable().optional(),
+  feature_image_alt: z.string().nullable().optional(),
   primary_author: z.object({ name: z.string().min(1) }),
 });
 type Post = z.infer<typeof postSchema>;
@@ -266,7 +267,12 @@ export async function loadGhost(
       ...overrides[post.id],
       body,
       format: "html",
-      ...(post.feature_image ? { image: safeUrl(post.feature_image, post.url, true) } : {}),
+      ...(post.feature_image
+        ? {
+            image: safeUrl(post.feature_image, post.url, true),
+            imageAlt: post.feature_image_alt ?? "",
+          }
+        : {}),
     });
   });
 }

@@ -6,27 +6,28 @@
 const apiUrl = import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000";
 ---
 
-<div class="rounded-xl border border-border bg-paper-raised p-6 shadow-xs">
-  <h3 class="font-semibold text-ink">Stay in the loop</h3>
-  <p class="mt-1 text-sm text-ink-3">One email when the template gets a major update. No spam.</p>
-  <form id="newsletter-form" class="mt-4 flex gap-2">
-    <input
-      type="email"
-      name="email"
-      placeholder="you@example.com"
-      aria-label="Newsletter email"
-      maxlength="254"
-      required
-      class="h-9 flex-1 rounded-lg border border-border-strong bg-paper px-3 text-sm text-ink shadow-xs transition-all duration-150 placeholder:text-ink-4 focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20"
-    />
-    <button
-      type="submit"
-      class="inline-flex h-9 items-center rounded-lg bg-signal px-4 text-sm font-medium text-paper shadow-xs transition-all duration-150 hover:bg-signal-hover"
-    >
-      Subscribe
-    </button>
-  </form>
-  <p id="newsletter-message" role="status" aria-live="polite" class="mt-2 hidden text-sm"></p>
+<section class="newsletter" aria-labelledby="newsletter-title" data-pagefind-ignore>
+  <div>
+    <h2 id="newsletter-title">Get new guides in your inbox.</h2>
+    <p>Subscribe for new guides and product updates.</p>
+  </div>
+  <div>
+    <form id="newsletter-form">
+      <input
+        type="email"
+        name="email"
+        placeholder="you@example.com"
+        aria-label="Newsletter email"
+        maxlength="254"
+        required
+        autocomplete="email"
+      />
+      <button type="submit" class="button">
+        Subscribe
+      </button>
+    </form>
+    <p id="newsletter-message" role="status" aria-live="polite" class="mt-2 hidden text-sm"></p>
+  </div>
   <script define:vars={{ apiUrl }}>
     document.getElementById("newsletter-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -63,4 +64,4 @@ const apiUrl = import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000";
       btn.textContent = "Subscribe";
     });
   </script>
-</div>
+</section>

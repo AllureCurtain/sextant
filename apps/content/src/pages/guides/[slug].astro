@@ -2,10 +2,12 @@
 import { marked } from "marked";
 import { articleJsonLd } from "@sextant/seo";
 import Base from "../../layouts/Base.astro";
+import GuideCard from "../../components/GuideCard.astro";
+import TableOfContents from "../../components/TableOfContents.astro";
 import { inventory } from "../../lib/publication-source";
 import { productEntry, type Publication } from "../../lib/publication";
-import { canonical, SITE_NAME } from "../../lib/geo";
-
+import { canonical, SITE, SITE_NAME } from "../../lib/geo";
+import { prepareReading, formatDate, typeLabels } from "../../lib/reading";
 export function getStaticPaths() {
   return inventory.published.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
 }
@@ -14,9 +16,14 @@ interface Props {
 }
 const { entry } = Astro.props;
 const path = `/guides/${entry.slug}`;
-const html = entry.format === "html" ? entry.body : await marked(entry.body);
+const { html, headings, minutes } = prepareReading(
+  entry.format === "html" ? entry.body : await marked(entry.body),
+);
 const cta = productEntry(import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000", entry);
 const related = inventory.published.filter((item) => entry.related.includes(item.id));
+const image = entry.image
+  ? { src: entry.image, alt: entry.imageAlt, width: entry.imageWidth, height: entry.imageHeight }
+  : undefined;
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -29,7 +36,7 @@ const jsonLd = {
       published: entry.published,
       updated: entry.updated,
       sources: entry.sources.map((source) => source.url),
-      image: entry.image,
+      image: entry.image ? new URL(entry.image, SITE).href : undefined,
     }),
     {
       "@type": "BreadcrumbList",
@@ -43,64 +50,117 @@ const jsonLd = {
 };
 ---
 
-<Base title={entry.title} description={entry.description} path={path} jsonLd={jsonLd} article>
+<Base
+  title={entry.title}
+  description={entry.description}
+  path={path}
+  jsonLd={jsonLd}
+  image={image}
+  article
+  wide
+>
   <article>
-    <nav aria-label="Breadcrumb" class="text-sm text-ink-2">
-      <a href="/">Home</a> / <a href="/guides/">Guides</a>
+    <nav aria-label="Breadcrumb" class="breadcrumb" data-pagefind-ignore>
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="/guides/">Guides</a>
+      <span aria-hidden="true">/</span>
+      <span>{typeLabels[entry.type]}</span>
     </nav>
-    <p class="label-caps mt-8 text-signal">{entry.type}</p>
-    <h1 class="display-type mt-3 text-4xl sm:text-5xl">{entry.title}</h1>
-    <p class="mt-5 text-lg text-ink-2">{entry.description}</p>
-    <p class="mt-5 text-sm text-ink-2">
-      By {entry.author.url ? <a href={entry.author.url}>{entry.author.name}</a> : entry.author.name}{" "}
-      · Published <time datetime={entry.published}>{entry.published}</time> · Updated{" "}
-      <time datetime={entry.updated}>{entry.updated}</time>
-    </p>
-    {entry.image && (
-      <img
-        class="mt-8 w-full rounded-lg"
-        src={entry.image}
-        alt=""
-        loading="lazy"
-        referrerpolicy="no-referrer"
-      />
-    )}
-    <div class="publication-body mt-10" set:html={html} />
-    <section class="mt-10 border-t border-border pt-6">
-      <h2 class="text-xl font-medium">Sources</h2>
-      <ul class="mt-4 space-y-2">
-        {entry.sources.map((source) => (
-          <li>
-            <a class="text-signal underline" href={source.url}>
-              {source.title}
+    <header class="article-header">
+      <p class="label-caps text-signal">
+        {typeLabels[entry.type]} <span aria-hidden="true">·</span> {minutes} min read
+      </p>
+      <h1>{entry.title}</h1>
+      <p class="article-deck">{entry.description}</p>
+      <div class="article-author">
+        <span>
+          By{" "}
+          {entry.author.url ? (
+            <a href={entry.author.url}>{entry.author.name}</a>
+          ) : (
+            entry.author.name
+          )}
+        </span>
+        <span>
+          Published <time datetime={entry.published}>{formatDate(entry.published)}</time>
+        </span>
+        {entry.updated !== entry.published && (
+          <span>
+            Updated <time datetime={entry.updated}>{formatDate(entry.updated)}</time>
+          </span>
+        )}
+      </div>
+    </header>
+    <div class="article-layout">
+      <div>
+        {entry.image && (
+          <img
+            class="article-cover"
+            src={entry.image}
+            alt={entry.imageAlt}
+            width={entry.imageWidth}
+            height={entry.imageHeight}
+            fetchpriority="high"
+            referrerpolicy="no-referrer"
+          />
+        )}
+        {headings.length > 0 && (
+          <details class="toc-mobile" data-pagefind-ignore>
+            <summary>On this page</summary>
+            <nav aria-label="Article sections">
+              <TableOfContents headings={headings} />
+            </nav>
+          </details>
+        )}
+        <div class="publication-body" set:html={html} />
+        <section class="source-list" id="article-sources">
+          <h2>Sources &amp; further reading</h2>
+          <ul>
+            {entry.sources.map((source) => (
+              <li>
+                <a href={source.url}>
+                  {source.title} <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {cta && (
+          <aside class="article-cta" data-pagefind-ignore>
+            <p class="font-medium">Put this guide into practice.</p>
+            <a class="button" data-product-entry={entry.id} href={cta}>
+              {entry.cta!.label} <span aria-hidden="true">→</span>
             </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-    {cta && (
-      <aside
-        data-pagefind-ignore
-        class="mt-10 rounded-lg border border-border-strong bg-paper-raised p-6"
-      >
-        <a class="font-medium text-signal underline" data-product-entry={entry.id} href={cta}>
-          {entry.cta!.label} →
-        </a>
-      </aside>
-    )}
-    {related.length > 0 && (
-      <section class="mt-10">
-        <h2 class="text-xl font-medium">Related guides</h2>
-        <ul class="mt-4 space-y-2">
-          {related.map((item) => (
-            <li>
-              <a class="text-signal underline" href={`/guides/${item.slug}/`}>
-                {item.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
+          </aside>
+        )}
+      </div>
+      {headings.length > 0 && (
+        <aside class="toc-desktop" data-pagefind-ignore>
+          <nav aria-label="On this page">
+            <p class="toc-title">On this page</p>
+            <TableOfContents headings={headings} />
+            <a class="text-link mt-4" href="#article-sources">
+              Sources &amp; further reading
+            </a>
+          </nav>
+        </aside>
+      )}
+    </div>
   </article>
+  {related.length > 0 && (
+    <section class="hub-section" data-pagefind-ignore>
+      <div class="section-heading">
+        <h2>Keep reading</h2>
+        <a href="/guides/" class="text-link">
+          All guides →
+        </a>
+      </div>
+      <div class="guide-grid">
+        {related.map((item) => (
+          <GuideCard entry={item} heading="h3" />
+        ))}
+      </div>
+    </section>
+  )}
 </Base>

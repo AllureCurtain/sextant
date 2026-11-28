@@ -63,6 +63,31 @@ describe("publication lifecycle", () => {
       publicationInventory([{ ...draft, cta: { label: "X", target: "https://evil.org" } }]),
     ).toThrow();
   });
+  it("validates local and remote cover metadata without changing the origin", () => {
+    for (const image of ["/images/cover.png", "https://cdn.example.org/cover.png"]) {
+      expect(
+        publicationInventory([
+          { ...draft, image, imageAlt: "An example", imageWidth: 1200, imageHeight: 630 },
+        ]).entries[0].image,
+      ).toBe(image);
+    }
+    for (const image of [
+      "//evil.org/cover.png",
+      "/../cover.png",
+      "/%2e%2e/cover.png",
+      "https://u:p@host.org/a.png",
+      "http://host.org/a.png",
+      "data:image/png;base64,abc",
+    ]) {
+      expect(() => publicationInventory([{ ...draft, image }])).toThrow();
+    }
+    expect(() =>
+      publicationInventory([{ ...draft, image: "/cover.png", imageWidth: 1200 }]),
+    ).toThrow("supplied together");
+    expect(() => publicationInventory([{ ...draft, imageAlt: "Missing cover" }])).toThrow(
+      "requires an image",
+    );
+  });
   it("validates production origins", () => {
     for (const value of [
       "http://example.org",

@@ -56,3 +56,61 @@ test("newsletter saves the preference across the independent app origins without
   await page.getByRole("button", { name: "Subscribe", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Your subscription preference is saved.");
 });
+
+test("guide filters survive refresh and return through browser history", async ({ page }) => {
+  await page.goto("/guides/");
+  await page.getByRole("button", { name: "Use case", exact: true }).click();
+  await expect(page).toHaveURL(/type=use-case/);
+  await expect(page.locator('[data-guide-type="tutorial"]:visible')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Use case", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "All guides", exact: true }).click();
+  await expect(page.locator('[data-guide-type="tutorial"]').first()).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Use case", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/guides\/$/);
+});
+
+test("mobile menu and article outline work with a keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const menu = page.locator(".mobile-menu summary");
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("navigation", { name: "Mobile content navigation" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(page.locator(".mobile-menu")).not.toHaveAttribute("open");
+  await page.goto("/guides/publish-useful-content/");
+  await page.locator(".toc-mobile summary").click();
+  await page
+    .getByRole("navigation", { name: "Article sections", exact: true })
+    .getByRole("link", { name: "Publish and inspect the result", exact: true })
+    .click();
+  await expect(page).toHaveURL(/#section-publish-and-inspect-the-result$/);
+  const heading = page.locator("#section-publish-and-inspect-the-result");
+  await expect(heading).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+});
+
+test("article cover is shared consistently across visible content and social metadata", async ({
+  page,
+}) => {
+  await page.goto("/guides/publish-useful-content/");
+  await expect(page.locator(".article-cover")).toHaveAttribute("alt", /review/);
+  const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(og).toMatch(/\/images\/guides\/publishing\.png$/);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", og!);
+  await expect(page.locator('link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute(
+    "href",
+    /\/rss\.xml$/,
+  );
+});

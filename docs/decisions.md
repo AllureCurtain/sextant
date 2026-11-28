@@ -945,3 +945,22 @@ Keep each application's canonical origin distinct and align content build inputs
 with GitHub variables. Preserve workers.dev access for recovery while emitting
 custom-domain canonicals; alias requests do not broaden authentication trust.
 Provider activation and real search outcomes remain separate acceptance.
+
+## 2026-11-28 — A shared publication model with distinct presentation layouts (#180)
+
+Retain the Astro/TanStack runtime boundary and local/Ghost publication inventory.
+Give home/list/read pages their own widths and structure instead of forcing all
+pages through an article-width shell. Keep hub copy in public site configuration;
+project creation rebrands it. Use system sans-serif typography, responsive native
+navigation, authored illustrations and existing Tailwind styling.
+
+Parse reviewed/sanitized HTML at build time with the existing MIT parse5 package
+for unique stable heading anchors and reading outlines. Do not replace Ghost
+sanitization. Allow safe local covers as well as HTTPS images, preserve alt text,
+and use an article's cover consistently across visible and social metadata.
+
+Derive an RSS summary feed from published guides, empty it in noindex mode and
+validate its URL inventory before Pagefind. Filters use query state with one
+canonical guide index; no automatic category pages or duplicate full articles.
+Keep all existing content URLs. Editorial replacement of template topic examples
+and external indexing/citation measurements remain separate responsibilities.

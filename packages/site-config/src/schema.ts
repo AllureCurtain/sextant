@@ -43,6 +43,8 @@ export interface SiteConfig {
   };
   social: SocialLink[];
   blog?: { pageSize?: number; enabled?: boolean };
+  /** Public content hub copy; independent of the SaaS Markdown blog. */
+  content?: { title: string; description: string; featuredId?: string };
   navigation: {
     public: SiteLink[];
     footer: SiteLink[];
@@ -102,6 +104,12 @@ export function defineSiteConfig(config: SiteConfig): SiteConfig {
 
   if (config.blog?.enabled !== undefined && typeof config.blog.enabled !== "boolean")
     throw new Error("Invalid site configuration: blog.enabled");
+  if (config.content) {
+    text(config.content.title, "content.title", 120);
+    text(config.content.description, "content.description", 300);
+    if (config.content.featuredId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config.content.featuredId))
+      throw new Error("Invalid site configuration: content.featuredId");
+  }
   text(config.brand.name, "brand.name", 80);
   text(config.brand.tagline, "brand.tagline", 160);
   for (const key of ["logoLight", "logoDark"] as const) {

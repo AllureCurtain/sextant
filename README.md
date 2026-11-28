@@ -17,7 +17,7 @@ with Astro. Deploy each app to its own Cloudflare Worker from one TypeScript mon
 | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [![SaaS landing page with product navigation and signup actions](docs/assets/saas-preview.png)](https://sextant.785777.xyz) | [![Content homepage with topic navigation, guides and search](docs/assets/content-preview.png)](https://guides.sextant.785777.xyz) |
 
-Screenshots show the public template demos, captured on November 27, 2026. Dashboard
+Screenshots show the SaaS demo (November 27) and the redesigned content demo (November 28, 2026). Dashboard
 figures in the landing illustration are sample data. The demos are shared previews;
 use a local project for your own data and configuration.
 
@@ -46,8 +46,8 @@ stack differences and the scope of the comparison.
 | Billing        | Stripe subscriptions and credit packs, integer credit ledger, signed webhooks, reconciliation and refunds   | [Commerce](docs/COMMERCE.md)                 |
 | Data and files | D1 or PostgreSQL, private R2 files, plan limits and recovery                                                | [Storage](docs/STORAGE.md)                   |
 | AI examples    | Durable owner-scoped tasks, text, image, speech and source-search examples; provider configuration required | [AI acceptance](docs/AI-ACCEPTANCE.md)       |
-| Public content | Validated publication lifecycle, stable URLs, aliases, author/date/source metadata and Pagefind search      | [Publishing](docs/CONTENT-PUBLISHING.md)     |
-| SEO / GEO      | Canonical URLs, metadata, sitemap, robots, structured data, llms exports and product entry links            | [SEO / GEO](docs/SEO-GEO.md)                 |
+| Public content | Responsive guidebook, article outlines, validated publishing, RSS and Pagefind search                       | [Publishing](docs/CONTENT-PUBLISHING.md)     |
+| SEO / GEO      | Canonical URLs, article share images, sitemap, robots, structured data and llms exports                     | [SEO / GEO](docs/SEO-GEO.md)                 |
 | Operations     | Queued email/jobs, optional scheduled recovery, readiness probes and backup/restore drills                  | [Operations](docs/OPERATIONS.md)             |
 | Adoption       | Guided project creation, public branding, capability presets, deployment profiles and reviewed updates      | [Create a project](docs/PROJECT-CREATION.md) |
 
@@ -178,3 +178,6 @@ Content pages use consistent trailing-slash canonical URLs, with old links and
 renamed guide aliases preserved. Before replacing the sample content, follow the
 [editorial review checklist](docs/CONTENT-REVIEW.md) and verify the deployed URLs
 with the [content publishing checks](docs/CONTENT-PUBLISHING.md).
+
+The [content hub guide](docs/CONTENT-HUB.md) explains featured articles, image metadata,
+reading layouts and RSS. Ghost remains an optional writing backend for the same frontend.
