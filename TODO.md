@@ -171,3 +171,5 @@ and controlled validation are recorded in `docs/CONTENT-REVIEW.md` and
 | 99 | Correct public database, authentication and billing claims (#192) | done |
 | 100 | Review legacy answers, preserve redirects and document database adoption (#193) | done |
 | 102 | Wait for avatar decoding in browser acceptance (#196) | done |
+
+| 101 | Verify manual Google and AI discovery outcomes after content review (#194) | external pending |

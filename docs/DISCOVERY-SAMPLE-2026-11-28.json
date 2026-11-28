@@ -1,0 +1,104 @@
+{
+  "platform": "Perplexity",
+  "collection": "manual browser",
+  "signedIn": true,
+  "plan": "Free",
+  "displayedModel": "unknown",
+  "language": "English",
+  "mode": "Search",
+  "promptPrefix": "Search the web and cite sources: ",
+  "questionSet": "docs/DISCOVERY-OPERATIONS.md#fixed-initial-observation-set",
+  "notes": "Each question used a new conversation. Full answers and source panel URLs are retained privately. This is a current sample, not a pre/post causal comparison. Direct URL diagnostics are excluded.",
+  "observations": [
+    {
+      "question": "q01",
+      "observedAt": "2026-11-28T09:47:17.622Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 15
+    },
+    {
+      "question": "q02",
+      "observedAt": "2026-11-28T09:48:44.124Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 15
+    },
+    {
+      "question": "q03",
+      "observedAt": "2026-11-28T09:48:56.154Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 10
+    },
+    {
+      "question": "q04",
+      "observedAt": "2026-11-28T09:49:12.814Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 15
+    },
+    {
+      "question": "q05",
+      "observedAt": "2026-11-28T09:50:19.705Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 10
+    },
+    {
+      "question": "q06",
+      "observedAt": "2026-11-28T09:50:35.475Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 15
+    },
+    {
+      "question": "q07",
+      "observedAt": "2026-11-28T09:50:49.119Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 10
+    },
+    {
+      "question": "q08",
+      "observedAt": "2026-11-28T09:52:16.588Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 10
+    },
+    {
+      "question": "q09",
+      "observedAt": "2026-11-28T09:52:32.533Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 15
+    },
+    {
+      "question": "q10",
+      "observedAt": "2026-11-28T09:52:45.985Z",
+      "completed": true,
+      "brandMention": false,
+      "siteCitation": false,
+      "repositoryCitation": false,
+      "sourcePanelUrls": 15
+    }
+  ]
+}

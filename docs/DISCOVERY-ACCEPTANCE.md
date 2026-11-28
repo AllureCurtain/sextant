@@ -186,3 +186,60 @@ repeat hosted provider acceptance or claim that an adopter's instance is ready.
 Follow-up is operator-run; no recurring scheduler is required by the template or
 this editorial change. Actual Google indexing and AI citation remain external
 observations, not outcomes of an editorial build.
+
+## Manual follow-up after content review (#194, November 28, 2026)
+
+The five priority URLs (product home, content home, search checklist, Ghost guide
+and independent-deployment guide) still report "URL is not on Google" and
+"URL is unknown to Google". No referring sitemap or last crawl is reported.
+Both sitemap submissions still report "Couldn't fetch" and zero discovered
+pages. These are observed platform outcomes; a readable public response or
+earlier successful live URL test does not supersede them. No repeated sitemap
+submission, indexing-success claim or unverified firewall change was made.
+
+A new manual Perplexity sample completed all ten fixed questions in separate
+signed-in conversations, using the Free plan and Search mode with English
+questions and the documented search/citation prefix. The UI did not display a
+model identity. All ten returned substantive answers and populated source panels.
+The [sanitized observation ledger](DISCOVERY-SAMPLE-2026-11-28.json) records
+timestamps and outcomes: 0/10 Sextant mentions, 0/10 product/content citations
+and 0/10 repository citations. Full answers, inline links and source panels are
+retained privately. A search-result/source-panel URL is not automatically a
+body citation; neither surface contained the project in this sample.
+
+A separate direct-URL diagnostic asked Perplexity to read the search checklist
+and report the exact title and three headings. It explicitly reported a fetch
+failure and declined to infer the body. Echoing the requested URL is not a
+verified citation. This diagnostic is excluded from the natural-discovery
+denominator. These observations cannot be compared causally with the earlier
+signed-out ChatGPT sample or the single BeatGEO collection: provider, login and
+collection conditions differ.
+
+Implementation and editorial work (#187, #192, #193) address factual accuracy,
+license declarations, stable legacy redirects and practical database adoption.
+They do not establish search rankings or AI recommendations. Keep #194 open for
+actual successful sitemap processing, core-page indexing and article-body
+retrieval. Review again when the platform reports a changed state or during the
+next manual maintenance session; no scheduler or persistent local monitor is
+required. Preserve failed observations instead of repeatedly asking until a
+favorable answer appears.
+
+The final Cloudflare Security Events review filtered the preceding 24 hours by
+Perplexity User-Agent. The sampled list had no newer correlated provider request
+than the earlier observations (latest listed probes at 15:14 CST; official
+provider rule matches at 13:51 CST). This cannot establish absence of traffic or
+the cause of the later provider fetch failure. The narrow existing exception was
+left unchanged; neither blanket bot-security disablement nor UA-only allowlisting
+is justified by this evidence.
+
+The local database guide walkthrough passed in a freshly generated D1 project:
+frozen installation, migration, signup, logout protection and repeat login with
+one persisted signup credit grant. The isolated PostgreSQL integration command
+passed 98 tests with 11 existing configuration-dependent skips. The combined
+content change has 29 canonical pages and 81 preserved aliases; counts describe
+the publication inventory, not search indexing.
+
+A direct Google `site:sextant.785777.xyz` query returned no matching results.
+An exact repository-name query did not expose the project in the visible organic
+results. These search samples supplement Search Console; they are not complete
+index inventories and do not prove permanent absence from every search result.
