@@ -220,7 +220,7 @@ export const KEYWORDS: KeywordRow[] = [
     keyword: "Cloudflare D1",
     description: "What Cloudflare D1 is and how it pairs with Drizzle ORM.",
     overview:
-      "Cloudflare D1 is a serverless SQLite database that runs on Cloudflare's edge network. Paired with Drizzle ORM it gives a SaaS app typed queries, migrations, and a database that scales without managing servers. Each Sextant app gets its own D1 database.",
+      "Sextant's SaaS app uses Drizzle ORM with either Cloudflare D1 or PostgreSQL. D1 is the default SQLite-compatible database, with its own schema and migrations. The content app publishes public pages without accessing the SaaS business database.",
     faq: [
       faq(
         "what-is-cloudflare-d1",
@@ -267,7 +267,7 @@ export const KEYWORDS: KeywordRow[] = [
       faq(
         "can-two-apps-share-a-d1-database",
         "Can two apps share a D1 database?",
-        "They can, but Sextant gives each app its own database so deleting one app never breaks the other.",
+        "Workers can bind to the same D1 database, but Sextant's content app does not access the SaaS business database. The SaaS app selects D1 or PostgreSQL. The apps deploy independently; removing a workspace directory still requires updating root scripts and configuration.",
         true,
       ),
     ],
@@ -275,9 +275,10 @@ export const KEYWORDS: KeywordRow[] = [
   {
     slug: "better-auth",
     keyword: "Better Auth",
-    description: "Auth for the SaaS app: email/password, OAuth, and sessions on D1.",
+    description:
+      "SaaS authentication with configurable login methods and D1 or PostgreSQL sessions.",
     overview:
-      "Better Auth is a TypeScript-first authentication library. Sextant uses it for email-and-password sign-up and login, Google OAuth, and session storage on D1. It runs inside the SaaS worker and keeps auth close to the database.",
+      "Better Auth runs inside Sextant's SaaS Worker. Email/password and optional Google or GitHub login follow server configuration. Accounts and sessions use the selected D1 or PostgreSQL database through the Drizzle adapter; the content site does not manage authentication.",
     faq: [
       faq(
         "what-is-better-auth",
@@ -288,25 +289,25 @@ export const KEYWORDS: KeywordRow[] = [
       faq(
         "does-better-auth-work-on-cloudflare-workers",
         "Does Better Auth work on Cloudflare Workers?",
-        "Yes — it runs in the Worker and stores sessions in D1.",
+        "Sextant runs Better Auth in its SaaS Worker. Its Drizzle adapter stores accounts and sessions in the selected D1 or PostgreSQL database; hosted PostgreSQL connects through Hyperdrive.",
         true,
       ),
       faq(
         "does-better-auth-support-google-login",
         "Does Better Auth support Google login?",
-        "Yes — it has a Google OAuth provider that this template wires in.",
+        "Yes. Sextant enables Google login only when the method is selected and its server credentials are configured. Register the deployment's callback URL and verify the real consent flow for that deployment.",
         true,
       ),
       faq(
         "where-are-sessions-stored",
         "Where are sessions stored?",
-        "Sessions live in the D1 database via the Drizzle adapter — no separate session store needed.",
+        "Sessions are stored in the selected SaaS database: D1 with the SQLite Drizzle adapter, or PostgreSQL with the PostgreSQL adapter. Changing DATABASE_PROVIDER selects another datastore; it does not copy accounts or sessions.",
         true,
       ),
       faq(
         "does-better-auth-do-password-reset",
         "Does Better Auth do password reset?",
-        "Yes — it has a request-password-reset flow; this template sends the email through Resend.",
+        "Yes. Sextant enqueues reset emails in its private durable outbox and delivers them through the configured email provider, such as Resend or Cloudflare Email. Confirm delivery and reset-token behavior on your own deployment.",
         true,
       ),
       faq(
@@ -318,7 +319,7 @@ export const KEYWORDS: KeywordRow[] = [
       faq(
         "how-do-i-add-an-admin-role",
         "How do I add an admin role?",
-        "Enable the admin plugin and assign users the admin role; the template's admin console uses it.",
+        "Sextant already enables Better Auth's role fields. Bootstrap the first administrator through the documented database setup, then use the guarded application admin workflow. Generic Better Auth admin endpoints are blocked; changing browser UI does not grant permission.",
         true,
       ),
       faq(
@@ -345,13 +346,13 @@ export const KEYWORDS: KeywordRow[] = [
       faq(
         "is-stripe-in-test-mode",
         "Is Stripe in test mode?",
-        "Yes — test mode is the default; switch to live keys when launching a real site.",
+        "Test mode is the default. Production payments require explicit STRIPE_MODE=live, APP_ENV=production, an HTTPS public origin, matching live credentials and catalog, and the production webhook signing secret. Prepare a separate production database and complete the operator checks in docs/PAYMENT-MODES.md; changing keys alone is insufficient.",
         true,
       ),
       faq(
         "how-are-stripe-webhooks-handled",
         "How are Stripe webhooks handled?",
-        "The handler verifies the signature, deduplicates by event id, and applies one entitlement change.",
+        "The handler verifies the signature and payment mode, deduplicates provider events, and reconciles authoritative payment resources before updating integer accounting. Test delivery, replay, cancellation and refund behavior for the configured endpoint.",
         true,
       ),
       faq(
@@ -369,7 +370,7 @@ export const KEYWORDS: KeywordRow[] = [
       faq(
         "how-are-credits-charged",
         "How are credits charged?",
-        "Credits are integers in minor units; a paywalled action checks entitlement then consumes credits.",
+        "One credit is one integer unit; money uses integer minor units such as cents. The server checks entitlement and balance, reserves credits for queued generation, and settles or refunds the reservation according to the result.",
         true,
       ),
       faq(

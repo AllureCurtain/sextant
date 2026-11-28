@@ -101,3 +101,24 @@ Reference: [Google's AI features guidance](https://developers.google.com/search/
 uses ordinary search eligibility and helpful-content practices; it does not
 require special AI files or special structured data. Review other consumers'
 requirements independently.
+
+## Implementation-aligned factual corrections (#192)
+
+Reviewed on November 28, 2026 against `docs/ARCHITECTURE.md`,
+`apps/saas/src/server/data/index.ts`, the auth configuration and admin guards,
+the durable email outbox, and `docs/PAYMENT-MODES.md`. Corrected the D1 topic's
+claim that both apps have business databases; documented both supported session
+adapters and the absence of automatic datastore migration. Auth answers now
+explain configured OAuth, queued provider email and guarded administration.
+Billing answers distinguish explicit production readiness, webhook reconciliation,
+integer money and credit reservations. Existing topic/question identifiers and
+standalone URLs are unchanged. The README links the production payment procedure.
+
+These are implementation corrections, not new hosted-provider acceptance or
+approval of the remaining generic examples. The license review remains #187;
+per-page consolidation and current external-source review remain #193.
+
+Validation for #192: frozen install, formatting, lint (two existing SaaS warnings),
+import boundaries, workspace type checks, all 462 unit tests and the content build
+passed. The build retained the same public URL inventory. Full PR CI and the
+post-merge deployment are required before treating the row as complete.
