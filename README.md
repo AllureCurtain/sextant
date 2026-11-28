@@ -51,6 +51,10 @@ stack differences and the scope of the comparison.
 | Operations     | Queued email/jobs, optional scheduled recovery, readiness probes and backup/restore drills                  | [Operations](docs/OPERATIONS.md)             |
 | Adoption       | Guided project creation, public branding, capability presets, deployment profiles and reviewed updates      | [Create a project](docs/PROJECT-CREATION.md) |
 
+Accounts and sessions use the selected SaaS database; the public content app has no
+business database. Stripe defaults to test mode. Follow the explicit
+[production payment setup](docs/PAYMENT-MODES.md) before accepting real payments.
+
 Optional providers are configured explicitly:
 
 | Integration                                    | Purpose                                                                | Default       |

@@ -108,3 +108,9 @@ explicit target fragment selects the answer even when an old link had a fragment
 - Browser review at desktop and 390px width found no page overflow; code blocks scroll within their container. The old Drizzle/D1 URL retained its query and landed at the visible original answer anchor.
 - Search returns the database guide and current topic pages, without old standalone answer URLs.
 - External search indexing and AI citation results remain in the separate discovery record.
+
+The guide's local PostgreSQL command completed 98 integration tests with 11
+existing configuration-dependent skips. A fresh `Database Demo` project was
+exported from the committed source, installed with the frozen lockfile and migrated
+to its own local D1 state; browser signup, logout protection and repeat login
+were exercised separately from the template's state.
