@@ -133,11 +133,10 @@ checks remain explicit.
 | 88 | Repository onboarding, architecture and SEO/GEO documentation (#171) | done |
 
 | 89 | Align content canonical URLs and review sample-content quality (#172) | done |
-| 90 | Enforce app/shared-package import boundaries in CI (#173) | open |
-
-Completion of #171 takes effect when its PR merges. Architecture import enforcement
-remains open as #173. Completion of #172 takes effect when its PR merges.
-
+| 90 | Enforce app/shared-package import boundaries in CI (#173) | done |
 | 91 | Bound payment-alert replay delivery acceptance (#176) | done |
 
-Completion of #176 takes effect when its PR merges.
+Completion of #172, #173 and #176 takes effect when each associated PR merges.
+The import guard and violating fixtures are documented in `docs/ARCHITECTURE.md`;
+content conventions and editorial review are in `docs/CONTENT-PUBLISHING.md` and
+`docs/CONTENT-REVIEW.md`.

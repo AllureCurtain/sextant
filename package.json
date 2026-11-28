@@ -80,9 +80,11 @@
     "test:chat": "node scripts/test-runtime.mjs e2e --chat-suite",
     "test:chat:local": "node scripts/test-runtime.mjs e2e --chatwoot-local",
     "test:content-trigger": "node scripts/test-content-trigger.mjs",
-    "test:content:urls": "node scripts/test-content-urls.mjs"
+    "test:content:urls": "node scripts/test-content-urls.mjs",
+    "check:boundaries": "node scripts/import-boundaries.mjs"
   },
   "devDependencies": {
+    "@astrojs/compiler-rs": "0.5.3",
     "@eslint/js": "^9.39.1",
     "@playwright/test": "^1.57.0",
     "eslint": "^9.39.1",

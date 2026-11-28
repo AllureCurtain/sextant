@@ -3,7 +3,8 @@
 Sextant is a TypeScript monorepo with two independently deployed Cloudflare
 Workers. The SaaS Worker is a modular application with one HTTP entry point;
 the public content Worker is a separate publication surface. This guide describes
-the implementation reviewed at `1ec6bb8` on November 27, 2026.
+the implementation reviewed at `1ec6bb8` on November 27, 2026, with automated
+import enforcement added on November 28.
 
 ## Runtime responsibilities
 
@@ -101,9 +102,9 @@ certification or a proof that every future change preserves the boundaries.
 
 The review also identified maintainability work:
 
-- **Boundary enforcement:** the no-cross-app rule is documented and currently
-  respected, but ESLint/CI has no dedicated architectural import guard. A future
-  change should enforce app/shared/server boundaries, including relative imports. Tracked in [#173](https://github.com/AllureCurtain/sextant/issues/173).
+- **Boundary enforcement:** `pnpm check:boundaries` now enforces the source import
+  rules below in template and generated-product CI. Passing it does not certify
+  authorization, secrets handling or the final browser bundle.
 - **HTTP composition:** `server/app.ts` contains about 1,200 lines. Business and
   persistence logic already have separate modules; group route registration by
   domain when extending it, while preserving shared middleware ordering.
@@ -117,6 +118,53 @@ The review also identified maintainability work:
 No framework migration or broad service split is needed for this repository
 presentation task. Treat import guards and route modularization as separate,
 issue-driven engineering changes with focused regression checks.
+
+## Enforced import directions
+
+Run `pnpm check:boundaries` before pushing. The check parses TypeScript/JavaScript
+and Astro syntax, resolves TypeScript aliases and workspace exports, and follows
+physical paths (including symlinks). It checks static imports, type imports,
+re-exports, `require`, literal dynamic imports, relative source scripts and
+literal import globs. Computed module names and unresolved local/workspace
+imports fail instead of being silently skipped. Every runtime module is scanned,
+so a public barrel cannot conceal a private import in another shared module.
+
+| Source                                   | Allowed local destinations                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Content source                           | Its own source and public shared packages                                                              |
+| Public `site-config`, `seo`, `analytics` | Public shared packages only                                                                            |
+| `email`                                  | Its own source and public shared packages                                                              |
+| `content-trigger`                        | Its own source and public shared packages                                                              |
+| SaaS browser/shared source               | Its own public source, public packages, `server/api.ts` and the three reviewed server-function bridges |
+| `server/api.ts` public contract          | Public SaaS helpers/contracts and public packages; no private server or bridge imports                 |
+| SaaS server and data source              | SaaS source, public packages and email; no content or deployment tooling                               |
+| Reviewed bridges                         | SaaS source, public packages and email, with framework server-function splitting still required        |
+
+The bridges are exactly `lib/auth-server.ts`, `lib/seo-server.ts` and
+`lib/i18n-server.ts`. Adding a new bridge requires a policy change and review of
+its `createServerFn` exports; naming a file `*-server.ts` does not exempt it.
+Browser imports of private server modules are rejected even when type-only; use
+the public API contract. Node/Cloudflare builtins and known private provider SDKs
+are rejected in public code. Better Auth's React/client SDKs are permitted in SaaS
+browser code. Drizzle/PostgreSQL drivers belong in `server/data` or `db`, and
+business services cannot import database schemas directly.
+
+Root scripts, app configuration/scripts and `deploy`/`deploy-cli` are Node tooling,
+not runtime roots. Tests, declarations, generated files, build output and local
+worktrees are not scanned as runtime roots. Runtime imports of tooling or tests
+are still forbidden. The one generated runtime entry is SaaS `routeTree.gen.ts`,
+whose routes are scanned independently and verified by normal builds. Astro root
+public-asset/HTTP script URLs are deployment references, not source modules; their
+contents remain subject to normal build/browser acceptance. Globs must be relative
+literals and all positive matches must be allowed; exclusions do not excuse a
+forbidden positive match.
+
+The guard enforces repository dependency direction, not arbitrary JavaScript data
+flow or third-party package internals. In particular, it does not prove the
+framework stripped server-function code or that a configuration value is public.
+Typechecking, both app builds, runtime/browser tests and secret review remain
+required. Keep policy exceptions narrow and add violating fixtures when changing
+an allowed direction.
 
 ## Working safely in this architecture
 

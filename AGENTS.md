@@ -68,6 +68,7 @@ pnpm dev:saas             # SaaS app at http://localhost:3000
 pnpm build                # both apps
 pnpm typecheck
 pnpm lint
+pnpm check:boundaries
 pnpm format:check
 pnpm test                 # Vitest unit tests
 pnpm test:e2e             # Playwright smoke tests
@@ -90,6 +91,7 @@ Run the fast tier for the apps the change touched:
 ```bash
 pnpm format:check
 pnpm lint
+pnpm check:boundaries
 pnpm typecheck
 pnpm test                 # affected suites
 pnpm build                # affected app

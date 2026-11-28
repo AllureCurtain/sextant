@@ -917,3 +917,18 @@ page. Preserve query strings through host redirects and verify fragments in the
 browser. No mass withdrawal of legacy sample URLs: review product relevance and
 prepare explicit redirects before consolidation. Technical checks do not establish
 indexing, rankings or AI citation outcomes.
+
+## 2026-11-28 — Parse and resolve runtime import boundaries in CI (#173)
+
+Use the existing TypeScript compiler and the exact MIT Astro compiler version
+already in the lockfile to inspect syntax, rather than matching import text with
+regular expressions. Declare the Astro parser as a direct dev dependency so the
+check does not rely on a transitive package layout. Resolve aliases, workspace
+exports and relative paths before applying a small role matrix. Scan public
+contracts and shared barrels as roots; reject computed/unresolved local imports.
+
+Keep Node tooling and generated/test roots explicit, while forbidding runtime
+imports into those exemptions. Allow only the three existing reviewed TanStack
+server-function bridges. The guard is dependency policy, not a bundle/security
+proof; preserve both builds and runtime/browser acceptance. Generated product CI
+retains the same guard. Route composition/parity work remains separate.
