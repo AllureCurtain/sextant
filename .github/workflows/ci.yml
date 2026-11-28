@@ -48,6 +48,9 @@ jobs:
       - name: Ghost publication lifecycle
         run: pnpm test:ghost
 
+      - name: Content Worker canonical URLs
+        run: pnpm test:content:urls
+
       - name: Content publication lifecycle
         run: pnpm test:content
 

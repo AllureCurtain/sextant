@@ -29,7 +29,7 @@ describe("publication lifecycle", () => {
     expect(publicationInventory([edit]).published[0].slug).toBe("first-guide");
     const renamed = { ...edit, slug: "better-guide", aliases: ["first-guide"] };
     expect(publicationInventory([renamed]).redirects).toEqual([
-      { from: "/guides/first-guide", to: "/guides/better-guide" },
+      { from: "/guides/first-guide", to: "/guides/better-guide/" },
     ]);
     const withdrawn = publicationInventory([{ ...renamed, status: "withdrawn" }]);
     expect(withdrawn.published).toEqual([]);

@@ -128,7 +128,7 @@ try {
   );
   out = await build();
   assert(!(await exists(resolve(out.dist, "guides/ghost-first/index.html"))));
-  assert(out.redirects.includes("/guides/ghost-first /guides/ghost-renamed 301"));
+  assert(out.redirects.includes("/guides/ghost-first /guides/ghost-renamed/ 301"));
   assert(out.llms.includes("Updated Ghost answer"));
   assert(out.sitemap.includes("2026-11-21"));
   posts = [];

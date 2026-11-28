@@ -9,8 +9,28 @@ test.describe("content site", () => {
   });
 
   test("a generated keyword page returns 200", async ({ page }) => {
-    const response = await page.goto("/keywords/cloudflare-workers");
+    const response = await page.goto("/keywords/cloudflare-workers/");
     expect(response?.status()).toBe(200);
+  });
+
+  test("content navigation preserves queries and fragments at the canonical URL", async ({
+    page,
+  }) => {
+    // Astro dev serves the canonical form; test:content:urls verifies old URLs on workerd.
+    await page.goto(
+      "/keywords/cloudflare-workers/questions/?source=link#what-is-cloudflare-workers",
+    );
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === "/keywords/cloudflare-workers/questions/" &&
+        url.search === "?source=link" &&
+        url.hash === "#what-is-cloudflare-workers",
+    );
+    await expect(page.locator("#what-is-cloudflare-workers")).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `${process.env.PUBLIC_SITE_URL ?? "http://localhost:4321"}/keywords/cloudflare-workers/questions/`,
+    );
   });
 
   test("sitemap.xml is served", async ({ request }) => {

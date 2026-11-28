@@ -1,4 +1,5 @@
 ---
+import { contentPath } from "../lib/paths";
 import { siteConfig } from "@sextant/site-config";
 import BrowserAnalytics from "../components/BrowserAnalytics.astro";
 import SocialLinks from "../components/SocialLinks.astro";
@@ -17,7 +18,7 @@ interface Props {
 
 const { title, description, path, jsonLd, article = false } = Astro.props;
 const canonicalUrl = canonical(path);
-const searchable = allPages().some((page) => page.path === path);
+const searchable = allPages().some((page) => page.path === contentPath(path));
 ---
 
 <!doctype html>
@@ -101,7 +102,7 @@ const searchable = allPages().some((page) => page.path === path);
               href={
                 link.to === "$saas"
                   ? (import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000")
-                  : link.to
+                  : contentPath(link.to)
               }
             >
               {link.label}
@@ -140,7 +141,7 @@ const searchable = allPages().some((page) => page.path === path);
         <nav aria-label="Content footer" class="flex flex-wrap items-center gap-4">
           {siteConfig.navigation.contentFooter.map((link) => (
             <a
-              href={link.to}
+              href={contentPath(link.to)}
               class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
             >
               {link.label}

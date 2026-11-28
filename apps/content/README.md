@@ -20,7 +20,8 @@ pnpm check      # Astro type and template checks
 ```
 
 From the repository root, `pnpm test:content` exercises publication lifecycle
-and `pnpm test:ghost` exercises controlled Ghost imports. See [development](../../docs/development.md)
+and `pnpm test:ghost` exercises controlled Ghost imports.
+`pnpm test:content:urls` checks the built directory URLs and aliases on local workerd. See [development](../../docs/development.md)
 for setup and deploy commands. Configure your own bindings/origins before deployment.
 
 ## Guides

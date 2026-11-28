@@ -1,5 +1,5 @@
 import { readFile, readdir, stat, writeFile } from "node:fs/promises";
-import { resolve, relative } from "node:path";
+import { resolve, relative, sep } from "node:path";
 import { parse } from "parse5";
 
 const root = resolve("dist/client");
@@ -22,10 +22,10 @@ async function walk(dir) {
   }
 }
 await walk(root);
-const attr = (node, name) => node.attrs?.find((item) => item.name === name)?.value;
+const attr = (node, name) => node?.attrs?.find((item) => item.name === name)?.value;
 async function fileFor(path) {
   const plain = resolve(root, `.${path}`);
-  if (plain !== root && !plain.startsWith(root + "/")) return null;
+  if (plain !== root && !plain.startsWith(root + sep)) return null;
   for (const candidate of [plain, resolve(plain, "index.html"), `${plain}.html`]) {
     try {
       if ((await stat(candidate)).isFile()) return candidate;
@@ -39,6 +39,8 @@ const paths = new Set();
 for (const entry of manifest.pages) {
   if (paths.has(entry.path)) failures.push(`Duplicate public path: ${entry.path}`);
   paths.add(entry.path);
+  if (!/^\/(?:[a-z0-9-]+\/)*$/.test(entry.path))
+    failures.push(`Noncanonical directory path: ${entry.path}`);
   const file = await fileFor(entry.path);
   if (!file || !pages.has(file)) {
     failures.push(`Missing page: ${entry.path}`);
@@ -63,8 +65,22 @@ for (const entry of manifest.pages) {
     }
   }
 }
+const redirectPaths = new Set();
+for (const { from, to } of manifest.redirects) {
+  const source = from.replace(/\/$/, "");
+  if (redirectPaths.has(source) || paths.has(source + "/") || !paths.has(to) || source + "/" === to)
+    failures.push(`Invalid redirect: ${from} -> ${to}`);
+  redirectPaths.add(source);
+}
 for (const [file, nodes] of pages) {
-  const base = new URL("/" + relative(root, file).replace(/index\.html$/, ""), manifest.origin);
+  const outputPath = relative(root, file).split(sep).join("/");
+  const base = new URL("/" + outputPath.replace(/index\.html$/, ""), manifest.origin);
+  const canonical = nodes.find((node) => attr(node, "rel") === "canonical");
+  if (
+    (!outputPath.endsWith("/index.html") && outputPath !== "index.html") ||
+    attr(canonical, "href") !== base.href
+  )
+    failures.push(`Canonical differs from hosted directory URL: ${relative(root, file)}`);
   for (const node of nodes.filter((node) => node.tagName === "a")) {
     const href = attr(node, "href");
     if (!href) continue;
@@ -76,9 +92,13 @@ for (const [file, nodes] of pages) {
       continue;
     }
     if (url.origin !== manifest.origin) continue;
-    const redirect = manifest.redirects.find((entry) => entry.from === url.pathname);
+    const redirect = manifest.redirects.find(
+      (entry) => entry.from.replace(/\/$/, "") === url.pathname.replace(/\/$/, ""),
+    );
     const destination = await fileFor(redirect?.to ?? url.pathname);
     if (!destination) failures.push(`Broken link: ${relative(root, file)} -> ${url.pathname}`);
+    else if (pages.has(destination) && (redirect || !url.pathname.endsWith("/")))
+      failures.push(`Link requires a redirect: ${relative(root, file)} -> ${url.pathname}`);
     else if (
       url.hash &&
       pages.has(destination) &&
@@ -96,12 +116,22 @@ const expected = manifest.noIndex
   : manifest.pages.map((entry) => manifest.origin + entry.path);
 if (JSON.stringify(listed.sort()) !== JSON.stringify(expected.sort()))
   failures.push("Sitemap differs from publication inventory");
+const llms = await readFile(resolve(root, "llms.txt"), "utf8");
+const llmsPaths = [...llms.matchAll(/^- \[.*\]\(([^)]+)\):/gm)].map((match) => match[1]);
+if (
+  JSON.stringify(llmsPaths.sort()) !== JSON.stringify((manifest.noIndex ? [] : [...paths]).sort())
+)
+  failures.push("LLMs links differ from publication inventory");
 if (failures.length) throw new Error([...new Set(failures)].join("\n"));
 // Cloudflare Workers static assets understands this file. Withdrawn aliases disappear.
 await writeFile(
   resolve(root, "_redirects"),
-  manifest.redirects.map(({ from, to }) => `${from} ${to} 301\n${from}/ ${to} 301`).join("\n") +
-    "\n",
+  manifest.redirects
+    .map(({ from, to }) => {
+      const plain = from.replace(/\/$/, "");
+      return `${plain} ${to} 301\n${plain}/ ${to} 301`;
+    })
+    .join("\n") + "\n",
 );
 console.log(
   `Publication validation passed: ${manifest.pages.length} public pages, ${manifest.redirects.length} redirects; noIndex=${manifest.noIndex}`,

@@ -46,7 +46,7 @@ const jsonLd = {
 <Base title={entry.title} description={entry.description} path={path} jsonLd={jsonLd} article>
   <article>
     <nav aria-label="Breadcrumb" class="text-sm text-ink-2">
-      <a href="/">Home</a> / <a href="/guides">Guides</a>
+      <a href="/">Home</a> / <a href="/guides/">Guides</a>
     </nav>
     <p class="label-caps mt-8 text-signal">{entry.type}</p>
     <h1 class="display-type mt-3 text-4xl sm:text-5xl">{entry.title}</h1>
@@ -94,7 +94,7 @@ const jsonLd = {
         <ul class="mt-4 space-y-2">
           {related.map((item) => (
             <li>
-              <a class="text-signal underline" href={`/guides/${item.slug}`}>
+              <a class="text-signal underline" href={`/guides/${item.slug}/`}>
                 {item.title}
               </a>
             </li>

@@ -1417,7 +1417,9 @@ unconfigured-provider state and `--postgres` for the alternate adapter.
 
 See [content publishing](CONTENT-PUBLISHING.md) for the draft/publish/rename/withdraw
 workflow and [growth roadmap](GROWTH-ROADMAP.md) for staged integrations.
-Run `pnpm test:content` for isolated lifecycle builds. `pnpm build:content` includes
+Run `pnpm test:content` for isolated lifecycle builds. Run `pnpm test:content:urls`
+for an isolated content build and real local Worker URL/redirect acceptance on
+loopback port 8788 (refuses occupied ports and stops its own process afterward). `pnpm build:content` includes
 the generated-page validation gate and Pagefind. Set `PUBLIC_SITE_URL`,
 `PUBLIC_SAAS_SITE_URL` and optionally `PUBLIC_NO_INDEX` before content builds.
 

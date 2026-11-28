@@ -516,25 +516,25 @@ export const KEYWORDS: KeywordRow[] = [
       faq(
         "how-is-geo-different-from-seo",
         "How is GEO different from SEO?",
-        "SEO targets search-engine rankings; GEO targets inclusion in AI-generated answers, using Q&A formats and llms.txt.",
+        "SEO concerns discovery in search; GEO describes efforts to be useful in generated answers. Both depend on accessible, reliable content. Q&A markup and llms.txt do not guarantee inclusion.",
         true,
       ),
       faq(
         "how-does-sextant-help-with-geo",
         "How does Sextant help with GEO?",
-        "It generates many focused overview and Q&A pages from a keyword table, with llms.txt and FAQ structured data built in.",
+        "It publishes static topic pages and sourced guides, consistent canonical URLs, a sitemap and optional machine-readable exports. Editorial quality and external discovery still need review.",
         true,
       ),
       faq(
         "why-qa-pages-for-geo",
         "Why Q&A pages for GEO?",
-        "AI answers often respond to questions; dedicated Q&A pages give them a clean, citable source.",
+        "A question-and-answer format can make an answer easier to read. Use a separate page only when it provides independent value; keep short, overlapping answers on the topic page.",
         true,
       ),
       faq(
         "does-structured-data-help-geo",
         "Does structured data help GEO?",
-        "Yes — FAQ and Article JSON-LD help engines understand and attribute your content.",
+        "Structured data describes visible content in a machine-readable form. Keep it accurate; it does not prove an engine will cite the page or show a rich result.",
         true,
       ),
       faq(
@@ -546,7 +546,7 @@ export const KEYWORDS: KeywordRow[] = [
       faq(
         "how-many-pages-should-a-geo-site-have",
         "How many pages should a GEO site have?",
-        "Many focused pages — one clear intent per page — tends to outperform a few broad pages.",
+        "Publish only as many pages as distinct reader tasks justify. Expand useful answers and consolidate overlapping ones; page count alone does not establish search rankings or AI citations.",
         true,
       ),
       faq(
@@ -573,7 +573,7 @@ export const KEYWORDS: KeywordRow[] = [
       faq(
         "why-add-llmstxt",
         "Why add llms.txt?",
-        "It gives AI assistants a clean, curated entry point to a site instead of crawling raw HTML.",
+        "It provides an additional text index for consumers that choose to use it. Keep the HTML site crawlable; the file is not a replacement for normal discovery or evidence of citations.",
         true,
       ),
       faq(
@@ -603,7 +603,7 @@ export const KEYWORDS: KeywordRow[] = [
       faq(
         "is-llmstxt-a-standard",
         "Is llms.txt a standard?",
-        "It is a widely adopted convention, not a formal standard — but cheap to provide and useful.",
+        "It is a proposed convention. Different consumers may ignore it or interpret it differently; its presence does not establish indexing or AI citation.",
         true,
       ),
       faq(

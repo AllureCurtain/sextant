@@ -1,3 +1,4 @@
+import { contentPath } from "../../apps/content/src/lib/paths";
 import { expect, test } from "@playwright/test";
 import { publicContactLinks, siteConfig } from "../../packages/site-config/src/index";
 import { browserAnalyticsConfig } from "../../packages/analytics/src/index";
@@ -118,7 +119,7 @@ test("configured public identity, metadata, contacts and navigation reach both a
   for (const link of siteConfig.navigation.content)
     await expect(contentNav.getByRole("link", { name: link.label, exact: true })).toHaveAttribute(
       "href",
-      link.to === "$saas" ? process.env.SAAS_SITE_URL! : link.to,
+      link.to === "$saas" ? process.env.SAAS_SITE_URL! : contentPath(link.to),
     );
   await expect(contentNav.locator("a")).toHaveText(
     siteConfig.navigation.content.map((link) => link.label),

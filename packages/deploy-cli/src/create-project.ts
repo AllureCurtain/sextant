@@ -410,7 +410,7 @@ export function prepareFiles(
   );
   set(
     "apps/content/wrangler.toml",
-    `name = "${settings.contentName}"\ncompatibility_date = "2025-09-02"\ncompatibility_flags = ["nodejs_compat"]\n`,
+    `name = "${settings.contentName}"\ncompatibility_date = "2025-09-02"\ncompatibility_flags = ["nodejs_compat"]\n\n[assets]\nhtml_handling = "force-trailing-slash"\n`,
   );
   if (files.has("packages/content-trigger/wrangler.toml")) {
     set(

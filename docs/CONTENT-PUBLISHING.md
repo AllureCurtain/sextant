@@ -6,11 +6,19 @@ Each guide has a permanent ID, stable slug, type, status, author, real dates,
 sources, body and optional related IDs, aliases, image and product action.
 
 Use `draft` until editorial review is complete. `published` emits a page under
-`/guides/<slug>`; `withdrawn` emits neither that page nor its old redirects.
+`/guides/<slug>/`; `withdrawn` emits neither that page nor its old redirects.
 Dates must be real calendar dates, updates cannot precede publication, and future
 published dates fail the build. Change `updated` for substantive edits. A title
 edit leaves the URL alone. To rename a URL, put previous slugs in `aliases`.
 Aliases generate Cloudflare static-asset 301 rules in `dist/client/_redirects`.
+Content HTML uses trailing-slash directory URLs. Astro uses `trailingSlash: always`
+and directory output; Cloudflare assets use `force-trailing-slash`. Old unsuffixed
+page URLs redirect with 307; both alias shapes redirect with 301 directly to the
+final page. Queries survive redirects, while canonical markup excludes query and
+fragment values. Files such as `/sitemap.xml` and `/llms.txt` keep their filenames.
+This convention is local to the content app; SaaS route semantics are independent.
+Astro development enforces the slash form and may show 404 for a nonmatching URL;
+backward-compatible HTTP redirects are verified on the built Worker asset server.
 Withdrawn URLs return the host's normal 404 after deployment; no archive copy or
 permanent 410 registry is maintained. Remove related references before withdrawal.
 
@@ -20,9 +28,13 @@ questions page: the keyword helper requires a stable slug, and separate pages
 are an explicit `standalone` opt-in. Existing question URLs are retained.
 
 `pnpm build:content` validates generated canonical links, headings, descriptions,
-JSON-LD, local links/anchors and sitemap consistency before building Pagefind.
+JSON-LD, hosted directory paths, redirect destinations, local links/anchors and sitemap/llms consistency before building Pagefind.
 `pnpm test:content` executes draft, publication, edit/rename, noindex and withdrawal
-in isolated temporary copies, including real Astro and Pagefind builds.
+in isolated temporary copies, including real Astro and Pagefind builds and
+negative fixtures for malformed canonical paths, aliases and links.
+`pnpm test:content:urls` checks all published pages and aliases against real local
+workerd static assets, including query preservation and redirect-free canonicals.
+For product adoption, use the [content review inventory and checklist](CONTENT-REVIEW.md).
 
 Set `PUBLIC_SITE_URL` to an HTTPS origin without paths, credentials, queries or
 fragments. Invalid origins fail. The placeholder `example.com`, local origins and

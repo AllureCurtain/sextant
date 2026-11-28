@@ -239,7 +239,7 @@ export async function loadGhost(
   const links = new Map(
     posts.map((post) => [
       new URL(post.url).origin + new URL(post.url).pathname.replace(/\/$/, ""),
-      `/guides/${post.slug}`,
+      `/guides/${post.slug}/`,
     ]),
   );
   return posts.map((post) => {

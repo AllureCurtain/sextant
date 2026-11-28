@@ -83,7 +83,7 @@ test("real PostHog journey creates evidence for provider-side identity and funne
   });
   await page.goto(
     process.env.CONTENT_SITE_URL! +
-      "/guides/content-site-and-product-blog?token=private@example.test#private",
+      "/guides/content-site-and-product-blog/?token=private@example.test#private",
   );
   await expect(page.getByRole("button", { name: "Allow analytics" })).toBeVisible();
   expect(captured).toHaveLength(0);

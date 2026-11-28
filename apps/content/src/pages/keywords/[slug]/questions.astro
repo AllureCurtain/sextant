@@ -26,14 +26,14 @@ const description = `Common questions about ${row.keyword}.`;
     <nav class="text-sm text-ink-3">
       <a
         class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
-        href="/keywords"
+        href="/keywords/"
       >
         Topics
       </a>
       <span class="mx-1.5 text-ink-4">/</span>
       <a
         class="text-ink-3 underline decoration-border-strong underline-offset-2 transition-colors hover:text-signal hover:decoration-signal"
-        href={`/keywords/${row.slug}`}
+        href={`/keywords/${row.slug}/`}
       >
         {row.keyword}
       </a>
@@ -71,7 +71,7 @@ const description = `Common questions about ${row.keyword}.`;
     <p class="mt-10 text-sm">
       <a
         class="inline-flex items-center gap-1.5 font-medium text-signal transition-colors hover:text-signal-hover"
-        href={`/keywords/${row.slug}`}
+        href={`/keywords/${row.slug}/`}
       >
         <span aria-hidden="true">←</span> Read the {row.keyword} overview
       </a>

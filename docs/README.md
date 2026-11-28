@@ -30,7 +30,7 @@ what was tested at a particular revision; they are not the setup manual.
 | Goal                                    | Guide                                                                                |
 | --------------------------------------- | ------------------------------------------------------------------------------------ |
 | Understand SEO/GEO and measure outcomes | [SEO and GEO](SEO-GEO.md)                                                            |
-| Publish, rename or withdraw content     | [Content publishing](CONTENT-PUBLISHING.md)                                          |
+| Publish, rename or withdraw content     | [Content publishing](CONTENT-PUBLISHING.md), [editorial review](CONTENT-REVIEW.md)   |
 | Choose browser analytics                | [Browser analytics](BROWSER-ANALYTICS.md)                                            |
 | Configure conversion measurement        | [PostHog](POSTHOG.md)                                                                |
 | Use an external editorial CMS           | [Ghost](GHOST.md)                                                                    |

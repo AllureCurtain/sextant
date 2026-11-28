@@ -78,7 +78,7 @@ export function publicationInventory(
     entries,
     published,
     redirects: published.flatMap((entry) =>
-      entry.aliases.map((alias) => ({ from: `/guides/${alias}`, to: `/guides/${entry.slug}` })),
+      entry.aliases.map((alias) => ({ from: `/guides/${alias}`, to: `/guides/${entry.slug}/` })),
     ),
   };
 }
