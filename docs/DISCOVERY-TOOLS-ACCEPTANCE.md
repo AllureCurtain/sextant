@@ -63,6 +63,11 @@ billable Actions usage after discounts. Account settings disable username
 change and account deletion with a contact-support message, without explaining
 the cause. No billing, security or workflow settings were changed. Exact-head
 remote CI and deployment remain required; no PR was merged around this gate.
+At 16:36 UTC on November 28 (00:36 CST on November 29), the SaaS health endpoint
+still reported the last successful production revision `dfdca51` with HTTP 200,
+and both ownership proofs still returned 404. The final probe used the configured
+proxy after one local direct-DNS lookup failed; that local error is not evidence
+of a production outage.
 
 A private operator script prepares a bounded notification for three SaaS URLs
 (`/`, `/about`, `/pricing`) and two content URLs (`/`, `/guides/choose-sextant/`)
