@@ -98,6 +98,8 @@ Use the creator for a new product: it resets the template's deployment bindings
 and identity. A plain clone or fork is a contributor checkout and retains those
 public configuration files. Do not deploy it to your account unchanged.
 
+The content hub includes a practical [independent Astro and SaaS deployment guide](https://guides.sextant.785777.xyz/guides/deploy-astro-and-saas-independently/), covering separate builds, origins, releases and optional services.
+
 ## Make it yours
 
 1. Edit [`packages/site-config/src/site.ts`](packages/site-config/src/site.ts) for

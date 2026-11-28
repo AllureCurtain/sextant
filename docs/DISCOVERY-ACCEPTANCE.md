@@ -2,6 +2,7 @@
 
 This record separates implementation acceptance from external search outcomes.
 The deployed audit and operator workflow are tracked in #185 / PR #186.
+The independent deployment guide and this follow-up are tracked in #188.
 
 ## Implementation
 
@@ -13,8 +14,28 @@ The deployed audit and operator workflow are tracked in #185 / PR #186.
 - Local formatting, lint, import boundaries, type checks, both app builds and
   462 unit tests passed. The existing discovery guide now includes the workflow;
   content lifecycle and 107 canonical-page Worker URL checks passed afterward.
-- Final remote CI, merge and deployed guide verification must be checked for the
-  merged revision; local acceptance alone does not establish them.
+- PR #186 passed remote CI run `46111725382` and merged at
+  `488edf26c22b1e192715265744f3e28791d86e36`. Main deployment verification is
+  recorded separately; a green PR does not prove a production release.
+
+## Independent deployment guide
+
+The new `deploy-astro-and-saas-independently` guide explains project creation,
+separate builds/origins/releases, shared-package responsibilities, D1/PostgreSQL
+boundaries and optional Ghost/PostHog/Chatwoot. Existing URLs are preserved and
+the content ownership guide links to it.
+
+On November 28, a fresh product exported from `488edf2` completed dependency
+installation and local D1 migration through the documented creation path.
+Its separate content and SaaS builds and import-boundary check passed. This
+checks the actual generator and commands used by the article; it does not
+provision a new hosted account, DNS record or payment provider.
+
+The article change passed formatting, lint (two existing warnings), types,
+462 unit tests, the content build/lifecycle and 108 canonical-page Worker URL
+checks. The public sitemap, RSS and llms inventory include the fifth guide in
+indexable test builds. PR/production acceptance must use the final revision;
+the separate platform observations below do not establish its search visibility.
 
 ## Public deployment sample
 
@@ -31,10 +52,28 @@ PerplexityBot returned 403 on both origins despite being allowed by robots; the
 report correctly retains two review warnings. None of these requests verifies
 the identity or behavior of an actual provider crawler.
 
-Cloudflare's sampled 24-hour Perplexity security-event filter showed workstation
-test requests hitting the managed training-preference rule. No verified provider
-request was established from that sample. The real Perplexity direct-URL test
-stopped at the provider's login gate. No broad firewall bypass was applied.
+After the owner completed Perplexity login, a direct-URL article diagnostic
+reported a fetch error. At 13:30:23 CST, Cloudflare recorded a `PerplexityBot/1.0`
+GET to the content homepage from an address in Perplexity's official published
+IP list. The request was blocked by the managed Bot Preference Sync
+training-disallow rule. This is real provider-origin evidence, unlike the
+workstation probes; the observed request was `/`, not the article body.
+
+A deployment-only exception now matches the two exact Sextant hosts, reviewed
+public paths, GET/HEAD, the official 21-address IPv4 list and PerplexityBot UA.
+It skips only `http_request_sbfm`, preserving other WAF/rate-limit checks and the
+zone's existing search/training settings. At 13:51:30 CST, two official-IP requests
+to the product homepage matched the skip rule. A subsequent request to the
+public `/og-image.png` was blocked outside the path list; that exact asset path
+was then added. The rule match is accepted evidence; end-to-end article retrieval
+is not yet accepted. Earlier repeat article requests still returned provider
+fetch errors. No caching explanation has been established.
+
+Keep the exception's official IP list current and review its limited public-path
+scope when publishing new routes/assets. Rollback deletes only the added custom
+rule. Full private events, rule IDs and rollback details are retained in the
+operator's local evidence. Workstation synthetic Perplexity requests can remain
+403 because they deliberately do not match the official-source condition.
 
 ## BeatGEO local evaluation
 
@@ -58,26 +97,32 @@ the template runtime and dependency graph.
 
 ## Initial manual answer sample
 
-Six completed English queries (q01–q06 from the
-[fixed set](DISCOVERY-OPERATIONS.md#fixed-initial-observation-set)) were run in
-separate ChatGPT signed-out web conversations, asking it to search and cite
+All ten English queries (q01–q10 from the
+[fixed set](DISCOVERY-OPERATIONS.md#fixed-initial-observation-set)) were attempted
+in separate ChatGPT signed-out web conversations, asking it to search and cite
 sources. Model identity was not displayed. Full answer text and visible source
-links are retained privately. The collection method was manual browser use,
-not BeatGEO's disconnected runner.
+links are retained privately. Collection used manual browser operation, not
+BeatGEO's disconnected runner.
 
-| Metric                         | Observation     |
-| ------------------------------ | --------------- |
-| Completed answers              | 6               |
-| Sextant brand mentions         | 0 / 6           |
-| Product/content host citations | 0 / 6           |
-| Sextant repository citations   | 0 / 6           |
-| Remaining fixed questions      | q07–q10 pending |
+| Metric                         | Observation |
+| ------------------------------ | ----------- |
+| Completed responses            | 10          |
+| Substantive answers with links | 9           |
+| Clarification without sources  | 1 (q10)     |
+| Sextant brand mentions         | 0 / 9       |
+| Product/content host citations | 0 / 9       |
+| Sextant repository citations   | 0 / 9       |
+| Remaining fixed questions      | None        |
 
-Only q01's search-in-progress UI was explicitly captured; the remaining samples
-contain linked sources but their transient search indicators were not recorded.
-Search was requested in all six. Do not infer that every link was verified or
-that all six used an identical retrieval mode. This small sample is not an
-estimate of market-wide visibility or proof that Sextant is never cited.
+q10 asked which ecosystem the user meant and provided no sources. It is retained
+as an observed clarification and excluded from the substantive-answer denominator;
+the fixed question was not rewritten to force a favorable result. Search-in-progress
+UI was captured for q01, q07 and q08. The other substantive answers contain linked
+sources, but their transient search indicators were not recorded. Search was
+requested in all ten; do not infer identical retrieval modes or verified link
+contents. This small sample is not a market-wide visibility estimate or proof
+that Sextant is never cited. Direct-URL Perplexity diagnostics are a separate
+access test, not natural brand discovery.
 
 ## Search Console and follow-up
 
@@ -88,7 +133,7 @@ neither result establishes indexing. Preserve the distinction while Google's
 new-property reports settle and investigate any subsequently reported cause.
 
 Remaining operator steps: complete the browser extension/provider connection;
-finish q07–q10 and the Perplexity direct-URL diagnostic; correlate real provider
-traffic before applying a narrowly scoped firewall exception; recheck indexing
-and search queries after reporting data becomes available. No outcome is marked
+verify article body retrieval after the narrowly scoped firewall exception;
+recheck indexing and search queries after reporting data becomes available.
+Repeat the fixed natural-discovery set on a later date under recorded conditions. No outcome is marked
 successful merely because a tool is installed or a sitemap was submitted.

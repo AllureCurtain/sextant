@@ -59,7 +59,7 @@ Product actions allow only `/`, `/signup`, `/pricing` and `/tools` on
 the stable article ID. Incoming queries and personal identifiers are never copied.
 This records a source, not automatic cross-origin user identity or consent.
 
-The four sample guides document actual repository workflows and cite official
+The five sample guides document actual repository workflows and cite official
 sources. They are not customer case studies. Before adoption, review the older
 keyword examples for your product, accuracy and standalone value. Search indexing,
 rankings and AI citations require separate dated observations. A valid build and
