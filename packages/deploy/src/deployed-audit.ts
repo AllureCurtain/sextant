@@ -13,7 +13,7 @@ export const CRAWLERS = [
   {
     token: "OAI-SearchBot",
     purpose: "ai-search",
-    ua: "OAI-SearchBot/1.3; +https://openai.com/searchbot",
+    ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36; compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot",
   },
   { token: "Claude-SearchBot", purpose: "ai-search", ua: "Claude-SearchBot/1.0" },
   {
@@ -32,7 +32,11 @@ export const CRAWLERS = [
     purpose: "user-retrieval",
     ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)",
   },
-  { token: "GPTBot", purpose: "training", ua: "GPTBot/1.3; +https://openai.com/gptbot" },
+  {
+    token: "GPTBot",
+    purpose: "training",
+    ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.4; +https://openai.com/gptbot",
+  },
   { token: "ClaudeBot", purpose: "training", ua: "ClaudeBot/1.0" },
 ] as const;
 const AUDITOR = "SextantDeploymentAudit/1.0";
@@ -69,7 +73,7 @@ function text(node: Node): string {
         (item.attrs.some((a) => a.name === "hidden") || attr(item, "aria-hidden") === "true")
       )
     )
-      queue.push(...item.childNodes);
+      for (const child of item.childNodes) queue.push(child);
   }
   return result.join(" ").replace(/\s+/g, " ").trim();
 }

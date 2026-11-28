@@ -149,4 +149,8 @@ Custom-domain deployment #179 is verified on both HTTPS origins.
 Completion of #180 takes effect when its PR merges.
 Completion of #183 takes effect when its PR merges.
 
-| 95 | Deployed SEO/GEO audits and optional observation workflow (#185) | in progress |
+| 95 | Deployed SEO/GEO audits and optional observation workflow (#185) | done |
+
+Completion of #185 takes effect when PR #186 merges. The manual audit and optional
+operator workbench are implemented; provider login/extension collection and real
+search outcomes remain separate in `docs/DISCOVERY-ACCEPTANCE.md`.

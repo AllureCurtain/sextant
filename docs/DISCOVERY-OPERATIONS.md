@@ -94,7 +94,10 @@ encryption/configuration files together. Do not publish the local workbench.
 1. Install it separately from the template's runtime dependencies.
 2. Add the product brand and public origin; add the content origin as a related
    website/alias if supported by the selected matching configuration.
-3. Add the reviewed question set below. Keep scheduling disabled during setup.
+3. Add the reviewed question set below. At the reviewed revision, newly added
+   questions are enabled by default and saving can schedule collection immediately.
+   Disable the question switches before saving during setup; keep repeat sampling
+   paused until the browser and intended cadence are ready.
 4. Load the supplied unpacked Chrome extension using the owner's browser
    permission flow. The owner signs in to the selected AI platform.
 5. Run one question, inspect the complete answer and source URLs, and then run
@@ -141,6 +144,11 @@ not enter the unprompted brand-discovery denominator.
 Use results to prioritize concrete missing answers and useful examples, then
 measure again. Do not manufacture testimonials, mass-produce thin pages, infer
 traffic from mentions, or infer causal improvement from one favorable response.
+
+## Project evidence
+
+See the [dated acceptance record](DISCOVERY-ACCEPTANCE.md) for real deployment
+checks, BeatGEO setup, manual answer samples and remaining provider steps.
 
 ## Official references
 

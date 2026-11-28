@@ -202,7 +202,7 @@ test("audits explicit pages, bounded sitemap indexes and crawler purposes withou
     if (url.endsWith("/sitemap.xml"))
       return response(xml([origin + "/pages.xml"], "sitemapindex"), url);
     if (url.endsWith("/pages.xml")) return response(xml([origin + "/", origin + "/guide/"]), url);
-    if (ua.startsWith("GPTBot")) return response("private-secret-marker", url, 403);
+    if (ua.includes("GPTBot")) return response("private-secret-marker", url, 403);
     if (ua.includes("PerplexityBot")) throw new Error("token=private-secret-marker");
     return response(html(url), url);
   });
