@@ -28,6 +28,13 @@ No published page is removed in this change. The remaining short answers are
 legacy examples awaiting product-specific editorial work, not approved landing
 pages. A word-count threshold cannot replace the review below.
 
+The `deploy-astro-and-saas-independently` guide, added for #188, serves adopters
+who need a concrete two-app deployment path. It uses repository implementation
+and operating documents as primary sources, explains local noindex output and
+optional providers, and preserves all existing URLs. Its creation, separate build and boundary commands passed a
+fresh generated-project check; hosted provisioning and external search outcomes
+remain separate acceptance.
+
 ## Per-page publication checklist
 
 Record the URL, owner, review date and decision in the product's content issue.

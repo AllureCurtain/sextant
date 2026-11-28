@@ -74,7 +74,7 @@ Google's guidance for its AI search experiences uses the same technical and cont
         url: "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
       },
     ],
-    related: ["publish-useful-content"],
+    related: ["publish-useful-content", "independent-astro-saas-deployment"],
     aliases: ["choosing-a-content-home"],
     cta: { label: "Open the application", target: "/" },
     body: `## Assign one owner and one URL
@@ -227,5 +227,112 @@ If Ghost is unavailable or returns an incomplete snapshot, publication fails bef
 ## Automate only after the manual flow works
 
 The optional content-trigger Worker accepts signed Ghost events and starts a guarded GitHub rebuild. Configure it separately and verify the signed delivery, workflow result and deployed revision. A webhook accepted by the trigger is not yet a published article. The repository's Ghost guide contains the exact variables, permissions and recovery procedure.`,
+  },
+  {
+    id: "independent-astro-saas-deployment",
+    slug: "deploy-astro-and-saas-independently",
+    title: "Deploy your Astro content site and SaaS app independently",
+    description:
+      "Create a Sextant product, build its two applications, configure separate Cloudflare origins, and verify each release with optional services kept optional.",
+    type: "tutorial",
+    status: "published",
+    author: { name: siteConfig.brand.name, type: "Organization" },
+    published: "2026-11-28",
+    updated: "2026-11-28",
+    sources: [
+      {
+        title: "Sextant: create an independent project",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/PROJECT-CREATION.md",
+      },
+      {
+        title: "Sextant: architecture and boundaries",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/ARCHITECTURE.md",
+      },
+      {
+        title: "Sextant: configure origins and GitHub deployment",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/LAUNCH-CONFIGURATION.md",
+      },
+    ],
+    related: [
+      "two-app-content-ownership",
+      "search-discovery-checklist",
+      "optional-ghost-publishing",
+    ],
+    body: `## Two applications, two release destinations
+
+Use Sextant when your public guides and signed-in product need different responsibilities. The Astro application owns article pages, site search and discovery files. The TanStack Start application owns accounts, billing and product workflows. Each has its own Cloudflare Worker and public hostname. Publishing a guide does not require an account database migration.
+
+| Reader task | Application | Configuration |
+| --- | --- | --- |
+| Read a guide or search public answers | \`apps/content\` | \`wrangler.toml\` and content build variables |
+| Sign in, manage an account or use a product tool | \`apps/saas\` | \`wrangler.jsonc\` and Worker secrets |
+| Change shared branding or SEO helpers | \`packages/site-config\` or \`packages/seo\` | Rebuild every consuming application |
+
+The apps share source packages and repository checks. Independent runtimes do not mean that deleting one app leaves every root command usable. Keep the workspace intact while deciding which applications to deploy.
+
+## Create a product you own
+
+Install Node 22.23.4 or newer, Git and the pinned pnpm 12.16.1. From an empty working directory, create a template checkout and a separate product:
+
+\`\`\`bash
+git clone https://github.com/AllureCurtain/sextant.git sextant-template
+cd sextant-template
+pnpm install --frozen-lockfile
+pnpm project:create --target ../my-product --name my-product --brand "My Product" --yes
+cd ../my-product
+pnpm dev:saas
+\`\`\`
+
+Open \`http://localhost:3000\`. In a second terminal, enter the generated \`my-product\` directory and run \`pnpm dev:content\`; the content site opens at \`http://localhost:4321\`.
+
+The creation command installs dependencies, creates a fresh local authentication secret and migrates local D1. No Cloudflare account is required for this local path. Local email uses a test provider. Creating a project does not activate paid services or prove real email delivery. The generated \`sextant.project.json\` records its template origin; keep it for reviewed updates and launch configuration.
+
+## Verify the applications separately
+
+Run these commands from the generated product after stopping development previews:
+
+\`\`\`bash
+pnpm build:content
+pnpm build:saas
+pnpm check:boundaries
+\`\`\`
+
+The content build validates the published inventory, links and discovery outputs before building Pagefind. Its default placeholder origin deliberately produces noindex pages and empty discovery lists. That is expected for a local preview, not a public launch configuration.
+
+The SaaS build produces the application Worker. D1 is the default database path. PostgreSQL is an optional alternative with separate schemas, migrations and a hosted Hyperdrive binding. Selecting PostgreSQL does not move existing accounts or balances from D1; plan data migration separately. The content build does not need either database.
+
+## Give each application its own origin
+
+For example, use \`https://app.example.com\` for the product and \`https://guides.example.com\` for articles, replacing both with hostnames you control. The content build needs \`PUBLIC_SITE_URL\` set to its own origin and \`PUBLIC_SAAS_SITE_URL\` set to the product origin. The SaaS Worker's \`PUBLIC_SITE_URL\` is its own origin. These values control different applications; do not copy one value into every field.
+
+Complete the repository's [deployment setup](https://github.com/AllureCurtain/sextant/blob/main/docs/development.md) with your Cloudflare account and dedicated resources. The guided setup configures Worker names and bindings. Give the generated product its own GitHub repository and origin. Then run a launch preview from the template checkout:
+
+\`\`\`bash
+pnpm project:launch --target ../my-product --repo YOUR_OWNER/my-product --saas-url https://app.example.com --content-url https://guides.example.com --account-id YOUR_ACCOUNT_ID --custom-domains
+\`\`\`
+
+This command requires the generated project manifest, matching GitHub origin and configured resource bindings. It previews configuration; it does not deploy a Worker or claim a hostname. Follow the [launch configuration steps](https://github.com/AllureCurtain/sextant/blob/main/docs/LAUNCH-CONFIGURATION.md) to review local writes, GitHub variables and secrets, and the separate deployment enable step. GitHub supplies the content origins to its build. For a manual build, explicitly set the two content variables in your shell as documented there.
+
+Keep runtime credentials in the intended Worker's secrets. Browser values beginning with \`PUBLIC_\` or \`VITE_\` are public. An authentication or payment secret must never use either prefix.
+
+## Release and inspect both destinations
+
+After production builds with the intended origins, \`pnpm deploy:content\` deploys the content Worker and \`pnpm deploy:saas\` deploys the product Worker using their respective configurations. Review the configured account, bindings and Worker names before invoking them. The repository's main CI still checks both applications before its deployment job; separate manual commands do not bypass those release checks.
+
+Confirm that both HTTPS homepages return the intended application. On the content host, inspect a guide, its canonical URL, \`/sitemap.xml\`, \`/rss.xml\`, \`/llms.txt\` and search. On the product host, inspect \`/api/health\` and then test the actual enabled sign-in, recovery and payment callback flows. A healthy homepage does not prove that provider callbacks use the new hostname.
+
+Run a bounded public diagnostic from your checkout:
+
+\`\`\`bash
+pnpm audit:discovery https://app.example.com/ https://guides.example.com/ --output .sextant.local/discovery.json
+\`\`\`
+
+Replace the example origins before running it. A successful diagnostic checks access and metadata; search indexing and AI citations still require separate observations. Use the [search discovery checklist](/guides/search-discovery-checklist/) for those steps.
+
+## Add services when their responsibility is needed
+
+Local Markdown works without Ghost. Enable [Ghost publishing](/guides/optional-ghost-publishing/) when editors need a separate writing interface; the public frontend remains Astro. PostHog is optional consent-controlled browser analytics. Chatwoot is optional visitor support chat. Neither is a content database or a prerequisite for deploying the two apps.
+
+Start with the services your product needs and verify each real provider independently. This guide describes the template's deployment path, not a promise of search rankings, AI recommendations or customer results.`,
   },
 ];

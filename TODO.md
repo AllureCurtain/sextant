@@ -154,3 +154,10 @@ Completion of #183 takes effect when its PR merges.
 Completion of #185 takes effect when PR #186 merges. The manual audit and optional
 operator workbench are implemented; provider login/extension collection and real
 search outcomes remain separate in `docs/DISCOVERY-ACCEPTANCE.md`.
+
+| 96 | Review inherited Astro/SVGO SAX license compatibility (#187) | open |
+| 97 | Publish the independent Astro and SaaS deployment guide (#188) | done |
+
+Completion of #188 takes effect when its PR merges. The published guide and its
+fresh-project validation are recorded in `docs/DISCOVERY-ACCEPTANCE.md`; provider
+retrieval and indexing remain explicit external checks.
