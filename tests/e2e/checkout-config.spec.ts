@@ -2,6 +2,11 @@ import { expect, test } from "@playwright/test";
 import { capabilities } from "../../packages/site-config/src/index";
 import { commerce } from "../../apps/saas/src/config/commerce";
 
+test.afterEach(async ({ page }) => {
+  // Let configuration handlers finish before the browser context is torn down.
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 for (const mode of ["unconfigured", "missing-prices", "configured"]) {
   test(`pricing availability: ${mode} preserves free signup and gates purchases`, async ({
     page,

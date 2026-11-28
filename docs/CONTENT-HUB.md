@@ -94,5 +94,19 @@ screenshots and their overflow, contrast and image-loading diagnostics. Evidence
 and the independent visual review are recorded in the project progress note;
 process screenshots remain in the ignored local task directory.
 
+Local acceptance passed 419 unit tests across 79 files, both app builds, content
+and Ghost lifecycle suites, 107 canonical-page checks and seven consent/handoff
+browser tests. Full browser regression passed 54 tests, with 23 optional-mode
+cases explicitly skipped. It also exposed an existing checkout-test teardown
+race; waiting for its in-flight route handlers fixed the failure without hiding
+errors. Format, lint, type and import-boundary checks passed (two pre-existing
+SaaS lint warnings remain).
+
+Independent visual review scored the initial accepted direction 8/10 without
+blocking findings. Its three follow-ups were applied: larger cover labels,
+a 700px article column and a concrete newsletter heading. Final desktop/mobile
+screenshots passed console, overflow and broken-image diagnostics. No new score
+was assigned after those changes.
+
 These are implementation checks. Search Console verification, observed indexing,
-rankings and AI citations require separate records for the final deployment.
+rankings and AI citations use the separate dated record in [SEO/GEO](SEO-GEO.md).
