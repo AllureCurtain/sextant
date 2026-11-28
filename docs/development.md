@@ -299,6 +299,12 @@ pnpm test:integration  # isolated real workerd/D1/R2/KV, HTTP routes and cookies
 pnpm test:e2e          # isolated Worker + both apps, complete Playwright suite
 ```
 
+Generation ban acceptance polls persisted terminal status for at most ten seconds.
+The local queue batches for up to one second before inference and database writes,
+so the default one-second assertion deadline can expire while valid work is still
+queued. This wait remains bounded and preserves the inference-count, permission,
+credit, usage and cleanup assertions on both D1 and PostgreSQL.
+
 Setup writes non-secret resource manifests and generated Wrangler configurations
 to the primary checkout's `.sextant.local/staging/`. It is safe to run again.
 Set the two staging URLs before setup; use the account's workers.dev subdomain.

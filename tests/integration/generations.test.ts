@@ -134,6 +134,8 @@ test.each(["permanent", "temporary", "expired"])(
     await expect
       .poll(
         async () => (await sql(`SELECT status FROM generation_task WHERE id='${id}'`))[0].status,
+        // Queue batching alone can take one second before inference and database settlement.
+        { timeout: 10_000 },
       )
       .toBe(ban === "expired" ? "succeeded" : "failed");
     await maintenance();
