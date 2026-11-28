@@ -932,3 +932,16 @@ imports into those exemptions. Allow only the three existing reviewed TanStack
 server-function bridges. The guard is dependency policy, not a bundle/security
 proof; preserve both builds and runtime/browser acceptance. Generated product CI
 retains the same guard. Route composition/parity work remains separate.
+
+## 2026-11-28 — Exact-host project Custom Domains (#179)
+
+Use `sextant.785777.xyz` for the public template application and
+`guides.sextant.785777.xyz` for the independent content hub. Keep complete project
+identity rather than introducing an ambiguous abbreviation. Cloudflare Workers
+Custom Domains manage exact-host DNS and TLS, including deeper subdomains, without
+adding a reverse proxy or changing the root zone's other services.
+
+Keep each application's canonical origin distinct and align content build inputs
+with GitHub variables. Preserve workers.dev access for recovery while emitting
+custom-domain canonicals; alias requests do not broaden authentication trust.
+Provider activation and real search outcomes remain separate acceptance.

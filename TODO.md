@@ -140,3 +140,8 @@ Completion of #172, #173 and #176 takes effect when each associated PR merges.
 The import guard and violating fixtures are documented in `docs/ARCHITECTURE.md`;
 content conventions and editorial review are in `docs/CONTENT-PUBLISHING.md` and
 `docs/CONTENT-REVIEW.md`.
+
+| 92 | Configure project custom domains and canonical origins (#179) | done |
+| 93 | Reusable content hub, reading and discovery improvements (#180) | planned |
+
+Completion of #179 takes effect when its PR merges and the custom-domain deployment is verified.

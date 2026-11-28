@@ -1522,3 +1522,30 @@ It reads source and TypeScript configuration without building or contacting any
 service. Template CI and generated-product CI run it alongside lint/typecheck;
 `pnpm test` contains intentionally violating fixtures. See the exact allowed
 [import directions and exceptions](ARCHITECTURE.md#enforced-import-directions).
+
+## Sextant public demo domains
+
+The maintained template demo uses `https://sextant.785777.xyz` for the SaaS app
+and `https://guides.sextant.785777.xyz` for the independent content site. Both are
+exact-host Workers Custom Domains; Cloudflare manages their DNS and certificates,
+including the deeper content hostname. The parent domain and unrelated records
+are not part of this deployment.
+
+The SaaS origin is declared in its Wrangler `PUBLIC_SITE_URL`. GitHub repository
+variables `SAAS_SITE_URL` and `CONTENT_SITE_URL` match these two origins and feed
+content canonical/product links. The existing workers.dev hosts remain available
+as recovery aliases; Custom Domains do not automatically redirect them.
+Public metadata points to the custom domains. Use the canonical app hostname for
+authentication and provider callback configuration. Existing cookies do not migrate
+between hosts. Never relax trusted-origin checks to make an old alias work.
+
+Before enabling Google/GitHub OAuth or Stripe on the public demo, configure their
+callbacks and webhook endpoints for the canonical app origin and perform the
+provider-specific acceptance. Custom-domain availability does not establish
+provider activation, search indexing or rankings. Optional providers remain opt-in.
+
+When adopting the template, run the project creation/setup/launch workflow to
+replace these demo identities with your own. Do not deploy a manual clone with
+the maintained demo's routes or resource IDs. For rollback, restore the prior
+origins through a reviewed PR and matching GitHub variables; retain DNS until
+the replacement deployment is verified. See [launch configuration](LAUNCH-CONFIGURATION.md).

@@ -4,6 +4,8 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./src/server-entry.ts",
+  "workers_dev": true,
+  "routes": [{ "pattern": "sextant.785777.xyz", "custom_domain": true }],
   // Retain safe application records for lookup by request id. Automatic request
   // records can contain credential-bearing paths; keep them disabled.
   "observability": {
@@ -117,6 +119,6 @@
     // Public URL of this deployment, used for auth callbacks and email links.
     // First-deploy setup uses your requested project and account subdomain.
     // For local dev, .dev.vars overrides this with localhost.
-    "PUBLIC_SITE_URL": "https://sextant-saas.alluresocina.workers.dev",
+    "PUBLIC_SITE_URL": "https://sextant.785777.xyz",
   },
 }
