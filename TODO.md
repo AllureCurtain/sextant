@@ -143,6 +143,8 @@ content conventions and editorial review are in `docs/CONTENT-PUBLISHING.md` and
 
 | 92 | Configure project custom domains and canonical origins (#179) | done |
 | 93 | Reusable content hub, reading experience and discovery (#180) | done |
+| 94 | Bound generation ban acceptance waits beyond queue batching (#183) | done |
 
 Custom-domain deployment #179 is verified on both HTTPS origins.
 Completion of #180 takes effect when its PR merges.
+Completion of #183 takes effect when its PR merges.
