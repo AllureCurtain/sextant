@@ -159,3 +159,30 @@ scoped firewall exception;
 recheck indexing and search queries after reporting data becomes available.
 Repeat the fixed natural-discovery set on a later date under recorded conditions. No outcome is marked
 successful merely because a tool is installed or a sitemap was submitted.
+
+## Core guide review (#190)
+
+The November 28 editorial pass reviews five first-party priority pages and
+expands the search-discovery and optional-Ghost guides without changing their
+URLs. Search instructions were checked against Google's current Search, Sitemaps,
+URL Inspection and recrawl documentation. Ghost instructions were checked against
+its Content API documentation and Sextant's build adapter and lifecycle behavior.
+The [editorial record](CONTENT-REVIEW.md#first-party-core-page-review-190) keeps
+per-page decisions and unresolved limits, including the separate license issue.
+
+Validation passed: formatting, lint (two existing SaaS warnings, no errors),
+workspace typechecking, import boundaries, all 462 unit tests, the content build,
+and the local-content and Ghost lifecycle suites. The public-origin build retains
+108 discoverable URLs, with valid metadata, links, RSS and Pagefind output.
+
+Browser reading checks used 1440px desktop and 390px mobile widths. The expanded
+search diagnosis was changed from a cramped three-column table to readable
+status paragraphs after the mobile check. Both guides retain working mobile
+outlines, valid anchors and no page-wide horizontal overflow; long code lines
+scroll inside their code blocks. Pagefind finds both expanded guides and their
+new sections. The Ghost tests use controlled fixtures; this change does not
+repeat hosted provider acceptance or claim that an adopter's instance is ready.
+
+Follow-up is operator-run; no recurring scheduler is required by the template or
+this editorial change. Actual Google indexing and AI citation remain external
+observations, not outcomes of an editorial build.

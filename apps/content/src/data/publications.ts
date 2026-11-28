@@ -98,7 +98,7 @@ Public guide pages contain no authentication or billing imports. A content deplo
     slug: "search-discovery-checklist",
     title: "Get your first useful pages ready for search",
     description:
-      "A launch checklist for crawlable pages, Search Console and measuring discovery without confusing a successful build with search visibility.",
+      "Check search eligibility, submit your sitemap and interpret Search Console results, with a practical follow-up routine and clear limits for AI discovery.",
     type: "tutorial",
     status: "published",
     author: { name: siteConfig.brand.name, type: "Organization" },
@@ -112,6 +112,26 @@ Public guide pages contain no authentication or billing imports. A content deplo
       {
         title: "Google: SEO starter guide",
         url: "https://developers.google.com/search/docs/fundamentals/seo-starter-guide",
+      },
+      {
+        title: "Google: how Search works",
+        url: "https://developers.google.com/search/docs/fundamentals/how-search-works",
+      },
+      {
+        title: "Google: Search Essentials and free search inclusion",
+        url: "https://developers.google.com/search/docs/essentials",
+      },
+      {
+        title: "Google: request recrawling and its limits",
+        url: "https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl",
+      },
+      {
+        title: "Google Search Console: Sitemaps report",
+        url: "https://support.google.com/webmasters/answer/7451001?hl=en",
+      },
+      {
+        title: "Google Search Console: URL Inspection",
+        url: "https://support.google.com/webmasters/answer/9012289?hl=en",
       },
       {
         title: "Google: AI features and your website",
@@ -138,8 +158,14 @@ Public guide pages contain no authentication or billing imports. A content deplo
         url: "https://developers.cloudflare.com/bots/additional-configurations/block-ai-bots/",
       },
     ],
-    related: ["publish-useful-content", "two-app-content-ownership"],
-    body: `## Start with a real question
+    related: ["publish-useful-content", "independent-astro-saas-deployment"],
+    body: `## What search visibility costs
+
+Google does not charge for inclusion in its organic search results and does not accept payment to rank a page higher. Buying an ad is a separate way to get paid placement; it is not required for this checklist and does not purchase organic ranking. Your hosting, domain and editorial work can still have costs.
+
+This guide is for a maintainer launching their own Sextant product. Start with the product homepage, content homepage and two or three tutorials that answer real adoption questions. The template's sample-page count is not a target for Google to index. You can carry out the initial checks with Search Console and the repository's existing diagnostic; another SEO or GEO subscription is not a prerequisite.
+
+## Start with a real question
 
 Choose a task your intended customer already needs to complete. Write a guide that explains the inputs, steps, result and limitations. Keep important answers in visible text, with a clear author and sources readers can check. Replace template examples with material relevant to your product before treating them as an acquisition strategy.
 
@@ -163,9 +189,37 @@ Google-Extended needs a separate decision: its current robots token controls fut
 
 ## Verify ownership and submit the sitemap
 
-Add the intended property in Google Search Console. Follow its ownership-verification instructions; a domain property normally uses a DNS record, while a URL-prefix property offers methods for that specific URL scope. Add the exact verification value provided by Google, then submit the sitemap for each independently hosted site.
+Use this sequence after deploying both applications with their intended origins:
 
-Inspect a few important URLs. Distinguish a successful live test from a page already in Google's index. If the report explains an exclusion, fix that cause and inspect again. Sitemap submission is a discovery hint, not a guarantee that every page will be indexed or ranked.
+1. Add a property in Google Search Console. A domain property normally uses a DNS verification record and covers that domain and its subdomains; a URL-prefix property covers only its matching prefix. Follow the exact scope and verification value Google provides. Verification establishes control, not search visibility.
+2. In the selected property's Sitemaps report, submit the complete sitemap URL for each site, such as https://product.example.com/sitemap.xml and https://guides.example.com/sitemap.xml. Replace these examples with your own hosts and ensure both are covered by the property you selected.
+3. Open each sitemap's details and record its status, last read, discovered pages and any error. A submission row proves that the URL was submitted. Success means Google fetched and read it without errors; Has errors means it was only partially processed, so inspect the details. Discovered pages are parsed URLs, not an indexed-page count.
+4. Paste a priority article's exact canonical URL into URL Inspection. Save the indexed-version result, last crawl and Google-selected canonical when available. Use Test live URL to diagnose current access; that result does not update or prove the indexed-version result.
+5. If the page should be indexed and the current checks allow it, use Request indexing for that priority URL. Save the actual success confirmation or error text. A button offering to submit again is not a success receipt. Even a confirmed request does not guarantee indexing.
+
+For a two-app launch, the [independent deployment guide](/guides/deploy-astro-and-saas-independently/) explains which origin belongs to each app. Check the intended public hostname throughout this sequence, rather than a local preview or an old deployment alias.
+
+## Respond to the result you actually observe
+
+**Sitemap: Couldn't fetch.** Open the detail error. Check that exact URL, its response, robots policy and any matching CDN event. Fix an evidenced cause, then resubmit. This status alone does not identify a firewall problem or establish that the whole site is blocked.
+
+**Sitemap: Success.** Compare discovered URLs with the intended published inventory, then inspect the priority pages separately. Successfully parsed URLs still need their own crawling and indexing checks.
+
+**URL unknown, or discovered but not indexed.** Check links from the homepage and other relevant pages, sitemap status and crawl details. Allow time for discovery; repeatedly submitting the same URL does not speed it up.
+
+**Crawled but not indexed.** Review the specific report, unique reader value, overlap with other pages and canonical choice. Improve a weak or duplicate answer when the evidence supports it. Arbitrary extra text or a domain change is not a diagnosis.
+
+**noindex or a different canonical.** Decide whether the exclusion is intentional. If it is not, correct publication settings, duplicate ownership or conflicting internal links. Keep intentional previews and duplicate copies out of the index.
+
+**Live test passes but request submission fails.** Save the time, exact URL and submission error. Retry later within the platform's limits, and retain the successful live-test evidence separately. This does not establish that a normal Googlebot crawl occurred or that the request entered a queue.
+
+A live test is a current retrieval diagnostic, while the index report describes Google's stored version. A search for your domain or brand is useful supporting evidence, but absence from one result page is not a complete index audit.
+
+## Keep a small follow-up record
+
+For a new launch, check the same priority pages on the next day, then adjust the cadence to meaningful changes. There is no need to refresh the reports every few minutes. Record the observation date, property, URL, sitemap status, indexed-version result, last crawl, canonical, live-test result if used, request confirmation or error, and the next action. Keep private account details out of a public issue.
+
+Google says a requested crawl can take days to weeks and may still not lead to inclusion. Repeating a request for the same URL does not make crawling faster. If a submission error persists across checks, collect the exact error and current retrieval evidence for a support report instead of guessing at a fix or repeatedly changing access rules.
 
 ## Measure before expanding
 
@@ -182,7 +236,7 @@ Search Console reports Google AI feature traffic within overall Web search perfo
     slug: "optional-ghost-publishing",
     title: "Write in Ghost. Publish with your own frontend.",
     description:
-      "Use Ghost as an optional writing workspace while Sextant handles the public guide pages, navigation and discovery files.",
+      "Configure an optional Ghost Content API source, publish a first public post, and verify edits, redirects and recovery in the Astro frontend.",
     type: "use-case",
     status: "published",
     author: { name: siteConfig.brand.name, type: "Organization" },
@@ -199,18 +253,47 @@ Search Console reports Google AI feature traffic within overall Web search perfo
         url: "https://github.com/AllureCurtain/sextant/blob/main/docs/GHOST.md",
       },
     ],
-    related: ["two-app-content-ownership", "publish-useful-content"],
+    related: ["two-app-content-ownership", "search-discovery-checklist"],
     body: `## Decide where writing happens
 
 Sextant works with local content out of the box. Choose Ghost when editors need a separate writing and publishing interface. The public site continues to use the same article layout, navigation and search; installing a CMS does not require changing the reader's experience.
 
 Ghost is a separately operated service. Sextant imports its public posts, not its administration screens, memberships, billing or newsletter delivery. A support widget such as Chatwoot is another optional service with a different responsibility: conversations with visitors.
 
-## Choose the content source
+## Configure a first public post
 
-Set CONTENT_SOURCE to local, ghost or both in the content build environment. Ghost mode additionally needs GHOST_URL and GHOST_CONTENT_API_KEY from a custom Content API integration. Keep these build values out of browser-visible configuration, and never substitute an Admin API key.
+Use a separately operated Ghost instance that you control and a Sextant checkout with dependencies installed. In Ghost, create a custom integration and obtain its Content API key. Do not use its Admin API key. Create a short test post with a distinct slug such as ghost-first-guide, an author and a descriptive excerpt; set its visibility to public and publish it. A draft or members-only post will not enter this public import.
 
-The combined mode validates local and remote posts together. Duplicate URLs or identifiers fail the build. Start with a test post, inspect the imported title, dates, author, cover and sources, and confirm that the final canonical points to your public content site.
+Create or edit the ignored \`apps/content/.env.local\` file, preserving any existing settings. Replace all three example hosts and the key placeholder before building:
+
+\`\`\`dotenv
+CONTENT_SOURCE=both
+GHOST_URL=https://cms.example.com
+GHOST_CONTENT_API_KEY=replace-with-your-content-api-key
+GHOST_ALLOW_EMPTY=false
+PUBLIC_SITE_URL=https://guides.example.com
+PUBLIC_SAAS_SITE_URL=https://app.example.com
+PUBLIC_NO_INDEX=true
+\`\`\`
+
+Use \`local\` for repository-authored guides only, \`ghost\` for imported guides only, or \`both\` to combine them. The example retains the local guides so you can compare the imported post in the same frontend. These are content build settings, not SaaS Worker secrets. Keep the Content API key out of browser-prefixed variables, version control and shared logs.
+
+The example deliberately keeps a public test deployment out of search. Noindex is not authentication; use only material already intended to be public. Before a production publication, use the real origins and set \`PUBLIC_NO_INDEX=false\`. With noindex enabled, empty discovery lists are expected even when the public post renders.
+
+## Build and inspect the first import
+
+Run these commands from the repository root, one at a time:
+
+\`\`\`bash
+pnpm build:content
+pnpm dev:content
+\`\`\`
+
+The first command fetches and validates the snapshot, builds the pages and creates the local search index. The second opens a development server; visit \`http://localhost:4321/guides/ghost-first-guide/\`, replacing the slug if necessary. Stop the development server when finished. This local check does not deploy the post or verify the production search index.
+
+Check the imported title, excerpt, author, dates, cover and rendered body. Unsupported scripts, forms and embeds are removed; rewrite any essential embed as readable content. A conflicting remote canonical, duplicate local/remote slug or broken local link fails validation instead of silently publishing a competing page. Clear a conflicting canonical in Ghost or set it to the final Sextant guide URL before retrying.
+
+After building and deploying to the intended public host with noindex disabled, verify the final canonical, article text and image access. Find the post in \`/sitemap.xml\`, \`/rss.xml\`, \`/llms.txt\` and the site's search results. These checks establish publication and discovery output, not Google indexing. The [search discovery checklist](/guides/search-discovery-checklist/) covers that separate follow-up.
 
 ## Keep one public home for each article
 
@@ -218,15 +301,34 @@ Ghost's editor and your content frontend serve different audiences. Preview draf
 
 Review the default source link, which identifies where the imported post came from. Add references supporting the article's claims when appropriate. A CMS origin is provenance, not evidence for every statement in the article.
 
-## Test publication and recovery
+## Test edits, renames and recovery
 
-Build once after publishing a public test post, then repeat after an edit, slug change and withdrawal. Record the deployed URL and verify its presence or absence in search, the sitemap and RSS. A renamed post needs an explicit alias in ghost-overrides.ts to retain its old Sextant URL.
+Use a disposable public test post for the lifecycle checks, and keep a record of its immutable Ghost ID and deployed URL:
 
-If Ghost is unavailable or returns an incomplete snapshot, publication fails before deployment. The running site stays on its last successful deployment. Keep the image host available: imported images remain on their original HTTPS host.
+| Change | Expected result after a successful build and deploy |
+| --- | --- |
+| Edit the body without changing the slug | The same URL shows the edited answer and the substantive update date. |
+| Rename the slug and retain its old slug as an alias | Both old URL shapes redirect to the new canonical; only the new URL remains in discovery. |
+| Unpublish the test post | Its page and aliases return 404, and it leaves search, RSS, sitemap and llms exports. Remove related links as part of withdrawal. |
+| Use an unreachable CMS in a disposable test build | The build fails; do not deploy its output. A previously successful live deployment remains available. |
+
+Before deploying a rename, add the old slug to \`apps/content/src/data/ghost-overrides.ts\`, keyed by the Ghost post's raw immutable ID, not its slug or the imported \`ghost-\` prefix. Merge with any existing metadata and preserve every prior alias. For example, after changing ghost-first-guide to ghost-updated-guide:
+
+\`\`\`ts
+export const ghostOverrides = {
+  "REPLACE_WITH_RAW_GHOST_POST_ID": {
+    aliases: ["ghost-first-guide"],
+  },
+};
+\`\`\`
+
+Keep the published guide's identity stable. If withdrawing the last public Ghost post, an empty import is rejected by default; use \`GHOST_ALLOW_EMPTY=true\` only when that empty publication is intentional. Do not enable it to hide an API error or incomplete response. Restore disposable test settings before the next production build.
+
+If Ghost is unavailable or returns an incomplete snapshot, publication fails before deployment. The running site stays on its last successful deployment, but a failed build can clear local output. Fix the source and rebuild; do not treat the local build directory as a deployment backup. Keep the image host available because imported images remain on their original HTTPS host.
 
 ## Automate only after the manual flow works
 
-The optional content-trigger Worker accepts signed Ghost events and starts a guarded GitHub rebuild. Configure it separately and verify the signed delivery, workflow result and deployed revision. A webhook accepted by the trigger is not yet a published article. The repository's Ghost guide contains the exact variables, permissions and recovery procedure.`,
+The optional content-trigger Worker accepts signed Ghost events and starts a guarded GitHub rebuild. Configure it separately and verify the signed delivery, workflow result and deployed revision. A webhook accepted by the trigger is not yet a published article. The [repository Ghost guide](https://github.com/AllureCurtain/sextant/blob/main/docs/GHOST.md) contains the exact variables, permissions and recovery procedure. The GitHub content-production environment must receive the same source settings and its own Content API secret; an ignored local file is not uploaded to CI. Use the workflow's manual dispatch as a fallback, then confirm the deployed article before calling the publication complete.`,
   },
   {
     id: "independent-astro-saas-deployment",

@@ -161,3 +161,9 @@ search outcomes remain separate in `docs/DISCOVERY-ACCEPTANCE.md`.
 Completion of #188 takes effect when its PR merges. The published guide and its
 fresh-project validation are recorded in `docs/DISCOVERY-ACCEPTANCE.md`; provider
 retrieval and indexing remain explicit external checks.
+
+| 98 | Make core search and Ghost guides actionable for first-time operators (#190) | done |
+
+Completion of #190 takes effect when its PR merges. Core-page editorial decisions
+and controlled validation are recorded in `docs/CONTENT-REVIEW.md` and
+`docs/DISCOVERY-ACCEPTANCE.md`; external indexing and citation remain separate.
