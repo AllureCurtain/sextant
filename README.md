@@ -9,13 +9,13 @@ with Astro. Deploy each app to its own Cloudflare Worker from one TypeScript mon
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [Create a project](#quickstart) · [Documentation](docs/README.md) ·
-[SaaS demo](https://sextant-saas.alluresocina.workers.dev) ·
-[Content demo](https://sextant-content.alluresocina.workers.dev) ·
+[SaaS demo](https://sextant.785777.xyz) ·
+[Content demo](https://guides.sextant.785777.xyz) ·
 [Contribute](CONTRIBUTING.md)
 
-| SaaS app                                                                                                                                       | Content site                                                                                                                                      |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [![SaaS landing page with product navigation and signup actions](docs/assets/saas-preview.png)](https://sextant-saas.alluresocina.workers.dev) | [![Content homepage with topic navigation, guides and search](docs/assets/content-preview.png)](https://sextant-content.alluresocina.workers.dev) |
+| SaaS app                                                                                                                    | Content site                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [![SaaS landing page with product navigation and signup actions](docs/assets/saas-preview.png)](https://sextant.785777.xyz) | [![Content homepage with topic navigation, guides and search](docs/assets/content-preview.png)](https://guides.sextant.785777.xyz) |
 
 Screenshots show the public template demos, captured on November 27, 2026. Dashboard
 figures in the landing illustration are sample data. The demos are shared previews;

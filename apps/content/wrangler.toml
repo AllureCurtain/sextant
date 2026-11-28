@@ -1,6 +1,11 @@
 name = "sextant-content"
 compatibility_date = "2025-09-02"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[[routes]]
+pattern = "guides.sextant.785777.xyz"
+custom_domain = true
 
 [assets]
 html_handling = "force-trailing-slash"
