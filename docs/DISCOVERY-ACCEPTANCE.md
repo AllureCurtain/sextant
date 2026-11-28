@@ -186,3 +186,40 @@ repeat hosted provider acceptance or claim that an adopter's instance is ready.
 Follow-up is operator-run; no recurring scheduler is required by the template or
 this editorial change. Actual Google indexing and AI citation remain external
 observations, not outcomes of an editorial build.
+
+## Manual follow-up after content review (#194, November 28, 2026)
+
+The five priority URLs (product home, content home, search checklist, Ghost guide
+and independent-deployment guide) still report "URL is not on Google" and
+"URL is unknown to Google". No referring sitemap or last crawl is reported.
+Both sitemap submissions still report "Couldn't fetch" and zero discovered
+pages. These are observed platform outcomes; a readable public response or
+earlier successful live URL test does not supersede them. No repeated sitemap
+submission, indexing-success claim or unverified firewall change was made.
+
+A new manual Perplexity sample completed all ten fixed questions in separate
+signed-in conversations, using the Free plan and Search mode with English
+questions and the documented search/citation prefix. The UI did not display a
+model identity. All ten returned substantive answers and populated source panels.
+The [sanitized observation ledger](DISCOVERY-SAMPLE-2026-11-28.json) records
+timestamps and outcomes: 0/10 Sextant mentions, 0/10 product/content citations
+and 0/10 repository citations. Full answers, inline links and source panels are
+retained privately. A search-result/source-panel URL is not automatically a
+body citation; neither surface contained the project in this sample.
+
+A separate direct-URL diagnostic asked Perplexity to read the search checklist
+and report the exact title and three headings. It explicitly reported a fetch
+failure and declined to infer the body. Echoing the requested URL is not a
+verified citation. This diagnostic is excluded from the natural-discovery
+denominator. These observations cannot be compared causally with the earlier
+signed-out ChatGPT sample or the single BeatGEO collection: provider, login and
+collection conditions differ.
+
+Implementation and editorial work (#187, #192, #193) address factual accuracy,
+license declarations, stable legacy redirects and practical database adoption.
+They do not establish search rankings or AI recommendations. Keep #194 open for
+actual successful sitemap processing, core-page indexing and article-body
+retrieval. Review again when the platform reports a changed state or during the
+next manual maintenance session; no scheduler or persistent local monitor is
+required. Preserve failed observations instead of repeatedly asking until a
+favorable answer appears.

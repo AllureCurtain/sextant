@@ -169,3 +169,5 @@ and controlled validation are recorded in `docs/CONTENT-REVIEW.md` and
 `docs/DISCOVERY-ACCEPTANCE.md`; external indexing and citation remain separate.
 
 | 99 | Correct public database, authentication and billing claims (#192) | done |
+
+| 101 | Verify manual Google and AI discovery outcomes after content review (#194) | external pending |
