@@ -238,3 +238,8 @@ one persisted signup credit grant. The isolated PostgreSQL integration command
 passed 98 tests with 11 existing configuration-dependent skips. The combined
 content change has 29 canonical pages and 81 preserved aliases; counts describe
 the publication inventory, not search indexing.
+
+A direct Google `site:sextant.785777.xyz` query returned no matching results.
+An exact repository-name query did not expose the project in the visible organic
+results. These search samples supplement Search Console; they are not complete
+index inventories and do not prove permanent absence from every search result.
