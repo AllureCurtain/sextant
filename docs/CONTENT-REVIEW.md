@@ -134,3 +134,14 @@ connection requirements and the absence of automatic cross-engine migration.
 
 The older core-page review above is a dated record; its legacy-count and license
 limitations are superseded only by the separate #193 and #187 acceptance records.
+
+## Template adoption and selection review (#201)
+
+Replace the homepage's demo-first adoption path and placeholder testimonials with
+creation/source actions and sourced selection facts. Clarify demo pricing, optional
+services, platform dependence and operational responsibility across the homepage,
+About, metadata and guidebook. Publish one fit/limitations guide with fixed-revision
+sources; retain the existing database, deployment and Ghost guides and their URLs.
+See [the selection review](TEMPLATE-SELECTION-REVIEW.md) for the claim map, external
+tool limitations, prompt cohort and validation status. This supersedes the earlier
+homepage presentation decision, not the separate search/AI outcome records.

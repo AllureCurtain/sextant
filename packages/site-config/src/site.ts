@@ -5,16 +5,16 @@ export const siteConfig = defineSiteConfig({
   homepage: "template",
   brand: {
     name: "Sextant",
-    tagline: "Cloudflare-native outbound site template",
+    tagline: "Open-source SaaS and content template for Cloudflare",
     logoLight: null,
     logoDark: null,
   },
   appearance: { defaultTheme: "system" },
   seo: {
     saasDescription:
-      "Cloudflare-native SaaS starter: auth, Stripe billing, usage credits, API keys, and file storage wired up on Workers + D1 + R2.",
+      "MIT-licensed Cloudflare SaaS template with independent TanStack Start and Astro apps, D1 or PostgreSQL, and optional Ghost, PostHog and Chatwoot.",
     contentDescription:
-      "Practical guides to publishing, search discovery and launching a product with Sextant.",
+      "Choose and adopt Sextant, the open-source Cloudflare SaaS template. Guides to independent deployment, databases, optional publishing and search discovery.",
     saasImage: "/og-image.png",
     contentImage: "/og-image.png",
     saasIcon: null,
@@ -30,8 +30,9 @@ export const siteConfig = defineSiteConfig({
   blog: { enabled: true, pageSize: 2 },
   content: {
     title: "The Sextant guidebook",
-    description: "Practical ideas for building, publishing and growing your product.",
-    featuredId: "publish-useful-content",
+    description:
+      "Choose the template, create your project and deploy your SaaS app and content site independently.",
+    featuredId: "choose-sextant",
   },
   navigation: {
     public: [

@@ -1,9 +1,16 @@
 import { productJsonLd } from "@sextant/seo";
 import { siteConfig, capabilities, pageCapability } from "@sextant/site-config";
+import { isTemplateSite } from "./site-mode";
 
 export const publicPages = [
   ["/", siteConfig.brand.name, siteConfig.seo.saasDescription],
-  ["/pricing", "Pricing", "Compare the template's free plan, subscription and credit pack."],
+  [
+    "/pricing",
+    "Pricing",
+    isTemplateSite
+      ? "Explore the demo app's plans and credits. The MIT-licensed template does not require a purchase."
+      : "Compare available plans, included limits and billing options.",
+  ],
   ["/blog", "Blog", "English announcements and engineering notes from the template."],
   ["/waitlist", "Waitlist", "Register interest with the site owner without creating an account."],
   ["/roadmap", "Roadmap", "Explore a labeled example of a public product roadmap."],

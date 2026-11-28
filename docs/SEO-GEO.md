@@ -47,6 +47,13 @@ AI file in its [AI features guidance](https://developers.google.com/search/docs/
 
 ## Publish useful material
 
+For the reference template's adoption path, see the
+[selection review](TEMPLATE-SELECTION-REVIEW.md). It maps natural selection
+questions to implementation evidence and uses external diagnostic tools without
+adding template dependencies. Lexical/structural checks are manual-review inputs,
+not recommendation scores. Keep product adoption, demo registrations and AI
+answer observations separate.
+
 1. Choose a concrete reader problem and one durable URL. Prefer an original
    tutorial, comparison with explicit criteria, or a verified product workflow.
 2. Add a `draft` in `apps/content/src/data/publications.ts`: permanent ID, stable

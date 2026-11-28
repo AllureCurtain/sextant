@@ -1,6 +1,7 @@
-import { capabilities, siteConfig } from "@sextant/site-config";
+import { capabilities } from "@sextant/site-config";
 import { SIGNUP_CREDITS } from "#/config/entitlements";
 import { useHydrated } from "#/lib/use-hydrated";
+import { isTemplateSite } from "#/lib/site-mode";
 import { notFound, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check } from "lucide-react";
@@ -42,11 +43,11 @@ const PRICING_FAQ = [
     q: "What payment methods do you accept?",
     a: "Whatever Stripe Checkout supports for your account: cards, Apple Pay, Google Pay, and local payment methods. In test mode, use Stripe's 4242 test card — no real money moves.",
   },
-  ...(siteConfig.homepage === "template"
+  ...(isTemplateSite
     ? [
         {
           q: "Do I own the code?",
-          a: "Yes. Sextant is MIT licensed. Fork it, rename it, ship it as your own product — no attribution required, no licensing fees. Third-party dependencies keep their own permissive licenses; see THIRD_PARTY_NOTICES.md.",
+          a: "The template is MIT licensed and requires no purchase. Preserve the required license and copyright notices. Third-party dependencies and services retain their own terms; see LICENSE and THIRD_PARTY_NOTICES.md in the source repository.",
         },
       ]
     : []),
@@ -133,13 +134,23 @@ function Pricing() {
               {config?.paymentMode === "test" ? "Test mode — no real charges" : "Choose your plan"}
             </p>
             <h1 className="rise stagger-1 hb-ink-1 mt-6 text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
-              Simple, honest pricing
+              {isTemplateSite ? "Demo plans and credits" : "Simple, honest pricing"}
             </h1>
             <p className="rise stagger-2 hb-ink-2 mx-auto mt-4 max-w-xl text-base leading-relaxed sm:text-lg">
               {capabilities.credits
                 ? `Start free with ${SIGNUP_CREDITS} credits. Upgrade when you need more — or top up once with a credit pack.`
                 : "Choose the plan that fits your work."}
             </p>
+            {isTemplateSite && (
+              <p className="hb-ink-2 mx-auto mt-5 max-w-xl text-sm leading-relaxed">
+                These plans demonstrate the app's billing flow. They are not a price for the
+                open-source template. Hosting and configured providers have separate costs.{" "}
+                <Link to="/docs" className="underline underline-offset-4">
+                  Create your own project
+                </Link>
+                .
+              </p>
+            )}
           </div>
         </section>
 

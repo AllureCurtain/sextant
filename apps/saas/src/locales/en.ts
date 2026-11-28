@@ -16,16 +16,17 @@ export const en = {
   },
   home: {
     hero: {
-      badge: "Cloudflare-native SaaS starter",
-      titleA: "Ship your SaaS",
-      titleB: "on the edge.",
+      badge: "MIT-licensed Cloudflare SaaS template",
+      titleA: "Build your SaaS.",
+      titleB: "Publish your content.",
       subtitle:
-        "Sign up, subscribe, and consume credits. Auth, billing, AI playground, file storage, and database already wired up on Cloudflare Workers.",
-      getStarted: "Get started",
-      viewPricing: "View pricing",
-      haveAccount: "Already have an account?",
-      login: "Log in",
-      socialProof: "Open-source foundation for your next product",
+        "An open-source starter with a TanStack Start SaaS app and an Astro content site. Deploy each independently on Cloudflare Workers, with D1 or PostgreSQL for the app.",
+      getStarted: "Create your project",
+      viewSource: "View source on GitHub",
+      haveAccount: "Explore the hosted demo:",
+      login: "Demo log in",
+      socialProof:
+        "No template purchase required. Hosting and optional providers have their own costs.",
     },
   },
   common: {
