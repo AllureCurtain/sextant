@@ -1009,3 +1009,17 @@ Use primary-source links and dated topic reviews; publish the database adoption
 workflow as a distinct guide with reproducible local steps and explicit hosted
 and cross-engine migration limits. This is an editorial and URL change, not
 evidence of search indexing or AI citation.
+
+## 2026-11-28 — Distinguish template adoption from demo conversion (#201)
+
+Keep the existing full-template versus product-homepage decision and reuse it for
+public navigation, pricing context and About copy. Template actions lead to
+creation documentation and the configured source repository. Demo accounts and
+billing remain available with explicit labels; product-mode signup and pricing
+remain product actions. Replace placeholder testimonials with verifiable selection
+facts and publish one sourced fit/limitations guide through the existing inventory.
+
+Run optional external GEO tools in a separate operator environment, pinned to a
+reviewed revision. Their lexical/structural outputs guide manual review; they are
+not runtime dependencies, CI score targets or evidence of AI recommendations.
+Preserve the existing external-discovery baseline and its independent acceptance.

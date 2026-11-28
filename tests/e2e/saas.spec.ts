@@ -1,5 +1,68 @@
 import { expect, test } from "@playwright/test";
 
+test("template adoption and product signup have distinct public entry points", async ({
+  page,
+  request,
+}) => {
+  const { siteConfig, capabilities } = await import("../../packages/site-config/src/index");
+  const template = siteConfig.homepage !== "product" && Object.values(capabilities).every(Boolean);
+  const response = await request.get("/");
+  expect(response.status()).toBe(200);
+  const html = await response.text();
+  await page.goto("/");
+  if (template) {
+    // Inspect initial HTML as well as hydrated navigation: a crawler need not execute scripts.
+    expect(html).toContain("MIT-licensed Cloudflare SaaS template");
+    expect(html).toContain("Astro content site");
+    expect(html).toContain("D1 or PostgreSQL");
+    expect(html).not.toContain("Sample testimonial");
+    const create = page
+      .locator("main")
+      .getByRole("link", { name: "Create your project", exact: true })
+      .first();
+    await expect(create).toHaveAttribute("href", "/docs");
+    if (siteConfig.contact.github)
+      await expect(page.getByRole("link", { name: "View source on GitHub" })).toHaveAttribute(
+        "href",
+        siteConfig.contact.github,
+      );
+    await expect(
+      page.locator("main").getByRole("link", { name: "Try the demo", exact: true }).first(),
+    ).toHaveAttribute("href", "/signup");
+    await create.click();
+    await expect(page).toHaveURL(/\/docs\/?$/);
+    await expect(page.getByRole("heading", { name: "Quickstart", exact: true })).toBeVisible();
+  } else {
+    await expect(
+      page.locator("main").getByRole("link", { name: "Get started", exact: true }),
+    ).toHaveAttribute("href", "/signup");
+    await expect(page.getByRole("link", { name: "View source on GitHub" })).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu", exact: true }).click();
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(
+    menu.getByRole("link", { name: template ? "Create a project" : "Get started", exact: true }),
+  ).toHaveAttribute("href", template ? "/docs" : "/signup");
+  if (capabilities.billing) {
+    await page.goto("/pricing");
+    if (template) {
+      await expect(
+        page.getByRole("heading", { name: "Demo plans and credits", exact: true }),
+      ).toBeVisible();
+      await expect(page.locator("main")).toContainText("not a price for the open-source template");
+    } else {
+      await expect(
+        page.getByRole("heading", { name: "Simple, honest pricing", exact: true }),
+      ).toBeVisible();
+      await expect(page.locator("main")).not.toContainText(
+        "not a price for the open-source template",
+      );
+    }
+  }
+});
+
 test.describe("saas app", () => {
   test("landing page returns 200 and renders", async ({ page }) => {
     const response = await page.goto("/");

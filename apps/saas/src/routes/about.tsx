@@ -1,6 +1,7 @@
 import { siteConfig } from "@sextant/site-config";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "#/components/site-header";
+import { isTemplateSite } from "#/lib/site-mode";
 
 export const Route = createFileRoute("/about")({ component: About });
 
@@ -13,24 +14,70 @@ function About() {
         <h1 className="rise stagger-1 mt-3 text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl">
           About {siteConfig.brand.name}
         </h1>
-        <div className="mt-8 space-y-4 text-ink-2 leading-relaxed">
-          <p>
-            {siteConfig.brand.name} is a Cloudflare-native template for building outbound sites
-            fast. One repo, two decoupled apps, shared plumbing.
-          </p>
-          <p>
-            The content site is a generated GEO/content machine — every keyword becomes an overview
-            page and a Q&amp;A tuned for search engines and AI answers. The SaaS app is a working
-            tool with sign-up, login, Stripe billing, usage credits, and an admin console.
-          </p>
-          <p>
-            Both deploy independently to Cloudflare Workers. No servers to manage, no infrastructure
-            to babysit.
-          </p>
-          <p>
-            Built with TanStack Start, Astro, Tailwind CSS v4, and Drizzle ORM. Open source under
-            the MIT license.
-          </p>
+        <div className="mt-8 space-y-5 text-ink-2 leading-relaxed">
+          {isTemplateSite ? (
+            <>
+              <p>
+                {siteConfig.brand.name} is an MIT-licensed, open-source SaaS starter for Cloudflare
+                Workers. It combines an Astro public content site with a TanStack Start and Hono
+                SaaS app. The two applications share public configuration and deploy independently.
+              </p>
+              <h2 className="pt-5 text-xl font-semibold text-ink-1">When the template fits</h2>
+              <p>
+                Choose it when you want Cloudflare hosting, individual accounts, Stripe billing,
+                private files and a public content site with its own release cycle. The SaaS app
+                selects D1 or PostgreSQL for accounts and business data; the content app does not
+                import authentication or billing services.
+              </p>
+              <p>
+                Publish local content without a CMS, or configure external Ghost publishing. PostHog
+                analytics and Chatwoot support chat are optional. Enabling these services requires
+                their own accounts or instances; Sextant does not host them for you.
+              </p>
+              <h2 className="pt-5 text-xl font-semibold text-ink-1">Trade-offs to consider</h2>
+              <p>
+                This is a developer template, not a managed website service. You maintain two
+                application deployments, provider configuration, content and your own launch checks.
+                PostgreSQL support does not make the Cloudflare runtime portable, and switching
+                databases does not transfer existing data.
+              </p>
+              <p>
+                If you require Next.js on Vercel, built-in organization workspaces or seat-based
+                billing, choose a starter with those features or budget for additional development.
+                Search indexing and AI recommendations are external outcomes, not template features
+                that can be guaranteed.
+              </p>
+              <h2 className="pt-5 text-xl font-semibold text-ink-1">License and costs</h2>
+              <p>
+                No template purchase or demo subscription is required. Preserve the MIT license and
+                copyright notices, and review THIRD_PARTY_NOTICES.md for dependencies and recorded
+                exceptions. Your domain, hosting usage, email, payments and other enabled providers
+                have their own costs and terms.
+              </p>
+              <p>
+                <Link
+                  to="/docs"
+                  className="font-medium text-accent-700 underline underline-offset-4"
+                >
+                  Follow the project creation guide
+                </Link>
+                {siteConfig.contact.github && (
+                  <>
+                    {" or "}
+                    <a
+                      href={siteConfig.contact.github}
+                      className="font-medium text-accent-700 underline underline-offset-4"
+                    >
+                      inspect the source and dated acceptance records
+                    </a>
+                  </>
+                )}
+                . Verify your own configuration before launching.
+              </p>
+            </>
+          ) : (
+            <p>{siteConfig.seo.saasDescription}</p>
+          )}
         </div>
       </main>
     </div>

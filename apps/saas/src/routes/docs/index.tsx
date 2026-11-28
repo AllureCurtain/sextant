@@ -119,6 +119,14 @@ function DocsIndex() {
         blurb="From a clean clone to a deployed SaaS on Cloudflare Workers."
       />
 
+      <p className="mt-6 text-sm leading-relaxed text-ink-2">
+        Evaluate the template's architecture, optional services, costs and limitations in the{" "}
+        <Link to="/about" className="text-accent-700 underline underline-offset-4">
+          template overview
+        </Link>
+        . Creating your own project does not require a hosted demo account or subscription.
+      </p>
+
       {/* Quickstart */}
       <section className="mt-14">
         <SectionHeading id="quickstart">Quickstart</SectionHeading>

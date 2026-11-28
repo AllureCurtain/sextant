@@ -1,5 +1,5 @@
 import { ProductHome } from "#/components/product-home";
-import { capabilities, siteConfig, visibleSiteLinks } from "@sextant/site-config";
+import { siteConfig, visibleSiteLinks } from "@sextant/site-config";
 import { SocialLinks } from "#/components/social-links";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "#/components/site-header";
 import { useT } from "#/lib/i18n";
+import { isTemplateSite } from "#/lib/site-mode";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -78,30 +79,27 @@ const STACK = [
   "KV cache, rate limiting, analytics engine bindings",
 ];
 
-// SAMPLE placeholders — replace with real customer quotes before publishing.
-// These are deliberately generic and clearly marked so a fork never ships
-// fabricated testimonials that read as real users.
-const TESTIMONIALS = [
+const ADOPTION_FACTS = [
   {
-    quote:
-      "Replace this with a real quote from someone who shipped on the template — keep it specific to what they built.",
-    name: "Sample testimonial",
-    role: "Placeholder — swap in a real user",
-    initials: "S1",
+    title: "Independent releases",
+    description:
+      "Astro publishes public guides. TanStack Start runs accounts, billing and private tools. Each app has its own Worker, origin and release; shared changes still need coordinated testing.",
+    to: "/docs/deployment" as const,
+    label: "Review deployment",
   },
   {
-    quote:
-      "Another real quote goes here. Concrete beats generic: mention the feature that saved them time.",
-    name: "Sample testimonial",
-    role: "Placeholder — swap in a real user",
-    initials: "S2",
+    title: "Choose your database",
+    description:
+      "The SaaS app supports D1 or PostgreSQL. Hosted PostgreSQL connects through Hyperdrive. Select one backend per deployment. Changing the provider does not migrate existing users or billing data.",
+    to: "/docs/database" as const,
+    label: "Review database options",
   },
   {
-    quote:
-      "A third real quote. If you don't have users yet, delete this section rather than invent endorsements.",
-    name: "Sample testimonial",
-    role: "Placeholder — swap in a real user",
-    initials: "S3",
+    title: "Keep services optional",
+    description:
+      "Publish local content or connect Ghost. Enable PostHog for consented analytics or Chatwoot for support. These services are configured separately and are not required to start locally.",
+    to: "/about" as const,
+    label: "Check the template fit",
   },
 ];
 
@@ -111,8 +109,8 @@ const FAQ_ITEMS = [
     a: "It is an implemented template with isolated regression tests and documented hosted acceptance. Your product still needs its own provider accounts, origins, content, quotas and launch verification. Read the acceptance records for the tested revisions and boundaries.",
   },
   {
-    q: "What does the free plan include?",
-    a: "The demo app ships with a free tier: 10 credits on sign-up, access to configured examples, and private file management. It's there to show how entitlements and credit consumption work — tune the numbers in the entitlement code to match your product.",
+    q: "Do I need a demo subscription to use the template?",
+    a: "No. The MIT-licensed template requires no purchase or demo account. The hosted plans and credits demonstrate billing behavior. Create your own project from the source, then budget for your domain, Cloudflare usage and any external providers you enable.",
   },
   {
     q: "Can I use this for commercial projects?",
@@ -128,13 +126,13 @@ const FAQ_ITEMS = [
   },
   {
     q: "Does it work outside Cloudflare?",
-    a: "No — Sextant is deliberately Cloudflare-native. D1, R2, Queues, Cron, and Workers AI are all Cloudflare bindings. Porting to another platform means replacing the data layer, so pick it if you're happy living on the edge network.",
+    a: "Sextant targets Cloudflare Workers. The SaaS UI uses TanStack Start, not Next.js. PostgreSQL is an alternative database, but it does not remove the other Cloudflare bindings. A Vercel or conventional Node server deployment requires platform work.",
   },
 ];
 
 const STATS = [
-  { value: "2", label: "decoupled apps" },
-  { value: "2", label: "independent apps" },
+  { value: "Astro", label: "public content" },
+  { value: "TanStack", label: "SaaS application" },
   { value: "2", label: "database backends" },
   { value: "MIT", label: "license" },
 ];
@@ -236,8 +234,7 @@ const NOISE_BG =
 
 function Home() {
   const t = useT();
-  if (siteConfig.homepage === "product" || Object.values(capabilities).some((enabled) => !enabled))
-    return <ProductHome />;
+  if (!isTemplateSite) return <ProductHome />;
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />
@@ -278,18 +275,20 @@ function Home() {
             </p>
             <div className="rise stagger-3 mt-10 flex flex-wrap items-center justify-center gap-3">
               <Link
-                to="/signup"
+                to="/docs"
                 className="hb-cta group inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[15px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
                 {t("home.hero.getStarted")}
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
-              <Link
-                to="/pricing"
-                className="hb-ghost inline-flex h-12 items-center justify-center rounded-full border px-7 text-[15px] font-medium transition-all duration-200 hover:-translate-y-0.5"
-              >
-                {t("home.hero.viewPricing")}
-              </Link>
+              {siteConfig.contact.github && (
+                <a
+                  href={siteConfig.contact.github}
+                  className="hb-ghost inline-flex h-12 items-center justify-center rounded-full border px-7 text-[15px] font-medium transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  {t("home.hero.viewSource")}
+                </a>
+              )}
             </div>
 
             <p className="rise stagger-4 hb-ink-3 mt-12 text-sm">{t("home.hero.socialProof")}</p>
@@ -297,7 +296,7 @@ function Home() {
             {/* Stats bar. */}
             <dl className="rise stagger-5 hb-panel hb-border mt-14 grid grid-cols-2 divide-x divide-[var(--hb-border)] rounded-2xl border backdrop-blur-sm sm:grid-cols-4">
               {STATS.map((s) => (
-                <div key={s.label} className="px-6 py-5">
+                <div key={s.label} className="px-4 py-5 sm:px-6">
                   <dd className="hb-ink-1 text-3xl font-bold tracking-tight tabular-nums">
                     {s.value}
                   </dd>
@@ -308,6 +307,14 @@ function Home() {
 
             <p className="rise stagger-6 hb-ink-3 mt-8 text-sm">
               {t("home.hero.haveAccount")}{" "}
+              <Link to="/signup" className="hb-ink-1 font-medium underline underline-offset-2">
+                Try the demo
+              </Link>
+              {" · "}
+              <Link to="/pricing" className="hb-ink-1 font-medium underline underline-offset-2">
+                Demo pricing
+              </Link>
+              {" · "}
               <Link
                 to="/login"
                 className="hb-ink-1 font-medium underline decoration-[var(--hb-ink-3)] underline-offset-2 transition-colors hover:opacity-80"
@@ -338,7 +345,7 @@ function Home() {
                 Everything included
               </p>
               <h2 className="display-type mt-3 text-3xl font-bold tracking-tight text-ink-1 sm:text-4xl">
-                Not a demo — a working SaaS
+                Implemented SaaS foundations
               </h2>
               <p className="mt-3 text-base leading-relaxed text-ink-2">
                 Auth, billing, credits, API keys, AI playground, file storage, rate limiting,
@@ -365,7 +372,7 @@ function Home() {
                   <p className="mt-2 text-sm leading-relaxed text-ink-2">{f.description}</p>
                   {f.featured === "auth" && (
                     <div className="mt-4 flex flex-wrap gap-1.5">
-                      {["Email/password", "Google OAuth", "GitHub OAuth", "Sessions on D1"].map(
+                      {["Email/password", "Google OAuth", "GitHub OAuth", "D1 / PostgreSQL"].map(
                         (c) => (
                           <span
                             key={c}
@@ -396,46 +403,39 @@ function Home() {
           </div>
         </section>
 
-        {/* ── Testimonials ───────────────────────────────────── */}
+        {/* Template selection facts replace the sample testimonial placeholders. */}
         <section className="border-b border-border">
           <div className="mx-auto max-w-5xl px-4 py-20">
             <div className="reveal mb-12 max-w-xl">
               <p className="text-xs font-semibold tracking-[0.15em] text-accent-700 uppercase">
-                What users say
+                Before you choose
               </p>
               <h2 className="display-type mt-3 text-3xl font-bold tracking-tight text-ink-1">
-                Built for builders
+                Know what you are adopting
               </h2>
               <p className="mt-3 text-base leading-relaxed text-ink-2">
-                Sample placeholders — replace these with real customer quotes before publishing, or
-                delete the section if there are none yet.
+                A starting point for developers who want Cloudflare, an independent content site and
+                control of their source. Team workspaces and seat billing need additional
+                implementation.
               </p>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {TESTIMONIALS.map((t) => (
-                <figure
-                  key={t.initials}
-                  className="relative flex flex-col rounded-xl border border-dashed border-border-strong bg-panel p-6 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
+              {ADOPTION_FACTS.map((fact) => (
+                <article
+                  key={fact.title}
+                  className="flex flex-col rounded-xl border border-border bg-panel p-6 shadow-xs"
                 >
-                  <span className="absolute top-4 right-4 rounded bg-panel-2 px-1.5 py-0.5 text-[9px] font-semibold tracking-widest text-ink-3 uppercase">
-                    Sample
-                  </span>
-                  <blockquote className="flex-1 text-[15px] leading-relaxed text-ink-2">
-                    “{t.quote}”
-                  </blockquote>
-                  <figcaption className="mt-6 flex items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-700"
-                    >
-                      {t.initials}
-                    </span>
-                    <span>
-                      <span className="block text-sm font-semibold text-ink-1">{t.name}</span>
-                      <span className="block text-xs text-ink-3">{t.role}</span>
-                    </span>
-                  </figcaption>
-                </figure>
+                  <h3 className="text-lg font-semibold text-ink-1">{fact.title}</h3>
+                  <p className="mt-3 flex-1 text-[15px] leading-relaxed text-ink-2">
+                    {fact.description}
+                  </p>
+                  <Link
+                    to={fact.to}
+                    className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent-700"
+                  >
+                    {fact.label} <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </article>
               ))}
             </div>
           </div>
@@ -454,13 +454,14 @@ function Home() {
                 </h2>
                 <p className="mt-4 text-base leading-relaxed text-ink-2">
                   The SaaS app and the content site share plumbing but deploy independently. One
-                  pnpm install, two wrangler configs, no lock-in.
+                  pnpm workspace, separate release configurations and explicit Cloudflare
+                  dependencies.
                 </p>
                 <Link
-                  to="/signup"
+                  to="/docs"
                   className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-accent-700 transition-colors hover:text-accent-800"
                 >
-                  Start building <ArrowRight className="h-4 w-4" />
+                  Create your project <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
               <ul className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">
@@ -553,16 +554,16 @@ function Home() {
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
-                to="/signup"
+                to="/docs"
                 className="hb-cta inline-flex h-12 items-center justify-center rounded-full px-7 text-[15px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
-                Create account
+                Create your project
               </Link>
               <Link
-                to="/pricing"
+                to="/signup"
                 className="hb-ghost inline-flex h-12 items-center justify-center rounded-full border px-7 text-[15px] font-medium transition-all duration-200 hover:-translate-y-0.5"
               >
-                See pricing
+                Try the demo
               </Link>
             </div>
             {siteConfig.widgets.waitlist && <WaitlistForm />}
@@ -627,7 +628,7 @@ function WaitlistForm() {
 
   return (
     <div className="hb-border mx-auto mt-12 max-w-md border-t pt-10">
-      <p className="hb-ink-3 text-sm">Not ready to sign up? Get launch updates instead.</p>
+      <p className="hb-ink-3 text-sm">Follow template updates by email.</p>
       <form onSubmit={join} className="mt-4 flex gap-2">
         <input
           type="email"

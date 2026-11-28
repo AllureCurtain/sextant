@@ -173,3 +173,9 @@ and controlled validation are recorded in `docs/CONTENT-REVIEW.md` and
 | 102 | Wait for avatar decoding in browser acceptance (#196) | done |
 
 | 101 | Verify manual Google and AI discovery outcomes after content review (#194) | external pending |
+
+| 103 | Clarify template adoption and publish sourced selection guidance (#201) | done |
+
+Completion of #201 takes effect when its PR merges. Local validation and external
+tool limitations are recorded in `docs/TEMPLATE-SELECTION-REVIEW.md`; search and
+provider recommendation outcomes remain under #194.

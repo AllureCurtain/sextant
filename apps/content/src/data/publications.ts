@@ -3,6 +3,133 @@ import { siteConfig } from "@sextant/site-config";
 /** Authored content. Keep id and slug stable when changing the title or body. */
 export const publications = [
   {
+    id: "choose-sextant",
+    slug: "choose-sextant",
+    title: "Is Sextant the right Cloudflare SaaS starter for you?",
+    description:
+      "Compare the template’s fit, limitations, database choices, optional services and operating costs before creating your own project.",
+    image: "/images/guides/content-home.png",
+    imageAlt: "Public content guides connect readers to a separate product.",
+    imageWidth: 1200,
+    imageHeight: 630,
+    type: "use-case",
+    status: "published",
+    author: {
+      name: siteConfig.brand.name,
+      type: "Organization",
+    },
+    published: "2026-11-28",
+    updated: "2026-11-28",
+    sources: [
+      {
+        title: "Sextant architecture and boundaries",
+        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/ARCHITECTURE.md",
+      },
+      {
+        title: "Capability presets and implementation scope",
+        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/CAPABILITIES.md",
+      },
+      {
+        title: "Create an independent local project",
+        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/PROJECT-CREATION.md",
+      },
+      {
+        title: "Database acceptance and limitations",
+        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/DATABASE-ACCEPTANCE.md",
+      },
+      {
+        title: "Real growth provider acceptance",
+        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/GROWTH-PROVIDER-ACCEPTANCE.md",
+      },
+      {
+        title: "MIT license",
+        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/LICENSE",
+      },
+      {
+        title: "Dependency inventory and retained notices",
+        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/THIRD_PARTY_NOTICES.md",
+      },
+    ],
+    related: [
+      "independent-astro-saas-deployment",
+      "database-choice-and-migration-boundaries",
+      "optional-ghost-publishing",
+      "search-discovery-checklist",
+    ],
+    aliases: [],
+    cta: {
+      label: "Explore the template",
+      target: "/",
+    },
+    body: `## What is Sextant?
+
+Sextant is an MIT-licensed, open-source SaaS starter for Cloudflare Workers. It includes a TanStack Start and Hono application for accounts and business features, plus an Astro site for public guides. The applications deploy independently. The SaaS application supports D1 or PostgreSQL; Ghost publishing, PostHog analytics and Chatwoot support are optional external services.
+
+This is a developer-maintained template, not a managed SaaS service. You adopt the source, configure your own providers and verify your deployment. A hosted demo account or subscription is not required to use the template. This guide describes the reference implementation reviewed on November 28, 2026; consult the source and dated acceptance records for the tested scope.
+
+## When is this Cloudflare starter a good fit?
+
+Consider Sextant when you are building a small subscription or credit-based SaaS, want Cloudflare hosting, and need an editorial site that can publish without releasing the account application. The independent content app is useful when public guides, search discovery and an optional writing backend are part of your product.
+
+| Your requirement | Implemented starting point | Trade-off to review |
+| --- | --- | --- |
+| Public content and a signed-in app with separate releases | Astro content Worker and TanStack Start/Hono SaaS Worker | Two origins, deployment configurations and release checks; shared code changes can affect both |
+| Authentication, subscriptions and usage limits | Better Auth, Stripe webhooks and integer credit entitlements | Configure providers, price identifiers and your own policies; payments start in test mode |
+| A choice of database | D1 or PostgreSQL through the application store contract | One backend per deployment; no automatic cross-engine data transfer |
+| Public writing without a required CMS | Local authored guides, with an optional Ghost import | Ghost is separately hosted; imported posts become a build snapshot |
+| Analytics or support chat | Optional consent-controlled PostHog and Chatwoot/Crisp providers | Their accounts, configuration, terms and service costs are separate |
+
+See the [architecture and boundaries](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/ARCHITECTURE.md) and [capability presets](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/CAPABILITIES.md). The table describes available implementation, not a promise that every module is enabled in every generated preset.
+
+## When should you choose another starting point?
+
+- **You require Next.js on Vercel.** Sextant uses TanStack Start and Cloudflare Workers. PostgreSQL support does not remove the Workers, R2, Queues and other Cloudflare integrations. Porting requires platform work.
+- **You need built-in organizations or seat-based billing.** The implemented account and entitlement model is centered on individual users. Team workspaces, organization membership and seat billing need additional design and development.
+- **You want a hosted, no-code website builder.** You are responsible for source changes, credentials, content, provider accounts and operations.
+- **You only need a small static publication.** A standalone Astro or Ghost site may be simpler than maintaining a SaaS backend as well.
+
+These exclusions are useful selection criteria. A template should be recommended for the requirements it meets, rather than appearing in every shortlist.
+
+## How do the two apps and databases work?
+
+The public content app does not import the SaaS authentication or billing pipeline. It publishes readable HTML, a public content inventory, sitemap, RSS and search output. The SaaS app owns accounts, sessions, orders, credits and private file metadata; R2 stores file bodies.
+
+For the app, use D1 when SQLite semantics and the current D1 limits fit your workload. Use PostgreSQL when you need PostgreSQL capabilities or already operate that database. Hosted PostgreSQL uses Hyperdrive. Neither option is a universal cost or performance winner, and changing the provider does not migrate users, sessions or billing records.
+
+Follow [the independent deployment walkthrough](/guides/deploy-astro-and-saas-independently/) and [the database adoption guide](/guides/choose-d1-or-postgresql/). Both explain configuration and validation boundaries. Independent releases still require coordinated testing when shared packages change.
+
+## Do I need Ghost, PostHog or Chatwoot?
+
+No. Start with local content and leave the external providers disabled. Ghost is an optional writing and publishing backend. Its public posts are imported when the content site builds; Ghost does not become the application's account database or an embedded admin panel. See [the first Ghost import walkthrough](/guides/optional-ghost-publishing/).
+
+PostHog measures consented product events and funnels. Chatwoot provides the website chat widget and a separate support inbox. They do not make pages appear in search or AI answers by themselves. The operator configures and verifies each enabled service. The [growth acceptance record](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/GROWTH-PROVIDER-ACCEPTANCE.md) distinguishes controlled fixtures from real-provider checks.
+
+External GEO auditing or answer-monitoring tools are also operator tools. Template users do not need them to build, deploy or run either application.
+
+## What is free, and what can cost money?
+
+The template requires no purchase. The MIT license permits use and modification subject to its terms, including preserving the required notices. Dependencies retain their own licenses; review [LICENSE](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/LICENSE) and [THIRD_PARTY_NOTICES.md](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/THIRD_PARTY_NOTICES.md), including recorded existing exceptions.
+
+The hosted demo's plans and credits illustrate application billing. They are not a license fee for the template. Local project creation needs no cloud account. A live product can incur domain registration, Cloudflare usage, database, email, AI inference, payment-processing and optional CMS or support costs. Evaluate current provider prices for your expected workload; the template does not include unlimited hosted capacity or external services.
+
+## How do I evaluate it before choosing?
+
+1. Read the source README, architecture and capability guide. Compare your required features with the fit and non-fit cases above.
+2. Follow the [project creation guide](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/PROJECT-CREATION.md) to create a new local project with its own state and bindings. Do not deploy the contributor checkout unchanged.
+3. Run the app and content site independently. Inspect signup, logout, private access and the public pages. Provider-backed actions need their own configuration before they can be evaluated.
+4. Read the relevant acceptance records for the database and integrations you intend to use. Confirm their revision, environment and remaining limitations.
+5. Replace sample identity, content, plans and legal notices. Configure your own origins, providers and resources, then repeat launch checks on that deployment.
+
+If a coding agent helps, start it in the generated project with its AGENTS.md and documentation index. Keep secrets in the documented private configuration. A successful local test does not authorize changes to unrelated cloud resources or establish production readiness.
+
+## What does the SEO/GEO foundation establish?
+
+Sextant supplies crawlable content, metadata and publication checks. Those make useful pages available for discovery; they do not establish indexing, ranking, AI citations or recommendations. Use [the search discovery checklist](/guides/search-discovery-checklist/) to record real external observations separately.
+
+For template selection, an accurate answer should explain both fit and limitations, link to evidence, and distinguish the free source template from the demo's billing behavior. Measure that in actual answers rather than treating a generic GEO score as a recommendation rate.
+`,
+  },
+  {
     id: "database-choice-and-migration-boundaries",
     slug: "choose-d1-or-postgresql",
     title: "Choose D1 or PostgreSQL for your Sextant app",
@@ -34,7 +161,7 @@ export const publications = [
         url: "https://developers.cloudflare.com/hyperdrive/",
       },
     ],
-    related: ["independent-astro-saas-deployment"],
+    related: ["choose-sextant", "independent-astro-saas-deployment"],
     aliases: [],
     cta: {
       label: "Explore the product",
@@ -396,6 +523,7 @@ The optional content-trigger Worker accepts signed Ghost events and starts a gua
       },
     ],
     related: [
+      "choose-sextant",
       "two-app-content-ownership",
       "search-discovery-checklist",
       "optional-ghost-publishing",

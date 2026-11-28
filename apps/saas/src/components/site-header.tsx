@@ -8,6 +8,7 @@ import { authClient } from "#/lib/auth-client";
 import { ThemeToggle } from "#/components/theme-toggle";
 import { useT } from "#/lib/i18n";
 import { useHydrated } from "#/lib/use-hydrated";
+import { isTemplateSite } from "#/lib/site-mode";
 
 const NAV_LINKS = visibleSiteLinks(siteConfig.navigation.public, siteConfig);
 
@@ -64,7 +65,7 @@ export function SiteHeader() {
         >
           {NAV_LINKS.map((l) => (
             <Link key={l.to} to={l.to} className="text-ink-2 transition-colors hover:text-ink-1">
-              {l.label}
+              {isTemplateSite && l.to === "/pricing" ? "Demo pricing" : l.label}
             </Link>
           ))}
           {siteConfig.widgets.themeToggle && <ThemeToggle />}
@@ -74,13 +75,13 @@ export function SiteHeader() {
                 to="/login"
                 className="inline-flex h-8 items-center justify-center rounded-full border border-border-strong px-4 text-sm font-medium text-ink-1 transition-colors hover:bg-panel-2"
               >
-                {t("nav.login")}
+                {isTemplateSite ? "Demo log in" : t("nav.login")}
               </Link>
               <Link
-                to="/signup"
+                to={isTemplateSite ? "/docs" : "/signup"}
                 className="inline-flex h-8 items-center justify-center rounded-full bg-ink-1 px-4 text-sm font-semibold text-page shadow-xs transition-all duration-150 hover:opacity-85"
               >
-                {t("nav.getStarted")}
+                {isTemplateSite ? "Create a project" : t("nav.getStarted")}
               </Link>
             </>
           )}
@@ -119,7 +120,7 @@ export function SiteHeader() {
                   onClick={() => setOpen(false)}
                   className="block rounded-lg px-3 py-2 text-[15px] text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
                 >
-                  {l.label}
+                  {isTemplateSite && l.to === "/pricing" ? "Demo pricing" : l.label}
                 </Link>
               </li>
             ))}
@@ -131,16 +132,16 @@ export function SiteHeader() {
                     onClick={() => setOpen(false)}
                     className="block rounded-lg px-3 py-2 text-[15px] text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
                   >
-                    {t("nav.login")}
+                    {isTemplateSite ? "Demo log in" : t("nav.login")}
                   </Link>
                 </li>
                 <li className="px-3 pt-2 pb-1">
                   <Link
-                    to="/signup"
+                    to={isTemplateSite ? "/docs" : "/signup"}
                     onClick={() => setOpen(false)}
                     className="inline-flex h-10 w-full items-center justify-center rounded-full bg-ink-1 px-4 text-sm font-semibold text-page shadow-xs transition-all duration-150 hover:opacity-85"
                   >
-                    {t("nav.getStarted")}
+                    {isTemplateSite ? "Create a project" : t("nav.getStarted")}
                   </Link>
                 </li>
               </>

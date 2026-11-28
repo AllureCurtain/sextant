@@ -72,6 +72,12 @@ for a concrete database adoption workflow and migration boundaries.
 An optional external [BeatGEO workbench](docs/DISCOVERY-OPERATIONS.md) supports
 operator-run question tracking; it is not a template runtime dependency.
 
+Start with the [template selection guide](https://guides.sextant.785777.xyz/guides/choose-sextant/)
+for fit, limitations, operating costs and optional services. The reference
+homepage leads to project creation and source code; its account, plans and credit
+flows are labeled as demos. No demo subscription is required to adopt the template.
+Product-mode homepages keep their own signup and pricing flow.
+
 Ghost manages publishing; Chatwoot provides support conversations. Neither service
 becomes an embedded admin application or is automatically hosted by Sextant.
 
