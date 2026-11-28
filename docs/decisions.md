@@ -977,3 +977,21 @@ Evaluate pinned BeatGEO as an optional local operator workbench. Its PostgreSQL,
 browser extension, provider sessions and optional paid research are independent
 of the Workers template. Use a fixed question ledger with failure denominators;
 never infer improvement from crawler counts or install an unrequested schedule.
+
+## 2026-11-28 — Remove the unused experimental SVG optimizer (#187)
+
+Astro 7.4.12 dynamically imports SVGO only through its opt-in experimental
+optimizer. Sextant does not enable that optimizer; ordinary imported SVG
+components use Astro's ultrahtml path. Remove exactly `astro@7.4.12>svgo` using
+pnpm's dependency-removal override and pin the direct Astro version so upgrades
+require review. Do not alias a parser, fork it or downgrade SAX: newer upstream
+versions include CDATA allocation and entity/depth corrections. The content
+Worker URL suite builds and serves an imported SVG with nested style content,
+viewBox and props to exercise the retained native path.
+
+Enabling SVGO now requires a deliberate dependency and license review; it is not
+an available template feature. This removes the inherited SAX path. A full workspace inventory found other
+pre-existing licenses outside the default policy. The owner explicitly approved
+exact package/version/license exceptions on November 28. Keep the default for
+new dependencies, retain notices, and enforce the ledger in template and generated
+project CI. This is not a blanket certification of every distribution artifact.

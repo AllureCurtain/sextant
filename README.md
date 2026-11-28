@@ -34,7 +34,8 @@ use a local project for your own data and configuration.
 - **Keep growth services optional.** PostHog, Ghost and Chatwoot have documented
   integration paths. Local content and disabled browser analytics/chat are the defaults.
 
-The source is MIT licensed. Hosting and external providers have their own quotas
+The source is MIT licensed. Third-party packages retain their own licenses; see
+[notices and the current review](THIRD_PARTY_NOTICES.md). Hosting and external providers have their own quotas
 and costs. See the [Open SaaS comparison](docs/OPEN-SAAS-COMPARISON.md) for deliberate
 stack differences and the scope of the comparison.
 
