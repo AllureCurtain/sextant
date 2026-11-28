@@ -179,3 +179,7 @@ and controlled validation are recorded in `docs/CONTENT-REVIEW.md` and
 Completion of #201 takes effect when its PR merges. Local validation and external
 tool limitations are recorded in `docs/TEMPLATE-SELECTION-REVIEW.md`; search and
 provider recommendation outcomes remain under #194.
+
+| 105 | Fix public form labels and pricing heading hierarchy (#205) | done |
+
+Completion of #205 takes effect when its PR merges. See `docs/PUBLIC-SEMANTICS-ACCEPTANCE.md`.
