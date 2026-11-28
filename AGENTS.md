@@ -121,7 +121,7 @@ Never bypass checks. CI runs the same gates.
 - Cross-platform: dev scripts are pnpm scripts only; no `.sh`-only or `.bat`-only scripts.
 - Read `docs/decisions.md` before changing a technology choice or overturning an existing one.
 - The content app must not import auth or billing code. The SaaS app must not import the content pipeline.
-- Reused open-source code keeps its LICENSE / NOTICE files; dependencies must be MIT, Apache-2.0, BSD, or ISC licensed.
+- Reused open-source code keeps its LICENSE / NOTICE files; new dependencies must be MIT, Apache-2.0, BSD, or ISC licensed. Owner-approved existing exceptions are limited to exact package/version/license entries in `docs/license-exceptions.json`, with notices retained. Run `pnpm check:licenses`; upgrades outside that ledger require review.
 
 ## Documentation index
 

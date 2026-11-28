@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { legacyQuestionRedirects } from "../lib/legacy-redirects";
 import { inventory } from "../lib/publication-source";
 import { allPages, NO_INDEX, SITE } from "../lib/geo";
 
@@ -9,5 +10,5 @@ export const GET: APIRoute = () =>
     origin: SITE,
     noIndex: NO_INDEX,
     pages: allPages().map(({ path, updated }) => ({ path, updated })),
-    redirects: inventory.redirects,
+    redirects: [...inventory.redirects, ...legacyQuestionRedirects()],
   });

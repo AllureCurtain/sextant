@@ -134,6 +134,15 @@ try {
     (raw) => raw.replace("/guides/lifecycle-first/</guid>", "/guides/draft-leak/</guid>"),
     "RSS differs",
   );
+  await rejectsOutput(
+    "content-manifest.json",
+    (raw) => {
+      const manifest = JSON.parse(raw);
+      manifest.redirects = [{ from: "/old-answer", to: "/guides/lifecycle-first/#missing" }];
+      return JSON.stringify(manifest);
+    },
+    "Missing redirect anchor",
+  );
   fixture.body = "Substantively updated lifecycle answer";
   fixture.updated = "2026-11-21";
   fixture.slug = "lifecycle-renamed";

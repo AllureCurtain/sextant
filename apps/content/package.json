@@ -21,7 +21,7 @@
     "@sextant/seo": "workspace:*",
     "@sextant/site-config": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.12",
+    "astro": "7.4.12",
     "marked": "^18.3.0",
     "sanitize-html": "^2.18.2",
     "tailwindcss": "^4.3.5",

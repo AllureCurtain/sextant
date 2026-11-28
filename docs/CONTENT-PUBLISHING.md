@@ -25,7 +25,7 @@ permanent 410 registry is maintained. Remove related references before withdrawa
 IDs and paths are unique across all states, including aliases. Related IDs must
 resolve to another published entry. New short answers can remain on a topic's
 questions page: the keyword helper requires a stable slug, and separate pages
-are an explicit `standalone` opt-in. Existing question URLs are retained.
+are an explicit `standalone` opt-in. Existing question URLs are retained through the explicit legacy redirect registry.
 
 `pnpm build:content` validates generated canonical links, headings, descriptions,
 JSON-LD, hosted directory paths, redirect destinations, local links/anchors and sitemap/llms consistency before building Pagefind.

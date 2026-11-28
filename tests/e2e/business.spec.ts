@@ -567,11 +567,13 @@ test("profile avatar retries without duplicate upload, persists, appears in navi
   ).toBeVisible();
   await page.reload();
   await expect(page.getByRole("img", { name: "Profile avatar", exact: true })).toBeVisible();
-  expect(
-    await page
-      .getByRole("img", { name: "Profile avatar", exact: true })
-      .evaluate((image) => (image as HTMLImageElement).naturalWidth),
-  ).toBeGreaterThan(0);
+  await expect
+    .poll(() =>
+      page
+        .getByRole("img", { name: "Profile avatar", exact: true })
+        .evaluate((image) => (image as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
   await page.getByRole("button", { name: "Remove avatar", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Avatar removed");
   await expect(page.getByRole("img", { name: "Profile avatar", exact: true })).toHaveCount(0);

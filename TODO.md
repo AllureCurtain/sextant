@@ -155,7 +155,7 @@ Completion of #185 takes effect when PR #186 merges. The manual audit and option
 operator workbench are implemented; provider login/extension collection and real
 search outcomes remain separate in `docs/DISCOVERY-ACCEPTANCE.md`.
 
-| 96 | Review inherited Astro/SVGO SAX license compatibility (#187) | open |
+| 96 | Review inherited Astro/SVGO SAX license compatibility (#187) | done |
 | 97 | Publish the independent Astro and SaaS deployment guide (#188) | done |
 
 Completion of #188 takes effect when its PR merges. The published guide and its
@@ -169,5 +169,7 @@ and controlled validation are recorded in `docs/CONTENT-REVIEW.md` and
 `docs/DISCOVERY-ACCEPTANCE.md`; external indexing and citation remain separate.
 
 | 99 | Correct public database, authentication and billing claims (#192) | done |
+| 100 | Review legacy answers, preserve redirects and document database adoption (#193) | done |
+| 102 | Wait for avatar decoding in browser acceptance (#196) | done |
 
 | 101 | Verify manual Google and AI discovery outcomes after content review (#194) | external pending |

@@ -34,7 +34,8 @@ use a local project for your own data and configuration.
 - **Keep growth services optional.** PostHog, Ghost and Chatwoot have documented
   integration paths. Local content and disabled browser analytics/chat are the defaults.
 
-The source is MIT licensed. Hosting and external providers have their own quotas
+The source is MIT licensed. Third-party packages retain their own licenses; see
+[notices and the current review](THIRD_PARTY_NOTICES.md). Hosting and external providers have their own quotas
 and costs. See the [Open SaaS comparison](docs/OPEN-SAAS-COMPARISON.md) for deliberate
 stack differences and the scope of the comparison.
 
@@ -63,6 +64,10 @@ Optional providers are configured explicitly:
 | [Ghost](docs/GHOST.md)                         | Import public CMS posts during builds; optional signed rebuild trigger | Local content |
 | [Chatwoot or Crisp](docs/CHAT.md)              | Support chat bubble connected to an external inbox                     | Off           |
 | [Browser analytics](docs/BROWSER-ANALYTICS.md) | Cloudflare Web Analytics, GA4, Umami, Plausible or Clarity             | Off           |
+
+The topic reference keeps short answers together and preserves old question URLs
+with permanent redirects. See the [D1/PostgreSQL guide](https://guides.sextant.785777.xyz/guides/choose-d1-or-postgresql/)
+for a concrete database adoption workflow and migration boundaries.
 
 An optional external [BeatGEO workbench](docs/DISCOVERY-OPERATIONS.md) supports
 operator-run question tracking; it is not a template runtime dependency.

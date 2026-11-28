@@ -223,3 +223,18 @@ retrieval. Review again when the platform reports a changed state or during the
 next manual maintenance session; no scheduler or persistent local monitor is
 required. Preserve failed observations instead of repeatedly asking until a
 favorable answer appears.
+
+The final Cloudflare Security Events review filtered the preceding 24 hours by
+Perplexity User-Agent. The sampled list had no newer correlated provider request
+than the earlier observations (latest listed probes at 15:14 CST; official
+provider rule matches at 13:51 CST). This cannot establish absence of traffic or
+the cause of the later provider fetch failure. The narrow existing exception was
+left unchanged; neither blanket bot-security disablement nor UA-only allowlisting
+is justified by this evidence.
+
+The local database guide walkthrough passed in a freshly generated D1 project:
+frozen installation, migration, signup, logout protection and repeat login with
+one persisted signup credit grant. The isolated PostgreSQL integration command
+passed 98 tests with 11 existing configuration-dependent skips. The combined
+content change has 29 canonical pages and 81 preserved aliases; counts describe
+the publication inventory, not search indexing.

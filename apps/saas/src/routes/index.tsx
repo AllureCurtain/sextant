@@ -116,7 +116,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Can I use this for commercial projects?",
-    a: "Yes. Sextant is MIT licensed — use it for client work, commercial SaaS, or internal tools. The bundled dependencies are MIT, Apache-2.0, BSD, or ISC; see THIRD_PARTY_NOTICES.md for the full list.",
+    a: "Yes. Sextant is MIT licensed — use it for client work, commercial SaaS, or internal tools. Third-party packages and services retain their own terms. See THIRD_PARTY_NOTICES.md for the dependency inventory, retained notices and approved existing exceptions.",
   },
   {
     q: "How do I deploy?",
@@ -134,7 +134,7 @@ const FAQ_ITEMS = [
 
 const STATS = [
   { value: "2", label: "decoupled apps" },
-  { value: "100+", label: "content pages" },
+  { value: "2", label: "independent apps" },
   { value: "2", label: "database backends" },
   { value: "MIT", label: "license" },
 ];

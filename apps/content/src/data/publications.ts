@@ -3,6 +3,46 @@ import { siteConfig } from "@sextant/site-config";
 /** Authored content. Keep id and slug stable when changing the title or body. */
 export const publications = [
   {
+    id: "database-choice-and-migration-boundaries",
+    slug: "choose-d1-or-postgresql",
+    title: "Choose D1 or PostgreSQL for your Sextant app",
+    description:
+      "Try both database paths, configure local and hosted connections, and understand why a provider switch does not migrate existing data.",
+    type: "tutorial",
+    status: "published",
+    author: {
+      name: siteConfig.brand.name,
+      type: "Organization",
+    },
+    published: "2026-11-28",
+    updated: "2026-11-28",
+    sources: [
+      {
+        title: "Sextant database operating guide",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/development.md#postgresql-development",
+      },
+      {
+        title: "Hosted PostgreSQL acceptance and limitations",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/DATABASE-ACCEPTANCE.md",
+      },
+      {
+        title: "Cloudflare D1 limits",
+        url: "https://developers.cloudflare.com/d1/platform/limits/",
+      },
+      {
+        title: "Cloudflare Hyperdrive",
+        url: "https://developers.cloudflare.com/hyperdrive/",
+      },
+    ],
+    related: ["independent-astro-saas-deployment"],
+    aliases: [],
+    cta: {
+      label: "Explore the product",
+      target: "/",
+    },
+    body: "## Choose the datastore before collecting customer data\n\nUse D1 for the default Cloudflare setup when SQLite semantics and D1's current limits fit your workload. Choose PostgreSQL when you need PostgreSQL features, already operate a PostgreSQL database, or want its operational tooling. Sextant supports both through the same application store contract. There is no universal performance or cost winner: measure representative queries and include storage, connections and external-service costs.\n\nThe Astro content app does not use the SaaS business database. Ghost publishing, when enabled, produces a public build snapshot; it does not move accounts or billing into Ghost. Each SaaS deployment selects one backend for accounts, sessions, orders, credits and file metadata. R2 holds the file bodies.\n\n## Try D1 in an isolated local project\n\nStart from a new generated project so the exercise cannot change your existing application data:\n\n```bash\npnpm install --frozen-lockfile\npnpm project:create --target ../database-demo --name database-demo --brand \"Database Demo\" --yes\n```\n\nOpen the generated directory in your terminal, install its dependencies and run:\n\n```bash\npnpm install --frozen-lockfile\npnpm db:migrate:local\npnpm dev:saas\n```\n\nThe migration command should report `Database migrations applied (local)`. Visit `http://localhost:3000`, create a disposable account, sign out and sign in again. Confirm that private dashboard content is unavailable after logout. These are local development steps; they do not create a hosted database or activate Stripe payments.\n\nD1 migrations live in `apps/saas/drizzle`. Apply the committed migrations; generating a new schema migration is needed only when you intentionally change the schema. The generated project has its own local state. In a template Git worktree, the repository tooling intentionally shares the primary checkout's local-state directory, so a new worktree alone is not an isolated data sandbox.\n\n## Exercise PostgreSQL before configuring hosting\n\nWith Docker running, the existing acceptance harness can provision and remove its own disposable PostgreSQL 17 container and test database:\n\n```bash\npnpm build:saas\npnpm test:postgres\n```\n\nThe harness runs database migrations and the Worker integration tests. It uses synthetic provider fixtures, so this does not charge a card or send real email. A successful run is evidence for the tested local application behavior, not for Supabase networking or Hyperdrive TLS. Do not point test-admin credentials at a shared customer database.\n\nFor interactive development, create a separate local PostgreSQL database and put its credentials only in the ignored `apps/saas/.dev.vars` file:\n\n```dotenv\nDATABASE_PROVIDER=postgres\nAPP_ENV=development\nDATABASE_URL=postgresql://LOCAL_USER:LOCAL_PASSWORD@127.0.0.1:5432/LOCAL_DATABASE\n```\n\nReplace the placeholders with your dedicated local database values. Remove any exported hosted `DATABASE_MIGRATION_URL` before running `pnpm db:migrate:local`; a separately supplied migration URL must match the local runtime database. Then start `pnpm dev:saas` and repeat signup, login and logout. If your Wrangler configuration already includes Hyperdrive, also supply the same loopback URL as `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` to the pnpm process.\n\n## Connect a new hosted PostgreSQL deployment\n\nA hosted Worker uses the `HYPERDRIVE` binding, not an arbitrary direct database URL. Create dedicated Supabase/PostgreSQL and Hyperdrive resources, disable Hyperdrive query caching, and keep runtime and migration connections pointed at the same database. The current implementation uses a trusted server-side owner connection; public Supabase API roles do not receive access to application tables.\n\nUse the exact connection information supplied by your database dashboard. For an IPv4-only migration network, the documented Session pooler on port 5432 is an option. Transaction poolers are unsuitable for the migration runner's session advisory lock. Keep TLS verification enabled and configure the provider CA where required. Credentials belong in a private environment or secret manager, never in public site configuration.\n\nReview configuration before resource creation:\n\n```bash\npnpm deploy:setup --name my-project --subdomain your-workers-subdomain --database postgres --hyperdrive-id YOUR_HYPERDRIVE_ID --dry-run\n```\n\nThe dry run checks configuration shape and makes no network call. A real setup must validate connectivity, apply the correct migrations and deploy the configured Worker. Follow the repository's database operating guide for that step; a dry-run success is not proof that the connection works.\n\n## Changing a provider does not transfer existing data\n\n`DATABASE_PROVIDER` selects a different store. It does not translate SQLite SQL into PostgreSQL, copy users, migrate sessions, reconcile Stripe identifiers or move R2 metadata. The template has separate D1 and PostgreSQL schemas and migration histories, but no general cross-engine data-transfer command.\n\nFor an existing application, plan a separate migration with a verified source backup, a tested target import, a write-freeze or reconciled change capture, and a rollback procedure. Preserve user IDs, ownership, financial ledger entries, payment-event deduplication and file keys together. Compare row counts and application invariants, then run account, billing and ownership acceptance against the imported target. Decide explicitly whether sessions remain valid or users must sign in again. Do not use a provider switch as a rollback for a failed schema release.\n\n## Know what has actually been verified\n\nThe source repository's CI exercises both backends with isolated Worker integration and browser tests. A dated hosted PostgreSQL acceptance record separately covers a dedicated Supabase/Hyperdrive deployment. These records demonstrate the scenarios described there; they do not validate your database, production load or an existing-data transfer.\n\nBefore opening your own deployment, verify the selected backend, exact HTTPS origin, migrations, signup/login/logout, private file ownership and payment mode. Keep the content deployment independent. Record the result and limitations rather than treating the selected provider as a quality guarantee.\n",
+  },
+  {
     id: "publish-useful-content",
     image: "/images/guides/publishing.png",
     imageAlt: "A guide moves from writing to review and publication.",

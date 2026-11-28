@@ -977,3 +977,35 @@ Evaluate pinned BeatGEO as an optional local operator workbench. Its PostgreSQL,
 browser extension, provider sessions and optional paid research are independent
 of the Workers template. Use a fixed question ledger with failure denominators;
 never infer improvement from crawler counts or install an unrequested schedule.
+
+## 2026-11-28 — Remove the unused experimental SVG optimizer (#187)
+
+Astro 7.4.12 dynamically imports SVGO only through its opt-in experimental
+optimizer. Sextant does not enable that optimizer; ordinary imported SVG
+components use Astro's ultrahtml path. Remove exactly `astro@7.4.12>svgo` using
+pnpm's dependency-removal override and pin the direct Astro version so upgrades
+require review. Do not alias a parser, fork it or downgrade SAX: newer upstream
+versions include CDATA allocation and entity/depth corrections. The content
+Worker URL suite builds and serves an imported SVG with nested style content,
+viewBox and props to exercise the retained native path.
+
+Enabling SVGO now requires a deliberate dependency and license review; it is not
+an available template feature. This removes the inherited SAX path. A full workspace inventory found other
+pre-existing licenses outside the default policy. The owner explicitly approved
+exact package/version/license exceptions on November 28. Keep the default for
+new dependencies, retain notices, and enforce the ledger in template and generated
+project CI. This is not a blanket certification of every distribution artifact.
+
+## 2026-11-28 — Consolidate short references with explicit URL preservation (#193)
+
+Keep the ten topic overviews and Q&A indexes. The 80 legacy standalone answers
+are short references, so preserve each answer at its stable Q&A anchor and add
+an explicit historical URL registry. Both old slash forms redirect permanently
+to that canonical page and anchor. Validate missing/colliding entries and actual
+built anchors, preserve queries at the asset host and test browser fragments.
+Discovery and search contain current pages only; no page-count acquisition claim.
+
+Use primary-source links and dated topic reviews; publish the database adoption
+workflow as a distinct guide with reproducible local steps and explicit hosted
+and cross-engine migration limits. This is an editorial and URL change, not
+evidence of search indexing or AI citation.

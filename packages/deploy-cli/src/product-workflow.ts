@@ -14,6 +14,9 @@ export function productWorkflow(source: string): string {
         run: pnpm install --frozen-lockfile
       - name: Format, lint and types
         run: pnpm format:check && pnpm lint && pnpm typecheck
+      - name: Dependency license declarations
+        run: pnpm check:licenses
+
       - name: Architecture import boundaries
         run: pnpm check:boundaries
       - name: Unit contracts

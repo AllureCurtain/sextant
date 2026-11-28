@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pnpmCommand } from "./pnpm-command.mjs";
 import { assertPortsAvailable, waitForTestServer } from "./test-server.mjs";
@@ -56,6 +56,18 @@ try {
   ])
     await cp(resolve(root, "apps/content", name), resolve(temp, name), { recursive: true });
   await symlink(resolve(root, "apps/content/node_modules"), resolve(temp, "node_modules"), "dir");
+  // Exercise Astro's native SVG component path without the optional SVGO package.
+  await writeFile(
+    resolve(temp, "src/data/license-fixture.svg"),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><defs><style>.license-fixture{fill:#123456}</style></defs><title>Native SVG fixture</title><path class="license-fixture" d="M0 0h12v12H0z"/></svg>',
+  );
+  const homepage = resolve(temp, "src/pages/index.astro");
+  await writeFile(
+    homepage,
+    (await readFile(homepage, "utf8"))
+      .replace("---", '---\nimport SvgFixture from "../data/license-fixture.svg";')
+      .replace("</Base>", '<SvgFixture data-native-svg="accepted" />\n</Base>'),
+  );
   await run(["build"]);
   const config = JSON.parse(await readFile(resolve(temp, "dist/client/wrangler.json"), "utf8"));
   assert.equal(config.assets.html_handling, "force-trailing-slash");
@@ -79,6 +91,11 @@ try {
   worker.stdout.pipe(log);
   worker.stderr.pipe(log);
   await waitForTestServer(origin + "/content-manifest.json", { child: worker });
+  const svgHtml = await (await get("/")).text();
+  assert(svgHtml.includes('data-native-svg="accepted"'));
+  assert(svgHtml.includes("Native SVG fixture"));
+  assert(svgHtml.includes(".license-fixture"));
+  assert(svgHtml.includes('viewBox="0 0 12 12"'));
   const manifest = await (await get("/content-manifest.json")).json();
   assert.equal(manifest.noIndex, false);
   for (const { path } of manifest.pages) {
@@ -94,13 +111,18 @@ try {
       );
   }
   for (const { from, to } of manifest.redirects) {
+    const target = new URL(to, origin);
+    target.search = "?source=alias&value=a%2Fb";
     for (const suffix of ["", "/"])
       await redirect(
         from + suffix + "?source=alias&value=a%2Fb",
-        to + "?source=alias&value=a%2Fb",
+        target.pathname + target.search + target.hash,
         301,
       );
-    assert.equal((await get(to)).status, 200);
+    const destination = await get(target.pathname);
+    assert.equal(destination.status, 200);
+    const html = await destination.text();
+    if (target.hash) assert(html.includes(`id="${target.hash.slice(1)}"`), to);
   }
   for (const path of [
     "/sitemap.xml",

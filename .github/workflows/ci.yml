@@ -31,6 +31,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Dependency license declarations
+        run: pnpm check:licenses
+
       - name: Architecture import boundaries
         run: pnpm check:boundaries
 
@@ -137,6 +140,8 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Dependency license declarations
+        run: pnpm check:licenses
       - name: Build both applications
         run: pnpm build
       - name: Disposable PostgreSQL backup and restore drill

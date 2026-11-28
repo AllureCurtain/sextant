@@ -1567,3 +1567,20 @@ synthetic crawler access. It accepts up to six pages across two public HTTPS
 origins. No environment variables or runtime services are added. See
 [discovery operations](DISCOVERY-OPERATIONS.md) for request bounds, exit codes,
 limitations and the optional external BeatGEO workflow.
+
+## Content SVG optimizer dependency
+
+The template pins Astro 7.4.12 and removes its unused experimental SVGO dependency
+with a version-scoped pnpm override. Native imported SVG components and public SVG
+files remain supported and are exercised by `pnpm test:content:urls`. Do not enable
+`experimental.svgOptimizer` with SVGO until its dependency/license path is reviewed.
+Re-evaluate the override when upgrading Astro. The rationale and installed
+dependency inventory are in `THIRD_PARTY_NOTICES.md`.
+
+Run `pnpm check:licenses` after frozen installation and before pushing. It checks
+installed workspace declarations against the default allowed list and exact
+owner-approved exceptions in `docs/license-exceptions.json`; unknown versions or
+license expressions fail. CI checks macOS-independent source plus its Linux
+installed graph. Retain notice files and review actual distribution obligations
+when shipping fonts, bundles or native tooling. The inventory is not a guarantee
+that every transitive native component is covered by a package-level declaration.
