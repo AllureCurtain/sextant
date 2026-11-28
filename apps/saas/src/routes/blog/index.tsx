@@ -6,9 +6,9 @@ import { getBlogPage, formatPostDate } from "#/lib/blog";
 export const Route = createFileRoute("/blog/")({
   validateSearch: (search: Record<string, unknown>): { page?: number } => ({
     page:
-      Number.isSafeInteger(Number(search.page)) && Number(search.page) > 0
+      Number.isSafeInteger(Number(search.page)) && Number(search.page) > 1
         ? Number(search.page)
-        : 1,
+        : undefined,
   }),
 
   beforeLoad: () => {
@@ -80,7 +80,7 @@ function BlogIndex() {
           className="mt-8 flex items-center justify-between gap-4 text-sm"
         >
           {currentPage > 1 ? (
-            <Link to="/blog" search={{ page: currentPage - 1 }}>
+            <Link to="/blog" search={{ page: currentPage > 2 ? currentPage - 1 : undefined }}>
               Previous posts
             </Link>
           ) : (

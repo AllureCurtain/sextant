@@ -181,3 +181,5 @@ tool limitations are recorded in `docs/TEMPLATE-SELECTION-REVIEW.md`; search and
 provider recommendation outcomes remain under #194.
 
 | 104 | Optional discovery notifications and external tool acceptance (#203) | in progress |
+
+| 106 | Resolve blog pagination canonical and sitemap redirects (#207) | in progress |
