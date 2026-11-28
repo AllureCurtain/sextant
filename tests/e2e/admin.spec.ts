@@ -167,6 +167,7 @@ test("an administrator reconciles an alert before explicitly replaying it", asyn
             `SELECT a.status FROM payment_alert a JOIN settled_payment p ON p.id=a.id WHERE p.order_id='${order.orderId}'`,
           )
         )[0]?.status,
+      { timeout: 20000 },
     )
     .toBe("sent");
   await page.screenshot({

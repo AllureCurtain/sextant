@@ -137,3 +137,7 @@ checks remain explicit.
 
 Completion of #171 takes effect when its PR merges. Architecture import enforcement
 remains open as #173. Completion of #172 takes effect when its PR merges.
+
+| 91 | Bound payment-alert replay delivery acceptance (#176) | done |
+
+Completion of #176 takes effect when its PR merges.
