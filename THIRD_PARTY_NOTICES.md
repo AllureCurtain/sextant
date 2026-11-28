@@ -1,13 +1,24 @@
 # Third-party notices
 
-Sextant is built from official starters and libraries installed as dependencies
-— not by copying third-party boilerplate. Every runtime and build dependency is
-listed here with its license. All are MIT, Apache-2.0, BSD, or ISC licensed, as
-required by `AGENTS.md` and `docs/PLAN.md`.
+Sextant is built from official starters and installed libraries. Its own source
+uses the repository's MIT license; third-party packages retain their licenses.
+The selected direct dependencies below are an orientation list, not the full
+resolved graph. Ranges in this table are manifest declarations.
 
-Reused open-source code keeps its original LICENSE / NOTICE files in
-`node_modules`; this file is the index of what we depend on and under what terms.
-Versions below are the resolved versions recorded in `pnpm-lock.yaml`.
+See the [installed workspace inventory](docs/DEPENDENCY-LICENSES.md) for exact
+versions and declarations reviewed on November 28, 2026. That review found
+pre-existing declarations outside the MIT/Apache/BSD/ISC repository policy,
+including font and native build dependencies. The owner approved exact existing package/version/license exceptions, recorded
+in `docs/license-exceptions.json`; this is not a general permission for future
+dependencies. `pnpm check:licenses` checks the installed graph against the default
+policy and that ledger. Keep upstream
+LICENSE/NOTICE files when redistributing dependencies or generated bundles.
+
+For #187, the unused experimental Astro SVGO dependency was removed through a
+version-scoped pnpm override. The installed content build no longer includes
+SVGO or SAX, and ordinary SVG imports remain covered by Worker build tests.
+No parser downgrade or license relabeling is used. Other packages declaring
+BlueOak or other nonlisted licenses are separately listed in the inventory.
 
 ## Dependencies
 
@@ -101,3 +112,21 @@ The manual deployment audit also uses parse5 8.1.1 (MIT), saxes 6.0.0 (ISC) and
 xmlchars 2.2.0 (MIT) for bounded HTML/XML inspection. BeatGEO is documented as an
 external optional operator tool; no BeatGEO source or runtime dependency is
 vendored into this template.
+
+## Approved existing dependency exceptions
+
+The owner approved the recorded existing exceptions on November 28, 2026. Exact
+versions, declared licenses, scope and retained notice paths are in
+[the exception ledger](docs/license-exceptions.json). The installed inventory and
+CI check are declaration checks, not a legal certification of every output.
+Platform variants are individually listed at locked versions; upgrades require
+review. No source license is changed or relabeled.
+
+The unmodified Space Grotesk font retains its OFL text in
+`apps/saas/public/licenses/space-grotesk.txt`, served with the site's font assets.
+Unmodified Lightning CSS and libvips are build tools/native dependencies, not
+Workers-native runtime binaries. Their source, component and redistribution
+references are retained in `docs/licenses/`; redistributing a build environment
+or native binary requires its full upstream notices and corresponding source
+obligations, independently of deploying the generated site. Preserve notices
+for runtime/bundled packages as well.

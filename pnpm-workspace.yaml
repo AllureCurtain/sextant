@@ -25,3 +25,8 @@ minimumReleaseAgeExclude:
   - "@better-auth/telemetry@1.7.23"
   - better-auth@1.7.23
   - "@cloudflare/workers-types@5.20261114.1"
+
+# Astro's experimental SVGO optimizer is unused; native SVG components use ultrahtml.
+# Scope removal to the reviewed Astro version and re-evaluate on upgrades (#187).
+overrides:
+  "astro@7.4.12>svgo": "-"

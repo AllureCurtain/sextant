@@ -1,0 +1,244 @@
+{
+  "approvedOn": "2026-11-28",
+  "approval": "Owner explicitly approved recorded, package- and version-specific existing dependency exceptions.",
+  "exceptions": [
+    {
+      "name": "@fontsource/space-grotesk",
+      "version": "5.3.0",
+      "license": "OFL-1.1",
+      "notice": "docs/licenses/fontsource-space-grotesk.txt",
+      "reason": "Unmodified font assets; retain OFL notice with served assets."
+    },
+    {
+      "name": "@img/sharp-libvips-darwin-arm64",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency."
+    },
+    {
+      "name": "@img/sharp-libvips-darwin-x64",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "@img/sharp-libvips-linux-arm",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "@img/sharp-libvips-linux-arm64",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "@img/sharp-libvips-linux-ppc64",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "@img/sharp-libvips-linux-riscv64",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "@img/sharp-libvips-linux-s390x",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "@img/sharp-libvips-linux-x64",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "@img/sharp-libvips-linuxmusl-arm64",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "@img/sharp-libvips-linuxmusl-x64",
+      "version": "1.3.4",
+      "license": "LGPL-3.0-or-later",
+      "notice": "docs/licenses/img-sharp-libvips-darwin-arm64.txt",
+      "reason": "Unmodified native image-processing build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "@speed-highlight/core",
+      "version": "1.2.24",
+      "license": "CC0-1.0",
+      "notice": "docs/licenses/speed-highlight-core.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "argparse",
+      "version": "2.0.1",
+      "license": "Python-2.0",
+      "notice": "docs/licenses/argparse.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "caniuse-lite",
+      "version": "1.0.30001826",
+      "license": "CC-BY-4.0",
+      "notice": "docs/licenses/caniuse-lite.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "common-ancestor-path",
+      "version": "2.0.0",
+      "license": "BlueOak-1.0.0",
+      "notice": "docs/licenses/common-ancestor-path.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "fast-sha256",
+      "version": "1.3.0",
+      "license": "Unlicense",
+      "notice": "docs/licenses/fast-sha256.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "graceful-fs",
+      "version": "4.2.12",
+      "license": "BlueOak-1.0.0",
+      "notice": "docs/licenses/graceful-fs.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "isbot",
+      "version": "5.2.3",
+      "license": "Unlicense",
+      "notice": "docs/licenses/isbot.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "lightningcss",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency."
+    },
+    {
+      "name": "lightningcss-android-arm64",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lightningcss-darwin-arm64",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss-darwin-arm64.txt",
+      "reason": "Unmodified CSS compiler build dependency."
+    },
+    {
+      "name": "lightningcss-darwin-x64",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lightningcss-freebsd-x64",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lightningcss-linux-arm-gnueabihf",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lightningcss-linux-arm64-gnu",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lightningcss-linux-arm64-musl",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lightningcss-linux-x64-gnu",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lightningcss-linux-x64-musl",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lightningcss-win32-arm64-msvc",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lightningcss-win32-x64-msvc",
+      "version": "1.33.0",
+      "license": "MPL-2.0",
+      "notice": "docs/licenses/lightningcss.txt",
+      "reason": "Unmodified CSS compiler build dependency. Platform variant in the same pinned lockfile; declaration checked against npm metadata."
+    },
+    {
+      "name": "lru-cache",
+      "version": "11.5.3",
+      "license": "BlueOak-1.0.0",
+      "notice": "docs/licenses/lru-cache.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "mdn-data",
+      "version": "2.27.1",
+      "license": "CC0-1.0",
+      "notice": "docs/licenses/mdn-data.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "minimatch",
+      "version": "10.2.6",
+      "license": "BlueOak-1.0.0",
+      "notice": "docs/licenses/minimatch.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    },
+    {
+      "name": "postal-mime",
+      "version": "2.7.6",
+      "license": "MIT-0",
+      "notice": "docs/licenses/postal-mime.txt",
+      "reason": "Pre-existing framework or tooling dependency; preserve upstream notices."
+    }
+  ]
+}
