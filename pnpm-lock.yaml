@@ -381,7 +381,21 @@ importers:
         specifier: ^4.162.0
         version: 4.162.0(@cloudflare/workers-types@5.20261114.1)(@types/node@22.20.5)
 
-  packages/deploy: {}
+  packages/deploy:
+    dependencies:
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
+      sax:
+        specifier: 1.6.1
+        version: 1.6.1
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      '@types/sax':
+        specifier: ^1.2.7
+        version: 1.2.7
 
   packages/deploy-cli:
     dependencies:
@@ -2480,6 +2494,9 @@ packages:
 
   '@types/sanitize-html@2.16.2':
     resolution: {integrity: sha512-kuAbgDCFv418flrp3z4o/4ufLA/5ovmXRH0L419iZCPGO7w00znjeDI5Wy/KZWNIBpDQc7hucCK+J5almB6FyA==}
+
+  '@types/sax@1.2.7':
+    resolution: {integrity: sha512-rO73L89PJxeYM3s3pPPjiPgVVcymqU490g0YO5n5By0k2Erzj6tay/4lr1CHAAU4JyOWd1rpQ8bCf6cZfHU96A==}
 
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
@@ -6474,6 +6491,10 @@ snapshots:
   '@types/sanitize-html@2.16.2':
     dependencies:
       htmlparser2: 12.0.0
+
+  '@types/sax@1.2.7':
+    dependencies:
+      '@types/node': 22.20.5
 
   '@types/unist@3.0.3': {}
 

@@ -148,3 +148,5 @@ content conventions and editorial review are in `docs/CONTENT-PUBLISHING.md` and
 Custom-domain deployment #179 is verified on both HTTPS origins.
 Completion of #180 takes effect when its PR merges.
 Completion of #183 takes effect when its PR merges.
+
+| 95 | Deployed SEO/GEO audits and optional observation workflow (#185) | in progress |

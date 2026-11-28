@@ -81,7 +81,8 @@
     "test:chat:local": "node scripts/test-runtime.mjs e2e --chatwoot-local",
     "test:content-trigger": "node scripts/test-content-trigger.mjs",
     "test:content:urls": "node scripts/test-content-urls.mjs",
-    "check:boundaries": "node scripts/import-boundaries.mjs"
+    "check:boundaries": "node scripts/import-boundaries.mjs",
+    "audit:discovery": "node packages/deploy/src/audit-cli.ts"
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "0.5.3",

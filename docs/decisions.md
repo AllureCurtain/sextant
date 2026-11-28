@@ -964,3 +964,16 @@ validate its URL inventory before Pagefind. Filters use query state with one
 canonical guide index; no automatic category pages or duplicate full articles.
 Keep all existing content URLs. Editorial replacement of template topic examples
 and external indexing/citation measurements remain separate responsibilities.
+
+## 2026-11-28 — Separate deployed access evidence from GEO outcomes (#185)
+
+Add a manual Node deployment diagnostic using bounded, DNS-pinned public HTTPS
+requests and HTML/XML parsing. Keep live Internet checks outside deterministic
+unit CI. Preserve robots purpose choices and label all UA probes synthetic;
+verified provider access, indexing, citation and conversion remain separate
+observations. Use parse5 and sax (MIT) directly in the tooling package.
+
+Evaluate pinned BeatGEO as an optional local operator workbench. Its PostgreSQL,
+browser extension, provider sessions and optional paid research are independent
+of the Workers template. Use a fixed question ledger with failure denominators;
+never infer improvement from crawler counts or install an unrequested schedule.

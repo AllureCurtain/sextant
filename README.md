@@ -47,7 +47,7 @@ stack differences and the scope of the comparison.
 | Data and files | D1 or PostgreSQL, private R2 files, plan limits and recovery                                                | [Storage](docs/STORAGE.md)                   |
 | AI examples    | Durable owner-scoped tasks, text, image, speech and source-search examples; provider configuration required | [AI acceptance](docs/AI-ACCEPTANCE.md)       |
 | Public content | Responsive guidebook, article outlines, validated publishing, RSS and Pagefind search                       | [Publishing](docs/CONTENT-PUBLISHING.md)     |
-| SEO / GEO      | Canonical URLs, article share images, sitemap, robots, structured data and llms exports                     | [SEO / GEO](docs/SEO-GEO.md)                 |
+| SEO / GEO      | Canonical URLs, share images, sitemap/robots, structured data, llms exports and deployed audits             | [SEO / GEO](docs/SEO-GEO.md)                 |
 | Operations     | Queued email/jobs, optional scheduled recovery, readiness probes and backup/restore drills                  | [Operations](docs/OPERATIONS.md)             |
 | Adoption       | Guided project creation, public branding, capability presets, deployment profiles and reviewed updates      | [Create a project](docs/PROJECT-CREATION.md) |
 
@@ -59,6 +59,9 @@ Optional providers are configured explicitly:
 | [Ghost](docs/GHOST.md)                         | Import public CMS posts during builds; optional signed rebuild trigger | Local content |
 | [Chatwoot or Crisp](docs/CHAT.md)              | Support chat bubble connected to an external inbox                     | Off           |
 | [Browser analytics](docs/BROWSER-ANALYTICS.md) | Cloudflare Web Analytics, GA4, Umami, Plausible or Clarity             | Off           |
+
+An optional external [BeatGEO workbench](docs/DISCOVERY-OPERATIONS.md) supports
+operator-run question tracking; it is not a template runtime dependency.
 
 Ghost manages publishing; Chatwoot provides support conversations. Neither service
 becomes an embedded admin application or is automatically hosted by Sextant.
