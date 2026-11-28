@@ -1505,3 +1505,12 @@ and `token`; see [POSTHOG.md](POSTHOG.md). There is no implicit live credential
 fallback. Normal CI stays on controlled receivers. The run records expected IDs;
 provider storage, person linkage and ordered funnel queries must then be checked
 in the authenticated project. Add `--postgres` to select that local adapter.
+
+### Payment-alert replay acceptance
+
+The administrator browser regression waits up to 20 seconds for both initial
+outbox delivery and an explicitly requested replay. D1 test queries invoke
+Wrangler, so the default five-second browser expectation can expire before a
+queue/database observation completes. The bounded wait still requires `sent`
+after operator confirmation, retry error feedback and page reload; it does not
+change production queue policy or infer successful delivery from the UI alone.
