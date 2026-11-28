@@ -83,7 +83,8 @@
     "test:content:urls": "node scripts/test-content-urls.mjs",
     "check:boundaries": "node scripts/import-boundaries.mjs",
     "audit:discovery": "node packages/deploy/src/audit-cli.ts",
-    "check:licenses": "node scripts/check-licenses.mjs"
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "indexnow:prepare": "node scripts/prepare-indexnow.mjs"
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "0.5.3",

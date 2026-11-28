@@ -185,3 +185,8 @@ SEXTANT_CHATWOOT_BLOCK_THIRD_PARTY=
 # Tooling only: private dedicated Cloud fixture for pnpm test:posthog:live.
 # Never upload this local file path as a Worker secret.
 SEXTANT_POSTHOG_ACCEPTANCE_FILE=
+
+# Optional IndexNow ownership proof: tooling environment only, not a Worker binding.
+# Export INDEXNOW_KEY (32 lowercase hex characters) to pnpm indexnow:prepare saas.
+# CI reads SAAS_INDEXNOW_KEY from GitHub secrets after build. Empty disables it.
+# INDEXNOW_KEY=

@@ -69,6 +69,10 @@ The topic reference keeps short answers together and preserves old question URLs
 with permanent redirects. See the [D1/PostgreSQL guide](https://guides.sextant.785777.xyz/guides/choose-d1-or-postgresql/)
 for a concrete database adoption workflow and migration boundaries.
 
+Optional [discovery tools](docs/DISCOVERY-TOOLS.md) cover Bing reporting, manual
+IndexNow notifications and external site audits. IndexNow ownership proofs are
+prepared after builds only when configured; no auditing service is a template dependency.
+
 An optional external [BeatGEO workbench](docs/DISCOVERY-OPERATIONS.md) supports
 operator-run question tracking; it is not a template runtime dependency.
 
