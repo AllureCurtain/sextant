@@ -15,8 +15,11 @@ The independent deployment guide and this follow-up are tracked in #188.
   462 unit tests passed. The existing discovery guide now includes the workflow;
   content lifecycle and 107 canonical-page Worker URL checks passed afterward.
 - PR #186 passed remote CI run `46111725382` and merged at
-  `488edf26c22b1e192715265744f3e28791d86e36`. Main deployment verification is
-  recorded separately; a green PR does not prove a production release.
+  `488edf26c22b1e192715265744f3e28791d86e36`. Main CI and both deployments passed
+  in run `46113833603`. The live SaaS health endpoint reported that revision and
+  healthy bindings; the public discovery guide contained the new audit command.
+  Content HTML still reports `app-revision=development`, so it was not used as
+  evidence of the production commit.
 
 ## Independent deployment guide
 
@@ -66,8 +69,10 @@ zone's existing search/training settings. At 13:51:30 CST, two official-IP reque
 to the product homepage matched the skip rule. A subsequent request to the
 public `/og-image.png` was blocked outside the path list; that exact asset path
 was then added. The rule match is accepted evidence; end-to-end article retrieval
-is not yet accepted. Earlier repeat article requests still returned provider
-fetch errors. No caching explanation has been established.
+is not yet accepted. The 14:20 CST article retry after the image-path update still
+returned a provider fetch error. A subsequent refreshed sampled event list showed
+no newer correlated provider event. Absence from sampled logs does not establish
+absence of traffic. No caching explanation has been established.
 
 Keep the exception's official IP list current and review its limited public-path
 scope when publishing new routes/assets. Rollback deletes only the added custom
@@ -86,14 +91,31 @@ That check does not test every crawler identity or establish AI visibility.
 Ten fixed questions were saved. Upstream enables newly added questions and
 queues collection by default; before a browser extension was connected, ten
 attempts ended as `needs_attention` and produced no successful observations.
-All ten questions are now disabled, verified in local storage. These failures
-are excluded from mention/citation denominators. The documented setup now calls
-out this scheduling behavior explicitly.
+These failures are excluded from mention/citation denominators. The documented
+setup calls out this scheduling behavior explicitly.
 
-BeatBrowser extension connection and signed-in provider collection require the
-owner's browser setup. They are not accepted yet. No paid research key or
-external Google OAuth connection was added. The optional tool remains outside
-the template runtime and dependency graph.
+BeatBrowser 1.4.1 was installed in the owner's Chrome. Its connection diagnostic
+reported the extension online with matching versions, and BeatGEO displayed the
+connected profile. A first connected q01 attempt stopped at ChatGPT's initial
+temporary-chat dialog and remains a collection failure. After dismissing that
+dialog, a one-shot q01 collection completed at 14:21:05 CST: the runner saved
+5,617 characters and 12 visible citation links; BeatGEO's Observed answers view
+confirmed one completed observation and zero brand mentions. The answer contains
+no Sextant site or repository citation. This accepts the browser-to-worker-to-
+observation path, not every supported platform or a recurring schedule.
+
+The signed-in one-shot is separate from the signed-out manual baseline below.
+Model version was not recorded; the collector requested a temporary conversation
+and captured visible answer links without expanding collapsed source panels.
+Its target uses the account's current search mode. The UI's "Search off" label
+comes from target configuration and does not verify whether web retrieval
+occurred. Do not use it as a measured search-mode condition.
+
+Recurring monitoring is paused and all ten question toggles were saved disabled
+after the acceptance run. No paid research key or external Google OAuth
+connection was added. The optional tool remains outside the template runtime and
+dependency graph. Ego Lite remains the general browser workflow; BeatBrowser
+provides the Chrome connection expected by this pinned BeatGEO collector.
 
 ## Initial manual answer sample
 
@@ -132,8 +154,8 @@ overview said data was processing. Earlier real live URL inspections passed;
 neither result establishes indexing. Preserve the distinction while Google's
 new-property reports settle and investigate any subsequently reported cause.
 
-Remaining operator steps: complete the browser extension/provider connection;
-verify article body retrieval after the narrowly scoped firewall exception;
+Remaining operator steps: verify article body retrieval after the narrowly
+scoped firewall exception;
 recheck indexing and search queries after reporting data becomes available.
 Repeat the fixed natural-discovery set on a later date under recorded conditions. No outcome is marked
 successful merely because a tool is installed or a sitemap was submitted.
