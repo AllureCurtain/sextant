@@ -19,6 +19,8 @@ const post = {
   url: "https://cms.example.org/ghost-first/",
   visibility: "public",
   primary_author: { name: "Test editor" },
+  feature_image: "https://cms.example.org/cover.png",
+  feature_image_alt: "A source-controlled cover",
 };
 let posts = [post],
   fail = false,
@@ -92,6 +94,7 @@ try {
     const dist = resolve(temp, "dist/client");
     const out = {
       dist,
+      rss: await readFile(resolve(dist, "rss.xml"), "utf8"),
       llms: await readFile(resolve(dist, "llms-full.txt"), "utf8"),
       sitemap: await readFile(resolve(dist, "sitemap.xml"), "utf8"),
       redirects: await readFile(resolve(dist, "_redirects"), "utf8"),
@@ -105,6 +108,12 @@ try {
   assert(await exists(resolve(out.dist, "guides/ghost-first/index.html")));
   assert(out.sitemap.includes("/guides/ghost-first"));
   assert(out.llms.includes("Ghost lifecycle answer"));
+  assert(out.rss.includes("/guides/ghost-first/"));
+  const html = await readFile(resolve(out.dist, "guides/ghost-first/index.html"), "utf8");
+  assert(html.includes('href="#ghost-answer"'));
+  assert(html.includes('alt="A source-controlled cover"'));
+  assert(html.includes('property="og:image" content="https://cms.example.org/cover.png"'));
+  assert(html.includes('name="twitter:image" content="https://cms.example.org/cover.png"'));
   const published = lastPublished;
   fail = true;
   await build({ expectedFailure: true });
@@ -137,6 +146,7 @@ try {
   assert(!out.redirects.includes("ghost-first"));
   assert(!out.llms.includes("Updated Ghost answer"));
   assert(!out.sitemap.includes("ghost-renamed"));
+  assert(!out.rss.includes("<item>"));
   console.log(
     "Ghost build lifecycle passed: publish, outage, incomplete/empty rejection, edit/rename and intentional withdrawal. Successful builds include Pagefind and publication validation; failed builds are not promoted.",
   );

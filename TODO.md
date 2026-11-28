@@ -142,6 +142,6 @@ content conventions and editorial review are in `docs/CONTENT-PUBLISHING.md` and
 `docs/CONTENT-REVIEW.md`.
 
 | 92 | Configure project custom domains and canonical origins (#179) | done |
-| 93 | Reusable content hub, reading and discovery improvements (#180) | planned |
+| 93 | Reusable content hub, reading experience and discovery (#180) | in progress |
 
 Completion of #179 takes effect when its PR merges and the custom-domain deployment is verified.

@@ -270,6 +270,8 @@ export function customizeSite(
     ["brand.tagline", options.tagline],
     ["seo.saasDescription", options.tagline],
     ["seo.contentDescription", options.tagline],
+    ["content.title", `${options.brand} guidebook`],
+    ["content.description", options.tagline],
     ["seo.saasImage", null],
     ["seo.contentImage", null],
     ["seo.saasIcon", null],
@@ -332,8 +334,12 @@ export function customizeSite(
     } else ts.forEachChild(node, visit);
   }
   visit(ast);
-  // Older public-config revisions predate social links and remain valid export sources.
-  if ([...replacements.keys()].some((key) => key !== "social" && !seen.has(key)))
+  // Older public-config revisions predate social links and hub copy.
+  if (
+    [...replacements.keys()].some(
+      (key) => key !== "social" && !key.startsWith("content.") && !seen.has(key),
+    )
+  )
     throw new Error("Unsupported site configuration shape; use a compatible template revision.");
   for (const edit of edits.sort((a, b) => b.start - a.start))
     source = source.slice(0, edit.start) + edit.text + source.slice(edit.end);

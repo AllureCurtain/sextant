@@ -59,6 +59,7 @@ try {
     return {
       dist,
       manifest: JSON.parse(await readFile(resolve(dist, "content-manifest.json"), "utf8")),
+      rss: await readFile(resolve(dist, "rss.xml"), "utf8"),
       llms: await readFile(resolve(dist, "llms-full.txt"), "utf8"),
       sitemap: await readFile(resolve(dist, "sitemap.xml"), "utf8"),
       redirects: await readFile(resolve(dist, "_redirects"), "utf8"),
@@ -67,11 +68,13 @@ try {
   let out = await build(fixture);
   assert.equal(await exists(resolve(out.dist, "guides/lifecycle-first/index.html")), false);
   assert(!out.llms.includes(fixture.body));
+  assert(!out.rss.includes("<item>"));
   fixture.status = "published";
   out = await build(fixture);
   assert(await exists(resolve(out.dist, "guides/lifecycle-first/index.html")));
   assert(out.llms.includes(fixture.body));
   assert(out.sitemap.includes("/guides/lifecycle-first"));
+  assert(out.rss.includes("/guides/lifecycle-first/"));
   // Corrupt independent output surfaces, not just the generator's own return values.
   async function rejectsOutput(file, mutate, message) {
     const target = resolve(out.dist, file);
@@ -126,6 +129,11 @@ try {
     (raw) => raw.replace("(/guides/lifecycle-first/)", "(/guides/lifecycle-first)"),
     "LLMs links differ",
   );
+  await rejectsOutput(
+    "rss.xml",
+    (raw) => raw.replace("/guides/lifecycle-first/</guid>", "/guides/draft-leak/</guid>"),
+    "RSS differs",
+  );
   fixture.body = "Substantively updated lifecycle answer";
   fixture.updated = "2026-11-21";
   fixture.slug = "lifecycle-renamed";
@@ -138,6 +146,7 @@ try {
   out = await build(fixture, true);
   assert(!out.sitemap.includes("<loc>"));
   assert(!out.llms.includes(fixture.body));
+  assert(!out.rss.includes("<item>"));
   const html = await readFile(resolve(out.dist, "guides/lifecycle-renamed/index.html"), "utf8");
   assert(html.includes('content="noindex, nofollow"'));
   fixture.status = "withdrawn";
@@ -145,6 +154,7 @@ try {
   assert.equal(await exists(resolve(out.dist, "guides/lifecycle-renamed/index.html")), false);
   assert(!out.redirects.includes("lifecycle"));
   assert(!out.llms.includes(fixture.body));
+  assert(!out.rss.includes("<item>"));
   assert(!out.manifest.pages.some((p) => p.path.includes("lifecycle")));
   console.log(
     "Content lifecycle passed: draft, publish, edit/rename, noindex, withdraw; isolated builds and Pagefind completed.",

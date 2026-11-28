@@ -4,6 +4,10 @@ import { siteConfig } from "@sextant/site-config";
 export const publications = [
   {
     id: "publish-useful-content",
+    image: "/images/guides/publishing.png",
+    imageAlt: "A guide moves from writing to review and publication.",
+    imageWidth: 1200,
+    imageHeight: 630,
     slug: "publish-useful-content",
     title: "Publish a useful product guide with Sextant",
     description:
@@ -50,6 +54,11 @@ Google's guidance for its AI search experiences uses the same technical and cont
   },
   {
     id: "two-app-content-ownership",
+    image: "/images/guides/content-home.png",
+    imageAlt:
+      "Content guides and product updates have distinct homes, with one URL for each article.",
+    imageWidth: 1200,
+    imageHeight: 630,
     slug: "content-site-and-product-blog",
     title: "Choose where a product article belongs",
     description:
@@ -83,5 +92,112 @@ Choose the primary URL before publishing. Do not copy a full article into both a
 ## Review the publishing boundary
 
 Public guide pages contain no authentication or billing imports. A content deployment cannot modify a user's account. The product retains its own access checks, billing reconciliation and privacy rules. Verify both deployments separately when a guide points to a new product feature.`,
+  },
+  {
+    id: "search-discovery-checklist",
+    slug: "search-discovery-checklist",
+    title: "Get your first useful pages ready for search",
+    description:
+      "A launch checklist for crawlable pages, Search Console and measuring discovery without confusing a successful build with search visibility.",
+    type: "tutorial",
+    status: "published",
+    author: { name: siteConfig.brand.name, type: "Organization" },
+    published: "2026-11-28",
+    updated: "2026-11-28",
+    image: "/images/guides/search-discovery.png",
+    imageAlt: "Search discovery moves through crawling, indexing and measurement.",
+    imageWidth: 1200,
+    imageHeight: 630,
+    sources: [
+      {
+        title: "Google: SEO starter guide",
+        url: "https://developers.google.com/search/docs/fundamentals/seo-starter-guide",
+      },
+      {
+        title: "Google: AI features and your website",
+        url: "https://developers.google.com/search/docs/appearance/ai-features",
+      },
+      {
+        title: "Google: verify site ownership",
+        url: "https://support.google.com/webmasters/answer/9008080",
+      },
+    ],
+    related: ["publish-useful-content", "two-app-content-ownership"],
+    body: `## Start with a real question
+
+Choose a task your intended customer already needs to complete. Write a guide that explains the inputs, steps, result and limitations. Keep important answers in visible text, with a clear author and sources readers can check. Replace template examples with material relevant to your product before treating them as an acquisition strategy.
+
+## Check the public version
+
+Open the deployed URL without signing in. Confirm a successful response and a readable page on a phone. Inspect the page source for its title, description and canonical URL. In Sextant, each application needs its own PUBLIC_SITE_URL; the content site's PUBLIC_SAAS_SITE_URL points to the product.
+
+Local and placeholder builds are intentionally marked noindex. For a public launch, use your actual HTTPS origin and leave PUBLIC_NO_INDEX unset or false. Check /robots.txt and /sitemap.xml after deployment. The sitemap should contain final page URLs that open directly. A firewall or authentication screen can block a crawler even when the local build passes.
+
+## Verify ownership and submit the sitemap
+
+Add the intended property in Google Search Console. Follow its ownership-verification instructions; a domain property normally uses a DNS record, while a URL-prefix property offers methods for that specific URL scope. Add the exact verification value provided by Google, then submit the sitemap for each independently hosted site.
+
+Inspect a few important URLs. Distinguish a successful live test from a page already in Google's index. If the report explains an exclusion, fix that cause and inspect again. Sitemap submission is a discovery hint, not a guarantee that every page will be indexed or ranked.
+
+## Measure before expanding
+
+Record the launch date, property, exact URLs, indexing state, impressions, clicks and the reader action you care about. Review the queries that actually bring people to a page. Improve an answer when its promise and the reader's task do not match. Publishing more URLs is not a substitute for making the existing answers useful.
+
+## Apply the same foundation to AI search
+
+Google says its AI search features use the same technical and people-first content foundations as ordinary Search. It does not require a special AI text file or a new schema for inclusion. Sextant supplies llms exports as an optional machine-readable convenience; their existence is not evidence of a citation.
+
+Search Console reports Google AI feature traffic within overall Web search performance. Separately record observed citations with a date, query, platform and destination URL. An occasional observed response is not a complete measure of visibility, and a lack of a captured citation does not prove that none occurred.`,
+  },
+  {
+    id: "optional-ghost-publishing",
+    slug: "optional-ghost-publishing",
+    title: "Write in Ghost. Publish with your own frontend.",
+    description:
+      "Use Ghost as an optional writing workspace while Sextant handles the public guide pages, navigation and discovery files.",
+    type: "use-case",
+    status: "published",
+    author: { name: siteConfig.brand.name, type: "Organization" },
+    published: "2026-11-28",
+    updated: "2026-11-28",
+    image: "/images/guides/ghost-workflow.png",
+    imageAlt: "Write in a CMS, build and validate the content, then publish to the public site.",
+    imageWidth: 1200,
+    imageHeight: 630,
+    sources: [
+      { title: "Ghost: Content API", url: "https://docs.ghost.org/content-api/" },
+      {
+        title: "Sextant: Ghost configuration and publishing",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/GHOST.md",
+      },
+    ],
+    related: ["two-app-content-ownership", "publish-useful-content"],
+    body: `## Decide where writing happens
+
+Sextant works with local content out of the box. Choose Ghost when editors need a separate writing and publishing interface. The public site continues to use the same article layout, navigation and search; installing a CMS does not require changing the reader's experience.
+
+Ghost is a separately operated service. Sextant imports its public posts, not its administration screens, memberships, billing or newsletter delivery. A support widget such as Chatwoot is another optional service with a different responsibility: conversations with visitors.
+
+## Choose the content source
+
+Set CONTENT_SOURCE to local, ghost or both in the content build environment. Ghost mode additionally needs GHOST_URL and GHOST_CONTENT_API_KEY from a custom Content API integration. Keep these build values out of browser-visible configuration, and never substitute an Admin API key.
+
+The combined mode validates local and remote posts together. Duplicate URLs or identifiers fail the build. Start with a test post, inspect the imported title, dates, author, cover and sources, and confirm that the final canonical points to your public content site.
+
+## Keep one public home for each article
+
+Ghost's editor and your content frontend serve different audiences. Preview drafts in the authenticated Ghost Admin interface. Plan how the original Ghost frontend is exposed so the same full article is not unintentionally indexed on two hosts. Preserve access to the Content API and any required administration routes.
+
+Review the default source link, which identifies where the imported post came from. Add references supporting the article's claims when appropriate. A CMS origin is provenance, not evidence for every statement in the article.
+
+## Test publication and recovery
+
+Build once after publishing a public test post, then repeat after an edit, slug change and withdrawal. Record the deployed URL and verify its presence or absence in search, the sitemap and RSS. A renamed post needs an explicit alias in ghost-overrides.ts to retain its old Sextant URL.
+
+If Ghost is unavailable or returns an incomplete snapshot, publication fails before deployment. The running site stays on its last successful deployment. Keep the image host available: imported images remain on their original HTTPS host.
+
+## Automate only after the manual flow works
+
+The optional content-trigger Worker accepts signed Ghost events and starts a guarded GitHub rebuild. Configure it separately and verify the signed delivery, workflow result and deployed revision. A webhook accepted by the trigger is not yet a published article. The repository's Ghost guide contains the exact variables, permissions and recovery procedure.`,
   },
 ];

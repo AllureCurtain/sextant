@@ -2,94 +2,104 @@
 import { siteConfig, capabilities } from "@sextant/site-config";
 import Base from "../layouts/Base.astro";
 import Newsletter from "../components/Newsletter.astro";
+import GuideCard from "../components/GuideCard.astro";
 import { inventory } from "../lib/publication-source";
+import { newestGuides, typeLabels, formatDate } from "../lib/reading";
 import { KEYWORDS } from "../data/keywords";
+const guides = newestGuides(inventory.published);
+const featured = guides.find((entry) => entry.id === siteConfig.content?.featuredId) ?? guides[0];
+const latest = guides.filter((entry) => entry.id !== featured?.id).slice(0, 3);
+const title = siteConfig.content?.title ?? `${siteConfig.brand.name} guides`;
 ---
 
-<Base
-  title={`${siteConfig.brand.name} — ${siteConfig.brand.tagline}`}
-  description={siteConfig.seo.contentDescription}
-  path="/"
->
-  <section>
-    <p class="label-caps text-signal">
-      {siteConfig.homepage === "product" ? siteConfig.brand.name : "Cloudflare-native template"}
-    </p>
-    <h1 class="display-type mt-4 text-5xl font-medium text-ink sm:text-6xl">
-      {siteConfig.homepage === "product"
-        ? siteConfig.brand.tagline
-        : "One repo for your content site and your SaaS."}
-    </h1>
-    <p class="mt-6 max-w-xl text-lg leading-relaxed text-ink-2">
-      {siteConfig.brand.name} pairs a generated content site, where every keyword becomes an
-      overview page and a Q&amp;A for readers, with a working SaaS app for auth, billing, and
-      credits. Both deploy to Cloudflare Workers.
-    </p>
-    <div class="mt-8 flex items-center gap-3">
+<Base title={title} description={siteConfig.seo.contentDescription} path="/" wide>
+  <div class="page-heading">
+    <div>
+      <h1>{title}</h1>
+      <p>{siteConfig.content?.description ?? siteConfig.seo.contentDescription}</p>
+    </div>
+    <a class="text-link" href="/search/">
+      Search the guidebook <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+  {featured ? (
+    <article class="featured-guide">
       <a
-        href="/keywords/"
-        class="inline-flex h-10 items-center justify-center rounded-lg bg-signal px-5 text-sm font-medium text-paper shadow-sm transition-all duration-150 hover:-translate-y-px hover:bg-signal-hover hover:shadow-md"
+        class="featured-art"
+        href={`/guides/${featured.slug}/`}
+        aria-label={`Read ${featured.title}`}
       >
-        Browse topics
+        {featured.image ? (
+          <img
+            src={featured.image}
+            alt={featured.imageAlt}
+            width={featured.imageWidth}
+            height={featured.imageHeight}
+            fetchpriority="high"
+            referrerpolicy="no-referrer"
+          />
+        ) : (
+          <div class="cover-fallback" aria-hidden="true">
+            <span class="label-caps">Featured guide</span>
+            <span>Something worth reading.</span>
+          </div>
+        )}
       </a>
-      <a
-        href="/search/"
-        class="inline-flex h-10 items-center justify-center rounded-lg border border-border-strong bg-paper-raised px-5 text-sm font-medium text-ink transition-all duration-150 hover:-translate-y-px hover:border-ink-3 hover:bg-paper"
-      >
-        Search the site
+      <div class="featured-copy">
+        <span class="label-caps text-signal">Featured · {typeLabels[featured.type]}</span>
+        <h2>
+          <a href={`/guides/${featured.slug}/`}>{featured.title}</a>
+        </h2>
+        <p>{featured.description}</p>
+        <div class="meta-line mt-5">
+          <span>{featured.author.name}</span>
+          <span aria-hidden="true">·</span>
+          <time datetime={featured.published}>{formatDate(featured.published)}</time>
+        </div>
+        <a class="text-link mt-4" href={`/guides/${featured.slug}/`}>
+          Read the guide <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </article>
+  ) : (
+    <div class="empty-state">
+      <h2 class="text-2xl">New guides are on the way</h2>
+      <p class="mt-3">Explore the topics below while we prepare the next guide.</p>
+    </div>
+  )}
+  {latest.length > 0 && (
+    <section class="hub-section">
+      <div class="section-heading">
+        <h2>More to explore</h2>
+        <a href="/guides/" class="text-link">
+          All guides <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="guide-grid">
+        {latest.map((entry) => (
+          <GuideCard entry={entry} heading="h3" />
+        ))}
+      </div>
+    </section>
+  )}
+  <section class="hub-section">
+    <div class="section-heading">
+      <h2>Explore by topic</h2>
+      <a href="/keywords/" class="text-link">
+        All topics <span aria-hidden="true">→</span>
       </a>
     </div>
-  </section>
-
-  <section class="mt-14">
-    <h2 class="display-type text-3xl">Practical guides</h2>
-    <ul class="mt-6 space-y-5">
-      {inventory.published.map((entry) => (
-        <li>
-          <a class="font-medium text-signal underline" href={`/guides/${entry.slug}/`}>
-            {entry.title}
-          </a>
-          <p class="mt-1 text-ink-2">{entry.description}</p>
-        </li>
+    <div class="topic-grid">
+      {KEYWORDS.slice(0, 6).map((row) => (
+        <a href={`/keywords/${row.slug}/`} class="topic-link">
+          <div>
+            <h3>{row.keyword}</h3>
+            <p>{row.description}</p>
+          </div>
+          <span aria-hidden="true">↗</span>
+        </a>
       ))}
-    </ul>
+    </div>
   </section>
-
-  <hr class="my-14 border-border" />
-
-  <section>
-    <p class="label-caps text-signal">Topics</p>
-    <h2 class="mt-3 text-2xl font-semibold tracking-tight text-ink">What the template covers</h2>
-
-    <ol class="mt-8 divide-y divide-border">
-      {KEYWORDS.map((row, i) => (
-        <li>
-          <a
-            href={`/keywords/${row.slug}/`}
-            class="group flex items-baseline gap-4 py-4 transition-colors hover:bg-paper-raised"
-          >
-            <span class="mono-data w-6 shrink-0 text-right text-sm text-ink-4">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <div class="min-w-0 flex-1">
-              <span class="font-medium text-ink transition-colors group-hover:text-signal">
-                {row.keyword}
-              </span>
-              <p class="mt-1 text-sm leading-relaxed text-ink-3">{row.description}</p>
-            </div>
-            <span
-              aria-hidden="true"
-              class="ml-auto shrink-0 text-ink-4 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-signal"
-            >
-              →
-            </span>
-          </a>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <hr class="my-14 border-border" />
-
   {capabilities.newsletter && siteConfig.widgets.newsletter && <Newsletter />}
 </Base>

@@ -23,7 +23,8 @@ API key only grants public content access, but should still stay out of generate
 client files and logs. It belongs to the build environment, not the SaaS Worker.
 
 Posts map to `/guides/<slug>`, immutable `ghost-<id>` identity, primary author,
-published/updated dates, excerpt, feature image and sanitized HTML. Ghost tags do
+published/updated dates, excerpt, feature image, feature-image alt text and sanitized HTML.
+The shared content hub renders the cover, outline, social metadata and RSS entry. Ghost tags do
 not create new routes or determine publication types. Add reviewed type, reference
 sources, related IDs, CTA and rename aliases in `src/data/ghost-overrides.ts`, keyed
 by the immutable Ghost post ID. The default reference is the original Ghost URL,

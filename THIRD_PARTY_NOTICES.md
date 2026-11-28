@@ -84,7 +84,7 @@ The PostgreSQL driver adds MIT-licensed `pg-cloudflare`, `pg-connection-string`,
 `postgres-date`, `postgres-interval`, and `xtend`, plus ISC-licensed `pg-int8` and
 `split2`. Their installed packages retain the upstream license files.
 
-Growth content validation also uses `parse5` 8.1.1 (MIT) to inspect generated HTML.
+Growth content validation also uses `parse5` 8.1.1 (MIT) to inspect generated HTML and prepare article heading anchors at build time.
 
 Optional Ghost imports use `sanitize-html` (MIT), `@types/sanitize-html` (MIT),
 `htmlparser2`, `domhandler`, `domutils`, `dom-serializer`, `domelementtype`, `entities`,

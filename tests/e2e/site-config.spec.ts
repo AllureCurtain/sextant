@@ -101,15 +101,22 @@ test("configured public identity, metadata, contacts and navigation reach both a
 
   const contentUrl = process.env.CONTENT_SITE_URL ?? "http://localhost:4322";
   await page.goto(contentUrl);
-  await expect(page).toHaveTitle(`${siteConfig.brand.name} — ${siteConfig.brand.tagline}`);
+  await expect(page).toHaveTitle(siteConfig.content?.title ?? `${siteConfig.brand.name} guides`);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     siteConfig.seo.contentDescription,
   );
   await expect(
-    page.locator("header").getByRole("link", { name: siteConfig.brand.name, exact: true }),
+    page
+      .locator("header")
+      .getByRole("link", { name: `${siteConfig.brand.name} guidebook home`, exact: true }),
   ).toBeVisible();
-  const contentNav = page.getByRole("navigation", { name: "Content navigation", exact: true });
+  await page.locator(".mobile-menu summary").click();
+  const contentNav = page.getByRole("navigation", {
+    name: "Mobile content navigation",
+    exact: true,
+  });
+  await expect(contentNav).toBeVisible();
   const contentSocial = page.getByRole("navigation", { name: "Social links", exact: true });
   await expect(contentSocial).toHaveCount(socialLinks.length ? 1 : 0);
   for (const link of socialLinks)
@@ -121,9 +128,9 @@ test("configured public identity, metadata, contacts and navigation reach both a
       "href",
       link.to === "$saas" ? process.env.SAAS_SITE_URL! : contentPath(link.to),
     );
-  await expect(contentNav.locator("a")).toHaveText(
-    siteConfig.navigation.content.map((link) => link.label),
-  );
+  expect(
+    (await contentNav.locator("a").allTextContents()).map((text) => text.replace(/↗$/, "").trim()),
+  ).toEqual(siteConfig.navigation.content.map((link) => link.label));
   await expect(
     page.getByRole("navigation", { name: "Content footer", exact: true }).locator("a"),
   ).toHaveText(siteConfig.navigation.contentFooter.map((link) => link.label));

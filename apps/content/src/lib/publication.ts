@@ -18,6 +18,16 @@ const https = z.url().refine((value) => {
   return url.protocol === "https:" && !url.username && !url.password;
 }, "Use a public HTTPS URL");
 
+/** Public image paths cannot escape the site's origin or normalize to another path. */
+export function publicImage(value: string): boolean {
+  if (/[\\\s]/.test(value) || [...value].some((char) => char.charCodeAt(0) < 32)) return false;
+  if (value.startsWith("/")) {
+    if (value.startsWith("//") || /[?#%]/.test(value)) return false;
+    return value.split("/").every((part) => part !== "." && part !== "..");
+  }
+  return https.safeParse(value).success;
+}
+
 export const publicationSchema = z
   .object({
     id: slug,
@@ -38,7 +48,10 @@ export const publicationSchema = z
     aliases: z.array(slug).default([]),
     body: z.string().trim().min(1).max(250_000),
     format: z.enum(["markdown", "html"]).default("markdown"),
-    image: https.optional(),
+    image: z.string().refine(publicImage, "Use a local image path or HTTPS URL").optional(),
+    imageAlt: z.string().trim().max(500).default(""),
+    imageWidth: z.number().int().positive().max(20000).optional(),
+    imageHeight: z.number().int().positive().max(20000).optional(),
     cta: z
       .object({
         label: z.string().trim().min(1),
@@ -46,7 +59,13 @@ export const publicationSchema = z
       })
       .optional(),
   })
-  .strict();
+  .strict()
+  .refine((entry) => (entry.imageWidth === undefined) === (entry.imageHeight === undefined), {
+    message: "Image width and height must be supplied together",
+  })
+  .refine((entry) => !!entry.image || (!entry.imageAlt && entry.imageWidth === undefined), {
+    message: "Image metadata requires an image",
+  });
 export type Publication = z.infer<typeof publicationSchema>;
 
 export function publicationInventory(

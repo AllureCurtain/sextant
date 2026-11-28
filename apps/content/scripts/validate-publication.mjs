@@ -75,6 +75,19 @@ for (const { from, to } of manifest.redirects) {
 for (const [file, nodes] of pages) {
   const outputPath = relative(root, file).split(sep).join("/");
   const base = new URL("/" + outputPath.replace(/index\.html$/, ""), manifest.origin);
+  const ids = nodes.map((node) => attr(node, "id")).filter(Boolean);
+  if (new Set(ids).size !== ids.length) failures.push(`Duplicate HTML id: ${relative(root, file)}`);
+  const ogImage = nodes.find((node) => attr(node, "property") === "og:image");
+  const twitterImage = nodes.find((node) => attr(node, "name") === "twitter:image");
+  if (attr(ogImage, "content") !== attr(twitterImage, "content"))
+    failures.push(`Social images differ: ${relative(root, file)}`);
+  for (const node of nodes.filter((node) => node.tagName === "img" || node === ogImage)) {
+    const src = attr(node, node.tagName === "img" ? "src" : "content");
+    if (!src) continue;
+    const image = new URL(src, manifest.origin);
+    if (image.origin === manifest.origin && !(await fileFor(image.pathname)))
+      failures.push(`Missing local image: ${image.pathname}`);
+  }
   const canonical = nodes.find((node) => attr(node, "rel") === "canonical");
   if (
     (!outputPath.endsWith("/index.html") && outputPath !== "index.html") ||
@@ -122,6 +135,17 @@ if (
   JSON.stringify(llmsPaths.sort()) !== JSON.stringify((manifest.noIndex ? [] : [...paths]).sort())
 )
   failures.push("LLMs links differ from publication inventory");
+const rss = await readFile(resolve(root, "rss.xml"), "utf8");
+const feedLinks = [...rss.matchAll(/<guid isPermaLink="true">([^<]+)<\/guid>/g)].map(
+  (match) => match[1],
+);
+const expectedFeed = manifest.noIndex
+  ? []
+  : manifest.pages
+      .filter((entry) => /^\/guides\/[^/]+\/$/.test(entry.path))
+      .map((entry) => manifest.origin + entry.path);
+if (JSON.stringify(feedLinks.sort()) !== JSON.stringify(expectedFeed.sort()))
+  failures.push("RSS differs from publication inventory");
 if (failures.length) throw new Error([...new Set(failures)].join("\n"));
 // Cloudflare Workers static assets understands this file. Withdrawn aliases disappear.
 await writeFile(

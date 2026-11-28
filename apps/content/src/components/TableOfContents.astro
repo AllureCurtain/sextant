@@ -1,0 +1,15 @@
+---
+import type { Heading } from "../lib/reading";
+interface Props {
+  headings: Heading[];
+}
+const { headings } = Astro.props;
+---
+
+<ol class="toc-list">
+  {headings.map((heading) => (
+    <li class:list={{ subheading: heading.level === 3 }}>
+      <a href={`#${heading.id}`}>{heading.text}</a>
+    </li>
+  ))}
+</ol>

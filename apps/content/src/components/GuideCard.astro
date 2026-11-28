@@ -1,0 +1,40 @@
+---
+import type { Publication } from "../lib/publication";
+import { formatDate, typeLabels } from "../lib/reading";
+interface Props {
+  entry: Publication;
+  heading?: "h2" | "h3";
+}
+const { entry, heading: Heading = "h2" } = Astro.props;
+---
+
+<article class="guide-card" data-guide-type={entry.type}>
+  <a href={`/guides/${entry.slug}/`}>
+    <div class="cover">
+      {entry.image ? (
+        <img
+          src={entry.image}
+          alt={entry.imageAlt}
+          width={entry.imageWidth}
+          height={entry.imageHeight}
+          loading="lazy"
+          decoding="async"
+          referrerpolicy="no-referrer"
+        />
+      ) : (
+        <div class="cover-fallback" aria-hidden="true">
+          <span class="label-caps">{typeLabels[entry.type]}</span>
+          <span>Read &amp; explore ↗</span>
+        </div>
+      )}
+    </div>
+    <span class="label-caps">{typeLabels[entry.type]}</span>
+    <Heading>{entry.title}</Heading>
+  </a>
+  <p>{entry.description}</p>
+  <div class="meta-line">
+    <span>{entry.author.name}</span>
+    <span aria-hidden="true">·</span>
+    <time datetime={entry.published}>{formatDate(entry.published)}</time>
+  </div>
+</article>

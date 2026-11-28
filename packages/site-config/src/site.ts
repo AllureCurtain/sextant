@@ -14,9 +14,9 @@ export const siteConfig = defineSiteConfig({
     saasDescription:
       "Cloudflare-native SaaS starter: auth, Stripe billing, usage credits, API keys, and file storage wired up on Workers + D1 + R2.",
     contentDescription:
-      "A Cloudflare-native template for outbound sites: a content/GEO site and a SaaS app in one repo.",
+      "Practical guides to publishing, search discovery and launching a product with Sextant.",
     saasImage: "/og-image.png",
-    contentImage: null,
+    contentImage: "/og-image.png",
     saasIcon: null,
     contentIcon: "/favicon.svg",
   },
@@ -28,6 +28,11 @@ export const siteConfig = defineSiteConfig({
   },
   social: [],
   blog: { enabled: true, pageSize: 2 },
+  content: {
+    title: "The Sextant guidebook",
+    description: "Practical ideas for building, publishing and growing your product.",
+    featuredId: "publish-useful-content",
+  },
   navigation: {
     public: [
       { to: "/docs", label: "Docs" },
@@ -57,15 +62,15 @@ export const siteConfig = defineSiteConfig({
       { key: "billing", label: "Billing" },
     ],
     content: [
-      { to: "$saas", label: "Open app" },
-      { to: "/keywords", label: "Topics" },
       { to: "/guides", label: "Guides" },
+      { to: "/keywords", label: "Topics" },
       { to: "/search", label: "Search" },
+      { to: "$saas", label: "Open app" },
     ],
     contentFooter: [
       { to: "/privacy", label: "Privacy" },
       { to: "/terms", label: "Terms" },
-      { to: "/llms.txt", label: "llms.txt" },
+      { to: "/rss.xml", label: "RSS" },
     ],
   },
   // Presentation switches only; server permissions and provider setup are separate.

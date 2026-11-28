@@ -136,3 +136,32 @@ The current acceptance evidence establishes build/lifecycle behavior, public
 HTTP outputs and selected provider flows. Search rankings, customer acquisition
 and AI citations remain unmeasured. See [growth acceptance](GROWTH-PROVIDER-ACCEPTANCE.md)
 and the [verification index](README.md#verification-and-evidence).
+
+## November 28 discovery additions
+
+The [content hub](CONTENT-HUB.md) adds article-specific Open Graph/Twitter covers,
+a default share image, a head-linked RSS summary feed, visible heading outlines
+and responsive navigation. Metadata and feed links are validated against the
+public inventory. These changes help readers navigate and share the site; they
+are not evidence of a ranking improvement.
+
+After the final domains resolve over HTTPS, record the following separately:
+
+1. Verify the intended property in Google Search Console using Google's exact
+   supplied verification value. A domain property uses DNS; URL-prefix methods
+   apply to their specific URL scope. Submit each app's sitemap.
+2. Inspect the homepage and a small set of useful articles. Record both the live
+   test and the indexed result, including Google's selected canonical and any
+   exclusions. A live test passing is not proof of indexing.
+3. Establish dated impressions/clicks and relevant conversion baselines. Google
+   AI search appearances are included in Search Console's Web search reporting;
+   do not invent an independent AI-citation count from that aggregate report.
+4. Record any directly observed AI citation with platform, date, query and exact
+   destination URL. Treat such observations as samples, not an exhaustive census.
+
+Google's [AI search guidance](https://developers.google.com/search/docs/appearance/ai-features)
+requires no special AI text file or additional structured-data type for inclusion.
+Keep the optional llms exports, while prioritizing useful visible answers,
+accessible pages and sources that support the claims. Search registration does
+not purchase or guarantee organic ranking; advertising and provider hosting are
+separate costs. The rollout's technical checks do not establish search inclusion.

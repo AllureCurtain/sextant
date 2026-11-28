@@ -59,7 +59,7 @@ Product actions allow only `/`, `/signup`, `/pricing` and `/tools` on
 the stable article ID. Incoming queries and personal identifiers are never copied.
 This records a source, not automatic cross-origin user identity or consent.
 
-The two sample guides document actual repository workflows and cite official
+The four sample guides document actual repository workflows and cite official
 sources. They are not customer case studies. Before adoption, review the older
 keyword examples for your product, accuracy and standalone value. Search indexing,
 rankings and AI citations require separate dated observations. A valid build and
@@ -74,3 +74,15 @@ source links and the generated product action. A 390px mobile viewport had 390px
 scroll width. Local screenshots are retained under the ignored
 `.sextant.local/growth-evidence/` directory. No production deployment, external
 indexing or AI citation observation was performed.
+
+## Guidebook presentation
+
+The [content hub](CONTENT-HUB.md) documents featured-guide configuration, responsive
+reading layouts, unique heading anchors and image fields. Article covers override
+the default sharing image, with matching Open Graph, Twitter and Article metadata.
+Ghost feature-image alt text is preserved. Local image paths are validated and
+missing local assets fail publication.
+
+The public `/rss.xml` summary feed includes published guides only. Draft,
+withdrawal and noindex handling follows the public inventory. The publication
+validator compares feed links with guide URLs before Pagefind is built.
