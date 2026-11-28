@@ -98,3 +98,14 @@ The public TanStarter homepage was checked again on 2026-11-26. Functional
 benchmark scope remains the common SaaS/adoption capabilities; existing provider
 and architecture differences are intentional and are not described as full
 external-provider parity.
+
+## November 28, 2026: avatar image readiness (#196)
+
+A complete PostgreSQL browser run exposed a test race after reloading settings:
+the avatar element was visible before its image response decoded. Use a bounded
+poll of the decoded image width; a missing or invalid image still fails. Retain
+all upload retry, persistence, account navigation and private removal checks.
+
+Validation: frozen install, formatting, lint, types, unit tests and both builds
+passed. The full local PostgreSQL browser run passed 54 tests with 23 existing
+configuration-dependent skips; the roadmap navigation check also passed.
