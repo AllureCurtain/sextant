@@ -134,8 +134,8 @@ For each real product:
   product actions. Keep search exposure and on-site conversion as separate metrics.
 
 The current acceptance evidence establishes build/lifecycle behavior, public
-HTTP outputs and selected provider flows. Search rankings, customer acquisition
-and AI citations remain unmeasured. See [growth acceptance](GROWTH-PROVIDER-ACCEPTANCE.md)
+HTTP outputs and selected provider flows. Search rankings and customer acquisition remain unestablished. Dated AI answer
+samples, when collected, belong to the observation ledger and are not population-wide visibility measures. See [growth acceptance](GROWTH-PROVIDER-ACCEPTANCE.md)
 and the [verification index](README.md#verification-and-evidence).
 
 ## November 28 discovery additions
@@ -180,3 +180,11 @@ the page and reported it eligible for indexing. A successful live test or sitema
 submission is not proof of indexing. The deployment progress note tracks later
 observations; no search traffic or AI citation outcome has been established.
 Template adopters must configure their own properties.
+
+## Deployed checks and optional operator tools
+
+Run `pnpm audit:discovery` with explicit public page URLs after deployment.
+See [discovery operations](DISCOVERY-OPERATIONS.md) for bounds, crawler-purpose
+interpretation, Cloudflare diagnosis, the optional standalone BeatGEO workbench
+and a fixed ten-question observation set. Synthetic UA probes never establish
+verified crawler access, indexing or citations.

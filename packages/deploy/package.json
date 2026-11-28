@@ -8,5 +8,15 @@
   },
   "bin": {
     "sextant-verify-url": "./src/verify-url.mjs"
+  },
+  "dependencies": {
+    "parse5": "8.1.1",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
   }
 }

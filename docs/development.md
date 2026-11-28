@@ -1555,3 +1555,15 @@ replace these demo identities with your own. Do not deploy a manual clone with
 the maintained demo's routes or resource IDs. For rollback, restore the prior
 origins through a reviewed PR and matching GitHub variables; retain DNS until
 the replacement deployment is verified. See [launch configuration](LAUNCH-CONFIGURATION.md).
+
+## Deployed SEO/GEO audit
+
+```bash
+pnpm audit:discovery https://product.example.com/ https://guides.example.com/ --output .sextant.local/discovery.json
+```
+
+This credential-free manual command samples public HTML, robots/sitemaps and
+synthetic crawler access. It accepts up to six pages across two public HTTPS
+origins. No environment variables or runtime services are added. See
+[discovery operations](DISCOVERY-OPERATIONS.md) for request bounds, exit codes,
+limitations and the optional external BeatGEO workflow.

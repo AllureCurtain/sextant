@@ -121,6 +121,22 @@ Public guide pages contain no authentication or billing imports. A content deplo
         title: "Google: verify site ownership",
         url: "https://support.google.com/webmasters/answer/9008080",
       },
+      {
+        title: "OpenAI: crawler purposes and access controls",
+        url: "https://developers.openai.com/api/docs/bots",
+      },
+      {
+        title: "Perplexity: crawlers and WAF configuration",
+        url: "https://docs.perplexity.ai/guides/bots",
+      },
+      {
+        title: "Google: Google-Extended product controls",
+        url: "https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers#google-extended",
+      },
+      {
+        title: "Cloudflare: AI crawler and agent access policies",
+        url: "https://developers.cloudflare.com/bots/additional-configurations/block-ai-bots/",
+      },
     ],
     related: ["publish-useful-content", "two-app-content-ownership"],
     body: `## Start with a real question
@@ -132,6 +148,18 @@ Choose a task your intended customer already needs to complete. Write a guide th
 Open the deployed URL without signing in. Confirm a successful response and a readable page on a phone. Inspect the page source for its title, description and canonical URL. In Sextant, each application needs its own PUBLIC_SITE_URL; the content site's PUBLIC_SAAS_SITE_URL points to the product.
 
 Local and placeholder builds are intentionally marked noindex. For a public launch, use your actual HTTPS origin and leave PUBLIC_NO_INDEX unset or false. Check /robots.txt and /sitemap.xml after deployment. The sitemap should contain final page URLs that open directly. A firewall or authentication screen can block a crawler even when the local build passes.
+
+## Run a bounded deployment check
+
+From your Sextant checkout, run \`pnpm audit:discovery https://product.example.com/ https://guides.example.com/ --output .sextant.local/discovery.json\`, replacing the example URLs with your deployed origins. Add an important article URL to the same command. It checks actual public HTML, canonical and indexing directives, robots, sitemap membership and common challenge pages. It also sends clearly labeled synthetic crawler requests to each homepage.
+
+Read the findings, not just the exit code. A \`review\` result can mean that a synthetic AI-search request was blocked even though the ordinary page checks passed. A request from your laptop with a bot User-Agent does not prove how a verified provider crawler is treated. Use the corresponding security event and official provider identity information before changing firewall rules. The [operator guide](https://github.com/AllureCurtain/sextant/blob/main/docs/DISCOVERY-OPERATIONS.md) explains the request limits and interpretation.
+
+## Separate search access from training choices
+
+OpenAI publishes distinct controls for OAI-SearchBot, which supports search, and GPTBot, which supports model training. Perplexity describes PerplexityBot as a search crawler rather than a foundation-model training crawler. Check the deployed CDN policy as well as robots.txt, and avoid disabling protection for every hostname in a shared Cloudflare zone.
+
+Google-Extended needs a separate decision: its current robots token controls future Gemini training and some Gemini grounding. Disallowing it does not affect Google Search inclusion, but it can limit that Gemini use. It has no separate HTTP User-Agent to probe. Review current provider documentation before treating every training restriction as independent of all AI answers.
 
 ## Verify ownership and submit the sitemap
 
