@@ -1,4 +1,4 @@
-# Discovery tool acceptance — 2026-11-28
+# Discovery tool acceptance — 2026-11-28–29
 
 This is an operator record for #203. Search indexing and AI recommendation
 outcomes remain open under #194. Tools run outside template dependencies; no
@@ -9,9 +9,12 @@ subscription, scheduled task or automatic notification loop was created.
 Both `sextant.785777.xyz` and `guides.sextant.785777.xyz` were added and verified
 using separate DNS-only CNAME records supplied by Bing. Both actual `/sitemap.xml`
 URLs received the explicit successful-submission message. The content sitemap
-report showed one known sitemap, Processing, zero discovered URLs and no errors
-or warnings. The main submission first hung; after a recheck showed no sitemap,
-a bounded second attempt returned success. Processing is not indexing.
+initially showed Processing. On the follow-up both reports showed Success:
+26 discovered URLs on the SaaS host and 30 on the content host, with zero sitemap
+errors or warnings. Both last-crawl dates were November 28. The main submission
+first hung; after a recheck showed no sitemap, a bounded second attempt returned
+success. No unchanged sitemap was submitted again during the follow-up.
+Successful processing and URL discovery do not establish indexing.
 
 AI Performance for both sites displayed zero total citations and zero average
 cited pages for August 28 through November 27, 2026, scoped to Microsoft Copilots
@@ -38,6 +41,34 @@ return 200 and both proof paths return 404 at 15:00 UTC. The existing sites are
 available, but the new proofs are not published. No IndexNow batch was submitted.
 Resume only after account access, complete CI and deployment,
 then verify HTTP 200 and exact proof bytes on each host before notifying.
+
+Repository access subsequently recovered: authenticated reads, fetch and push
+work, and the owner can open the repository in Chrome. Main and the semantics
+branch were synchronized; PR #206 now points to
+`4e76cffa41a788cb66378f199243236f76ad33ee`. Format, lint, boundaries, workspace
+typechecks, all 476 unit tests, licenses and the SaaS build passed locally.
+
+Actions execution did not recover with repository access. Rerun requests for
+46156856187 and 46156769760 were accepted, but both remain queued with zero jobs
+in the API. The new PR head and one close/reopen cycle have not produced a new
+Actions run. The authenticated web summary displays a queued second attempt;
+its job links still show the original checkout failure. The attempt-2 API returns
+404, while a cancellation request says the run is completed. Record this
+inconsistent provider state without assigning an unverified cause.
+
+Repository Actions permissions are enabled, CI is active, and there are no
+pending deployment approvals. The authenticated Actions and account pages show
+no explicit Actions suspension or payment-error banner. Billing shows zero
+billable Actions usage after discounts. Account settings disable username
+change and account deletion with a contact-support message, without explaining
+the cause. No billing, security or workflow settings were changed. Exact-head
+remote CI and deployment remain required; no PR was merged around this gate.
+
+A private operator script prepares a bounded notification for three SaaS URLs
+(`/`, `/about`, `/pricing`) and two content URLs (`/`, `/guides/choose-sextant/`)
+changed by PR #202. It requires successful main CI/deployment, the matching
+production revision, exact proof bytes and page eligibility; it records intent
+before sending and refuses duplicate receipts. It has not sent a request.
 
 ## SiteOne
 
@@ -76,12 +107,61 @@ audit window and local egress; it does not establish a real Anthropic request.
 No provider-verified search crawler block was confirmed, so protection was not
 weakened. The existing narrow Perplexity exception remains unchanged.
 
-## Remaining account gate
+## Ahrefs
 
-Ahrefs still showed the free signup page. The browser was handed to the owner
-for login. No site, audit schedule, subscription or paid plan was configured.
-After login, verify the exact project hosts, disable scheduled crawling, run a
-manual audit and record the backlink/keyword baseline with its timestamp.
+After owner login, both exact-host Domain projects were created and verified
+using separate DNS TXT proofs: SaaS project 10783058 and Guides project 10783193.
+The content proof was initially pending, then the project explicitly reported
+Ownership verified. No analytics script or Google account data connection was
+added. Scheduled crawling and the default backlink, keyword and audit email
+alerts are off for both projects. No paid plan or Always-on audit was enabled.
+
+Each project ran one manual crawl, capped at 80 internal pages, 30 URLs per
+minute and one hour. JavaScript execution, asset requests, external-link checks,
+following noncanonical/nofollow pages, ignoring robots, automatic IndexNow and
+AI-content detection were off. Account, authentication and administrative paths
+were excluded. These settings intentionally limit audit coverage.
+
+The SaaS crawl completed in 2m 30s. Its overview reports 32 internal URLs,
+31 successful responses and one redirect, with five error instances: three
+orphan pages, one canonical pointing to a redirect and one redirect in a sitemap.
+Health Score 84 and AI Discoverability Score 75 are tool diagnostics, not search
+outcomes. The three orphan entries were `/blog/why-two-apps`, `/cookies` and
+`/terms`. The two legal pages need navigation-context review; the article is on
+blog page 2, which the crawl did not follow as canonical content.
+
+Direct production requests confirmed `/blog` returns 307 to `/blog?page=1`, whose
+canonical points back to `/blog`; page 2 also canonicalizes to page 1. Issue #207 /
+PR #208 fixes the clean first-page URL and effective-page canonical metadata.
+All 476 unit tests and required static checks passed. The SEO suite rebuilt three
+Worker configurations and passed 20 browser tests, with one expected disabled-blog
+skip, including raw HTTP/SSR, client navigation, reload and query-input handling.
+It is not accepted as deployed while CI is unavailable.
+
+The content crawl completed in 2m 18s, reporting 39 URLs, 35 internal pages and
+zero error URLs; Health Score was 100 and AI Discoverability Score was 75.
+Its sitemap notices list `/terms/`, `/privacy/` and `/search/`, which have incoming
+links but are outside the editorial sitemap. Short title/description, word-count,
+duplicate HTTP/HTTPS sitemap and AI-bot-policy notices require contextual review;
+they do not justify mechanical copy changes or weaker crawler protection.
+
+The dashboard baseline for both hosts reports DR 0, zero referring domains,
+organic keywords, estimated organic traffic and observed AI prompts/pages.
+Estimated total visitors is No data. This is provider coverage at the observation
+time, not proof of universal absence or a fresh fixed-question answer sample.
+
+## Remaining outcome and release gates
+
+Google Search Console still reports Couldn't fetch for both submitted sitemaps,
+with unknown type, zero discovered pages and no last-read time. Earlier #194
+core-page indexing and actual AI article-retrieval failures remain unresolved.
+The new Bing processing success does not supersede those provider observations.
+
+Restore Actions execution, complete exact-head PR checks, merge the focused
+fixes, and follow both main deployments. Then verify the deployed semantics and
+blog URLs and submit one reviewed IndexNow batch per host. Keep #203 in progress
+and #194 open until their respective gates have actual evidence. No recurring
+polling, crawling or notification task was created.
 
 Private reports and sanitized snapshots are in the operator evidence directory.
 Ownership values and credentials are excluded from this document.
