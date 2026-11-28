@@ -124,7 +124,7 @@ for (const app of ["saas", "content"] as const) {
       }
     } else {
       await page.getByRole("link", { name: "Topics", exact: true }).click();
-      await expect(page).toHaveURL(`${origin}/keywords`);
+      await expect(page).toHaveURL(`${origin}/keywords/`);
       await expect(page.locator("script[data-sextant-analytics]")).toHaveCount(1);
       await expect.poll(() => requests()).toBe(2);
       if (manual) await expect.poll(async () => (await events(page)).length).toBe(1);

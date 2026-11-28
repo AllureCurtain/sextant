@@ -17,6 +17,8 @@ page URLs redirect with 307; both alias shapes redirect with 301 directly to the
 final page. Queries survive redirects, while canonical markup excludes query and
 fragment values. Files such as `/sitemap.xml` and `/llms.txt` keep their filenames.
 This convention is local to the content app; SaaS route semantics are independent.
+Astro development enforces the slash form and may show 404 for a nonmatching URL;
+backward-compatible HTTP redirects are verified on the built Worker asset server.
 Withdrawn URLs return the host's normal 404 after deployment; no archive copy or
 permanent 410 registry is maintained. Remove related references before withdrawal.
 

@@ -141,7 +141,7 @@ test("content click requires product consent and links signup to the original vi
   });
   await page.goto(
     process.env.CONTENT_SITE_URL! +
-      "/guides/content-site-and-product-blog?token=private@example.test",
+      "/guides/content-site-and-product-blog/?token=private@example.test",
   );
   await page.getByRole("button", { name: "Allow analytics" }).click();
   await expect.poll(() => captured.length).toBe(1);
@@ -204,7 +204,7 @@ test("declining product consent never redeems the content identity", async ({ pa
     if (request.url().endsWith("/api/analytics/handoff") && request.method() === "POST")
       actions.push(request.postDataJSON().action);
   });
-  await page.goto(process.env.CONTENT_SITE_URL! + "/guides/content-site-and-product-blog");
+  await page.goto(process.env.CONTENT_SITE_URL! + "/guides/content-site-and-product-blog/");
   await page.getByRole("button", { name: "Allow analytics" }).click();
   await expect(page.getByRole("status")).toContainText("Product analytics on");
   await page.locator("a[data-product-entry]").click();
@@ -226,7 +226,7 @@ test("failed handoff still opens the product and uses an independent visitor", a
   await context.route(process.env.SAAS_SITE_URL! + "/api/analytics/handoff", (route) =>
     route.abort(),
   );
-  await page.goto(process.env.CONTENT_SITE_URL! + "/guides/content-site-and-product-blog");
+  await page.goto(process.env.CONTENT_SITE_URL! + "/guides/content-site-and-product-blog/");
   await page.getByRole("button", { name: "Allow analytics" }).click();
   await expect.poll(() => captured.length).toBe(1);
   const anonymous = captured[0].distinct_id;
