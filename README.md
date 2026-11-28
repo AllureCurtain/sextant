@@ -189,6 +189,8 @@ or guaranteed by this template.
 [`TODO.md`](TODO.md) is the issue index. Changes land through PRs; configuration
 and migration changes should be reviewed before updating a product.
 
+Public waitlist forms provide associated email labels, and pricing groups preserve a sequential heading hierarchy for assistive technology.
+
 ## Contributing and support
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), then open an issue with the proposed

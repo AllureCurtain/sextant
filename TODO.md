@@ -181,5 +181,8 @@ tool limitations are recorded in `docs/TEMPLATE-SELECTION-REVIEW.md`; search and
 provider recommendation outcomes remain under #194.
 
 | 104 | Optional discovery notifications and external tool acceptance (#203) | in progress |
+| 105 | Fix public form labels and pricing heading hierarchy (#205) | done |
+| 106 | Resolve blog pagination canonical and sitemap redirects (#207) | done |
 
-| 106 | Resolve blog pagination canonical and sitemap redirects (#207) | in progress |
+Completion of #205 and #207 takes effect when their respective PRs merge. See
+`docs/PUBLIC-SEMANTICS-ACCEPTANCE.md` and `docs/BLOG-DISCOVERY-ACCEPTANCE.md`.

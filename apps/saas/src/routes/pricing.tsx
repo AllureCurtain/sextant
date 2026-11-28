@@ -160,6 +160,7 @@ function Pricing() {
               Paid plans are currently unavailable. You can still create a free account.
             </p>
           )}
+          <h2 className="sr-only">Subscription plans</h2>
           <div className="grid max-w-2xl items-start gap-6 sm:grid-cols-2 mx-auto">
             {subscriptionPlans.map((plan) => (
               <PlanCard

@@ -20,8 +20,10 @@ The tests check raw HTTP 200 without redirect following, server-rendered
 canonical tags, client navigation, reload, tracking parameters, invalid and
 excessive page values, article access, and disabled-blog exclusion/404 behavior.
 
-These are controlled acceptance results. Remote CI and production release remain
-pending while GitHub Actions is not starting runs. Do not mark the deployed
+These are controlled acceptance results. GitHub public repository access and new
+Actions execution recovered on November 29. The branch includes the preceding
+public-semantic fix for combined validation; PR #206 must merge first. Updated-head
+remote CI and production release remain pending. Do not mark the deployed
 Ahrefs finding resolved or claim improved indexing until the actual release and
 provider outcomes are verified. No second Ahrefs crawl or IndexNow notification
 was sent for this unpublished change.
