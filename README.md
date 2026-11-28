@@ -98,7 +98,7 @@ Use the creator for a new product: it resets the template's deployment bindings
 and identity. A plain clone or fork is a contributor checkout and retains those
 public configuration files. Do not deploy it to your account unchanged.
 
-The content hub includes a practical [independent Astro and SaaS deployment guide](https://guides.sextant.785777.xyz/guides/deploy-astro-and-saas-independently/), covering separate builds, origins, releases and optional services.
+The content hub includes a practical [independent Astro and SaaS deployment guide](https://guides.sextant.785777.xyz/guides/deploy-astro-and-saas-independently/), covering separate builds, origins, releases and optional services. Follow the [search discovery checklist](https://guides.sextant.785777.xyz/guides/search-discovery-checklist/) for Search Console submission and status follow-up, or the [optional Ghost walkthrough](https://guides.sextant.785777.xyz/guides/optional-ghost-publishing/) for a first public import and lifecycle checks.
 
 ## Make it yours
 
