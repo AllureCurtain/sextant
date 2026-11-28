@@ -97,7 +97,7 @@ Optional Chatwoot/Crisp widgets are loaded from the configured external service.
 No SDK package, server application or vendor source is bundled or copied. Operators
 choose and maintain their own service instance and applicable service terms.
 
-The manual deployment audit also uses parse5 8.1.1 (MIT), sax 1.6.1 (MIT) and
-@types/sax (MIT) for bounded HTML/XML inspection. BeatGEO is documented as an
+The manual deployment audit also uses parse5 8.1.1 (MIT), saxes 6.0.0 (ISC) and
+xmlchars 2.2.0 (MIT) for bounded HTML/XML inspection. BeatGEO is documented as an
 external optional operator tool; no BeatGEO source or runtime dependency is
 vendored into this template.

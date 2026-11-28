@@ -971,7 +971,7 @@ Add a manual Node deployment diagnostic using bounded, DNS-pinned public HTTPS
 requests and HTML/XML parsing. Keep live Internet checks outside deterministic
 unit CI. Preserve robots purpose choices and label all UA probes synthetic;
 verified provider access, indexing, citation and conversion remain separate
-observations. Use parse5 and sax (MIT) directly in the tooling package.
+observations. Use parse5 (MIT) and saxes (ISC) directly in the tooling package.
 
 Evaluate pinned BeatGEO as an optional local operator workbench. Its PostgreSQL,
 browser extension, provider sessions and optional paid research are independent

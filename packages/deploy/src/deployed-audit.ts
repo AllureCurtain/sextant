@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { parse, type DefaultTreeAdapterMap } from "parse5";
-import sax from "sax";
+import { SaxesParser } from "saxes";
 import { fetchPublic, LIMITS, publicUrl, type AuditResponse } from "./audit-request.ts";
 import { parseRobots, robotsAllowed, type Robots } from "./audit-robots.ts";
 
@@ -164,17 +164,16 @@ export function parseSitemap(
   body: string,
   origin: string,
 ): { kind: string; urls: string[]; outOfScope: number } {
-  const parser = sax.parser(true, { xmlns: true, trim: true });
+  const parser = new SaxesParser({ xmlns: true });
   const stack: string[] = [];
   const urls: string[] = [];
   let kind = "";
   let location = "";
   let outOfScope = 0;
-  parser.ondoctype = () => {
+  parser.on("doctype", () => {
     throw new Error("sitemap-doctype");
-  };
-  parser.onopentag = (tag) => {
-    if (!("local" in tag)) throw new Error("invalid-sitemap-namespace");
+  });
+  parser.on("opentag", (tag) => {
     if (stack.length === 0) {
       kind = tag.local;
       if (
@@ -186,11 +185,13 @@ export function parseSitemap(
     stack.push(tag.local);
     if (stack.length > 8) throw new Error("sitemap-depth-limit");
     if (tag.local === "loc" && stack.length === 3) location = "";
-  };
-  parser.ontext = parser.oncdata = (value) => {
+  });
+  const readText = (value: string) => {
     if (stack.length === 3 && stack[2] === "loc") location += value;
   };
-  parser.onclosetag = () => {
+  parser.on("text", readText);
+  parser.on("cdata", readText);
+  parser.on("closetag", () => {
     if (
       stack.length === 3 &&
       stack[2] === "loc" &&
@@ -206,7 +207,7 @@ export function parseSitemap(
       if (urls.length + outOfScope > 5000) throw new Error("sitemap-entry-limit");
     }
     stack.pop();
-  };
+  });
   parser.write(body).close();
   if (!kind) throw new Error("invalid-sitemap");
   return { kind, urls, outOfScope };
