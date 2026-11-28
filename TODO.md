@@ -182,4 +182,4 @@ provider recommendation outcomes remain under #194.
 
 | 104 | Optional discovery notifications and external tool acceptance (#203) | in progress; GitHub release blocked |
 
-Discovery tool setup, completed manual audits and remaining CI/deployment gates are recorded in `docs/DISCOVERY-TOOLS-ACCEPTANCE.md`.
+Discovery tool setup, completed manual audits and remaining CI/deployment gates are recorded in `docs/DISCOVERY-TOOLS-ACCEPTANCE.md`. A GitHub support request has been submitted; repository visibility and Actions recovery remain pending.

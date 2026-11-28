@@ -179,8 +179,10 @@ the account and this public repository returned 404. A public control repository
 returned 200 from the same network. Authenticated metadata still reported a
 public, enabled repository with owner administration permission. These observations
 establish a visibility discrepancy; the provider-side cause remains unconfirmed.
-Private account-recovery evidence and a support-request draft are retained outside
-Git. No support request has been submitted by this continuation.
+Private account-recovery evidence is retained outside Git. A support request was
+submitted on November 29. The initial response requires account-ownership details
+before review; those details and the ticket receipt remain in private operator
+records.
 
 Main CI run 46156856187 still reports queued with run attempt 1. Listing all
 attempts returns only the original failed checks/postgres jobs and skipped deploy
@@ -212,3 +214,10 @@ natural-discovery counts. A subsequent Cloudflare Security Events view filtered
 for a Perplexity User-Agent over the preceding 24 hours showed no newer correlated
 provider event; sampled-log absence does not establish absence of requests or
 explain the failure. The existing source-restricted exception was retained.
+
+At 23:26 UTC on November 28 (07:26 Asia/Shanghai on November 29), a fresh anonymous
+API request returned 200 for the account profile, while this repository still
+returned 404 and the control repository returned 200. This is partial visibility
+recovery, not evidence that repository access or Actions execution has recovered.
+The main rerun still reports queued, all three PR heads have no checks, and the
+production revision remains `dfdca51`. Release and IndexNow gates remain open.
