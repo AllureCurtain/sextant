@@ -170,3 +170,45 @@ polling, crawling or notification task was created.
 
 Private reports and sanitized snapshots are in the operator evidence directory.
 Ownership values and credentials are excluded from this document.
+
+## November 29 continuation
+
+At 22:55 UTC on November 28 (06:55 Asia/Shanghai on November 29), authenticated
+repository access remained available, but anonymous GitHub API requests for both
+the account and this public repository returned 404. A public control repository
+returned 200 from the same network. Authenticated metadata still reported a
+public, enabled repository with owner administration permission. These observations
+establish a visibility discrepancy; the provider-side cause remains unconfirmed.
+Private account-recovery evidence and a support-request draft are retained outside
+Git. No support request has been submitted by this continuation.
+
+Main CI run 46156856187 still reports queued with run attempt 1. Listing all
+attempts returns only the original failed checks/postgres jobs and skipped deploy
+jobs. A single force-cancel request returned HTTP 409, saying the rerun had not
+yet queued. PRs #206, #208 and #209 still have no current-head checks. The signed-in
+support portal reports all systems operational; that aggregate banner does not
+resolve this account's inconsistent state. No workflow/security configuration
+change, check bypass or production deployment was used to work around it.
+
+A bounded production probe at 22:56 UTC confirmed both homepages, robots and
+sitemaps return 200. The two sitemaps contain 26 and 30 URLs. Both IndexNow proofs
+remain 404, the SaaS health revision remains `dfdca51`, `/blog` still redirects to
+`/blog?page=1`, and page 2 still canonicalizes to `/blog`. The fixes and notification
+remain release-gated.
+
+Search Console still reports both sitemaps could not be fetched with zero
+discovered pages. The content sitemap's detail view displays November 28 as its
+last-read date, although the summary table leaves that field blank. The search
+checklist remains unknown/unindexed in Google's stored result. A fresh real live
+inspection completed at 07:03 Asia/Shanghai on November 29 and reported the URL
+eligible for indexing with one valid breadcrumb item. This is fresh Google fetch
+and eligibility evidence, not an indexing success. No duplicate sitemap or indexing
+request was submitted. Both #203 and #194 retain their outstanding gates.
+
+A single signed-in Perplexity Search diagnostic at 07:12 Asia/Shanghai asked for
+the exact checklist title and three headings from the retrieved body. It completed
+with an explicit fetch failure and no page content. The sample is excluded from
+natural-discovery counts. A subsequent Cloudflare Security Events view filtered
+for a Perplexity User-Agent over the preceding 24 hours showed no newer correlated
+provider event; sampled-log absence does not establish absence of requests or
+explain the failure. The existing source-restricted exception was retained.
