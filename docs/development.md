@@ -1514,3 +1514,11 @@ Wrangler, so the default five-second browser expectation can expire before a
 queue/database observation completes. The bounded wait still requires `sent`
 after operator confirmation, retry error feedback and page reload; it does not
 change production queue policy or infer successful delivery from the UI alone.
+
+## Architecture import check
+
+Run `pnpm check:boundaries` for the fast app/package/server dependency guard.
+It reads source and TypeScript configuration without building or contacting any
+service. Template CI and generated-product CI run it alongside lint/typecheck;
+`pnpm test` contains intentionally violating fixtures. See the exact allowed
+[import directions and exceptions](ARCHITECTURE.md#enforced-import-directions).

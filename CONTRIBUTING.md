@@ -64,6 +64,7 @@ Run the required fast tier before pushing:
 ```bash
 pnpm format:check
 pnpm lint
+pnpm check:boundaries
 pnpm typecheck
 pnpm test
 pnpm build
