@@ -132,7 +132,8 @@ The content hub includes a practical [independent Astro and SaaS deployment guid
 ## Make it yours
 
 1. Edit [`packages/site-config/src/site.ts`](packages/site-config/src/site.ts) for
-   branding, navigation, capabilities and SEO defaults. The default homepage footer
+   branding, navigation, capabilities and SEO defaults. The SaaS homepage title uses
+   your brand name and tagline in the browser and social previews. The default homepage footer
    links to Privacy, Terms and Cookies. Review example content,
    images, pricing and legal copy for your product.
 2. Configure plans in [`apps/saas/src/config/commerce.ts`](apps/saas/src/config/commerce.ts)

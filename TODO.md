@@ -198,3 +198,4 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 
 | 112 | Apply open-source SEO/GEO tools and record useful findings (#221) | done on tool acceptance and fix deployment |
 | 113 | Link legal pages from the default homepage footer (#222) | done |
+| 114 | Describe the SaaS homepage in document and social titles (#226) | done on PR merge |

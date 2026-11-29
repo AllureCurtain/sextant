@@ -158,6 +158,13 @@ test("SaaS public metadata, indexing policy and disabled blog share one configur
   expect(xml).not.toMatch(/<loc>[^<]*(?:dashboard|settings|admin|api\/|login|signup)/);
   if (!productionFixture) expect(xml).not.toContain("<loc>");
   await page.goto("/");
+  const homepageTitle = `${site.brand.name} — ${site.brand.tagline}`;
+  await expect(page).toHaveTitle(homepageTitle);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", homepageTitle);
+  await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
+    "content",
+    homepageTitle,
+  );
   await page.locator('a[href="/pricing"]').first().click();
   await expect(page).toHaveTitle(`Pricing — ${site.brand.name}`);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}/pricing`);
