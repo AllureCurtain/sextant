@@ -54,6 +54,11 @@ adding template dependencies. Lexical/structural checks are manual-review inputs
 not recommendation scores. Keep product adoption, demo registrations and AI
 answer observations separate.
 
+The [acquisition review](ACQUISITION-REVIEW.md) adds dated search-intent samples,
+primary-source alternative comparisons, a canonical page map and ten prioritized
+actions. Missing query, backlink or indexing data remain explicit; a completed
+technical audit does not complete the acquisition strategy or its outcomes.
+
 1. Choose a concrete reader problem and one durable URL. Prefer an original
    tutorial, comparison with explicit criteria, or a verified product workflow.
 2. Add a `draft` in `apps/content/src/data/publications.ts`: permanent ID, stable
