@@ -181,3 +181,6 @@ tool limitations are recorded in `docs/TEMPLATE-SELECTION-REVIEW.md`; search and
 provider recommendation outcomes remain under #194.
 
 | 104 | Optional discovery notifications and external tool acceptance (#203) | in progress |
+| 105 | Fix public form labels and pricing heading hierarchy (#205) | done |
+
+Completion of #205 takes effect when its PR merges. See `docs/PUBLIC-SEMANTICS-ACCEPTANCE.md`.
