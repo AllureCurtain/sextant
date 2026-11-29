@@ -45,6 +45,8 @@ search presentation. Google explains that its AI search features rely on the
 usual search fundamentals and require no special AI markup or machine-readable
 AI file in its [AI features guidance](https://developers.google.com/search/docs/appearance/ai-features).
 
+The [Harbor Notes case](LOCAL-ADOPTION-CASE.md) supplies a reproducible maintainer-run local setup example with exact revision, warm-cache timing and explicit cloud/adoption limits.
+
 ## Publish useful material
 
 For the reference template's adoption path, see the

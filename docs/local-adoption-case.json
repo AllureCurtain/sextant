@@ -1,0 +1,67 @@
+{
+  "reviewed": "2026-11-29",
+  "classification": "maintainer-local-acceptance",
+  "projectLabel": "Harbor Notes",
+  "templateRevision": "67a50f9302b5f1f3c9f172cd2ecce98396648740",
+  "environment": {
+    "platform": "macOS arm64",
+    "pnpmScriptNode": "24.22.1",
+    "shellNode": "26.11.1",
+    "pnpm": "12.16.1",
+    "dependencyStore": "populated before measurement",
+    "sampleCount": 1
+  },
+  "timings": [
+    {
+      "step": "create",
+      "startedAt": "2026-11-29T03:25:41.903160+00:00",
+      "seconds": 12.64,
+      "exitCode": 0
+    },
+    {
+      "step": "report",
+      "startedAt": "2026-11-29T03:25:54.548420+00:00",
+      "seconds": 0.21,
+      "exitCode": 0
+    },
+    {
+      "step": "typecheck",
+      "startedAt": "2026-11-29T03:25:54.761133+00:00",
+      "seconds": 6.94,
+      "exitCode": 0
+    },
+    {
+      "step": "build",
+      "startedAt": "2026-11-29T03:26:01.700123+00:00",
+      "seconds": 4.42,
+      "exitCode": 0
+    }
+  ],
+  "adoptionReport": {
+    "version": 1,
+    "evidence": "local-self-report",
+    "templateRevision": "67a50f9302b5f1f3c9f172cd2ecce98396648740",
+    "preset": "free-tool",
+    "milestones": {
+      "exported": true,
+      "dependenciesInstalled": true,
+      "localDatabaseMigrated": true,
+      "deployment": {
+        "recorded": false,
+        "verifiedAt": null,
+        "database": null
+      }
+    },
+    "limits": "Recorded CLI completions only; false means no recorded evidence. No current health check, unique adopter count, browser attribution or network submission."
+  },
+  "browserAcceptance": {
+    "command": "pnpm test:capabilities",
+    "passed": 1,
+    "failed": 0,
+    "commandSeconds": 22.5,
+    "runnerSeconds": 10.2,
+    "externalProviders": "controlled fixtures only"
+  },
+  "cloudDeploymentObserved": false,
+  "independentCustomerObserved": false
+}

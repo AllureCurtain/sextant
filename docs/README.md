@@ -55,6 +55,7 @@ in each report before using it as evidence for your deployment.
 | Authentication                        | [Email and recovery](AUTH-ACCEPTANCE.md), [Google](GOOGLE-ACCEPTANCE.md)                                                                                   |
 | Jobs and optional services            | [AI](AI-ACCEPTANCE.md), [newsletter](NEWSLETTER-ACCEPTANCE.md), [hosted operations](HOSTED-OPERATIONS-ACCEPTANCE.md)                                       |
 | Independent product adoption          | [Template adoption](TEMPLATE-ADOPTION-ACCEPTANCE.md), [portability](PORTABILITY-ACCEPTANCE.md), [portability evidence](evidence/portability-20261126.json) |
+| Fresh local template setup case       | [Harbor Notes evidence](LOCAL-ADOPTION-CASE.md)                                                                                                            |
 | PostHog, Ghost and Chatwoot           | [Growth provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md)                                                                                                |
 | First-party product                   | [ReleaseKit adoption](RELEASEKIT-ADOPTION.md), [ReleaseKit validation](RELEASEKIT-VALIDATION.md)                                                           |
 

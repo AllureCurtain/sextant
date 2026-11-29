@@ -143,6 +143,8 @@ The content hub includes a practical [independent Astro and SaaS deployment guid
 4. Use [template updates](docs/TEMPLATE-UPDATES.md) to prepare a reviewable update
    bundle when you adopt a newer Sextant revision.
 
+A [measured local setup case](docs/LOCAL-ADOPTION-CASE.md) records a fresh free-tool project, warm-cache timings and the boundary between local acceptance and cloud deployment.
+
 ## Architecture
 
 ```mermaid
