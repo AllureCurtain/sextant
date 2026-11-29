@@ -81,3 +81,17 @@ checks. Browser checks cover opt-in/revocation, both source-link surfaces, norma
 and modified navigation, private URL exclusion and existing account isolation.
 Fresh local and provider receipt evidence is recorded with the issue/PR; synthetic
 completion is not a customer, search ranking or natural AI citation outcome.
+
+### Local acceptance on November 29, 2026
+
+The fast tier passed format, lint (two pre-existing warnings), import boundaries,
+workspace typechecks, 479 unit tests and both application builds. Eleven isolated
+browser regressions passed, including expired consent, revocation, modified source
+clicks and SPA setup navigation. The SPA check caught and fixed event loss during
+route state refresh by observing marked clicks before router handlers run.
+
+A new `free-tool` project, Harbor Notes, was created from implementation commit
+`67a50f9302b5f1f3c9f172cd2ecce98396648740`. Real local installation and D1 migration
+completed; the generated project's report, typechecks and both builds passed. Its
+report correctly shows no recorded deployment. This is maintainer acceptance, not
+an independent customer adoption or a cloud deployment timing claim.

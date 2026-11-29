@@ -191,4 +191,4 @@ Completion of #205 and #207 takes effect when their respective PRs merge. See
 
 Discovery tool setup, completed manual audits and release acceptance are recorded in `docs/DISCOVERY-TOOLS-ACCEPTANCE.md`. Completion of #203 takes effect only when the acceptance PR merges after successful main deployments, live fix/proof verification and accepted IndexNow receipts. Final run IDs and notification evidence are recorded in #203; search and citation outcomes remain under #194.
 
-| 109 | Measure template entry actions and local adoption milestones (#214) | in progress |
+| 109 | Measure template entry actions and local adoption milestones (#214) | done on PR merge |
