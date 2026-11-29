@@ -80,7 +80,9 @@ An optional external [BeatGEO workbench](docs/DISCOVERY-OPERATIONS.md) supports
 operator-run question tracking; it is not a template runtime dependency.
 
 Start with the [template selection guide](https://guides.sextant.785777.xyz/guides/choose-sextant/)
-for fit, limitations, operating costs and optional services. The reference
+for fit, limitations, operating costs, optional services and a dated comparison
+with alternative Cloudflare starters. Its method and primary sources are visible;
+the [acquisition review](docs/ACQUISITION-REVIEW.md) maps search intent to existing pages. The reference
 homepage leads to project creation and source code; its account, plans and credit
 flows are labeled as demos. No demo subscription is required to adopt the template.
 Product-mode homepages keep their own signup and pricing flow.

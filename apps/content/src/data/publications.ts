@@ -7,7 +7,7 @@ export const publications = [
     slug: "choose-sextant",
     title: "Is Sextant the right Cloudflare SaaS starter for you?",
     description:
-      "Compare the template’s fit, limitations, database choices, optional services and operating costs before creating your own project.",
+      "Compare Sextant with Cloudflare SaaS starter alternatives using sourced architecture, database and adoption trade-offs.",
     image: "/images/guides/content-home.png",
     imageAlt: "Public content guides connect readers to a separate product.",
     imageWidth: 1200,
@@ -19,8 +19,24 @@ export const publications = [
       type: "Organization",
     },
     published: "2026-11-28",
-    updated: "2026-11-28",
+    updated: "2026-11-29",
     sources: [
+      {
+        title: "TanStarter: introduction and documented stack",
+        url: "https://docs.tanstarter.dev/",
+      },
+      {
+        title: "Saasflare: open-source starter and deployment boundaries",
+        url: "https://saasflare.dev/starter",
+      },
+      {
+        title: "Makerkit: Cloudflare kit and PostgreSQL architecture",
+        url: "https://makerkit.dev/cloudflare",
+      },
+      {
+        title: "Cloudflare SaaS Stack: repository and setup instructions",
+        url: "https://github.com/supermemoryai/cloudflare-saas-stack",
+      },
       {
         title: "Sextant architecture and boundaries",
         url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/ARCHITECTURE.md",
@@ -65,7 +81,7 @@ export const publications = [
 
 Sextant is an MIT-licensed, open-source SaaS starter for Cloudflare Workers. It includes a TanStack Start and Hono application for accounts and business features, plus an Astro site for public guides. The applications deploy independently. The SaaS application supports D1 or PostgreSQL; Ghost publishing, PostHog analytics and Chatwoot support are optional external services.
 
-This is a developer-maintained template, not a managed SaaS service. You adopt the source, configure your own providers and verify your deployment. A hosted demo account or subscription is not required to use the template. This guide describes the reference implementation reviewed on November 28, 2026; consult the source and dated acceptance records for the tested scope.
+This is a developer-maintained template, not a managed SaaS service. You adopt the source, configure your own providers and verify your deployment. A hosted demo account or subscription is not required to use the template. Its implementation evidence was reviewed on November 28, 2026; the selection comparison below was reviewed on November 29. Consult the source and dated acceptance records for the tested scope.
 
 ## When is this Cloudflare starter a good fit?
 
@@ -80,6 +96,34 @@ Consider Sextant when you are building a small subscription or credit-based SaaS
 | Analytics or support chat | Optional consent-controlled PostHog and Chatwoot/Crisp providers | Their accounts, configuration, terms and service costs are separate |
 
 See the [architecture and boundaries](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/ARCHITECTURE.md) and [capability presets](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/CAPABILITIES.md). The table describes available implementation, not a promise that every module is enabled in every generated preset.
+
+## How does Sextant compare with other Cloudflare SaaS starters?
+
+**How we compared:** Sextant maintainers read the linked first-party documentation and repositories on November 29, 2026. We selected alternatives visible in a small English search sample for Cloudflare and TanStack SaaS starters, then compared framework, release boundaries, database setup and adoption requirements. This is our own product's comparison; the external links below are direct, non-affiliate links. We did not install or benchmark these alternatives. A capability not established by the reviewed source is not treated as absent. Search appearance and vendor claims do not establish reliability or a universal winner.
+
+### Sextant: independent editorial publishing
+
+Sextant combines an Astro editorial Worker with a TanStack Start/Hono SaaS Worker and implemented D1/PostgreSQL adapters. The MIT template fits a product whose guides need their own release cycle. Verify your providers and both deployments; organizations and seat billing require additional work.
+
+### TanStarter: a TanStack SaaS starting point
+
+[TanStarter's introduction](https://docs.tanstarter.dev/) documents TanStack Start on Workers, D1, Better Auth, billing integrations, R2 and Content Collections. Investigate it when you want a documented TanStack app with content capabilities. Check current access/license terms and your required release boundary; the introduction does not establish a separately deployed Astro site.
+
+### Saasflare Starter: separate web and API Workers
+
+[Saasflare Starter](https://saasflare.dev/starter) documents an MIT starter with TanStack web and Hono API Workers, D1, oRPC and Alchemy environments. Investigate it when multiple clients need a reusable API. Its PostgreSQL substitution guidance is not equivalent to observed dual-adapter acceptance; verify the integrations your product needs.
+
+### Makerkit Cloudflare: organizations and PostgreSQL
+
+[Makerkit's Cloudflare kit](https://makerkit.dev/cloudflare) documents Void Pages/React, PostgreSQL through Hyperdrive, organizations and Stripe in a paid source-code kit. Investigate it when team accounts and PostgreSQL are central requirements. Check current license/hosting requirements and the framework change from TanStack; consult the vendor for current prices.
+
+### Cloudflare SaaS Stack: a Next.js reference
+
+[Cloudflare SaaS Stack](https://github.com/supermemoryai/cloudflare-saas-stack) describes a Next.js/NextAuth/D1 starter with Cloudflare Pages and next-on-pages setup. It is a compact Next.js-based reference to examine. Verify current framework/adapter support and maintenance before deployment; historical README cost claims are not a current budget estimate.
+
+Two Workers do not necessarily mean the same architecture. Saasflare separates its web client from its API; Sextant separates public editorial publishing from the SaaS application. Choose the boundary that matches your team's work. For Sextant's concrete setup, follow [the two-app deployment walkthrough](/guides/deploy-astro-and-saas-independently/) and [the D1/PostgreSQL guide](/guides/choose-d1-or-postgresql/).
+
+If you are looking for a TanStarter alternative, compare your required account model, database, content workflow and deployment responsibilities first. Sextant is a candidate when its independent Astro site and implemented database choices address those requirements. A longer feature list alone is not a reason to switch.
 
 ## When should you choose another starting point?
 

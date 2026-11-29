@@ -27,19 +27,20 @@ what was tested at a particular revision; they are not the setup manual.
 
 ## Content, SEO and growth
 
-| Goal                                                   | Guide                                                                                |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Check deployed crawler access and track AI citations   | [Discovery operations and optional BeatGEO](DISCOVERY-OPERATIONS.md)                 |
-| Configure external reports and IndexNow proofs         | [Discovery tools](DISCOVERY-TOOLS.md)                                                |
-| Understand SEO/GEO and measure outcomes                | [SEO and GEO](SEO-GEO.md)                                                            |
-| Review template selection evidence and external audits | [Template selection review](TEMPLATE-SELECTION-REVIEW.md)                            |
-| Customize the content hub                              | [Content hub and reading](CONTENT-HUB.md)                                            |
-| Publish, rename or withdraw content                    | [Content publishing](CONTENT-PUBLISHING.md), [editorial review](CONTENT-REVIEW.md)   |
-| Choose browser analytics                               | [Browser analytics](BROWSER-ANALYTICS.md)                                            |
-| Configure conversion measurement                       | [PostHog](POSTHOG.md)                                                                |
-| Use an external editorial CMS                          | [Ghost](GHOST.md)                                                                    |
-| Add a support chat bubble                              | [Chatwoot and Crisp](CHAT.md)                                                        |
-| Understand the growth scope                            | [Growth roadmap](GROWTH-ROADMAP.md), [Open SaaS comparison](OPEN-SAAS-COMPARISON.md) |
+| Goal                                                      | Guide                                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Check deployed crawler access and track AI citations      | [Discovery operations and optional BeatGEO](DISCOVERY-OPERATIONS.md)                 |
+| Configure external reports and IndexNow proofs            | [Discovery tools](DISCOVERY-TOOLS.md)                                                |
+| Understand SEO/GEO and measure outcomes                   | [SEO and GEO](SEO-GEO.md)                                                            |
+| Review template selection evidence and external audits    | [Template selection review](TEMPLATE-SELECTION-REVIEW.md)                            |
+| Prioritize template acquisition work from actual evidence | [Acquisition review and action register](ACQUISITION-REVIEW.md)                      |
+| Customize the content hub                                 | [Content hub and reading](CONTENT-HUB.md)                                            |
+| Publish, rename or withdraw content                       | [Content publishing](CONTENT-PUBLISHING.md), [editorial review](CONTENT-REVIEW.md)   |
+| Choose browser analytics                                  | [Browser analytics](BROWSER-ANALYTICS.md)                                            |
+| Configure conversion measurement                          | [PostHog](POSTHOG.md)                                                                |
+| Use an external editorial CMS                             | [Ghost](GHOST.md)                                                                    |
+| Add a support chat bubble                                 | [Chatwoot and Crisp](CHAT.md)                                                        |
+| Understand the growth scope                               | [Growth roadmap](GROWTH-ROADMAP.md), [Open SaaS comparison](OPEN-SAAS-COMPARISON.md) |
 
 ## Verification and evidence
 
