@@ -87,6 +87,9 @@ homepage leads to project creation and source code; its account, plans and credi
 flows are labeled as demos. No demo subscription is required to adopt the template.
 Product-mode homepages keep their own signup and pricing flow.
 
+Homepage authentication/database badges and the billing helper use the secondary
+text color so their small text remains readable against the feature-card panels.
+
 Ghost manages publishing; Chatwoot provides support conversations. Neither service
 becomes an embedded admin application or is automatically hosted by Sextant.
 
