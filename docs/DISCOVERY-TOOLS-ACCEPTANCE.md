@@ -221,3 +221,24 @@ returned 404 and the control repository returned 200. This is partial visibility
 recovery, not evidence that repository access or Actions execution has recovered.
 The main rerun still reports queued, all three PR heads have no checks, and the
 production revision remains `dfdca51`. Release and IndexNow gates remain open.
+
+## GitHub execution recovery
+
+At 23:34 UTC on November 28 (07:34 Asia/Shanghai on November 29), anonymous
+repository API access returned 200 and new CI execution was observed. The owner
+supplied the requested historical account recollections through the existing
+support ticket, preserving uncertainty; the ticket now reports Open. Private
+identity details remain outside Git.
+
+PR #206 passed checks and PostgreSQL acceptance in run 46202401084 and merged as
+`ed5f666` at 00:04 UTC on November 29. The original PR #208 head also passed run
+46202408503; its updated head `3b1c459` includes the preceding semantic fix and
+resolved task-index conflict and is undergoing run 46204216829. This acceptance
+branch also integrates those changes for final combined validation. Passing an
+older head is not used as a substitute for the updated-head checks.
+
+The old main and PR rerun records still reject cancellation with HTTP 409 and
+report that their reruns have not queued. A single cancellation attempt after
+recovery preserved this response; further unchanged retries were not made.
+Current successful runs, final production revision and live verification govern
+release acceptance. The support case remains open for any residual inconsistency.

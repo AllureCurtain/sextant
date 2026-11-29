@@ -74,7 +74,11 @@ function VideoIntroTool() {
             <>
               <p className="text-sm font-medium text-ink-1">Leave your email to record interest.</p>
               <form onSubmit={saveInterest} className="mt-3 flex gap-2">
+                <label htmlFor="video-interest-email" className="sr-only">
+                  Email address
+                </label>
                 <input
+                  id="video-interest-email"
                   type="email"
                   required
                   value={email}

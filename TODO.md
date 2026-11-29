@@ -180,6 +180,11 @@ Completion of #201 takes effect when its PR merges. Local validation and externa
 tool limitations are recorded in `docs/TEMPLATE-SELECTION-REVIEW.md`; search and
 provider recommendation outcomes remain under #194.
 
-| 104 | Optional discovery notifications and external tool acceptance (#203) | in progress; GitHub release blocked |
+| 104 | Optional discovery notifications and external tool acceptance (#203) | in progress; release verification resumed |
+| 105 | Fix public form labels and pricing heading hierarchy (#205) | done |
+| 106 | Resolve blog pagination canonical and sitemap redirects (#207) | done |
 
-Discovery tool setup, completed manual audits and remaining CI/deployment gates are recorded in `docs/DISCOVERY-TOOLS-ACCEPTANCE.md`. A GitHub support request has been submitted; repository visibility and Actions recovery remain pending.
+Completion of #205 and #207 takes effect when their respective PRs merge. See
+`docs/PUBLIC-SEMANTICS-ACCEPTANCE.md` and `docs/BLOG-DISCOVERY-ACCEPTANCE.md`.
+
+Discovery tool setup, completed manual audits and remaining CI/deployment gates are recorded in `docs/DISCOVERY-TOOLS-ACCEPTANCE.md`. Public repository access and new Actions execution have recovered; the support request remains open while release verification proceeds.

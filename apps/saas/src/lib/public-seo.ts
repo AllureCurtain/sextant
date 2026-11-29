@@ -85,8 +85,11 @@ export function pageHead(
   context: SeoContext,
   article?: SeoArticle,
   blogEnabled = true,
+  blogPage = 1,
 ) {
   const path = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+  const pageNumber =
+    path === "/blog" && Number.isSafeInteger(blogPage) && blogPage > 1 ? blogPage : 1;
   const page = publicPages.find((item) => item[0] === path);
   const module = pageCapability(path);
   const visible =
@@ -98,7 +101,7 @@ export function pageHead(
       : page && visible
         ? path === "/"
           ? siteConfig.brand.name
-          : `${page[1]} — ${siteConfig.brand.name}`
+          : `${page[1]}${pageNumber > 1 ? ` — Page ${pageNumber}` : ""} — ${siteConfig.brand.name}`
         : siteConfig.brand.name;
   const description =
     article && blogEnabled
@@ -106,7 +109,10 @@ export function pageHead(
       : visible && page
         ? page[2]
         : siteConfig.seo.saasDescription;
-  const canonical = context.origin && visible ? `${context.origin}${path}` : null;
+  const canonical =
+    context.origin && visible
+      ? `${context.origin}${path}${pageNumber > 1 ? `?page=${pageNumber}` : ""}`
+      : null;
   const image = article?.image ?? siteConfig.seo.saasImage;
   const imageUrl = image && context.origin ? new URL(image, context.origin).href : undefined;
   return {

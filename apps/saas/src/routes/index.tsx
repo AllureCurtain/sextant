@@ -630,7 +630,11 @@ function WaitlistForm() {
     <div className="hb-border mx-auto mt-12 max-w-md border-t pt-10">
       <p className="hb-ink-3 text-sm">Follow template updates by email.</p>
       <form onSubmit={join} className="mt-4 flex gap-2">
+        <label htmlFor="template-updates-email" className="sr-only">
+          Email address
+        </label>
         <input
+          id="template-updates-email"
           type="email"
           required
           value={email}
