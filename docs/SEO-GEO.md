@@ -202,6 +202,11 @@ Template adopters must configure their own properties.
 
 ## Deployed checks and optional operator tools
 
+The November 29 [OpenSEO, SEOnaut and GEOInflow operator record](SEO-TOOL-OPERATIONS.md)
+contains real two-origin audits, saved page-planning context, canonical inventories
+and a bounded check of actual crawler security events. It documents accepted fixes,
+heuristic warnings and missing log/provider inputs separately from search outcomes.
+
 Run `pnpm audit:discovery` with explicit public page URLs after deployment.
 See [discovery operations](DISCOVERY-OPERATIONS.md) for bounds, crawler-purpose
 interpretation, Cloudflare diagnosis, the optional standalone BeatGEO workbench

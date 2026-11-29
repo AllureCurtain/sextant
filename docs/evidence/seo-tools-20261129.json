@@ -1,0 +1,239 @@
+{
+  "reviewedOn": "2026-11-29",
+  "timezone": "Asia/Shanghai",
+  "issue": 221,
+  "sourcePins": {
+    "open-seo": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+    "seonaut": "a67387fe63a291be2ba49dd02399f20e453eb8b5",
+    "GEOInflow": "7007a2f533e689031b1ebddfe88e80daa005e330"
+  },
+  "openseo": {
+    "product": {
+      "status": {
+        "id": "77eb206c-8616-46e1-9cf9-d191c5dde2fc",
+        "startUrl": "https://sextant.785777.xyz/",
+        "status": "completed",
+        "pagesCrawled": 27,
+        "pagesTotal": 27,
+        "lighthouseTotal": 0,
+        "lighthouseCompleted": 0,
+        "lighthouseFailed": 0,
+        "currentPhase": "completed",
+        "excludePaths": [],
+        "errorCode": null,
+        "startedAt": "2026-11-29 07:18:30",
+        "completedAt": "2026-11-29T07:19:03.415Z",
+        "crawlStop": null
+      },
+      "issueGroups": [
+        {
+          "issueType": "thin-content",
+          "title": "Thin content",
+          "severity": "warning",
+          "count": 13
+        },
+        {
+          "issueType": "duplicate-meta-description",
+          "title": "Duplicate meta description",
+          "severity": "warning",
+          "count": 2
+        },
+        {
+          "issueType": "orphan-page",
+          "title": "Orphan page",
+          "severity": "warning",
+          "count": 2
+        },
+        {
+          "issueType": "meta-description-too-short",
+          "title": "Meta description too short",
+          "severity": "info",
+          "count": 21
+        },
+        {
+          "issueType": "slow-response",
+          "title": "Slow server response",
+          "severity": "info",
+          "count": 5
+        },
+        {
+          "issueType": "title-too-long",
+          "title": "Title too long",
+          "severity": "info",
+          "count": 1
+        },
+        {
+          "issueType": "title-too-short",
+          "title": "Title too short",
+          "severity": "info",
+          "count": 1
+        }
+      ]
+    },
+    "guides": {
+      "status": {
+        "id": "e5730b73-6316-4305-83df-1014507ceab2",
+        "startUrl": "https://guides.sextant.785777.xyz/",
+        "status": "completed",
+        "pagesCrawled": 34,
+        "pagesTotal": 34,
+        "lighthouseTotal": 0,
+        "lighthouseCompleted": 0,
+        "lighthouseFailed": 0,
+        "currentPhase": "completed",
+        "excludePaths": [],
+        "errorCode": null,
+        "startedAt": "2026-11-29 07:18:58",
+        "completedAt": "2026-11-29T07:19:40.967Z",
+        "crawlStop": null
+      },
+      "issueGroups": [
+        {
+          "issueType": "thin-content",
+          "title": "Thin content",
+          "severity": "warning",
+          "count": 1
+        },
+        {
+          "issueType": "meta-description-too-short",
+          "title": "Meta description too short",
+          "severity": "info",
+          "count": 23
+        },
+        {
+          "issueType": "slow-response",
+          "title": "Slow server response",
+          "severity": "info",
+          "count": 6
+        }
+      ]
+    }
+  },
+  "seonaut": {
+    "scope": "Dashboard URL counts include resources; CSV row counts are a different inventory boundary.",
+    "product": {
+      "urlsCrawled": 36,
+      "critical": 0,
+      "alerts": 39
+    },
+    "guides": {
+      "urlsCrawled": 44,
+      "critical": 0,
+      "alerts": 34
+    }
+  },
+  "geoinflow": {
+    "catalog": {
+      "product": 26,
+      "guides": 31
+    },
+    "identity": {
+      "method": "Unmodified upstream verifier on Cloudflare security-event IP/UA/time. Fresh official JSON was captured separately and replayed through the upstream feed validator. This does not import security events as HTTP access logs.",
+      "source": "https://www.perplexity.ai/perplexitybot.json",
+      "feedCheck": {
+        "status": "candidate",
+        "change": {
+          "added": 17,
+          "removed": 4,
+          "oldCount": 8
+        },
+        "candidateReason": "prefix_churn",
+        "publishedAt": "2026-11-18T16:30:18.000Z",
+        "observedAt": "2026-11-29T07:29:09.053Z",
+        "version": "d0032fb6496bfd92990707f855388cffb6556b514412416b7b9825231160204d"
+      },
+      "events": [
+        {
+          "time": "2026-11-28T05:30:23Z",
+          "host": "guides.sextant.785777.xyz",
+          "path": "/",
+          "action": "block",
+          "sampleInterval": 1,
+          "identity": {
+            "name": "PerplexityBot",
+            "vendor": "Perplexity",
+            "pattern": "PerplexityBot",
+            "matchMode": "token",
+            "crawlerId": "perplexitybot",
+            "aiEligible": true
+          },
+          "bundled": {
+            "status": "unverified",
+            "reason": "stale_snapshot",
+            "version": "4175e1756225bf176050b4dde86048661408626821a3cd15739bb305aeaf7a8d",
+            "observedAt": "2026-10-15T01:45:14.111Z"
+          },
+          "fresh": {
+            "status": "verified_range",
+            "reason": "verified_range",
+            "version": "d0032fb6496bfd92990707f855388cffb6556b514412416b7b9825231160204d",
+            "observedAt": "2026-11-29T07:29:09.053Z"
+          },
+          "httpStatus": null,
+          "bytes": null
+        },
+        {
+          "time": "2026-11-28T05:51:34Z",
+          "host": "sextant.785777.xyz",
+          "path": "/og-image.png",
+          "action": "block",
+          "sampleInterval": 1,
+          "identity": {
+            "name": "PerplexityBot",
+            "vendor": "Perplexity",
+            "pattern": "PerplexityBot",
+            "matchMode": "token",
+            "crawlerId": "perplexitybot",
+            "aiEligible": true
+          },
+          "bundled": {
+            "status": "unverified",
+            "reason": "stale_snapshot",
+            "version": "4175e1756225bf176050b4dde86048661408626821a3cd15739bb305aeaf7a8d",
+            "observedAt": "2026-10-15T01:45:14.111Z"
+          },
+          "fresh": {
+            "status": "verified_range",
+            "reason": "verified_range",
+            "version": "d0032fb6496bfd92990707f855388cffb6556b514412416b7b9825231160204d",
+            "observedAt": "2026-11-29T07:29:09.053Z"
+          },
+          "httpStatus": null,
+          "bytes": null
+        },
+        {
+          "time": "2026-11-28T05:51:30Z",
+          "host": "sextant.785777.xyz",
+          "path": "/",
+          "action": "skip",
+          "sampleInterval": 1,
+          "identity": {
+            "name": "PerplexityBot",
+            "vendor": "Perplexity",
+            "pattern": "PerplexityBot",
+            "matchMode": "token",
+            "crawlerId": "perplexitybot",
+            "aiEligible": true
+          },
+          "bundled": {
+            "status": "unverified",
+            "reason": "stale_snapshot",
+            "version": "4175e1756225bf176050b4dde86048661408626821a3cd15739bb305aeaf7a8d",
+            "observedAt": "2026-10-15T01:45:14.111Z"
+          },
+          "fresh": {
+            "status": "verified_range",
+            "reason": "verified_range",
+            "version": "d0032fb6496bfd92990707f855388cffb6556b514412416b7b9825231160204d",
+            "observedAt": "2026-11-29T07:29:09.053Z"
+          },
+          "httpStatus": null,
+          "bytes": null
+        }
+      ]
+    },
+    "httpLogCoverage": "not connected",
+    "browserTracking": "not installed; existing PostHog remains the measurement system"
+  },
+  "outcome": "No indexing, ranking, citation, referral or adoption increase is established by these audits."
+}
