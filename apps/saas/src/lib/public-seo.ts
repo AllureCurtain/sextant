@@ -3,7 +3,7 @@ import { siteConfig, capabilities, pageCapability } from "@sextant/site-config";
 import { isTemplateSite } from "./site-mode";
 
 export const publicPages = [
-  ["/", siteConfig.brand.name, siteConfig.seo.saasDescription],
+  ["/", `${siteConfig.brand.name} — ${siteConfig.brand.tagline}`, siteConfig.seo.saasDescription],
   [
     "/pricing",
     "Pricing",
@@ -100,7 +100,7 @@ export function pageHead(
       ? `${article.title} — ${siteConfig.brand.name}`
       : page && visible
         ? path === "/"
-          ? siteConfig.brand.name
+          ? page[1]
           : `${page[1]}${pageNumber > 1 ? ` — Page ${pageNumber}` : ""} — ${siteConfig.brand.name}`
         : siteConfig.brand.name;
   const description =

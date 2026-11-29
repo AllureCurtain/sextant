@@ -27,7 +27,7 @@ test("configured public identity, metadata, contacts and navigation reach both a
     route.fulfill({ contentType: "application/javascript", body: "" }),
   );
   await page.goto("/");
-  await expect(page).toHaveTitle(siteConfig.brand.name);
+  await expect(page).toHaveTitle(`${siteConfig.brand.name} — ${siteConfig.brand.tagline}`);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     siteConfig.seo.saasDescription,

@@ -2,7 +2,9 @@
 
 `PUBLIC_SITE_URL` is the canonical SaaS origin. It must be a bare HTTPS origin, or HTTP on loopback for local development, without credentials, query or fragment. Invalid configuration suppresses canonical indexing and returns 503 for `/sitemap.xml`; incoming Host headers do not determine canonical URLs.
 
-Curated public routes have distinct titles/descriptions, Open Graph/Twitter metadata and canonical links. Blog posts use their title, excerpt, date and optional cover metadata. The blog list canonical excludes pagination query state; individual articles remain discoverable through sitemap entries. Add new public product pages to `publicPages` in `apps/saas/src/lib/public-seo.ts`. Private/authentication and unknown routes receive noindex metadata and never appear in the sitemap.
+Curated public routes have distinct titles/descriptions, Open Graph/Twitter metadata and canonical links. The homepage document and social titles combine `siteConfig.brand.name` and `siteConfig.brand.tagline`, for example `Sextant — Open-source SaaS and content template for Cloudflare`. Both template and product modes use these existing public settings; project creation already replaces them with the adopter's identity. Keep the tagline concise and descriptive of the actual product. Other pages retain their own titles without repeating the homepage tagline.
+
+Blog posts use their title, excerpt, date and optional cover metadata. The blog list canonical excludes pagination query state; individual articles remain discoverable through sitemap entries. Add new public product pages to `publicPages` in `apps/saas/src/lib/public-seo.ts`. Private/authentication and unknown routes receive noindex metadata and never appear in the sitemap.
 
 `GET /sitemap.xml` lists curated public pages and enabled articles. `GET /robots.txt` identifies that sitemap and excludes private/auth paths. `NO_INDEX=true` makes robots disallow all paths, emits an empty sitemap, and applies noindex metadata/response headers. These are crawler requests, not access control: authentication continues to protect private data. Actual indexing and ranking are not established by these files.
 
