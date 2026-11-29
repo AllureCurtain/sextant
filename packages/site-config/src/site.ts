@@ -50,6 +50,9 @@ export const siteConfig = defineSiteConfig({
       { to: "/commits", label: "Commits" },
       { to: "/contact", label: "Contact" },
       { to: "/about", label: "About" },
+      { to: "/privacy", label: "Privacy" },
+      { to: "/terms", label: "Terms" },
+      { to: "/cookies", label: "Cookies" },
     ],
     app: [
       { key: "dashboard", label: "Dashboard" },

@@ -44,6 +44,19 @@ credentials, provider keys or environment-specific resource IDs in site config.
 
 `navigation.public` supplies both desktop and mobile SaaS menus. `footer`
 supplies the homepage footer. Each entry has a `label` and a local `to` path.
+The default links include Privacy, Terms and Cookies in both template and product
+homepage modes, so visitors and crawlers can reach the legal pages from the homepage.
+Review the example notices for your own product before publishing.
+
+The November 29, 2026 check for #222 confirmed that SEOnaut reported `/terms` and
+`/cookies` as orphan pages and that the production homepage linked to none of the
+three notices. The shared default now supplies all three links to both homepage
+components. The default site-configuration browser suite passed (five tests, one
+optional-logo skip). A temporary product-mode run also passed the footer link-list
+assertion; the broader suite stopped on its template-specific social-navigation
+expectation. Product mode does not render that social navigation. No test or
+product setting was changed to hide this difference. This is navigation acceptance,
+not evidence of search indexing or ranking improvement.
 Entries can be reordered, renamed or removed. Add the destination route before
 linking a new page; configuration does not generate routes.
 
