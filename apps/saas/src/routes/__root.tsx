@@ -1,6 +1,6 @@
 import { getSeoContext } from "#/lib/seo-server";
 import { pageHead } from "#/lib/public-seo";
-import { getPost } from "#/lib/blog";
+import { getBlogPage, getPost } from "#/lib/blog";
 import { siteConfig } from "@sextant/site-config";
 import {
   HeadContent,
@@ -25,6 +25,11 @@ const themeInitScript = themeBootstrap();
 export const Route = createRootRoute({
   head: ({ matches, loaderData }) => {
     const path = matches.at(-1)?.pathname ?? "/";
+    const search = matches.at(-1)?.search;
+    const requestedPage =
+      search && "page" in search && typeof search.page === "number" ? search.page : 1;
+    const blogPage =
+      path.replace(/\/+$/, "") === "/blog" ? getBlogPage(requestedPage).currentPage : 1;
     const article =
       path.startsWith("/blog/") && siteConfig.blog?.enabled !== false
         ? getPost(path.slice(6))
@@ -34,6 +39,7 @@ export const Route = createRootRoute({
       loaderData?.seo ?? { origin: null, noIndex: true },
       article,
       siteConfig.blog?.enabled !== false,
+      blogPage,
     );
     return {
       scripts: seo.scripts,

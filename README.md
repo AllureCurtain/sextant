@@ -73,6 +73,9 @@ Optional [discovery tools](docs/DISCOVERY-TOOLS.md) cover Bing reporting, manual
 IndexNow notifications and external site audits. IndexNow ownership proofs are
 prepared after builds only when configured; no auditing service is a template dependency.
 
+The SaaS [blog](docs/BLOG.md) serves its first page directly at `/blog`; numbered
+pages have canonical URLs matching their content so later articles remain discoverable.
+
 An optional external [BeatGEO workbench](docs/DISCOVERY-OPERATIONS.md) supports
 operator-run question tracking; it is not a template runtime dependency.
 

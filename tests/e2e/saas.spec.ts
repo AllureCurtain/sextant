@@ -86,25 +86,57 @@ test.describe("saas app", () => {
   });
 });
 
-test("blog URL pagination survives refresh and article navigation", async ({ page }) => {
+test("blog URL pagination survives refresh and article navigation", async ({ page, request }) => {
   const site = (await import("../../packages/site-config/src/index")).siteConfig;
   test.skip(site.blog?.enabled === false, "Blog is disabled");
+  const origin = process.env.SAAS_SITE_URL!;
+  const firstPage = await request.get("/blog", { maxRedirects: 0 });
+  expect(firstPage.status()).toBe(200);
+  expect(firstPage.headers().location).toBeUndefined();
+  expect(await firstPage.text()).toContain(`rel="canonical" href="${origin}/blog"`);
+  const secondPage = await request.get("/blog?page=2", { maxRedirects: 0 });
+  expect(secondPage.status()).toBe(200);
+  expect(await secondPage.text()).toContain(`rel="canonical" href="${origin}/blog?page=2"`);
   await page.goto("/blog?page=2");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    `${origin}/blog?page=2`,
+  );
   await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 2 of 2");
   await expect(page.locator("main ul > li")).toHaveCount(1);
   await page.reload();
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    `${origin}/blog?page=2`,
+  );
   await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 2 of 2");
   await page.getByRole("link", { name: "Previous posts" }).click();
+  await expect(page).toHaveURL(`${origin}/blog`);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}/blog`);
   await expect(page.locator("main ul > li")).toHaveCount(2);
   await page.locator("main ul > li a").first().click();
   await expect(page.locator("article h1")).toBeVisible();
   await page.getByRole("link", { name: "All posts", exact: false }).click();
   await page.getByRole("link", { name: "Next posts" }).click();
   await expect(page).toHaveURL(/page=2/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    `${origin}/blog?page=2`,
+  );
   await page.goto("/blog?page=999");
   await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 2 of 2");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    `${origin}/blog?page=2`,
+  );
   await page.goto("/blog?page=invalid");
   await expect(page.getByRole("navigation", { name: "Blog pages" })).toContainText("Page 1 of 2");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}/blog`);
+  await page.goto("/blog?page=2&utm_source=acceptance");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    `${origin}/blog?page=2`,
+  );
   expect((await page.goto("/blog/missing-acceptance-post"))?.status()).toBe(404);
 });
 
