@@ -68,3 +68,5 @@ in each report before using it as evidence for your deployment.
 For app-local entry points, see [content](../apps/content/README.md) and
 [SaaS](../apps/saas/README.md). Shared package ownership is mapped in
 [architecture](ARCHITECTURE.md#shared-packages).
+
+- [Discovery tool acceptance](DISCOVERY-TOOLS-ACCEPTANCE.md): verified accounts, audits and remaining release gates.

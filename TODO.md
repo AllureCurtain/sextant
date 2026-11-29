@@ -180,9 +180,11 @@ Completion of #201 takes effect when its PR merges. Local validation and externa
 tool limitations are recorded in `docs/TEMPLATE-SELECTION-REVIEW.md`; search and
 provider recommendation outcomes remain under #194.
 
-| 104 | Optional discovery notifications and external tool acceptance (#203) | in progress |
+| 104 | Optional discovery notifications and external tool acceptance (#203) | done on acceptance merge |
 | 105 | Fix public form labels and pricing heading hierarchy (#205) | done |
 | 106 | Resolve blog pagination canonical and sitemap redirects (#207) | done |
 
 Completion of #205 and #207 takes effect when their respective PRs merge. See
 `docs/PUBLIC-SEMANTICS-ACCEPTANCE.md` and `docs/BLOG-DISCOVERY-ACCEPTANCE.md`.
+
+Discovery tool setup, completed manual audits and release acceptance are recorded in `docs/DISCOVERY-TOOLS-ACCEPTANCE.md`. Completion of #203 takes effect only when the acceptance PR merges after successful main deployments, live fix/proof verification and accepted IndexNow receipts. Final run IDs and notification evidence are recorded in #203; search and citation outcomes remain under #194.
