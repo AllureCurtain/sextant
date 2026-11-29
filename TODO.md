@@ -196,4 +196,5 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 109 | Measure template entry actions and local adoption milestones (#214) | done on PR merge |
 | 110 | Publish a measured local template adoption case study (#216) | done on PR merge |
 
-| 113 | Link legal pages from the default homepage footer (#222) | done on PR merge |
+| 112 | Apply open-source SEO/GEO tools and record useful findings (#221) | done on tool acceptance and fix deployment |
+| 113 | Link legal pages from the default homepage footer (#222) | done |
