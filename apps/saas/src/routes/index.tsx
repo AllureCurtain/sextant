@@ -376,7 +376,7 @@ function Home() {
                         (c) => (
                           <span
                             key={c}
-                            className="rounded-md bg-panel-2 px-2 py-1 text-[10px] font-medium text-ink-3"
+                            className="rounded-md bg-panel-2 px-2 py-1 text-[10px] font-medium text-ink-2"
                           >
                             {c}
                           </span>
@@ -393,7 +393,7 @@ function Home() {
                         <p className="text-[11px] font-medium text-ink-1">
                           Checkout → webhook → entitlement
                         </p>
-                        <p className="text-[10px] text-ink-3">Signature-verified, deduplicated</p>
+                        <p className="text-[10px] text-ink-2">Signature-verified, deduplicated</p>
                       </div>
                     </div>
                   )}
