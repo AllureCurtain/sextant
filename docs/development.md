@@ -1600,3 +1600,15 @@ for rotation, proof verification, bounded manual notifications and status meanin
 ## Template adoption evidence
 
 `pnpm project:adoption [--target PATH]` reads a generated project's saved creation state and optional deployment receipt and prints sanitized JSON. It is read-only and network-free. Creation/install/migration completions and a verified `deploy:setup` completion are separate milestones; manual or historical unrecorded steps remain unknown. No new environment variables are required. See [Adoption measurement](ADOPTION-MEASUREMENT.md).
+
+## Recover scheduled monitoring after actor suspension
+
+The staging monitor runs at minutes 8, 23, 38 and 53 UTC of every hour when
+`OPS_MONITOR_ENABLED=true`. GitHub can delay or drop scheduled work; a manual
+success does not establish scheduler health. After account suspension/recovery,
+a still-enabled schedule can remain stopped because its actor is inactive.
+GitHub's [troubleshooting guidance](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows#scheduled-workflow-stopped-running)
+recommends a writer committing a cron change to restart it. The November 29 repair
+moves the existing cadence one minute, preserving four checks per hour and the
+separate alert opt-in. Confirm a new run whose event is `schedule`; do not count
+`workflow_dispatch` as this acceptance.

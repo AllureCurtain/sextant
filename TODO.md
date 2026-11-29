@@ -186,6 +186,8 @@ provider recommendation outcomes remain under #194.
 | 107 | Map acquisition intent and publish sourced selection comparisons (#210) | done on PR merge |
 | 108 | Improve homepage feature-label contrast (#211) | done on PR merge |
 
+| 111 | Restore scheduled monitoring after account recovery (#217) | done on scheduled acceptance |
+
 Completion of #205 and #207 takes effect when their respective PRs merge. See
 `docs/PUBLIC-SEMANTICS-ACCEPTANCE.md` and `docs/BLOG-DISCOVERY-ACCEPTANCE.md`.
 
