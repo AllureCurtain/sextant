@@ -352,3 +352,36 @@ test("malformed schedules stop before provider calls or writes", () => {
   expect(item.calls).toEqual([]);
   expect(item.writes).toEqual([]);
 });
+
+test("deployment receipts require both successful URL checks and a generated project", () => {
+  const item = fixture();
+  const id = "c".repeat(32);
+  item.files.set(resolve(item.options.root, "sextant.project.json"), JSON.stringify({ id }));
+  runSetup(item.options);
+  const path = resolve(item.options.root, ".sextant.local/adoption-deployment.json");
+  expect(JSON.parse(item.files.get(path)!)).toMatchObject({
+    version: 1,
+    projectId: id,
+    database: "d1",
+  });
+  const failed = fixture();
+  failed.files.set(resolve(failed.options.root, "sextant.project.json"), JSON.stringify({ id }));
+  expect(() =>
+    runSetup({
+      ...failed.options,
+      run(args, options) {
+        if (
+          args.at(-1) === settings.contentUrl &&
+          args.includes("packages/deploy/src/verify-url.mjs")
+        )
+          throw new Error("content unavailable");
+        return failed.options.run(args, options);
+      },
+    }),
+  ).toThrow("content unavailable");
+  expect(failed.files.has(path)).toBe(false);
+  const skipped = fixture();
+  skipped.files.set(resolve(skipped.options.root, "sextant.project.json"), JSON.stringify({ id }));
+  runSetup({ ...skipped.options, deploy: false });
+  expect(skipped.files.has(path)).toBe(false);
+});

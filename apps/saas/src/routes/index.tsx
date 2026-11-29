@@ -276,6 +276,7 @@ function Home() {
             <div className="rise stagger-3 mt-10 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/docs"
+                data-template-action="setup"
                 className="hb-cta group inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[15px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
                 {t("home.hero.getStarted")}
@@ -284,6 +285,7 @@ function Home() {
               {siteConfig.contact.github && (
                 <a
                   href={siteConfig.contact.github}
+                  data-template-action="source"
                   className="hb-ghost inline-flex h-12 items-center justify-center rounded-full border px-7 text-[15px] font-medium transition-all duration-200 hover:-translate-y-0.5"
                 >
                   {t("home.hero.viewSource")}
@@ -459,6 +461,7 @@ function Home() {
                 </p>
                 <Link
                   to="/docs"
+                  data-template-action="setup"
                   className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-accent-700 transition-colors hover:text-accent-800"
                 >
                   Create your project <ArrowRight className="h-4 w-4" />
@@ -555,6 +558,7 @@ function Home() {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/docs"
+                data-template-action="setup"
                 className="hb-cta inline-flex h-12 items-center justify-center rounded-full px-7 text-[15px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
                 Create your project

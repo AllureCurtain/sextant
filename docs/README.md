@@ -37,6 +37,7 @@ what was tested at a particular revision; they are not the setup manual.
 | Customize the content hub                                 | [Content hub and reading](CONTENT-HUB.md)                                            |
 | Publish, rename or withdraw content                       | [Content publishing](CONTENT-PUBLISHING.md), [editorial review](CONTENT-REVIEW.md)   |
 | Choose browser analytics                                  | [Browser analytics](BROWSER-ANALYTICS.md)                                            |
+| Measure template entry and local adoption                 | [Adoption measurement](ADOPTION-MEASUREMENT.md)                                      |
 | Configure conversion measurement                          | [PostHog](POSTHOG.md)                                                                |
 | Use an external editorial CMS                             | [Ghost](GHOST.md)                                                                    |
 | Add a support chat bubble                                 | [Chatwoot and Crisp](CHAT.md)                                                        |

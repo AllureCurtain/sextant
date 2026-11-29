@@ -1,3 +1,4 @@
+import { adoptionReport } from "./adoption-report.ts";
 import { execFileSync } from "node:child_process";
 import {
   mkdtempSync,
@@ -446,3 +447,63 @@ test.each(["free-tool", "subscription-saas", "ai-credit"] as const)(
     );
   },
 );
+
+test("local adoption reports distinguish export, failure, resume and matching deployment evidence", () => {
+  const f = fixture();
+  createProject(f.options, f.run, () => {});
+  const exported = adoptionReport(f.options.target);
+  expect(exported.milestones).toMatchObject({
+    exported: true,
+    dependenciesInstalled: false,
+    localDatabaseMigrated: false,
+    deployment: { recorded: false },
+  });
+  expect(JSON.stringify(exported)).not.toMatch(
+    /northstar|source-account|target|options|projectId|must-not-copy/,
+  );
+  const manifest = JSON.parse(
+    readFileSync(resolve(f.options.target, "sextant.project.json"), "utf8"),
+  );
+  const receipt = resolve(f.options.target, ".sextant.local/adoption-deployment.json");
+  const evidence = {
+    version: 1,
+    projectId: manifest.id,
+    verifiedAt: new Date(Date.now() - 1000).toISOString(),
+    database: "d1",
+  };
+  writeFileSync(receipt, JSON.stringify(evidence));
+  expect(adoptionReport(f.options.target).milestones.deployment).toEqual({
+    recorded: true,
+    verifiedAt: evidence.verifiedAt,
+    database: "d1",
+  });
+  writeFileSync(receipt, JSON.stringify({ ...evidence, projectId: "other-project" }));
+  expect(() => adoptionReport(f.options.target)).toThrow("unrelated");
+  writeFileSync(
+    receipt,
+    JSON.stringify({ ...evidence, verifiedAt: new Date(Date.now() + 60000).toISOString() }),
+  );
+  expect(() => adoptionReport(f.options.target)).toThrow("Invalid");
+  const failing = fixture();
+  const options = { ...failing.options, install: true };
+  expect(() =>
+    createProject(
+      options,
+      (tool, args, cwd) => {
+        if (args[0] === "db:migrate:local") throw new Error("migration unavailable");
+        return failing.run(tool, args, cwd);
+      },
+      () => {},
+    ),
+  ).toThrow("migration unavailable");
+  expect(adoptionReport(options.target).milestones).toMatchObject({
+    dependenciesInstalled: true,
+    localDatabaseMigrated: false,
+    deployment: { recorded: false },
+  });
+  createProject({ ...options, resume: true }, failing.run, () => {});
+  expect(adoptionReport(options.target).milestones.localDatabaseMigrated).toBe(true);
+  const dry = fixture();
+  createProject({ ...dry.options, dryRun: true }, dry.run, () => {});
+  expect(() => adoptionReport(dry.options.target)).toThrow();
+});

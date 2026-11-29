@@ -55,6 +55,7 @@
     "test:recovery:hosted": "node scripts/hosted-recovery.mjs",
     "test:newsletter": "node scripts/test-runtime.mjs integration --newsletter",
     "test:postgres:newsletter": "node scripts/test-runtime.mjs integration --postgres --newsletter",
+    "project:adoption": "node packages/deploy-cli/src/adoption-cli.ts",
     "project:create": "node packages/deploy-cli/src/create.ts",
     "test:analytics": "node scripts/test-analytics.mjs",
     "project:update": "node packages/deploy-cli/src/update.ts",

@@ -506,6 +506,19 @@ export function resumeOptions(target: string): CreateOptions {
     dryRun: false,
   };
 }
+/** Select completed local stages without exporting private creation options. */
+export function creationProgress(target: string) {
+  const state = loadState(target);
+  if (!presetNames.includes(state.options.preset ?? "full"))
+    throw new Error("Invalid saved preset.");
+  return {
+    id: state.id,
+    templateRevision: state.revision,
+    preset: state.options.preset ?? "full",
+    completed: state.completed,
+  };
+}
+
 function loadState(target: string): State {
   if (lstatSync(target).isSymbolicLink()) throw new Error("Project target must not be a symlink.");
   const state = JSON.parse(readFileSync(resolve(target, STATE), "utf8")) as State;
