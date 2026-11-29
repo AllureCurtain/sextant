@@ -242,3 +242,33 @@ report that their reruns have not queued. A single cancellation attempt after
 recovery preserved this response; further unchanged retries were not made.
 Current successful runs, final production revision and live verification govern
 release acceptance. The support case remains open for any residual inconsistency.
+
+## Restored deployment and completion gates
+
+Main run 46204600881 completed checks, PostgreSQL acceptance and both deployments
+successfully for `ed5f666`. Production health then reported that exact revision.
+Live HTML confirmed the two associated email labels and the Subscription plans
+h2. Both hosts' IndexNow proof files returned 200 with exact configured bytes.
+These observations establish the first restored deployment, including PR #206;
+they do not establish that the subsequent blog fix has already deployed.
+
+PR #208's updated head `3b1c459` passed its complete CI and merged as `ac4c06a` at
+00:24 UTC on November 29. Its main deployment is a separate required gate. The
+acceptance PR is held until a full successful main run containing both focused
+fixes has deployed both apps, live HTML confirms the clean `/blog` response and
+page-2 canonical/Open Graph URLs, and the final ownership proofs still match.
+
+The reviewed notification scope is five changed SaaS URLs (`/`, `/about`,
+`/pricing`, `/tools/video-intro`, `/blog`) and two changed content URLs (`/`,
+`/guides/choose-sextant/`). Each URL must return 200, have the expected canonical,
+remain indexable and appear in its host's sitemap. One batch per host is sent
+only after these gates; persistent intent/receipts prevent duplicate attempts.
+A 200 or 202 response records notification acceptance, not crawling or indexing.
+
+The final main run, live checks and redacted per-host receipt summary are recorded
+in issue #203 before this acceptance PR merges. The TODO completion status takes
+effect only after that gated merge. Issue #194 remains open for the unsuccessful
+Google stored-index/sitemap results and actual AI retrieval/citation outcomes.
+Earlier dated pending observations in this ledger remain historical evidence.
+The support case remains open for the older inconsistent rerun records even when
+new CI and deployments are confirmed functional.
