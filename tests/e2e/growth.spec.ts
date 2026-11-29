@@ -240,3 +240,104 @@ test("failed handoff still opens the product and uses an independent visitor", a
     )
     .toBe(true);
 });
+
+for (const surface of ["content", "product"] as const) {
+  test(`${surface}: template source clicks require consent, preserve navigation and omit private URLs`, async ({
+    page,
+    context,
+  }) => {
+    const captured: Array<{ event: string; properties: Record<string, unknown> }> = [];
+    await context.route("https://analytics.example.test/**", async (route) => {
+      captured.push(route.request().postDataJSON());
+      await route.fulfill({ json: { status: 1 } });
+    });
+    await context.route("https://github.com/**", (route) =>
+      route.fulfill({ body: "Source destination" }),
+    );
+    const origin =
+      surface === "content" ? process.env.CONTENT_SITE_URL! : process.env.SAAS_SITE_URL!;
+    const visit = () => page.goto(origin + "/?token=private@example.test#secret");
+    await visit();
+    const source = () => page.locator('a[data-template-action="source"]').first();
+    await source().click();
+    await expect(page).toHaveURL(/github.com/);
+    expect(captured).toHaveLength(0);
+    await visit();
+    await page.getByRole("button", { name: "Allow analytics" }).click();
+    await source().click();
+    await expect(page).toHaveURL(/github.com/);
+    await expect
+      .poll(() => captured.filter((e) => e.event === "template.source_opened").length)
+      .toBe(1);
+    expect(captured.find((e) => e.event === "template.source_opened")?.properties).toMatchObject({
+      path: "/",
+      surface,
+      site_origin: origin,
+    });
+    expect(JSON.stringify(captured)).not.toMatch(/private@example|token=|#secret/);
+    await visit();
+    await page.getByRole("button", { name: "Change preference" }).click();
+    await page.getByRole("button", { name: "Keep analytics off" }).click();
+    await source().click();
+    await expect(page).toHaveURL(/github.com/);
+    expect(captured.filter((e) => e.event === "template.source_opened")).toHaveLength(1);
+  });
+}
+
+test("template setup clicks retain SPA navigation and modified source clicks open a new tab", async ({
+  page,
+  context,
+}) => {
+  const events: string[] = [];
+  await context.route("https://analytics.example.test/**", async (route) => {
+    events.push(route.request().postDataJSON().event);
+    await route.fulfill({ json: { status: 1 } });
+  });
+  await context.route("https://github.com/**", (route) =>
+    route.fulfill({ body: "Source destination" }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  const popupPromise = context.waitForEvent("page");
+  await page
+    .locator('a[data-template-action="source"]')
+    .first()
+    .click({ modifiers: ["ControlOrMeta"] });
+  const popup = await popupPromise;
+  await expect(popup).toHaveURL(/github.com/);
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await page.locator('a[data-template-action="setup"]').first().click();
+  await expect(page).toHaveURL((url) => url.pathname === "/docs");
+  await expect.poll(() => events.filter((e) => e === "template.setup_opened").length).toBe(1);
+  expect(events.filter((e) => e === "template.source_opened")).toHaveLength(1);
+  await popup.close();
+});
+
+test("expired consent does not capture template entry intent", async ({ page, context }) => {
+  const events: string[] = [];
+  await context.route("https://analytics.example.test/**", async (route) => {
+    events.push(route.request().postDataJSON().event);
+    await route.fulfill({ json: { status: 1 } });
+  });
+  await context.route("https://github.com/**", (route) =>
+    route.fulfill({ body: "Source destination" }),
+  );
+  await page.goto(process.env.CONTENT_SITE_URL!);
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "sextant.analytics.v1",
+      JSON.stringify({
+        granted: true,
+        id: crypto.randomUUID(),
+        at: Date.now() - 181 * 24 * 60 * 60 * 1000,
+        owner: null,
+        campaign: null,
+      }),
+    ),
+  );
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Allow analytics" })).toBeVisible();
+  await page.locator('a[data-template-action="source"]').first().click();
+  await expect(page).toHaveURL(/github.com/);
+  expect(events).toEqual([]);
+});

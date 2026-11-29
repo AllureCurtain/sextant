@@ -464,4 +464,26 @@ export function runSetup(options: SetupOptions) {
   for (const url of [settings.saasUrl, settings.contentUrl])
     run(["exec", "node", "packages/deploy/src/verify-url.mjs", url]);
   log("Both sites deployed and verified.");
+  // Local evidence only; never transmit project identity or creation progress.
+  try {
+    const manifest = JSON.parse(read(resolve(options.root, "sextant.project.json")));
+    if (/^[a-f0-9]{32}$/.test(manifest.id)) {
+      write(
+        resolve(options.root, ".sextant.local/adoption-deployment.json"),
+        JSON.stringify(
+          {
+            version: 1,
+            projectId: manifest.id,
+            verifiedAt: new Date().toISOString(),
+            database: provider,
+          },
+          null,
+          2,
+        ) + "\n",
+      );
+      log("Local deployment receipt saved. Run pnpm project:adoption to inspect progress.");
+    }
+  } catch {
+    log("No local adoption receipt saved; deployment remains verified by the checks above.");
+  }
 }

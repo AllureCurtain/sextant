@@ -89,6 +89,10 @@ pipeline at build time. It is an editorial source, not an automatic SEO booster.
 PostHog measures consented product conversion, not search-engine indexing.
 Chatwoot is support chat and has no role in generating SEO pages.
 
+## Template adoption measurement
+
+[Adoption measurement](ADOPTION-MEASUREMENT.md) defines consented source/setup events and local project evidence. Search exposure, article reading, template entry intent, project creation, deployment and demo conversion are separate observations. Browser identities are not linked to CLI reports.
+
 ## Indexing controls
 
 - Content builds with placeholder/local origins or `PUBLIC_NO_INDEX=true` emit

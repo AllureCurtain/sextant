@@ -55,14 +55,16 @@ and recheck account preferences. No email address is used as the distinct ID.
 
 ## Event contract (version 1)
 
-| Event               | Trigger                                               | Authoritative fields                       |
-| ------------------- | ----------------------------------------------------- | ------------------------------------------ |
-| `$pageview`         | Consented public or application navigation            | sanitized path, surface, optional campaign |
-| `product.entered`   | Consented authored content action                     | surface, campaign                          |
-| `user.signed_up`    | Successful account creation with valid opt-in cookie  | internal account identity, campaign        |
-| `product.activated` | First committed useful AI result after account opt-in | safe operation kind, campaign              |
-| `checkout.started`  | Server successfully creates/resumes checkout          | product code, campaign                     |
-| `payment.succeeded` | Verified, reconciled paid checkout/invoice            | integer cents, currency, product, campaign |
+| Event                    | Trigger                                               | Authoritative fields                                     |
+| ------------------------ | ----------------------------------------------------- | -------------------------------------------------------- |
+| `$pageview`              | Consented public or application navigation            | sanitized path, surface, optional campaign               |
+| `template.source_opened` | Consented click on an authored template source link   | sanitized referring path, surface, site_origin, campaign |
+| `template.setup_opened`  | Consented click on an authored project-creation link  | sanitized referring path, surface, site_origin, campaign |
+| `product.entered`        | Consented authored content action                     | surface, campaign                                        |
+| `user.signed_up`         | Successful account creation with valid opt-in cookie  | internal account identity, campaign                      |
+| `product.activated`      | First committed useful AI result after account opt-in | safe operation kind, campaign                            |
+| `checkout.started`       | Server successfully creates/resumes checkout          | product code, campaign                                   |
+| `payment.succeeded`      | Verified, reconciled paid checkout/invoice            | integer cents, currency, product, campaign               |
 
 Products with a different success action should call server
 `recordProductSuccess(userId, operation)` only after committing a useful result.
@@ -166,3 +168,5 @@ ordered `FunnelsQuery` for the five events above, filtered to that person, and
 save the rendered insight with a synthetic-data label. HTTP ingestion responses
 alone are insufficient. Keep raw provider metadata private; the provider can add
 network metadata such as source IP even though the client requests no GeoIP enrichment.
+
+Browser events include the bare `site_origin` to separate deployed sites from local acceptance. Template events record click intent, not successful cloning, creation or deployment. See [adoption measurement](ADOPTION-MEASUREMENT.md) for coverage, local reports and production filters.
