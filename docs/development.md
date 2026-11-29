@@ -1596,3 +1596,7 @@ Worker binding or a PUBLIC_/VITE_ variable. CI maps `CONTENT_INDEXNOW_KEY` and
 Ghost rebuilds preserve the content proof. Local builds/deployments must run the
 command explicitly after every build. See [Discovery tools](DISCOVERY-TOOLS.md)
 for rotation, proof verification, bounded manual notifications and status meanings.
+
+## Template adoption evidence
+
+`pnpm project:adoption [--target PATH]` reads a generated project's saved creation state and optional deployment receipt and prints sanitized JSON. It is read-only and network-free. Creation/install/migration completions and a verified `deploy:setup` completion are separate milestones; manual or historical unrecorded steps remain unknown. No new environment variables are required. See [Adoption measurement](ADOPTION-MEASUREMENT.md).

@@ -3,6 +3,8 @@ export const CONSENT_AGE_MS = 180 * 24 * 60 * 60 * 1000;
 export type GrowthEvent =
   | "$pageview"
   | "$identify"
+  | "template.source_opened"
+  | "template.setup_opened"
   | "product.entered"
   | "user.signed_up"
   | "product.activated"
@@ -10,6 +12,7 @@ export type GrowthEvent =
   | "payment.succeeded";
 export type GrowthFields = {
   path?: string;
+  site_origin?: string;
   surface?: "content" | "product";
   campaign?: string;
   amount_cents?: number;
@@ -43,6 +46,15 @@ export function growthProperties(fields: GrowthFields) {
     contract_version: GROWTH_VERSION,
     $geoip_disable: true,
   };
+  if (fields.site_origin) {
+    try {
+      const origin = new URL(fields.site_origin);
+      if (/^https?:$/.test(origin.protocol) && origin.origin === fields.site_origin)
+        result.site_origin = origin.origin;
+    } catch {
+      // Ignore malformed origins instead of forwarding arbitrary URLs.
+    }
+  }
   if (fields.surface === "content" || fields.surface === "product") result.surface = fields.surface;
   if (campaignId(fields.campaign)) result.campaign = fields.campaign!;
   if (fields.path && /^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(fields.path) && fields.path.length <= 200)

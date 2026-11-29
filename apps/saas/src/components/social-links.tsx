@@ -1,3 +1,4 @@
+import { isTemplateSite } from "#/lib/site-mode";
 import { publicContactLinks, siteConfig } from "@sextant/site-config";
 
 export function SocialLinks() {
@@ -9,6 +10,9 @@ export function SocialLinks() {
         <a
           key={link.url}
           href={link.url}
+          data-template-action={
+            isTemplateSite && link.url === siteConfig.contact.github ? "source" : undefined
+          }
           rel="me"
           className="text-sm text-ink-3 transition-colors hover:text-ink-1"
         >

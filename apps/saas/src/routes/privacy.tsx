@@ -12,7 +12,7 @@ function Privacy() {
         <h1 className="rise stagger-1 mt-3 text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl">
           Privacy Policy
         </h1>
-        <p className="mt-2 text-sm text-ink-3">Last updated: November 14, 2026</p>
+        <p className="mt-2 text-sm text-ink-3">Last updated: November 29, 2026</p>
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink-2">
           <section>
             <h2 className="font-semibold text-ink-1">What we collect</h2>
@@ -35,6 +35,24 @@ function Privacy() {
             <p className="mt-2">
               We use Stripe for payments, Resend for transactional email, and Cloudflare for
               hosting. Each has its own privacy policy.
+            </p>
+          </section>
+          <section>
+            <h2 className="font-semibold text-ink-1">Optional analytics</h2>
+            <p className="mt-2">
+              When PostHog analytics is enabled, collection starts only after you choose Allow
+              analytics. We send page paths, site origins, guide campaign identifiers, template
+              source/setup clicks and successful product actions. We do not send form text,
+              passwords, prompts, email addresses or URL query strings through this integration, and
+              do not use session replay. PostHog receives network requests and may retain network
+              metadata such as IP addresses.
+            </p>
+            <p className="mt-2">
+              Consent is stored in this browser for up to 180 days and, when signed in, in your
+              account. The Analytics preferences control lets you turn collection off. A guide visit
+              is linked to the product only after consent on both sites. Turning analytics off stops
+              future collection; it does not erase events already sent to PostHog. Local project
+              adoption reports are not uploaded automatically.
             </p>
           </section>
           <section>

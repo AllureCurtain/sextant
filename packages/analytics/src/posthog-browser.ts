@@ -131,6 +131,7 @@ export function startPosthog(config: Config): GrowthController {
             ...growthProperties({
               ...fields,
               surface: config.surface,
+              site_origin: location.origin,
               campaign: preference.campaign ?? undefined,
             }),
             $insert_id: uuid,
@@ -310,6 +311,21 @@ export function startPosthog(config: Config): GrowthController {
         .then((value) => controller.account(value.userId))
         .catch(() => {});
   });
+  const templateClick = (event: MouseEvent) => {
+    if (event.type === "auxclick" ? event.button !== 1 : event.button !== 0) return;
+    const link =
+      event.target instanceof Element
+        ? event.target.closest<HTMLAnchorElement>("a[data-template-action]")
+        : null;
+    const action = link?.dataset.templateAction;
+    if (!link || (action !== "source" && action !== "setup")) return;
+    // Observe authored links without delaying navigation or changing modified clicks.
+    capture(action === "source" ? "template.source_opened" : "template.setup_opened", {
+      path: currentPath,
+    });
+  };
+  document.addEventListener("click", templateClick, { capture: true });
+  document.addEventListener("auxclick", templateClick, { capture: true });
   document.addEventListener("click", (event) => {
     const link =
       event.target instanceof Element

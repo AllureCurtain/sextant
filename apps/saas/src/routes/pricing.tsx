@@ -145,7 +145,11 @@ function Pricing() {
               <p className="hb-ink-2 mx-auto mt-5 max-w-xl text-sm leading-relaxed">
                 These plans demonstrate the app's billing flow. They are not a price for the
                 open-source template. Hosting and configured providers have separate costs.{" "}
-                <Link to="/docs" className="underline underline-offset-4">
+                <Link
+                  to="/docs"
+                  data-template-action="setup"
+                  className="underline underline-offset-4"
+                >
                   Create your own project
                 </Link>
                 .

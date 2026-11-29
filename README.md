@@ -32,7 +32,9 @@ use a local project for your own data and configuration.
 - **Use Cloudflare as the runtime.** Workers, R2, KV, Queues and optional Cron
   recovery work together. Choose D1 or PostgreSQL through Hyperdrive.
 - **Keep growth services optional.** PostHog, Ghost and Chatwoot have documented
-  integration paths. Local content and disabled browser analytics/chat are the defaults.
+  integration paths. [Template adoption measurement](docs/ADOPTION-MEASUREMENT.md) separates
+  consented source/setup clicks from local creation and deployment evidence.
+  Local content and disabled browser analytics/chat are the defaults.
 
 The source is MIT licensed. Third-party packages retain their own licenses; see
 [notices and the current review](THIRD_PARTY_NOTICES.md). Hosting and external providers have their own quotas
