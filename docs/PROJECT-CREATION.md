@@ -211,3 +211,7 @@ the selected preset, and `--resume` reuses it. Configure the resulting public
 files and add your own ordinary business routes; see [Capabilities](CAPABILITIES.md).
 
 Product presets also select portable CI suites; the full template keeps its demonstration regressions. Existing projects review `.github/workflows/ci.yml` separately when adopting this change.
+
+## Inspect local adoption progress
+
+Run `pnpm project:adoption --target ../northstar` from the template, or `pnpm project:adoption` inside a generated project. The command prints sanitized local milestone evidence without network access or writes. A successful `deploy:setup` records its verified completion for generated projects. See [adoption measurement](ADOPTION-MEASUREMENT.md) for limits, skipped/manual steps and sharing.

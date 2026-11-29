@@ -1034,3 +1034,16 @@ command is network-free and removes only its own matching old proof files.
 Main and Ghost deployments both prepare the content proof. Notifications remain
 reviewed, bounded operator actions with separate receipt/index/citation evidence;
 no recurring task or automatic bulk submission is introduced.
+
+## 2026-11-29 — Template intent and local adoption evidence (#214)
+
+Extend the existing consent-controlled Capture API contract with authored source/setup
+click events and a bare site origin for environment separation. Preserve ordinary,
+modified and middle-click navigation; retain the existing consent and identity boundary.
+Full-template presentation owns these markers; product signups are not template adoption.
+
+Creation and deployment occur outside browser analytics. Expose a local, sanitized
+report from the existing resumable creator state and a receipt saved only after both
+setup URL checks succeed. No network submission, persistent adoption identifier in the
+report or browser-to-project join is introduced. Missing evidence means unrecorded,
+not failed or zero usage; locally editable reports cannot prove a unique adopter count.

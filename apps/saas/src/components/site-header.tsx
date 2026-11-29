@@ -64,7 +64,12 @@ export function SiteHeader() {
           className="ml-auto hidden items-center gap-6 text-sm md:flex"
         >
           {NAV_LINKS.map((l) => (
-            <Link key={l.to} to={l.to} className="text-ink-2 transition-colors hover:text-ink-1">
+            <Link
+              key={l.to}
+              to={l.to}
+              data-template-action={isTemplateSite && l.to === "/docs" ? "setup" : undefined}
+              className="text-ink-2 transition-colors hover:text-ink-1"
+            >
               {isTemplateSite && l.to === "/pricing" ? "Demo pricing" : l.label}
             </Link>
           ))}
@@ -79,6 +84,7 @@ export function SiteHeader() {
               </Link>
               <Link
                 to={isTemplateSite ? "/docs" : "/signup"}
+                data-template-action={isTemplateSite ? "setup" : undefined}
                 className="inline-flex h-8 items-center justify-center rounded-full bg-ink-1 px-4 text-sm font-semibold text-page shadow-xs transition-all duration-150 hover:opacity-85"
               >
                 {isTemplateSite ? "Create a project" : t("nav.getStarted")}
@@ -117,6 +123,7 @@ export function SiteHeader() {
               <li key={l.to}>
                 <Link
                   to={l.to}
+                  data-template-action={isTemplateSite && l.to === "/docs" ? "setup" : undefined}
                   onClick={() => setOpen(false)}
                   className="block rounded-lg px-3 py-2 text-[15px] text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
                 >
@@ -138,6 +145,7 @@ export function SiteHeader() {
                 <li className="px-3 pt-2 pb-1">
                   <Link
                     to={isTemplateSite ? "/docs" : "/signup"}
+                    data-template-action={isTemplateSite ? "setup" : undefined}
                     onClick={() => setOpen(false)}
                     className="inline-flex h-10 w-full items-center justify-center rounded-full bg-ink-1 px-4 text-sm font-semibold text-page shadow-xs transition-all duration-150 hover:opacity-85"
                   >

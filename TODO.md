@@ -186,9 +186,11 @@ provider recommendation outcomes remain under #194.
 | 107 | Map acquisition intent and publish sourced selection comparisons (#210) | done on PR merge |
 | 108 | Improve homepage feature-label contrast (#211) | done on PR merge |
 
+| 111 | Restore scheduled monitoring after account recovery (#217) | done on scheduled acceptance |
+
 Completion of #205 and #207 takes effect when their respective PRs merge. See
 `docs/PUBLIC-SEMANTICS-ACCEPTANCE.md` and `docs/BLOG-DISCOVERY-ACCEPTANCE.md`.
 
 Discovery tool setup, completed manual audits and release acceptance are recorded in `docs/DISCOVERY-TOOLS-ACCEPTANCE.md`. Completion of #203 takes effect only when the acceptance PR merges after successful main deployments, live fix/proof verification and accepted IndexNow receipts. Final run IDs and notification evidence are recorded in #203; search and citation outcomes remain under #194.
 
-| 111 | Restore scheduled monitoring after account recovery (#217) | in progress |
+| 109 | Measure template entry actions and local adoption milestones (#214) | done on PR merge |

@@ -57,6 +57,7 @@ function About() {
               <p>
                 <Link
                   to="/docs"
+                  data-template-action="setup"
                   className="font-medium text-accent-700 underline underline-offset-4"
                 >
                   Follow the project creation guide
@@ -66,6 +67,7 @@ function About() {
                     {" or "}
                     <a
                       href={siteConfig.contact.github}
+                      data-template-action="source"
                       className="font-medium text-accent-700 underline underline-offset-4"
                     >
                       inspect the source and dated acceptance records

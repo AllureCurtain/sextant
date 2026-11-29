@@ -25,3 +25,16 @@ it("uses a deterministic UUID for duplicate settlement delivery", async () => {
   expect(await growthUuid("payment:pi_one")).toBe(await growthUuid("payment:pi_one"));
   expect(await growthUuid("payment:pi_two")).not.toBe(await growthUuid("payment:pi_one"));
 });
+
+it("only accepts bare site origins for production and acceptance separation", () => {
+  expect(growthProperties({ site_origin: "https://guides.example.org" })).toMatchObject({
+    site_origin: "https://guides.example.org",
+  });
+  for (const site_origin of [
+    "https://example.org/?token=private",
+    "https://name:secret@example.org",
+    "data:text/plain,private",
+    "https://example.org/#private",
+  ])
+    expect(growthProperties({ site_origin })).not.toHaveProperty("site_origin");
+});
