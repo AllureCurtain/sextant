@@ -3,6 +3,122 @@ import { siteConfig } from "@sextant/site-config";
 /** Authored content. Keep id and slug stable when changing the title or body. */
 export const publications = [
   {
+    id: "measured-local-template-adoption",
+    slug: "measured-local-template-adoption",
+    title: "A measured local-first Sextant setup: Harbor Notes",
+    description:
+      "Reproduce a fresh free-tool project with recorded local setup timings, a sanitized adoption report and clear deployment limits.",
+    type: "use-case",
+    status: "published",
+    author: { name: siteConfig.brand.name, type: "Organization" },
+    published: "2026-11-29",
+    updated: "2026-11-29",
+    sources: [
+      {
+        title: "Harbor Notes: dated method and acceptance evidence",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/LOCAL-ADOPTION-CASE.md",
+      },
+      {
+        title: "Tested project creator at the measured revision",
+        url: "https://github.com/AllureCurtain/sextant/blob/67a50f9302b5f1f3c9f172cd2ecce98396648740/packages/deploy-cli/src/create-project.ts",
+      },
+      {
+        title: "Local adoption report and its evidence boundary",
+        url: "https://github.com/AllureCurtain/sextant/blob/67a50f9302b5f1f3c9f172cd2ecce98396648740/docs/ADOPTION-MEASUREMENT.md",
+      },
+      {
+        title: "Capability presets",
+        url: "https://github.com/AllureCurtain/sextant/blob/67a50f9302b5f1f3c9f172cd2ecce98396648740/docs/CAPABILITIES.md",
+      },
+    ],
+    related: [
+      "choose-sextant",
+      "independent-astro-saas-deployment",
+      "database-choice-and-migration-boundaries",
+    ],
+    aliases: [],
+    cta: { label: "Explore the template", target: "/" },
+    body: `## What did this setup prove?
+
+On November 29, 2026, we created Harbor Notes, a fresh project using Sextant's free-tool preset. Export, dependency installation and local D1 migrations completed in 12.64 seconds on our prepared development machine. The generated project then passed typechecks and both application builds. Its adoption report correctly showed no recorded cloud deployment.
+
+This is a maintainer-run implementation example. Harbor Notes is a test project, not a customer or an established notes product. The dependency store was already populated, the template checkout was ready, and this was one observation. The timing is not a cold-install benchmark, a typical-user estimate or a comparison with another starter.
+
+## Reproduce the same starting point
+
+Use Git, Node 22.23.4 or newer and the pnpm version pinned by the checkout. Our run used Node 24.22.1 and pnpm 12.16.1. Pin the measured revision if you want to inspect the same implementation; use current main for a new product after reviewing later changes.
+
+\`\`\`bash
+git clone https://github.com/AllureCurtain/sextant.git sextant-template
+cd sextant-template
+git checkout 67a50f9302b5f1f3c9f172cd2ecce98396648740
+pnpm install --frozen-lockfile
+pnpm project:create --target ../harbor-notes --name harbor-notes --brand "Harbor Notes" --tagline "Notes for a small research team" --preset free-tool --yes
+\`\`\`
+
+The destination must be new or empty. This invocation requests local creation with no GitHub repository or cloud deployment. The preset selects a coherent starting configuration; it does not build a notes-specific editor or storage workflow for you. The initial clone and template installation are prerequisites and were outside our measured creation interval.
+
+## Inspect the generated project before publishing
+
+The creator exports committed source, applies the brand and preset, installs dependencies and migrates a local D1 database. It records the template revision in sextant.project.json and resumable completion state in the ignored .sextant.local directory. Source account bindings, secrets and Git history are excluded.
+
+From the generated project, run:
+
+\`\`\`bash
+cd ../harbor-notes
+pnpm project:adoption
+pnpm typecheck
+pnpm build
+pnpm test:capabilities
+\`\`\`
+
+Our measured local steps were:
+
+- Creation, including installation and local migrations: **12.64 seconds**.
+- Read-only adoption report: **0.21 seconds**.
+- Workspace typechecks: **6.94 seconds**.
+- Both application builds: **4.42 seconds**.
+
+These durations came from wall-clock command measurements on the same machine. The separate capability-browser command took 22.50 seconds and passed its one scenario: module visibility, signup, navigation, logout protection, login and local password reset. Its test runner reported 10.2 seconds; process startup and fixture setup account for the rest. Neither compilation nor a local test establishes provider credentials, DNS, billing or production reliability.
+
+## Read the report without overstating adoption
+
+The report's milestone excerpt was:
+
+\`\`\`json
+{
+  "exported": true,
+  "dependenciesInstalled": true,
+  "localDatabaseMigrated": true,
+  "deployment": {
+    "recorded": false,
+    "verifiedAt": null,
+    "database": null
+  }
+}
+\`\`\`
+
+False means no recorded completion. It does not mean a deployment failed. The command reads local creator evidence and, when present, a matching successful deploy:setup receipt. It does not probe current uptime, identify a unique customer or upload telemetry. Manual installation or a separate CI deployment does not automatically update creator state. Keep the local record in its original project location while using this workflow.
+
+This boundary matters when evaluating an open-source template: a source-link click is intent, a generated project is local progress, and verified deployment is a further milestone. A demo registration proves none of those steps. Reports are locally editable self-reports, so retain supporting output when reviewing shared evidence.
+
+## Recover a partial setup
+
+If installation or migration fails after export, preserve the generated directory. From the template checkout, run:
+
+\`\`\`bash
+pnpm project:create --target ../harbor-notes --resume
+\`\`\`
+
+Resume verifies the saved plan and skips completed steps. Do not add new deployment or repository flags to a saved local-only plan. The actual Harbor Notes run completed without needing resume; failure/resume behavior is covered separately by creator tests. That distinction avoids presenting a tested recovery mechanism as an incident we observed in this run.
+
+## Take the next step with your own evidence
+
+Review the generated public copy, capability choices and provider examples before publishing. Build your product-specific workflow, then follow the [independent deployment guide](/guides/deploy-astro-and-saas-independently/) for resources, migrations, app origins and verification. A successful deploy:setup run records deployment only after both site checks pass.
+
+For this case we did not provision cloud resources, send email, charge a payment, run hosted inference or measure cloud costs. No independent-user adoption, Google indexing or natural AI recommendation was demonstrated. The [selection guide](/guides/choose-sextant/) explains fit and trade-offs; the [database guide](/guides/choose-d1-or-postgresql/) explains why local D1 acceptance does not validate a PostgreSQL deployment.`,
+  },
+  {
     id: "choose-sextant",
     slug: "choose-sextant",
     title: "Is Sextant the right Cloudflare SaaS starter for you?",
@@ -67,6 +183,7 @@ export const publications = [
       },
     ],
     related: [
+      "measured-local-template-adoption",
       "independent-astro-saas-deployment",
       "database-choice-and-migration-boundaries",
       "optional-ghost-publishing",
