@@ -6,7 +6,7 @@ Curated public routes have distinct titles/descriptions, Open Graph/Twitter meta
 
 Blog posts use their title, excerpt, date and optional cover metadata. The blog list canonical excludes pagination query state; individual articles remain discoverable through sitemap entries. Add new public product pages to `publicPages` in `apps/saas/src/lib/public-seo.ts`. Private/authentication and unknown routes receive noindex metadata and never appear in the sitemap.
 
-`GET /sitemap.xml` lists curated public pages and enabled articles. `GET /robots.txt` identifies that sitemap and excludes private/auth paths. `NO_INDEX=true` makes robots disallow all paths, emits an empty sitemap, and applies noindex metadata/response headers. These are crawler requests, not access control: authentication continues to protect private data. Actual indexing and ranking are not established by these files.
+`GET /sitemap.xml` lists curated public pages and enabled articles. Its public response has no `X-Robots-Tag: noindex` header. `GET /robots.txt` identifies that sitemap and excludes private/auth paths. `NO_INDEX=true` makes robots disallow all paths, emits an empty sitemap with a noindex response header, and applies noindex metadata/response headers to pages. These are crawler requests, not access control: authentication continues to protect private data. Actual indexing and ranking are not established by these files.
 
 Set `siteConfig.blog.enabled=false` to remove blog navigation, return 404 from list/detail routes and omit all blog URLs from the sitemap. Other public pages continue to work. The Astro content site's independent origin, SEO generation and palette are unchanged.
 

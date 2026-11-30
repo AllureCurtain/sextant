@@ -41,13 +41,24 @@ const entry = createServerEntry({
           origin: configuredOrigin(env.PUBLIC_SITE_URL),
           noIndex: env.NO_INDEX === "true",
         };
-        const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
         if (url.pathname === "/robots.txt")
           return new Response(robotsText(context), {
-            headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
+            headers: {
+              "Cache-Control": "no-store",
+              "X-Robots-Tag": "noindex",
+              "Content-Type": "text/plain; charset=utf-8",
+            },
           });
         if (!context.origin)
-          return new Response("Site origin unavailable", { status: 503, headers });
+          return new Response("Site origin unavailable", {
+            status: 503,
+            headers: { "Cache-Control": "no-store" },
+          });
+        const sitemapHeaders: Record<string, string> = {
+          "Cache-Control": "no-store",
+          "Content-Type": "application/xml; charset=utf-8",
+        };
+        if (context.noIndex) sitemapHeaders["X-Robots-Tag"] = "noindex";
         return new Response(
           sitemapXml(
             context.origin,
@@ -55,7 +66,7 @@ const entry = createServerEntry({
               ? []
               : publicSitemapPages(listPosts(), siteConfig.blog?.enabled !== false),
           ),
-          { headers: { ...headers, "Content-Type": "application/xml; charset=utf-8" } },
+          { headers: sitemapHeaders },
         );
       }
       const response = await startHandler(request);

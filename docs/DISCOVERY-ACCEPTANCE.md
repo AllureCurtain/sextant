@@ -243,3 +243,23 @@ A direct Google `site:sextant.785777.xyz` query returned no matching results.
 An exact repository-name query did not expose the project in the visible organic
 results. These search samples supplement Search Console; they are not complete
 index inventories and do not prove permanent absence from every search result.
+
+## Product sitemap response-header correction (#228, November 30, 2026)
+
+A fresh unauthenticated production check found both submitted sitemap URLs return
+HTTP 200 with valid XML (26 product URLs and 31 guide URLs). The product sitemap
+also returned `X-Robots-Tag: noindex`; the guide sitemap did not. The SaaS server
+entry attached this header unconditionally to both `/sitemap.xml` and
+`/robots.txt`, including when the public site was indexable. Google's Sitemaps
+report documentation says a sitemap response header can be used to prevent
+Google from visiting that sitemap. The public sitemap response is changed to
+omit the header, while `NO_INDEX=true` retains its noindex header and empty
+sitemap. This is a confirmed configuration defect and a plausible contributor
+to the product sitemap failure, not the established cause of both failures: the
+guide sitemap had no such header and still reported "Couldn't fetch". Issue #228
+tracks the fix. Local format, lint, boundary, typecheck, build and public SEO
+browser checks pass; production verification and Google processing remain
+pending. No sitemap was resubmitted during diagnosis. After deployment, verify
+the production response and submit the corrected product sitemap once, then
+continue investigating the guide sitemap separately. Google documentation:
+[Sitemaps report](https://support.google.com/webmasters/answer/7451001?hl=en).

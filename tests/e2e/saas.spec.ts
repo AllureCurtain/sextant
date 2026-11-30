@@ -154,6 +154,7 @@ test("SaaS public metadata, indexing policy and disabled blog share one configur
   );
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
+  expect(sitemap.headers()["x-robots-tag"]).toBe(productionFixture ? undefined : "noindex");
   const xml = await sitemap.text();
   expect(xml).not.toMatch(/<loc>[^<]*(?:dashboard|settings|admin|api\/|login|signup)/);
   if (!productionFixture) expect(xml).not.toContain("<loc>");
