@@ -14,7 +14,7 @@ export const siteConfig = defineSiteConfig({
     saasDescription:
       "MIT-licensed Cloudflare SaaS template with independent TanStack Start and Astro apps, D1 or PostgreSQL, and optional Ghost, PostHog and Chatwoot.",
     contentDescription:
-      "Choose and adopt Sextant, the open-source Cloudflare SaaS template. Guides to independent deployment, databases, optional publishing and search discovery.",
+      "Compare Cloudflare SaaS starters, choose D1 or PostgreSQL, deploy Astro and TanStack Start independently, and configure optional publishing and search discovery.",
     saasImage: "/og-image.png",
     contentImage: "/og-image.png",
     saasIcon: null,
@@ -29,9 +29,11 @@ export const siteConfig = defineSiteConfig({
   social: [],
   blog: { enabled: true, pageSize: 2 },
   content: {
-    title: "The Sextant guidebook",
+    title: "Choose and deploy the Sextant Cloudflare SaaS starter",
+    metaTitle: "Cloudflare SaaS Starter Guides | Sextant",
+    origin: "https://guides.sextant.785777.xyz",
     description:
-      "Choose the template, create your project and deploy your SaaS app and content site independently.",
+      "Compare Cloudflare SaaS starters, choose D1 or PostgreSQL, deploy the Astro content site and TanStack app independently, and configure optional services.",
     featuredId: "choose-sextant",
   },
   navigation: {

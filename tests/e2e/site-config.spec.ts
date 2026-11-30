@@ -46,6 +46,13 @@ test("configured public identity, metadata, contacts and navigation reach both a
   await expect(page.getByRole("button", { name: "Join waitlist", exact: true })).toHaveCount(
     siteConfig.widgets.waitlist ? 1 : 0,
   );
+  const guideLink = page.getByRole("link", { name: "Cloudflare SaaS starter guides", exact: true });
+  await expect(guideLink).toHaveCount(siteConfig.content?.origin ? 1 : 0);
+  if (siteConfig.content?.origin)
+    await expect(guideLink).toHaveAttribute(
+      "href",
+      `${siteConfig.content.origin}/guides/choose-sextant/`,
+    );
   await expect(nav.locator("a")).toHaveText([
     ...siteConfig.navigation.public.map(publicLinkLabel),
     loginLabel,
@@ -104,7 +111,9 @@ test("configured public identity, metadata, contacts and navigation reach both a
 
   const contentUrl = process.env.CONTENT_SITE_URL ?? "http://localhost:4322";
   await page.goto(contentUrl);
-  await expect(page).toHaveTitle(siteConfig.content?.title ?? `${siteConfig.brand.name} guides`);
+  await expect(page).toHaveTitle(
+    siteConfig.content?.metaTitle ?? siteConfig.content?.title ?? `${siteConfig.brand.name} guides`,
+  );
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     siteConfig.seo.contentDescription,

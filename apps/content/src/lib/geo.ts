@@ -61,7 +61,7 @@ export function allPages(): SeoPage[] {
   const pages: SeoPage[] = [
     {
       path: "/",
-      title: siteConfig.content?.title ?? `${SITE_NAME} guides`,
+      title: siteConfig.content?.metaTitle ?? siteConfig.content?.title ?? `${SITE_NAME} guides`,
       description: siteConfig.seo.contentDescription,
     },
   ];

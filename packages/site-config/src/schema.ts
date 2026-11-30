@@ -44,7 +44,13 @@ export interface SiteConfig {
   social: SocialLink[];
   blog?: { pageSize?: number; enabled?: boolean };
   /** Public content hub copy; independent of the SaaS Markdown blog. */
-  content?: { title: string; description: string; featuredId?: string };
+  content?: {
+    title: string;
+    description: string;
+    metaTitle?: string;
+    origin?: string | null;
+    featuredId?: string;
+  };
   navigation: {
     public: SiteLink[];
     footer: SiteLink[];
@@ -107,6 +113,24 @@ export function defineSiteConfig(config: SiteConfig): SiteConfig {
   if (config.content) {
     text(config.content.title, "content.title", 120);
     text(config.content.description, "content.description", 300);
+    if (config.content.metaTitle) text(config.content.metaTitle, "content.metaTitle", 160);
+    if (config.content.origin !== undefined && config.content.origin !== null) {
+      let origin: URL;
+      try {
+        origin = new URL(config.content.origin);
+      } catch {
+        throw new Error("Invalid site configuration: content.origin must be an HTTPS origin");
+      }
+      if (
+        origin.protocol !== "https:" ||
+        origin.username ||
+        origin.password ||
+        origin.pathname !== "/" ||
+        origin.search ||
+        origin.hash
+      )
+        throw new Error("Invalid site configuration: content.origin must be an HTTPS origin");
+    }
     if (config.content.featuredId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config.content.featuredId))
       throw new Error("Invalid site configuration: content.featuredId");
   }

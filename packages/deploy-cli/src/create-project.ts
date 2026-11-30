@@ -271,6 +271,8 @@ export function customizeSite(
     ["seo.saasDescription", options.tagline],
     ["seo.contentDescription", options.tagline],
     ["content.title", `${options.brand} guidebook`],
+    ["content.metaTitle", `${options.brand} guides`],
+    ["content.origin", null],
     ["content.description", options.tagline],
     ["seo.saasImage", null],
     ["seo.contentImage", null],

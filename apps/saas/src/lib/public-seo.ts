@@ -1,4 +1,4 @@
-import { productJsonLd } from "@sextant/seo";
+import { productJsonLd, softwareSourceCodeJsonLd } from "@sextant/seo";
 import { siteConfig, capabilities, pageCapability } from "@sextant/site-config";
 import { isTemplateSite } from "./site-mode";
 
@@ -6,9 +6,9 @@ export const publicPages = [
   ["/", `${siteConfig.brand.name} — ${siteConfig.brand.tagline}`, siteConfig.seo.saasDescription],
   [
     "/pricing",
-    "Pricing",
+    isTemplateSite ? "Demo pricing and credits" : "Pricing",
     isTemplateSite
-      ? "Explore the demo app's plans and credits. The MIT-licensed template does not require a purchase."
+      ? `Explore sample plans and credits in ${siteConfig.brand.name}'s hosted demo. The MIT-licensed template is free; hosting and optional providers have separate costs.`
       : "Compare available plans, included limits and billing options.",
   ],
   ["/blog", "Blog", "English announcements and engineering notes from the template."],
@@ -146,11 +146,21 @@ export function pageHead(
             {
               type: "application/ld+json",
               children: JSON.stringify(
-                productJsonLd({
-                  name: siteConfig.brand.name,
-                  description: siteConfig.seo.saasDescription,
-                  url: context.origin,
-                }),
+                isTemplateSite
+                  ? softwareSourceCodeJsonLd({
+                      name: siteConfig.brand.name,
+                      description: siteConfig.seo.saasDescription,
+                      url: context.origin,
+                      codeRepository: siteConfig.contact.github,
+                      license: "https://opensource.org/license/mit/",
+                      programmingLanguage: "TypeScript",
+                      runtimePlatform: "Cloudflare Workers",
+                    })
+                  : productJsonLd({
+                      name: siteConfig.brand.name,
+                      description: siteConfig.seo.saasDescription,
+                      url: context.origin,
+                    }),
               ).replace(/</g, "\\u003c"),
             },
           ]

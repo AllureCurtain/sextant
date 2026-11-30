@@ -103,3 +103,19 @@ test("presentation defaults remain optional and logo paths cannot load remote as
   Object.assign(next.appearance, { defaultTheme: "unknown" });
   expect(() => defineSiteConfig(next)).toThrow("defaultTheme");
 });
+
+test("content origin accepts an HTTPS origin and rejects paths or insecure URLs", () => {
+  const next = structuredClone(siteConfig);
+  expect(defineSiteConfig(next).content?.origin).toBe("https://guides.sextant.785777.xyz");
+  for (const origin of [
+    "http://guides.example.test",
+    "https://guides.example.test/path",
+    "https://guides.example.test?preview=1",
+    "invalid",
+  ]) {
+    next.content!.origin = origin;
+    expect(() => defineSiteConfig(next)).toThrow("content.origin");
+  }
+  next.content!.origin = null;
+  expect(defineSiteConfig(next).content?.origin).toBeNull();
+});

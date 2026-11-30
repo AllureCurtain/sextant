@@ -9,13 +9,14 @@ import { KEYWORDS } from "../data/keywords";
 const guides = newestGuides(inventory.published);
 const featured = guides.find((entry) => entry.id === siteConfig.content?.featuredId) ?? guides[0];
 const latest = guides.filter((entry) => entry.id !== featured?.id).slice(0, 3);
-const title = siteConfig.content?.title ?? `${siteConfig.brand.name} guides`;
+const heading = siteConfig.content?.title ?? `${siteConfig.brand.name} guides`;
+const title = siteConfig.content?.metaTitle ?? heading;
 ---
 
 <Base title={title} description={siteConfig.seo.contentDescription} path="/" wide>
   <div class="page-heading">
     <div>
-      <h1>{title}</h1>
+      <h1>{heading}</h1>
       <p>{siteConfig.content?.description ?? siteConfig.seo.contentDescription}</p>
     </div>
     <a class="text-link" href="/search/">

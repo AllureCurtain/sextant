@@ -186,6 +186,25 @@ accessible pages and sources that support the claims. Search registration does
 not purchase or guarantee organic ranking; advertising and provider hosting are
 separate costs. The rollout's technical checks do not establish search inclusion.
 
+## November 30 site-side acquisition fixes
+
+The reference template homepage now links to the sourced selection guide on the
+separate content origin with the descriptive anchor “Cloudflare SaaS starter
+guides”. The guidebook homepage uses a specific browser title, “Cloudflare SaaS
+Starter Guides | Sextant”, and a visible heading that explains its choose-and-
+deploy purpose. Template-mode pricing metadata identifies the hosted demo and
+states that the MIT template is free; product-mode pricing metadata remains
+configurable.
+
+Template-mode homepage JSON-LD describes the repository as `SoftwareSourceCode`
+with the verified GitHub repository, MIT license, TypeScript and Cloudflare
+Workers facts, plus the Organization identity. Product-mode homepages retain the
+`SoftwareApplication` representation. Project creation clears the reference
+content origin so a generated project does not inherit the demo's cross-site
+link. These changes improve intent matching and navigation; they do not prove
+Google indexing, ranking, conversions or AI citations. The unresolved Google
+sitemap reports remain tracked in issue #194.
+
 ## Project rollout record — November 28, 2026
 
 The Sextant demo uses `https://sextant.785777.xyz` and

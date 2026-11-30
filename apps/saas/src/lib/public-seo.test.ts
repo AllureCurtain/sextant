@@ -1,6 +1,12 @@
 import { expect, test } from "vitest";
 import { sitemapXml } from "@sextant/seo";
-import { configuredOrigin, pageHead, publicSitemapPages, robotsText } from "./public-seo";
+import {
+  configuredOrigin,
+  pageHead,
+  publicPages,
+  publicSitemapPages,
+  robotsText,
+} from "./public-seo";
 const context = { origin: "https://example.test", noIndex: false };
 test("canonical origins cannot inherit credentials, arbitrary paths or insecure hosted origins", () => {
   expect(configuredOrigin("https://example.test")).toBe(context.origin);
@@ -37,6 +43,14 @@ test("public metadata uses article context while private/unknown paths stay unin
       content: "noindex, nofollow",
     });
   expect(pageHead("/blog/hello", context, article, false).links).toEqual([]);
+});
+test("template pricing metadata names the hosted demo and homepage emits source schema", () => {
+  const pricing = publicPages.find(([path]) => path === "/pricing");
+  expect(pricing?.[1]).toBe("Demo pricing and credits");
+  expect(pricing?.[2]).toContain("MIT-licensed template is free");
+  const scripts = pageHead("/", context).scripts;
+  const schema = JSON.parse(scripts[0].children) as { "@graph": Array<Record<string, unknown>> };
+  expect(schema["@graph"].some((entity) => entity["@type"] === "SoftwareSourceCode")).toBe(true);
 });
 test("discovery excludes private routes, respects disabled blog and escapes XML", () => {
   const posts = [{ slug: "hello", title: "Hello & world", excerpt: "Summary", date: "2026-11-25" }];
