@@ -252,14 +252,21 @@ also returned `X-Robots-Tag: noindex`; the guide sitemap did not. The SaaS serve
 entry attached this header unconditionally to both `/sitemap.xml` and
 `/robots.txt`, including when the public site was indexable. Google's Sitemaps
 report documentation says a sitemap response header can be used to prevent
-Google from visiting that sitemap. The public sitemap response is changed to
-omit the header, while `NO_INDEX=true` retains its noindex header and empty
-sitemap. This is a confirmed configuration defect and a plausible contributor
-to the product sitemap failure, not the established cause of both failures: the
-guide sitemap had no such header and still reported "Couldn't fetch". Issue #228
-tracks the fix. Local format, lint, boundary, typecheck, build and public SEO
-browser checks pass; production verification and Google processing remain
-pending. No sitemap was resubmitted during diagnosis. After deployment, verify
-the production response and submit the corrected product sitemap once, then
-continue investigating the guide sitemap separately. Google documentation:
+Google from visiting that sitemap. PR #229 (`6852f0f`) removed the header from
+the public product sitemap while preserving it for `NO_INDEX=true` previews and
+the existing robots.txt response. The change passed formatting, lint (two
+existing warnings), boundaries, license checks, typecheck, builds, unit tests,
+focused public SEO browser acceptance (7/7), full main CI and both deployments.
+
+Post-deploy checks on November 30 confirm the product sitemap returns HTTP 200,
+XML with 26 URLs and no `X-Robots-Tag`; the guide sitemap returns HTTP 200, XML
+with 31 URLs and no such header. Google Search Console accepted one resubmission
+of the corrected product sitemap on November 30, but the report still said
+"Couldn't fetch" with zero discovered pages at the time of recheck. The guide
+sitemap still has the same failure despite never returning the noindex header.
+Therefore the removed header was a real defect and plausible product-side
+contributor, not the established root cause of sitemap processing failures. No
+repeated submission or security-policy relaxation was made. Continue #194 for a
+later report change, successful processing, indexing and natural discovery
+outcomes. Google documentation:
 [Sitemaps report](https://support.google.com/webmasters/answer/7451001?hl=en).
