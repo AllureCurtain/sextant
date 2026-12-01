@@ -1487,6 +1487,9 @@ Build-only `VITE_CHAT_IN_DEVELOPMENT=false` keeps development offline by default
 to the isolated local apps, and exercises the authored content CTA through separate
 product consent and real local signup. The Worker retains loopback-only provider
 doubles. This checks browser origin/storage boundaries, not public DNS or TLS.
+Source/setup click checks delay the product preference write and wait for the
+visible consent confirmation before navigating; see [the regression
+record](ADOPTION-MEASUREMENT.md#consent-readiness-regression-on-december-1-2026-249).
 
 `pnpm test:content-trigger` starts the real local workerd Durable Object, checks
 signature rejection and deduplication, restarts the process with the same storage,

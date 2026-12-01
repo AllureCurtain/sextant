@@ -218,3 +218,7 @@ merged and deployed. #237 covers training-crawler access; the public retrieval
 policy and its live verification are tracked separately in #243.
 Real scheduled monitor executions resumed, but their observed multi-hour gaps do
 not meet the configured 15-minute target; see `docs/MONITORING-ACCEPTANCE.md`.
+
+| 127 | Wait for confirmed analytics consent in click acceptance (#249) | done |
+
+| 128 | Diagnose intermittent PostgreSQL reset-mail acceptance (#251) | investigation open |
