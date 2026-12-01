@@ -194,7 +194,8 @@ pnpm build
 The [acceptance index](docs/README.md#verification-and-evidence) links dated results,
 including real Stripe sandbox, email, Google, PostHog, Ghost and Chatwoot checks.
 A passing fixture or provider test covers its recorded configuration; configure
-and verify your own deployment. Search rankings and AI citations are not measured
+and verify your own deployment. Both apps publish llms exports with absolute root-relative body links for off-page retrieval.
+Search rankings and AI citations are not measured
 or guaranteed by this template.
 
 [`TODO.md`](TODO.md) is the issue index. Changes land through PRs; configuration

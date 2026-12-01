@@ -205,4 +205,5 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 118 | Use absolute URLs in content llms.txt exports (#239) | done on PR merge |
 | 119 | Exempt sextant hosts from zone AI bot blocking (#237) | in progress |
 
+| 120 | Resolve SaaS llms body links against their public origin (#242) | done on PR merge |
 | 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | session isolation fixed; navigation investigation open |

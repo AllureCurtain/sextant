@@ -10,6 +10,7 @@ import { siteConfig } from "@sextant/site-config";
  */
 import { KEYWORDS, PAGE_KINDS, SITE_NAME, type FaqEntry, type KeywordRow } from "../data/keywords";
 import {
+  absoluteMarkdownLinks,
   articleJsonLd,
   faqJsonLd,
   llmsFullTxt,
@@ -22,6 +23,7 @@ import { inventory } from "./publication-source";
 import { siteOrigin } from "./publication";
 
 export { SITE_NAME };
+export { absoluteMarkdownLinks } from "@sextant/seo";
 
 // Canonical origin for sitemap/JSON-LD/canonical links. Set PUBLIC_SITE_URL
 // at build time; falls back to the same placeholder as astro.config.mjs.
@@ -119,20 +121,6 @@ export function allPages(): SeoPage[] {
 
 export function buildSitemap(): string {
   return sitemapXml(SITE, NO_INDEX ? [] : allPages());
-}
-
-/**
- * Rewrite root-relative markdown link targets in a body to absolute URLs.
- * llms-full.txt is consumed out of page context, so `/guides/x/` links must
- * carry the origin to remain followable.
- */
-export function absoluteMarkdownLinks(body: string, site: string): string {
-  return body.replace(
-    /\[([^\]]*)\]\((\/(?!\/)[^)\s]+)\)/g,
-    (_match, text: string, href: string) => {
-      return `[${text}](${site}${href})`;
-    },
-  );
 }
 
 /** Copy pages with absolute link targets and absolutized in-body links for llms exports. */

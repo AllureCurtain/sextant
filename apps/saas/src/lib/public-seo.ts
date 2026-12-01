@@ -1,4 +1,4 @@
-import { productJsonLd, softwareSourceCodeJsonLd } from "@sextant/seo";
+import { absoluteMarkdownLinks, productJsonLd, softwareSourceCodeJsonLd } from "@sextant/seo";
 import { siteConfig, capabilities, pageCapability } from "@sextant/site-config";
 import { isTemplateSite } from "./site-mode";
 
@@ -202,7 +202,7 @@ export function publicLlmsPages(
       path: `${origin}${page.path}`,
       title: page.title,
       description: page.description,
-      ...(post?.content ? { body: post.content.trim() } : {}),
+      ...(post?.content ? { body: absoluteMarkdownLinks(post.content.trim(), origin) } : {}),
     };
   });
 }
