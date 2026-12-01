@@ -43,9 +43,15 @@ responses; sensitive credentials are never forwarded to a redirect destination.
 A hosted manual check subsequently passed readiness, sign-in, entitlement, files
 and logout. The failed receipts are retained and the manual success does not
 count as cadence acceptance. Three scheduled receipts spanning two full intervals
-are required for closure and recorded after observation.
+are required for closure; the final sanitized receipts are recorded in issue
+#217 before this change merges. The first healthy scheduled receipt arrived at
+14:30:00 UTC on December 1 and completed all five checks in 4969 ms.
 
 Local verification includes unauthorized controls, duplicate starts, duplicate
 alarm delivery, restart, probe failure, bounded history, stop and manual checks
 that cannot alter scheduled history. Async alert-budget persistence is awaited
 before the provider request. All 496 unit tests and required checks passed.
+
+The merged workflow retains manual dispatch and removes the unreliable GitHub
+schedule. The Cloudflare Worker is the primary scheduler. Completion is gated on
+actual healthy alarm receipts, not the manual probe or local timer tests.
