@@ -226,3 +226,7 @@ with the [content publishing checks](docs/CONTENT-PUBLISHING.md).
 
 The [content hub guide](docs/CONTENT-HUB.md) explains featured articles, image metadata,
 reading layouts and RSS. Ghost remains an optional writing backend for the same frontend.
+
+Consented content visitors prepare a short-lived, encrypted analytics handoff for
+published product-entry links. Clicking keeps the existing 1.5-second navigation
+budget; product-side consent is still required before the identity is redeemed.
