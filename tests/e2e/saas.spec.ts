@@ -144,7 +144,8 @@ test("SaaS public metadata, indexing policy and disabled blog share one configur
   page,
   request,
 }) => {
-  const site = (await import("../../packages/site-config/src/index")).siteConfig;
+  const { siteConfig: site, capabilities } = await import("../../packages/site-config/src/index");
+  const template = site.homepage !== "product" && Object.values(capabilities).every(Boolean);
   const origin = process.env.SAAS_SITE_URL!;
   const productionFixture = process.env.SEXTANT_SEO_PUBLIC === "true";
   const robots = await request.get("/robots.txt");
@@ -167,7 +168,9 @@ test("SaaS public metadata, indexing policy and disabled blog share one configur
     homepageTitle,
   );
   await page.locator('a[href="/pricing"]').first().click();
-  await expect(page).toHaveTitle(`Pricing — ${site.brand.name}`);
+  await expect(page).toHaveTitle(
+    `${template ? "Demo pricing and credits" : "Pricing"} — ${site.brand.name}`,
+  );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}/pricing`);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
