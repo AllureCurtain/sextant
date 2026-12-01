@@ -42,6 +42,11 @@ test.describe("content site", () => {
   test("llms.txt is served", async ({ request }) => {
     const response = await request.get("/llms.txt");
     expect(response.status()).toBe(200);
+    // Links must be absolute: retrieval clients fetch llms files out of page context.
+    expect(await response.text()).not.toMatch(/\]\(\/(?!\/)/);
+    const full = await request.get("/llms-full.txt");
+    expect(full.status()).toBe(200);
+    expect(await full.text()).not.toMatch(/\]\(\/(?!\/)/);
   });
 });
 

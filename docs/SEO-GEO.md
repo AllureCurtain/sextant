@@ -40,6 +40,9 @@ capability visibility; private routes must stay outside that list.
 
 `llms.txt` is a convenience export for consumers that choose to read it. It is
 not a required search integration or proof that an AI system crawls the site.
+Retrieval clients fetch llms files out of page context, so both apps emit
+absolute URLs in llms links and rewrite root-relative markdown links inside
+inlined bodies to the canonical origin.
 FAQ markup describes visible Q&A content; do not market it as guaranteed special
 search presentation. Google explains that its AI search features rely on the
 usual search fundamentals and require no special AI markup or machine-readable

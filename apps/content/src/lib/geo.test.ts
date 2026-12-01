@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { allPages, buildSitemap, NO_INDEX, questionPath, questionSlug } from "./geo";
+import {
+  absoluteLlmsPages,
+  absoluteMarkdownLinks,
+  allPages,
+  buildSitemap,
+  NO_INDEX,
+  questionPath,
+  questionSlug,
+} from "./geo";
 import { inventory } from "./publication-source";
 import { KEYWORDS } from "../data/keywords";
 
@@ -34,5 +42,32 @@ describe("geo helpers", () => {
 
   it("build is deterministic", () => {
     expect(buildSitemap()).toBe(buildSitemap());
+  });
+
+  it("llms exports use absolute URLs so links survive out-of-context retrieval", () => {
+    const site = "https://guides.example.com";
+    const pages = [
+      {
+        path: "/guides/choose-sextant/",
+        title: "Guide",
+        description: "Summary",
+        body: "See [the deployment guide](/guides/deploy-astro-and-saas-independently/) and [external](https://example.org/x).",
+      },
+      { path: "/keywords/", title: "Topics", description: "Browse" },
+    ];
+    const absolute = absoluteLlmsPages(pages, site);
+    for (const page of absolute) {
+      expect(page.path.startsWith(site)).toBe(true);
+      expect(page.path).not.toMatch(/^\/(?!\/)/);
+    }
+    expect(absolute[0].body).toContain(
+      `[the deployment guide](${site}/guides/deploy-astro-and-saas-independently/)`,
+    );
+    // Already-absolute links, fragments and protocol relatives are untouched.
+    expect(absolute[0].body).toContain("[external](https://example.org/x)");
+    expect(absolute[1].body).toBeUndefined();
+    expect(
+      absoluteMarkdownLinks("[anchor](#section) [proto](//cdn.example.com/x) [file](/a.pdf)", site),
+    ).toBe(`[anchor](#section) [proto](//cdn.example.com/x) [file](${site}/a.pdf)`);
   });
 });
