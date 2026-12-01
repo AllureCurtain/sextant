@@ -21,15 +21,15 @@ and link to it; do not publish an identical article on both by default.
 
 ## What is generated today
 
-| Capability          | Content site                                                                                  | SaaS site                                                                     |
-| ------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| HTML                | Static Astro pages with readable body text                                                    | TanStack Start SSR for public routes                                          |
-| Page identity       | Title, description, canonical, Open Graph and Twitter metadata                                | Curated page metadata plus blog-specific title/excerpt/image                  |
-| Structured data     | Article, FAQPage and guide breadcrumbs; guide author/date/source fields match visible content | Homepage SoftwareApplication and Organization without invented prices/ratings |
-| Discovery           | `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`, public manifest                 | `/sitemap.xml` and `/robots.txt`; enabled public routes/blog entries only     |
-| Site search         | Pagefind generated after publication validation                                               | No shared Pagefind/content-pipeline import                                    |
-| Publication changes | Draft/published/withdrawn states, stable IDs/slugs, aliases generating 301 redirects          | Independent validated Markdown blog and configurable visibility               |
-| Product attribution | Authored guide campaign and product entry URL                                                 | Optional consent-controlled PostHog conversion events                         |
+| Capability          | Content site                                                                                  | SaaS site                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| HTML                | Static Astro pages with readable body text                                                    | TanStack Start SSR for public routes                                                             |
+| Page identity       | Title, description, canonical, Open Graph and Twitter metadata                                | Curated page metadata plus blog-specific title/excerpt/image                                     |
+| Structured data     | Article, FAQPage and guide breadcrumbs; guide author/date/source fields match visible content | Template SoftwareSourceCode / product SoftwareApplication with Organization                      |
+| Discovery           | `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`, public manifest                 | `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`; enabled public routes/blog entries |
+| Site search         | Pagefind generated after publication validation                                               | No shared Pagefind/content-pipeline import                                                       |
+| Publication changes | Draft/published/withdrawn states, stable IDs/slugs, aliases generating 301 redirects          | Independent validated Markdown blog and configurable visibility                                  |
+| Product attribution | Authored guide campaign and product entry URL                                                 | Optional consent-controlled PostHog conversion events                                            |
 
 Shared generators live in [`packages/seo`](../packages/seo/src/index.ts).
 Content uses [`lib/geo.ts`](../apps/content/src/lib/geo.ts) and

@@ -326,7 +326,7 @@ types, 488 unit tests, both builds and three public SEO browser configurations
 (20 passed, one disabled-blog skip). Tests cover a representative managed prefix,
 all three agents, private routes, unrelated agents, absent/disabled configuration
 and noindex mode.
-Deployment and live results will be recorded after this PR's checks and rollout.
+The rollout record and final live results are tracked in issue #243.
 
 References checked on 2026-12-01:
 
