@@ -27,3 +27,25 @@ alert policy; this review does not provision one or enable outgoing email.
 The investigation preserves existing cron, opt-in, credentials, serialized state,
 notification budgets, and the two historical cancellation failures. It does not
 repeat provider configuration changes without evidence.
+
+## Dedicated Cloudflare monitor rollout — December 1 (#217)
+
+The owner selected a separate Cloudflare monitoring Worker after reviewing the
+shared failure domain. `packages/monitor` uses a single SQLite Durable Object
+alarm, no Cron slot, the existing five read-only probes, a separate control
+credential, and bounded safe history. Alert delivery stays disabled. This does
+not provide independent coverage of a Cloudflare-wide outage.
+
+The initial deployment's two alarm receipts failed immediately. The reused Node
+probe requested `redirect: "error"`, which the deployed Worker compatibility
+mode did not support. The probe now uses `manual` and explicitly rejects redirect
+responses; sensitive credentials are never forwarded to a redirect destination.
+A hosted manual check subsequently passed readiness, sign-in, entitlement, files
+and logout. The failed receipts are retained and the manual success does not
+count as cadence acceptance. Three scheduled receipts spanning two full intervals
+are required for closure and recorded after observation.
+
+Local verification includes unauthorized controls, duplicate starts, duplicate
+alarm delivery, restart, probe failure, bounded history, stop and manual checks
+that cannot alter scheduled history. Async alert-budget persistence is awaited
+before the provider request. All 496 unit tests and required checks passed.

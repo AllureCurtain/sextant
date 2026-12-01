@@ -226,3 +226,8 @@ with the [content publishing checks](docs/CONTENT-PUBLISHING.md).
 
 The [content hub guide](docs/CONTENT-HUB.md) explains featured articles, image metadata,
 reading layouts and RSS. Ghost remains an optional writing backend for the same frontend.
+
+An optional independent Cloudflare monitor uses Durable Object alarms for a
+15-minute target cadence and authenticated, read-only application probes. It
+shares Cloudflare's failure domain; see the deployment and control instructions
+in `docs/development.md`. Alert delivery remains explicitly opt-in.
