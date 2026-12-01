@@ -80,6 +80,37 @@ rule. Full private events, rule IDs and rollback details are retained in the
 operator's local evidence. Workstation synthetic Perplexity requests can remain
 403 because they deliberately do not match the official-source condition.
 
+## Training-crawler exemption for the Sextant hosts (#237)
+
+On 2026-12-01 the owner decided that the zone-wide AI training block protects
+nothing for this MIT-licensed template — distribution is the goal — and approved
+exempting only the two Sextant hosts while keeping sibling projects protected.
+Cloudflare does not support per-hostname exemptions from the zone-wide managed
+enforcement (skip rules demonstrably match and the block still applies), so the
+implementation replaced that enforcement with an editable custom rule:
+
+1. A custom WAF rule `Block AI training crawlers except sextant hosts` (block,
+   position 2) matches training-crawler user agents (GPTBot, ClaudeBot, CCBot,
+   Bytespider, Amazonbot, PerplexityBot, Diffbot, cohere-ai, anthropic-ai,
+   Claude-Web) `and not` the two Sextant hostnames.
+2. The zone-wide AI access policy for Training was then set to Allow; Search
+   and Agents policies are unchanged. The robots.txt managed prelude followed
+   automatically (`Content-Signal: search=yes,ai-train=yes`, no training-crawler
+   Disallow list); origin-served per-app robots.txt content is unchanged.
+
+Verified live immediately after the change: all ten training crawlers and all
+citation/search fetchers (OAI-SearchBot, ChatGPT-User, Claude-User,
+PerplexityBot, Googlebot, bingbot, GoogleOther) return 200 on both Sextant
+hosts. The proxied sibling host `rag.785777.xyz` returns 403 to every tested
+training UA, confirming the custom rule enforces sibling protection.
+`mc.785777.xyz` is DNS-only (no Cloudflare proxy) and was never covered by WAF;
+`notes.785777.xyz` sits behind Cloudflare Access (401 for all clients) — neither
+is a regression. The earlier Perplexity official-IP skip rule described above
+remains in place as a narrower additional exception; it is now redundant for
+its original purpose but harmless. Rollback: delete the new custom rule and
+restore the zone Training policy. Crawler mix effects on future GEO measurement
+cycles are tracked under #194/#236.
+
 ## BeatGEO local evaluation
 
 Pinned commit: `026f2c9dde781dc9ca4c8c98e6b27d38e9504bea`. Installation,
