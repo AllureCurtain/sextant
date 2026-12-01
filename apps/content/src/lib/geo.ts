@@ -120,11 +120,36 @@ export function allPages(): SeoPage[] {
 export function buildSitemap(): string {
   return sitemapXml(SITE, NO_INDEX ? [] : allPages());
 }
+
+/**
+ * Rewrite root-relative markdown link targets in a body to absolute URLs.
+ * llms-full.txt is consumed out of page context, so `/guides/x/` links must
+ * carry the origin to remain followable.
+ */
+export function absoluteMarkdownLinks(body: string, site: string): string {
+  return body.replace(
+    /\[([^\]]*)\]\((\/(?!\/)[^)\s]+)\)/g,
+    (_match, text: string, href: string) => {
+      return `[${text}](${site}${href})`;
+    },
+  );
+}
+
+/** Copy pages with absolute link targets and absolutized in-body links for llms exports. */
+export function absoluteLlmsPages(pages: SeoPage[], site: string): SeoPage[] {
+  return pages.map((page) => ({
+    ...page,
+    path:
+      page.path.startsWith("/") && !page.path.startsWith("//") ? `${site}${page.path}` : page.path,
+    body: page.body === undefined ? undefined : absoluteMarkdownLinks(page.body, site),
+  }));
+}
+
 export function buildLlmsTxt(): string {
-  return llmsTxt(SITE_NAME, NO_INDEX ? [] : allPages());
+  return llmsTxt(SITE_NAME, NO_INDEX ? [] : absoluteLlmsPages(allPages(), SITE));
 }
 export function buildLlmsFullTxt(): string {
-  return llmsFullTxt(SITE_NAME, NO_INDEX ? [] : allPages());
+  return llmsFullTxt(SITE_NAME, NO_INDEX ? [] : absoluteLlmsPages(allPages(), SITE));
 }
 
 export function articleLd(row: KeywordRow): Record<string, unknown> {

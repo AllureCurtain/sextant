@@ -152,8 +152,12 @@ if (JSON.stringify(listed.sort()) !== JSON.stringify(expected.sort()))
   failures.push("Sitemap differs from publication inventory");
 const llms = await readFile(resolve(root, "llms.txt"), "utf8");
 const llmsPaths = [...llms.matchAll(/^- \[.*\]\(([^)]+)\):/gm)].map((match) => match[1]);
+// llms.txt is consumed out of page context; links must be absolute like the sitemap/RSS.
+if (llmsPaths.some((href) => !/^https?:\/\//.test(href)))
+  failures.push("LLMs links must be absolute URLs");
 if (
-  JSON.stringify(llmsPaths.sort()) !== JSON.stringify((manifest.noIndex ? [] : [...paths]).sort())
+  JSON.stringify(llmsPaths.sort()) !==
+  JSON.stringify((manifest.noIndex ? [] : [...paths].map((path) => manifest.origin + path)).sort())
 )
   failures.push("LLMs links differ from publication inventory");
 const rss = await readFile(resolve(root, "rss.xml"), "utf8");
