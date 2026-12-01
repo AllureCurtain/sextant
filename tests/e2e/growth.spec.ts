@@ -29,6 +29,15 @@ test.afterEach(async ({ context }) => {
   await context.unrouteAll({ behavior: "wait" });
 });
 
+async function delayPreferenceWrite(page: Page) {
+  // Exercise the pending-consent state before the operator's next navigation.
+  await page.route(`${process.env.SAAS_SITE_URL}/api/analytics/preferences`, async (route) => {
+    if (route.request().method() === "POST")
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.fallback();
+  });
+}
+
 async function browserPost(page: Page, path: string, data: unknown) {
   return page.evaluate(
     async ({ path, data }) => {
@@ -246,6 +255,7 @@ for (const surface of ["content", "product"] as const) {
     page,
     context,
   }) => {
+    await delayPreferenceWrite(page);
     const captured: Array<{ event: string; properties: Record<string, unknown> }> = [];
     await context.route("https://analytics.example.test/**", async (route) => {
       captured.push(route.request().postDataJSON());
@@ -264,6 +274,9 @@ for (const surface of ["content", "product"] as const) {
     expect(captured).toHaveLength(0);
     await visit();
     await page.getByRole("button", { name: "Allow analytics" }).click();
+    await expect(page.getByRole("complementary", { name: "Analytics preferences" })).toContainText(
+      "Product analytics on",
+    );
     await source().click();
     await expect(page).toHaveURL(/github.com/);
     await expect
@@ -278,6 +291,9 @@ for (const surface of ["content", "product"] as const) {
     await visit();
     await page.getByRole("button", { name: "Change preference" }).click();
     await page.getByRole("button", { name: "Keep analytics off" }).click();
+    await expect(page.getByRole("complementary", { name: "Analytics preferences" })).toContainText(
+      "Product analytics off",
+    );
     await source().click();
     await expect(page).toHaveURL(/github.com/);
     expect(captured.filter((e) => e.event === "template.source_opened")).toHaveLength(1);
@@ -288,6 +304,7 @@ test("template setup clicks retain SPA navigation and modified source clicks ope
   page,
   context,
 }) => {
+  await delayPreferenceWrite(page);
   const events: string[] = [];
   await context.route("https://analytics.example.test/**", async (route) => {
     events.push(route.request().postDataJSON().event);
@@ -298,6 +315,9 @@ test("template setup clicks retain SPA navigation and modified source clicks ope
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect(page.getByRole("complementary", { name: "Analytics preferences" })).toContainText(
+    "Product analytics on",
+  );
   const popupPromise = context.waitForEvent("page");
   await page
     .locator('a[data-template-action="source"]')

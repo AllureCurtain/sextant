@@ -95,3 +95,24 @@ A new `free-tool` project, Harbor Notes, was created from implementation commit
 completed; the generated project's report, typechecks and both builds passed. Its
 report correctly shows no recorded deployment. This is maintainer acceptance, not
 an independent customer adoption or a cloud deployment timing claim.
+
+### Consent readiness regression on December 1, 2026 (#249)
+
+CI run 46639865064 failed the product source-click event check while signup and
+order isolation passed. The test clicked Allow analytics and immediately left
+the page, although product consent becomes active only after its preferences
+request succeeds. A controlled 500 ms delay on that request reproduced the same
+missing-event assertion (10 passed, one failed); the unchanged local baseline
+without the delay passed all 11 cases.
+
+Source/setup click acceptance now waits for the visible Product analytics on
+confirmation before its next action, and source revocation waits for Product
+analytics off. Both affected tests retain the controlled delay so CI exercises
+the pending-consent state. Event counts, destinations, modified clicks and private
+URL exclusions remain asserted. Production consent/transport, retries and timeouts
+are unchanged. The full growth suite passed all 11 cases with the delay retained.
+
+Private runs: `1796126982058-d1-e2e-8f0ea4` (unchanged baseline),
+`1796127078932-d1-e2e-7e63a0` (controlled failure), and
+`1796127212035-d1-e2e-25b99e` (fixed regression). This fixture correction does not
+accept the separately tracked live PostHog linkage in #220.
