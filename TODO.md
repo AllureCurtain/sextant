@@ -207,7 +207,7 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 120 | Resolve SaaS llms body links against their public origin (#242) | done |
 
 | 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | session isolation fixed; delayed route acceptance repaired |
-| 122 | Verify linked production analytics handoff (#220) | external pending |
+| 122 | Verify linked production analytics handoff (#220) | preparing consented handoffs; live acceptance pending |
 | 123 | Track external listings and community launch (#236) | external pending |
 | 124 | Publish the standalone project creator (#238) | open |
 | 125 | Align public AI retrieval robots policy (#243) | done |
