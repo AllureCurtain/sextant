@@ -2,7 +2,7 @@ import { marked } from "marked";
 import { siteConfig } from "@sextant/site-config";
 import { parseBlogSources, blogPage, type BlogSource } from "./blog-content";
 
-export type BlogPost = Omit<BlogSource, "content"> & { html: string };
+export type BlogPost = BlogSource & { html: string };
 const files = import.meta.glob("../content/blog/*.md", {
   eager: true,
   query: "?raw",
@@ -10,6 +10,7 @@ const files = import.meta.glob("../content/blog/*.md", {
 }) as Record<string, string>;
 const posts: BlogPost[] = parseBlogSources(files).map(({ content, ...data }) => ({
   ...data,
+  content,
   html: marked.parse(content, { async: false }),
 }));
 export function listPosts(): BlogPost[] {

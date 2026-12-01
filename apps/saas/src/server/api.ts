@@ -614,8 +614,9 @@ export const paymentAlertPublicSchema = z.object({
  * Responses: 200 success, 400 invalid input/image, 401 unauthenticated, 403 origin,
  * 409 concurrent lifecycle change, 413 oversized body. Database outages may 500. */
 
-/** Public discovery routes handled before SSR: GET /sitemap.xml (application/xml)
- * and GET /robots.txt (text/plain). Only curated public SaaS routes and enabled
- * blog posts are listed. NO_INDEX emits an empty sitemap and disallows all robots;
- * invalid PUBLIC_SITE_URL makes the sitemap unavailable (503). No private data.
+/** Public discovery routes handled before SSR: GET /sitemap.xml (application/xml),
+ * GET /robots.txt (text/plain) and GET /llms.txt plus /llms-full.txt (text/plain).
+ * Only curated public SaaS routes and enabled blog posts are listed. NO_INDEX emits
+ * an empty sitemap/llms list and disallows all robots; invalid PUBLIC_SITE_URL makes
+ * the sitemap and llms files unavailable (503). No private data.
  */

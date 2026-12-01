@@ -200,4 +200,5 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 113 | Link legal pages from the default homepage footer (#222) | done |
 | 114 | Describe the SaaS homepage in document and social titles (#226) | done on PR merge |
 | 115 | Remove noindex response header from public sitemap (#228) | done |
-| 116 | Clarify SEO metadata and connect the SaaS homepage to guides (#232) | in progress |
+| 116 | Clarify SEO metadata and connect the SaaS homepage to guides (#232) | done on PR merge |
+| 117 | Serve llms.txt and llms-full.txt from the SaaS app (#234) | in progress |

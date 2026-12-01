@@ -185,6 +185,27 @@ export function publicSitemapPages(posts: SeoArticle[], blogEnabled: boolean) {
       : []),
   ];
 }
+/**
+ * `llms.txt`/`llms-full.txt` pages in the `@sextant/seo` SeoPage shape: the same
+ * capability-gated public routes as the sitemap, with absolute URLs (the
+ * llms.txt convention) and blog bodies inlined for the full variant. Pages
+ * without authored bodies keep title and description only.
+ */
+export function publicLlmsPages(
+  posts: Array<SeoArticle & { content?: string }>,
+  blogEnabled: boolean,
+  origin: string,
+) {
+  return publicSitemapPages(posts, blogEnabled).map((page) => {
+    const post = blogEnabled ? posts.find((item) => `/blog/${item.slug}` === page.path) : undefined;
+    return {
+      path: `${origin}${page.path}`,
+      title: page.title,
+      description: page.description,
+      ...(post?.content ? { body: post.content.trim() } : {}),
+    };
+  });
+}
 export function robotsText(context: SeoContext) {
   if (context.noIndex || !context.origin) return "User-agent: *\nDisallow: /\n";
   return `User-agent: *\n${["/api/", "/dashboard", "/settings", "/admin", "/playground", "/login", "/signup", "/forgot-password", "/reset-password"].map((path) => `Disallow: ${path}`).join("\n")}\nSitemap: ${context.origin}/sitemap.xml\n`;
