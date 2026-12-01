@@ -204,3 +204,5 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 117 | Serve llms.txt and llms-full.txt from the SaaS app (#234) | done on PR merge |
 | 118 | Use absolute URLs in content llms.txt exports (#239) | done on PR merge |
 | 119 | Exempt sextant hosts from zone AI bot blocking (#237) | in progress |
+
+| 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | session isolation fixed; navigation investigation open |

@@ -258,6 +258,7 @@ try {
     SEXTANT_WRANGLER_CONFIG: config,
     SEXTANT_STATE_DIR: state,
     SEXTANT_TEST_RUN: runDirectory,
+    SEXTANT_BUSINESS_AUTH: process.argv.includes("--business-auth") ? "true" : "false",
     SEXTANT_TEST_DATABASE: databaseProvider,
     SEXTANT_TEST_DATABASE_URL: postgres?.url ?? "",
     SAAS_SITE_URL: productOrigin,
@@ -335,6 +336,17 @@ try {
             "exec",
             "playwright",
             "test",
+            ...(process.argv.includes("--business-auth")
+              ? [
+                  "tests/e2e/business.spec.ts",
+                  "--grep",
+                  "content entry, registration|cancelled checkout",
+                  "--repeat-each",
+                  "3",
+                  "--workers",
+                  "1",
+                ]
+              : []),
             ...(authMethodsMode ? ["tests/e2e/auth-methods.spec.ts"] : []),
             ...(capabilityMode ? ["tests/e2e/capabilities.spec.ts"] : []),
             ...(checkoutConfigMode ? ["tests/e2e/checkout-config.spec.ts"] : []),
