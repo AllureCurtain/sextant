@@ -76,7 +76,8 @@ test("llms pages use absolute public URLs, inline blog bodies and exclude privat
       title: "Hello world",
       excerpt: "Summary",
       date: "2026-11-25",
-      content: "\nFirst paragraph.\n\n## Details\nSecond paragraph.\n",
+      content:
+        "\nFirst paragraph.\n\n## Details\nRead [setup](/docs), [deployment](/docs/deployment#workers), [external](https://elsewhere.test/docs), [anchor](#details), and [cdn](//cdn.example.test/file).\n",
     },
   ];
   const pages = publicLlmsPages(posts, true, context.origin);
@@ -87,6 +88,12 @@ test("llms pages use absolute public URLs, inline blog bodies and exclude privat
   );
   const post = pages.find((item) => item.path === "https://example.test/blog/hello");
   expect(post?.body).toContain("First paragraph.");
+  expect(post?.body).toContain("[setup](https://example.test/docs)");
+  expect(post?.body).toContain("[deployment](https://example.test/docs/deployment#workers)");
+  expect(post?.body).toContain("[external](https://elsewhere.test/docs)");
+  expect(post?.body).toContain("[anchor](#details)");
+  expect(post?.body).toContain("[cdn](//cdn.example.test/file)");
+  expect(posts[0].content).toContain("[setup](/docs)");
   const listing = pages.find((item) => item.path === "https://example.test/blog");
   expect(listing?.body).toBeUndefined();
   expect(
