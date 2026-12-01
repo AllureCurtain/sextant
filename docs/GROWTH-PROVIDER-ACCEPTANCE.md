@@ -215,3 +215,24 @@ The first PR CI also exposed a short polling window in the existing queue storag
 failure test: its default poll can expire before the one-second batch wait plus
 runner overhead. It now waits up to ten seconds for the same failure evidence,
 retaining the queued-state, one-inference and one-charge assertions.
+
+## December 1 production handoff follow-up (#220)
+
+A real two-origin consented journey reached PostHog on December 1, 2026, but
+content entry and product setup events had separate anonymous identities. Provider
+receipt alone did not establish linked production acceptance. The content click
+previously started token creation only at click time, within its 1500 ms budget.
+
+Content now prepares encrypted handoffs only after consent, for authored
+product-entry campaigns targeting the configured product origin. Preparations
+remain in page memory, use a 3000 ms request bound, and are reused for less than
+four minutes (the server lifetime is five minutes). Revocation, storage changes
+and identity changes discard pending results. Expiry requires a fresh token.
+Navigation retains its 1500 ms budget; failed preparation still opens the product.
+Product consent and server token validation are unchanged.
+
+Controlled verification: a 2000 ms creation response is prepared before clicking
+and then redeemed with the same content identity; all 11 growth browser cases
+passed. Five unit cases cover pending clicks, reuse, expiry, identity changes,
+revocation and failures. Production provider acceptance is recorded separately
+following deployment; synthetic identities remain excluded from adoption counts.
