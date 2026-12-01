@@ -206,15 +206,16 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 119 | Exempt sextant hosts from zone AI bot blocking (#237) | done |
 | 120 | Resolve SaaS llms body links against their public origin (#242) | done |
 
+| 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | session isolation fixed; navigation investigation open |
 | 122 | Verify linked production analytics handoff (#220) | external pending |
 | 123 | Track external listings and community launch (#236) | external pending |
 | 124 | Publish the standalone project creator (#238) | open |
-| 125 | Align public AI retrieval robots policy (#243) | in progress |
-| 126 | Reconcile milestone and acceptance records (#244) | done on PR merge |
+| 125 | Align public AI retrieval robots policy (#243) | done |
+| 126 | Reconcile milestone and acceptance records (#244) | done |
 
 The December 1 reconciliation confirms that #232, #234, #237 and #239 are
-merged and deployed. #237 covers training-crawler access; the remaining managed
-robots restrictions on user-requested AI retrieval are tracked separately in #243.
+merged and deployed. #237 covers training-crawler access; the public retrieval
+policy and its live verification are tracked separately in #243.
 Real scheduled monitor executions resumed, but their observed multi-hour gaps do
 not meet the configured 15-minute target; see `docs/MONITORING-ACCEPTANCE.md`.
 

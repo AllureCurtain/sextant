@@ -301,3 +301,35 @@ repeated submission or security-policy relaxation was made. Continue #194 for a
 later report change, successful processing, indexing and natural discovery
 outcomes. Google documentation:
 [Sitemaps report](https://support.google.com/webmasters/answer/7451001?hl=en).
+
+## Public AI retrieval policy (#243)
+
+On 2026-12-01, inspection of the signed-in Cloudflare dashboard confirmed Search
+and Training Allow, Agents Block on pages with ads, each listed personal agent
+Allow, and Bot Preference Sync enabled. The zone-wide managed prelude disallowed
+ChatGPT-User, Claude-User and Perplexity-User on both Sextant origins despite HTTP
+200 responses. The panel exposes behavior/individual-agent controls, not a host
+filter. No Cloudflare setting or WAF rule was changed during this repair.
+
+The application policy uses the explicit `seo.allowAiRetrieval` option documented
+in [SEO-GEO.md](SEO-GEO.md#explicit-public-ai-retrieval-policy). Matching named
+groups combine; their public Allow wins an equal root Disallow, while longer
+private exclusions still win. The option affects only hosts serving these apps.
+The existing #237 training-crawler rule and sibling policies remain in place.
+Rollback is to set the option to false and deploy both applications; no zone
+rollback is necessary. Cloudflare's managed prelude remains visible in the
+response, so evaluate the complete merged policy rather than a Disallow line in
+isolation. Crawlers with nonstandard parsers may interpret it differently.
+
+Local validation passed formatting, lint (two existing warnings), boundaries,
+types, 488 unit tests, both builds and three public SEO browser configurations
+(20 passed, one disabled-blog skip). Tests cover a representative managed prefix,
+all three agents, private routes, unrelated agents, absent/disabled configuration
+and noindex mode.
+The rollout record and final live results are tracked in issue #243.
+
+References checked on 2026-12-01:
+
+- [Cloudflare AI Crawler and Agent access policies](https://developers.cloudflare.com/bots/additional-configurations/block-ai-bots/)
+- [Cloudflare managed robots and Bot Preference Sync](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/)
+- [RFC 9309 section 2.2](https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2)

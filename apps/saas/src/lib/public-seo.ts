@@ -1,4 +1,9 @@
-import { absoluteMarkdownLinks, productJsonLd, softwareSourceCodeJsonLd } from "@sextant/seo";
+import {
+  absoluteMarkdownLinks,
+  productJsonLd,
+  softwareSourceCodeJsonLd,
+  robotsTxt,
+} from "@sextant/seo";
 import { siteConfig, capabilities, pageCapability } from "@sextant/site-config";
 import { isTemplateSite } from "./site-mode";
 
@@ -207,6 +212,20 @@ export function publicLlmsPages(
   });
 }
 export function robotsText(context: SeoContext) {
-  if (context.noIndex || !context.origin) return "User-agent: *\nDisallow: /\n";
-  return `User-agent: *\n${["/api/", "/dashboard", "/settings", "/admin", "/playground", "/login", "/signup", "/forgot-password", "/reset-password"].map((path) => `Disallow: ${path}`).join("\n")}\nSitemap: ${context.origin}/sitemap.xml\n`;
+  return robotsTxt({
+    sitemapUrl: `${context.origin}/sitemap.xml`,
+    noIndex: context.noIndex || !context.origin,
+    allowAiRetrieval: siteConfig.seo.allowAiRetrieval,
+    disallowedPaths: [
+      "/api/",
+      "/dashboard",
+      "/settings",
+      "/admin",
+      "/playground",
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/reset-password",
+    ],
+  });
 }

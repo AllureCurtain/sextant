@@ -153,6 +153,16 @@ test("SaaS public metadata, indexing policy and disabled blog share one configur
   expect(await robots.text()).toContain(
     productionFixture ? `Sitemap: ${origin}/sitemap.xml` : "Disallow: /",
   );
+  const robotsBody = await robots.text();
+  expect(robotsBody.includes("User-agent: ChatGPT-User")).toBe(
+    productionFixture && site.seo.allowAiRetrieval === true,
+  );
+  if (productionFixture && site.seo.allowAiRetrieval) {
+    const retrievalRules = robotsBody.split("User-agent: Perplexity-User")[1];
+    expect(retrievalRules).toContain("Allow: /");
+    for (const path of ["/api/", "/dashboard", "/settings", "/admin", "/login", "/signup"])
+      expect(retrievalRules).toContain(`Disallow: ${path}`);
+  }
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   expect(sitemap.headers()["x-robots-tag"]).toBe(productionFixture ? undefined : "noindex");

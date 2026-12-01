@@ -1,5 +1,5 @@
 import { siteConfig, type AppSection } from "../../packages/site-config/src/index";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Response } from "@playwright/test";
 import { sql } from "../integration/helpers";
 
 test.beforeEach(async ({ context }) => {
@@ -17,30 +17,53 @@ async function openSection(page: Page, key: AppSection) {
 }
 
 async function signup(page: Page) {
-  const email = `browser-${crypto.randomUUID()}@example.test`;
-  // Business acceptance uses local fixtures; optional font delivery is not part of signup.
-  await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
-  await page.goto(process.env.CONTENT_SITE_URL ?? "http://localhost:4322", {
-    waitUntil: "domcontentloaded",
-  });
-  const contentEntry = siteConfig.navigation.content.find((link) => link.to === "$saas");
-  if (contentEntry) {
-    await page
-      .getByRole("navigation", { name: "Content navigation", exact: true })
-      .getByRole("link", { name: contentEntry.label, exact: true })
-      .click();
-  } else {
-    await page.goto(process.env.SAAS_SITE_URL ?? "http://localhost:3100");
+  const observations: Array<{ path: string; status: number }> = [];
+  const observe = (response: Response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith("/api/auth/") || response.request().isNavigationRequest())
+      observations.push({ path, status: response.status() });
+  };
+  page.on("response", observe);
+  try {
+    const email = `browser-${crypto.randomUUID()}@example.test`;
+    // Business acceptance uses local fixtures; optional font delivery is not part of signup.
+    await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
+    await page.goto(process.env.CONTENT_SITE_URL ?? "http://localhost:4322", {
+      waitUntil: "domcontentloaded",
+    });
+    const contentEntry = siteConfig.navigation.content.find((link) => link.to === "$saas");
+    if (contentEntry) {
+      await page
+        .getByRole("navigation", { name: "Content navigation", exact: true })
+        .getByRole("link", { name: contentEntry.label, exact: true })
+        .click();
+    } else {
+      await page.goto(process.env.SAAS_SITE_URL ?? "http://localhost:3100");
+    }
+    await page.locator('a[href="/signup"]').first().click();
+    await page.waitForURL(
+      new URL("/signup", process.env.SAAS_SITE_URL ?? "http://localhost:3100").href,
+    );
+    await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeEnabled();
+    await page.getByLabel("Name", { exact: true }).fill("Browser Acceptance");
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    await page.waitForURL(/\/dashboard/);
+    await expect(page.getByTestId("credit-balance")).toHaveText("10");
+    return email;
+  } catch (error) {
+    console.log(
+      JSON.stringify({
+        event: "signup_failure",
+        path: new URL(page.url()).pathname,
+        observations,
+      }),
+    );
+    throw error;
+  } finally {
+    page.off("response", observe);
   }
-  await page.locator('a[href="/signup"]').first().click();
-  await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeEnabled();
-  await page.getByLabel("Name", { exact: true }).fill("Browser Acceptance");
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");
-  await page.getByRole("button", { name: "Create account", exact: true }).click();
-  await page.waitForURL(/\/dashboard/);
-  await expect(page.getByTestId("credit-balance")).toHaveText("10");
-  return email;
 }
 for (const item of [
   { code: "credit-pack", button: "Buy credits", amount: "9.00", credits: 110 },
@@ -99,12 +122,42 @@ test("cancelled checkout, current-order isolation, login, files and non-admin na
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL(/\/dashboard/);
   await expect(page.getByTestId("credit-balance")).toHaveText("10");
-  const otherContext = await browser.newContext();
-  const other = await otherContext.newPage();
-  await signup(other);
-  await other.goto(orderUrl);
-  await expect(other.getByRole("alert")).toContainText("Could not load this order");
-  await otherContext.close();
+  const otherContext = await browser.newContext({
+    extraHTTPHeaders: { "CF-Connecting-IP": crypto.randomUUID() },
+  });
+  try {
+    const other = await otherContext.newPage();
+    const otherEmail = await signup(other);
+    if (process.env.SEXTANT_BUSINESS_AUTH === "true") {
+      const sharedVisitor = await browser.newContext();
+      let limited = false;
+      try {
+        for (let attempt = 0; attempt < 31; attempt++) {
+          const response = await sharedVisitor.request.get(
+            `${process.env.SAAS_SITE_URL}/api/auth/get-session`,
+          );
+          if (response.status() === 429) {
+            limited = true;
+            break;
+          }
+          expect(response.status()).toBe(200);
+        }
+      } finally {
+        await sharedVisitor.close();
+      }
+      expect(limited).toBe(true);
+    }
+    const sessionResponse = other.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/auth/get-session",
+    );
+    await other.goto(orderUrl);
+    const response = await sessionResponse;
+    expect(response.status()).toBe(200);
+    expect((await response.json()).user.email).toBe(otherEmail);
+    await expect(other.getByRole("alert")).toContainText("Could not load this order");
+  } finally {
+    await otherContext.close();
+  }
   await page.goto("/settings");
   await page.getByRole("tab", { name: "Files", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles({

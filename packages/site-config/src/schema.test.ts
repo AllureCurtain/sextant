@@ -119,3 +119,11 @@ test("content origin accepts an HTTPS origin and rejects paths or insecure URLs"
   next.content!.origin = null;
   expect(defineSiteConfig(next).content?.origin).toBeNull();
 });
+
+test("AI retrieval requires an explicit boolean policy", () => {
+  const next = structuredClone(siteConfig);
+  delete next.seo.allowAiRetrieval;
+  expect(defineSiteConfig(next).seo.allowAiRetrieval).toBeUndefined();
+  Object.assign(next.seo, { allowAiRetrieval: "false" });
+  expect(() => defineSiteConfig(next)).toThrow("seo.allowAiRetrieval");
+});

@@ -194,7 +194,11 @@ pnpm build
 The [acceptance index](docs/README.md#verification-and-evidence) links dated results,
 including real Stripe sandbox, email, Google, PostHog, Ghost and Chatwoot checks.
 A passing fixture or provider test covers its recorded configuration; configure
-and verify your own deployment. Both apps publish llms exports with absolute root-relative body links for off-page retrieval.
+and verify your own deployment. Both apps publish llms exports whose body links
+include their public origin for off-page retrieval. The reference site explicitly
+permits ChatGPT-User, Claude-User and Perplexity-User on public pages through
+`seo.allowAiRetrieval`; private routes stay excluded. Disable or omit this site
+setting to retain an edge provider's retrieval robots policy.
 Search rankings and AI citations are not measured
 or guaranteed by this template.
 

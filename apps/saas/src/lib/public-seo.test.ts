@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { parseRobots, robotsAllowed } from "../../../../packages/deploy/src/audit-robots";
 import { llmsFullTxt, llmsTxt, sitemapXml } from "@sextant/seo";
 import {
   configuredOrigin,
@@ -104,4 +105,24 @@ test("llms pages use absolute public URLs, inline blog bodies and exclude privat
   const full = llmsFullTxt("Test site", pages);
   expect(full).toContain("## Hello world");
   expect(full).toContain("First paragraph.");
+});
+
+test("SaaS retrieval agents keep every private and account route excluded", () => {
+  const robots = parseRobots(robotsText(context));
+  for (const agent of ["ChatGPT-User", "Claude-User", "Perplexity-User", "Googlebot"]) {
+    expect(robotsAllowed(robots, agent, "/docs")).toBe(true);
+    for (const path of [
+      "/api/auth/get-session",
+      "/dashboard",
+      "/settings",
+      "/admin",
+      "/playground",
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/reset-password",
+    ]) {
+      expect(robotsAllowed(robots, agent, path)).toBe(false);
+    }
+  }
 });

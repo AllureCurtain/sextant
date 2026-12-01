@@ -28,6 +28,8 @@ export interface SiteConfig {
   brand: { name: string; tagline: string; logoLight?: string | null; logoDark?: string | null };
   appearance?: { defaultTheme: "light" | "dark" | "system" };
   seo: {
+    /** Explicit public retrieval policy; omit or disable to retain edge robots choices. */
+    allowAiRetrieval?: boolean;
     saasDescription: string;
     contentDescription: string;
     saasImage: string | null;
@@ -142,6 +144,8 @@ export function defineSiteConfig(config: SiteConfig): SiteConfig {
   }
   if (config.appearance && !["light", "dark", "system"].includes(config.appearance.defaultTheme))
     throw new Error("Invalid site configuration: appearance.defaultTheme");
+  if (config.seo.allowAiRetrieval !== undefined && typeof config.seo.allowAiRetrieval !== "boolean")
+    throw new Error("Invalid site configuration: seo.allowAiRetrieval");
   text(config.seo.saasDescription, "seo.saasDescription", 500);
   text(config.seo.contentDescription, "seo.contentDescription", 500);
   for (const key of ["saasImage", "contentImage", "saasIcon", "contentIcon"] as const) {

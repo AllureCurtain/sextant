@@ -11,6 +11,7 @@ export const siteConfig = defineSiteConfig({
   },
   appearance: { defaultTheme: "system" },
   seo: {
+    allowAiRetrieval: true,
     saasDescription:
       "MIT-licensed Cloudflare SaaS template with independent TanStack Start and Astro apps, D1 or PostgreSQL, and optional Ghost, PostHog and Chatwoot.",
     contentDescription:
