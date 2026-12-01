@@ -42,7 +42,9 @@ capability visibility; private routes must stay outside that list.
 not a required search integration or proof that an AI system crawls the site.
 Retrieval clients fetch llms files out of page context, so both apps emit
 absolute URLs in llms links and rewrite root-relative markdown links inside
-inlined bodies to the canonical origin.
+inlined bodies to the canonical origin using the shared `absoluteMarkdownLinks`
+helper. SaaS blog HTML and authored Markdown remain unchanged; disabled blogs and
+noindex deployments still omit their bodies from these exports.
 FAQ markup describes visible Q&A content; do not market it as guaranteed special
 search presentation. Google explains that its AI search features rely on the
 usual search fundamentals and require no special AI markup or machine-readable

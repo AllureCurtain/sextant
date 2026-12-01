@@ -73,6 +73,20 @@ export function llmsFullTxt(siteName: string, pages: SeoPage[]): string {
   return `# ${siteName}\n\n${sections}\n`;
 }
 
+/**
+ * Rewrite root-relative markdown link targets in a body to absolute URLs.
+ * llms-full.txt is consumed out of page context, so `/guides/x/` links must
+ * carry the origin to remain followable.
+ */
+export function absoluteMarkdownLinks(body: string, site: string): string {
+  return body.replace(
+    /\[([^\]]*)\]\((\/(?!\/)[^)\s]+)\)/g,
+    (_match, text: string, href: string) => {
+      return `[${text}](${site}${href})`;
+    },
+  );
+}
+
 /** A single FAQ entry for JSON-LD. */
 export interface FaqEntry {
   question: string;

@@ -167,13 +167,21 @@ test("SaaS public metadata, indexing policy and disabled blog share one configur
   expect(llmsText).not.toMatch(/\/(?:dashboard|settings|admin|api\/|login|signup)/);
   const llmsFull = await request.get("/llms-full.txt");
   expect(llmsFull.status()).toBe(200);
+  const llmsFullText = await llmsFull.text();
+  expect(llmsFullText).not.toMatch(/\]\(\/(?!\/)/);
+  expect(llmsFull.headers()["x-robots-tag"]).toBe(productionFixture ? undefined : "noindex");
   if (productionFixture) {
     expect(llmsText).toContain(`](${origin}/`);
     expect(llmsText).toContain(`](${origin}/pricing)`);
-    expect(await llmsFull.text()).toContain("## ");
+    expect(llmsFullText).toContain("## ");
+    if (site.blog?.enabled !== false) {
+      expect(llmsFullText).toContain(`](${origin}/docs)`);
+      expect(llmsFullText).toContain(`](${origin}/docs/deployment)`);
+    }
     if (site.blog?.enabled !== false) expect(llmsText).toContain(`](${origin}/blog/`);
   } else {
     expect(llmsText).not.toContain("](http");
+    expect(llmsFullText).not.toContain("## ");
   }
   await page.goto("/");
   const homepageTitle = `${site.brand.name} — ${site.brand.tagline}`;
