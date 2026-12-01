@@ -208,3 +208,25 @@ export function softwareSourceCodeJsonLd(input: {
     ],
   };
 }
+
+/** Build the host's policy; named agents must repeat private-path exclusions. */
+export function robotsTxt(options: {
+  sitemapUrl: string;
+  noIndex: boolean;
+  disallowedPaths?: readonly string[];
+  allowAiRetrieval?: boolean;
+}): string {
+  if (options.noIndex) return "User-agent: *\nDisallow: /\n";
+  const rules = ["Allow: /", ...(options.disallowedPaths ?? []).map((path) => `Disallow: ${path}`)];
+  const groups = [`User-agent: *\n${rules.join("\n")}`];
+  if (options.allowAiRetrieval) {
+    // RFC 9309 merges matching groups; Allow wins an equal-length Disallow.
+    groups.push(
+      ["ChatGPT-User", "Claude-User", "Perplexity-User"]
+        .map((agent) => `User-agent: ${agent}`)
+        .concat(rules)
+        .join("\n"),
+    );
+  }
+  return `${groups.join("\n\n")}\n\nSitemap: ${options.sitemapUrl}\n`;
+}

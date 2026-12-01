@@ -1047,3 +1047,15 @@ report from the existing resumable creator state and a receipt saved only after 
 setup URL checks succeed. No network submission, persistent adoption identifier in the
 report or browser-to-project join is introduced. Missing evidence means unrecorded,
 not failed or zero usage; locally editable reports cannot prove a unique adopter count.
+
+## 2026-12-01 — Scope public AI retrieval in each application's robots policy (#243)
+
+The Cloudflare zone's Agents policy is Block on pages with ads with Bot Preference
+Sync enabled. Its managed prelude disallows user-requested retrieval even where
+HTTP requests succeed. Keep this zone policy and the sibling training protection
+unchanged. Use an explicit optional `seo.allowAiRetrieval` site setting for the
+three requested retrieval agents in both applications; retain every SaaS private
+path in the named group and emit no exceptions in noindex mode. Other adopters
+can omit or disable the setting. Matching managed and origin groups combine under
+RFC 9309, with the longer private paths taking precedence and Allow winning equal
+root paths. Live synthetic probes remain distinct from real provider outcomes.
