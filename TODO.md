@@ -204,6 +204,7 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 117 | Serve llms.txt and llms-full.txt from the SaaS app (#234) | done |
 | 118 | Use absolute URLs in content llms.txt exports (#239) | done |
 | 119 | Exempt sextant hosts from zone AI bot blocking (#237) | done |
+| 120 | Resolve SaaS llms body links against their public origin (#242) | done |
 
 | 122 | Verify linked production analytics handoff (#220) | external pending |
 | 123 | Track external listings and community launch (#236) | external pending |
