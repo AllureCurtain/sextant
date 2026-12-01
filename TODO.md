@@ -206,7 +206,7 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 119 | Exempt sextant hosts from zone AI bot blocking (#237) | done |
 | 120 | Resolve SaaS llms body links against their public origin (#242) | done |
 
-| 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | session isolation fixed; navigation investigation open |
+| 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | session isolation fixed; delayed route acceptance repaired |
 | 122 | Verify linked production analytics handoff (#220) | external pending |
 | 123 | Track external listings and community launch (#236) | external pending |
 | 124 | Publish the standalone project creator (#238) | open |
