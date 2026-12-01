@@ -126,7 +126,11 @@ try {
   );
   await rejectsOutput(
     "llms.txt",
-    (raw) => raw.replace("(/guides/lifecycle-first/)", "(/guides/lifecycle-first)"),
+    (raw) =>
+      raw.replace(
+        "(https://content.example.org/guides/lifecycle-first/)",
+        "(https://content.example.org/guides/lifecycle-first)",
+      ),
     "LLMs links differ",
   );
   await rejectsOutput(
