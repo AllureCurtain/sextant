@@ -206,7 +206,7 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 119 | Exempt sextant hosts from zone AI bot blocking (#237) | done |
 | 120 | Resolve SaaS llms body links against their public origin (#242) | done |
 
-| 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | session isolation fixed; delayed route acceptance repaired |
+| 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | done |
 | 122 | Verify linked production analytics handoff (#220) | preparing consented handoffs; live acceptance pending |
 | 123 | Track external listings and community launch (#236) | external pending |
 | 124 | Publish the standalone project creator (#238) | open |
@@ -222,3 +222,7 @@ not meet the configured 15-minute target; see `docs/MONITORING-ACCEPTANCE.md`.
 | 127 | Wait for confirmed analytics consent in click acceptance (#249) | done |
 
 | 128 | Diagnose intermittent PostgreSQL reset-mail acceptance (#251) | investigation open |
+
+Completion of #225 takes effect when the signup navigation repair merges. The
+controlled delayed-route regression and historical evidence boundary are in
+`docs/SIGNUP-ACCEPTANCE.md`.
