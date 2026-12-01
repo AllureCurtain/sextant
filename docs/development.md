@@ -299,6 +299,19 @@ pnpm test:integration  # isolated real workerd/D1/R2/KV, HTTP routes and cookies
 pnpm test:e2e          # isolated Worker + both apps, complete Playwright suite
 ```
 
+For the signup and second-account regression in #225, run
+`pnpm test:e2e --business-auth` (D1) or
+`pnpm test:postgres:e2e --business-auth` (PostgreSQL). This focused mode repeats the
+four signup/checkout journeys three times with one worker, deliberately exhausts
+the default visitor's auth bucket, then verifies that a separately tagged browser
+context keeps its own session and cannot read another account's order. The
+harness sets `SEXTANT_BUSINESS_AUTH` internally; it is not a deployment variable.
+Run runtime suites sequentially because their local fixture ports are shared.
+Signup failures log only navigation/auth response paths and statuses, without
+query strings, bodies, headers or account identifiers. See
+[SIGNUP-ACCEPTANCE.md](SIGNUP-ACCEPTANCE.md) for evidence and the unresolved
+historical navigation symptom.
+
 Generation ban acceptance polls persisted terminal status for at most ten seconds.
 The local queue batches for up to one second before inference and database writes,
 so the default one-second assertion deadline can expire while valid work is still
