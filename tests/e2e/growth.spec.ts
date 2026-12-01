@@ -148,13 +148,24 @@ test("content click requires product consent and links signup to the original vi
     if (request.url().endsWith("/api/analytics/handoff") && request.method() === "POST")
       handoffs.push(request.postDataJSON().action);
   });
+  let prepared = false;
+  await context.route(process.env.SAAS_SITE_URL! + "/api/analytics/handoff", async (route) => {
+    if (route.request().postDataJSON().action === "create") {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const response = await route.fetch({ url: "http://localhost:3100/api/analytics/handoff" });
+      await route.fulfill({ response });
+      prepared = true;
+    } else await route.fallback();
+  });
   await page.goto(
     process.env.CONTENT_SITE_URL! +
       "/guides/content-site-and-product-blog/?token=private@example.test",
   );
+  expect(handoffs).toEqual([]);
   await page.getByRole("button", { name: "Allow analytics" }).click();
   await expect.poll(() => captured.length).toBe(1);
   const anonymous = captured[0].distinct_id;
+  await expect.poll(() => prepared).toBe(true);
   await page.locator("a[data-product-entry]").click();
   await expect(page).toHaveURL((url) => url.origin === process.env.SAAS_SITE_URL && !url.hash);
   await expect(page.getByRole("button", { name: "Allow analytics" })).toBeVisible();

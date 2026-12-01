@@ -7,6 +7,7 @@ import {
   type GrowthEvent,
   type GrowthFields,
 } from "./growth-contract";
+import { preparedHandoffs, withinClickBudget } from "./prepared-handoff";
 import type { BrowserAnalyticsConfig } from "./config";
 
 type Config = Extract<BrowserAnalyticsConfig, { provider: "posthog" }>;
@@ -58,6 +59,35 @@ export function startPosthog(config: Config): GrowthController {
   let last = "";
   let currentPath = "/";
   let generation = 0;
+  const prepared = preparedHandoffs(async (id, campaign, signal) => {
+    const response = await fetch(`${config.handoffOrigin}/api/analytics/handoff`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      body: JSON.stringify({ action: "create", anonymousId: id, campaign }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { token?: unknown };
+    return typeof data.token === "string" ? data.token : null;
+  });
+  function prepareEntries() {
+    if (
+      config.surface !== "content" ||
+      !config.handoffOrigin ||
+      !ready ||
+      !preference.granted ||
+      !preference.id ||
+      Date.now() - preference.at >= CONSENT_AGE_MS
+    )
+      return;
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-product-entry]")) {
+      const campaign = campaignId(link.dataset.productEntry);
+      if (campaign && new URL(link.href).origin === config.handoffOrigin)
+        void prepared.get(preference.id, campaign);
+    }
+  }
   let promptOpen = !preference.at;
   let message = "";
   const incoming = new URL(location.href);
@@ -164,6 +194,7 @@ export function startPosthog(config: Config): GrowthController {
   }
   async function choose(granted: boolean) {
     ++generation;
+    prepared.clear();
     last = "";
     if (!granted) {
       preference = { ...preference, granted: false, id: "", campaign: null, at: Date.now() };
@@ -195,6 +226,7 @@ export function startPosthog(config: Config): GrowthController {
       if (owner && granted)
         capture("$identify", { anonymous_id: preference.id }, `identify:${owner}:${preference.id}`);
       pageview();
+      prepareEntries();
     } catch {
       message = "Preference could not be saved. Analytics is paused; please retry.";
       ready = false;
@@ -239,10 +271,12 @@ export function startPosthog(config: Config): GrowthController {
         return;
       }
       pageview();
+      prepareEntries();
     },
     async account(userId) {
       if (config.surface !== "product") return;
       const revision = ++generation;
+      prepared.clear();
       ready = false;
       try {
         const server = await request("/api/analytics/preferences");
@@ -287,6 +321,7 @@ export function startPosthog(config: Config): GrowthController {
   window.addEventListener("storage", (event) => {
     if (event.key !== KEY) return;
     ++generation;
+    prepared.clear();
     ready = false;
     last = "";
     try {
@@ -306,6 +341,7 @@ export function startPosthog(config: Config): GrowthController {
       ready = true;
       render();
       pageview();
+      prepareEntries();
     } else
       void request("/api/analytics/preferences")
         .then((value) => controller.account(value.userId))
@@ -335,6 +371,7 @@ export function startPosthog(config: Config): GrowthController {
       !link ||
       !ready ||
       !preference.granted ||
+      Date.now() - preference.at >= CONSENT_AGE_MS ||
       event.metaKey ||
       event.ctrlKey ||
       event.shiftKey ||
@@ -351,21 +388,10 @@ export function startPosthog(config: Config): GrowthController {
     if (!config.handoffOrigin || target.origin !== config.handoffOrigin) return;
     event.preventDefault();
     const revision = generation;
-    void fetch(`${config.handoffOrigin}/api/analytics/handoff`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      body: JSON.stringify({ action: "create", anonymousId: preference.id, campaign }),
-      signal: AbortSignal.timeout(1500),
-    })
-      .then(async (response) => {
-        if (!response.ok) return;
-        const data = (await response.json()) as { token?: unknown };
-        if (revision === generation && preference.granted && typeof data.token === "string")
-          target.hash = `growth=${data.token}`;
+    void withinClickBudget(prepared.get(preference.id, campaign))
+      .then((token) => {
+        if (revision === generation && preference.granted && token) target.hash = `growth=${token}`;
       })
-      .catch(() => {})
       .finally(() => location.assign(target.href));
   });
   render();
@@ -374,5 +400,8 @@ export function startPosthog(config: Config): GrowthController {
     document.addEventListener("DOMContentLoaded", () => document.body.appendChild(panel), {
       once: true,
     });
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", prepareEntries, { once: true });
+  else prepareEntries();
   return controller;
 }
