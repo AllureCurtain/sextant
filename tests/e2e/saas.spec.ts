@@ -159,6 +159,22 @@ test("SaaS public metadata, indexing policy and disabled blog share one configur
   const xml = await sitemap.text();
   expect(xml).not.toMatch(/<loc>[^<]*(?:dashboard|settings|admin|api\/|login|signup)/);
   if (!productionFixture) expect(xml).not.toContain("<loc>");
+  const llms = await request.get("/llms.txt");
+  expect(llms.status()).toBe(200);
+  expect(llms.headers()["content-type"]).toContain("text/plain");
+  expect(llms.headers()["x-robots-tag"]).toBe(productionFixture ? undefined : "noindex");
+  const llmsText = await llms.text();
+  expect(llmsText).not.toMatch(/\/(?:dashboard|settings|admin|api\/|login|signup)/);
+  const llmsFull = await request.get("/llms-full.txt");
+  expect(llmsFull.status()).toBe(200);
+  if (productionFixture) {
+    expect(llmsText).toContain(`](${origin}/`);
+    expect(llmsText).toContain(`](${origin}/pricing)`);
+    expect(await llmsFull.text()).toContain("## ");
+    if (site.blog?.enabled !== false) expect(llmsText).toContain(`](${origin}/blog/`);
+  } else {
+    expect(llmsText).not.toContain("](http");
+  }
   await page.goto("/");
   const homepageTitle = `${site.brand.name} — ${site.brand.tagline}`;
   await expect(page).toHaveTitle(homepageTitle);
@@ -184,6 +200,8 @@ test("SaaS public metadata, indexing policy and disabled blog share one configur
   } else {
     if (productionFixture) expect(xml).toContain(`${origin}/blog/introducing-sextant`);
     await page.getByRole("link", { name: "Blog", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/blog$/);
+    await expect(page.locator("main ul > li").first()).toBeVisible();
     if (!(await page.locator('main a[href="/blog/introducing-sextant"]').count()))
       await page.getByRole("link", { name: "Next posts" }).click();
     await page.locator('main a[href="/blog/introducing-sextant"]').click();

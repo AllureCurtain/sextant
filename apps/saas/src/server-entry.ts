@@ -1,7 +1,12 @@
 import { siteConfig, capabilities, pageCapability } from "@sextant/site-config";
-import { sitemapXml } from "@sextant/seo";
+import { llmsFullTxt, llmsTxt, sitemapXml } from "@sextant/seo";
 import { listPosts } from "./lib/blog";
-import { configuredOrigin, publicSitemapPages, robotsText } from "./lib/public-seo";
+import {
+  configuredOrigin,
+  publicLlmsPages,
+  publicSitemapPages,
+  robotsText,
+} from "./lib/public-seo";
 import { consumePaymentAlerts, maintainPaymentAlerts } from "./server/payment-alerts";
 import { consumeNewsletters, maintainNewsletters } from "./server/newsletter";
 import { consumeGenerations, maintainGenerations } from "./server/generations";
@@ -35,7 +40,12 @@ const entry = createServerEntry({
       if (url.pathname.startsWith("/api/")) {
         return apiApp.fetch(request);
       }
-      if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") {
+      if (
+        url.pathname === "/sitemap.xml" ||
+        url.pathname === "/robots.txt" ||
+        url.pathname === "/llms.txt" ||
+        url.pathname === "/llms-full.txt"
+      ) {
         const env = getEnv();
         const context = {
           origin: configuredOrigin(env.PUBLIC_SITE_URL),
@@ -54,6 +64,22 @@ const entry = createServerEntry({
             status: 503,
             headers: { "Cache-Control": "no-store" },
           });
+        if (url.pathname === "/llms.txt" || url.pathname === "/llms-full.txt") {
+          const llmsHeaders: Record<string, string> = {
+            "Cache-Control": "no-store",
+            "Content-Type": "text/plain; charset=utf-8",
+          };
+          if (context.noIndex) llmsHeaders["X-Robots-Tag"] = "noindex";
+          const llmsPages = context.noIndex
+            ? []
+            : publicLlmsPages(listPosts(), siteConfig.blog?.enabled !== false, context.origin);
+          return new Response(
+            url.pathname === "/llms.txt"
+              ? llmsTxt(siteConfig.brand.name, llmsPages)
+              : llmsFullTxt(siteConfig.brand.name, llmsPages),
+            { headers: llmsHeaders },
+          );
+        }
         const sitemapHeaders: Record<string, string> = {
           "Cache-Control": "no-store",
           "Content-Type": "application/xml; charset=utf-8",
