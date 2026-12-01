@@ -236,3 +236,21 @@ See [discovery operations](DISCOVERY-OPERATIONS.md) for bounds, crawler-purpose
 interpretation, Cloudflare diagnosis, the optional standalone BeatGEO workbench
 and a fixed ten-question observation set. Synthetic UA probes never establish
 verified crawler access, indexing or citations.
+
+## Explicit public AI retrieval policy
+
+`packages/site-config/src/site.ts` sets `seo.allowAiRetrieval: true` for the
+reference site. The shared robots generator emits a named group for ChatGPT-User,
+Claude-User and Perplexity-User only on indexable deployments. Each named group
+allows public paths and repeats the SaaS private/account path exclusions, since
+named user agents do not inherit the wildcard group's rules. Set this option to
+`false` or omit it when adopting a site that should retain provider-managed
+retrieval restrictions. No environment variable or zone-wide change is required.
+
+This deliberately overrides an equal `Disallow: /` in a provider's prepended
+same-agent group: RFC 9309 section 2.2 requires matching groups to be combined and
+recommends Allow for an equal-length match. Longer private-path exclusions still
+win. Other named agents and sibling hosts retain their existing policy. This
+changes robots preferences only; it cannot bypass WAF enforcement or establish
+actual provider retrieval, indexing or citations. See
+[the acceptance record](DISCOVERY-ACCEPTANCE.md#public-ai-retrieval-policy-243).
