@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { articleJsonLd, faqJsonLd, llmsFullTxt, llmsTxt, sitemapXml, type SeoPage } from "./index";
+import {
+  articleJsonLd,
+  faqJsonLd,
+  llmsFullTxt,
+  llmsTxt,
+  sitemapXml,
+  softwareSourceCodeJsonLd,
+  type SeoPage,
+} from "./index";
 
 const pages: SeoPage[] = [
   { path: "/", title: "Home", description: "Home page" },
@@ -49,5 +57,23 @@ describe("jsonLd", () => {
       siteName: "S",
     });
     expect(ld["@type"]).toBe("Article");
+  });
+  it("softwareSourceCodeJsonLd describes a free template without commercial claims", () => {
+    const ld = softwareSourceCodeJsonLd({
+      name: "Sextant",
+      description: "A template",
+      url: "https://example.test",
+      codeRepository: "https://github.com/example/repo",
+      license: "https://opensource.org/license/mit/",
+      programmingLanguage: "TypeScript",
+      runtimePlatform: "Cloudflare Workers",
+    }) as { "@graph": Array<Record<string, unknown>> };
+    expect(ld["@graph"][0]).toMatchObject({ "@type": "Organization" });
+    expect(ld["@graph"][1]).toMatchObject({
+      "@type": "SoftwareSourceCode",
+      codeRepository: "https://github.com/example/repo",
+      isAccessibleForFree: true,
+    });
+    expect(JSON.stringify(ld)).not.toContain("aggregateRating");
   });
 });

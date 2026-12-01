@@ -155,3 +155,42 @@ export function productJsonLd(input: { name: string; description: string; url: s
     ],
   };
 }
+
+/** Structured data for a public software template repository. */
+export function softwareSourceCodeJsonLd(input: {
+  name: string;
+  description: string;
+  url: string;
+  codeRepository: string | null;
+  license: string;
+  programmingLanguage: string;
+  runtimePlatform: string;
+}) {
+  const organizationId = `${input.url}/#organization`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": organizationId,
+        name: input.name,
+        url: input.url,
+        ...(input.codeRepository ? { sameAs: [input.codeRepository] } : {}),
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": `${input.url}/#source`,
+        name: input.name,
+        description: input.description,
+        url: input.url,
+        ...(input.codeRepository ? { codeRepository: input.codeRepository } : {}),
+        codeSampleType: "template",
+        programmingLanguage: input.programmingLanguage,
+        runtimePlatform: input.runtimePlatform,
+        license: input.license,
+        author: { "@id": organizationId },
+        isAccessibleForFree: true,
+      },
+    ],
+  };
+}

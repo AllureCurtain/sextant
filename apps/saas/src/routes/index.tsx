@@ -292,6 +292,14 @@ function Home() {
                 </a>
               )}
             </div>
+            {siteConfig.content?.origin && (
+              <a
+                href={`${siteConfig.content.origin}/guides/choose-sextant/`}
+                className="hb-ink-2 mt-5 inline-flex items-center gap-1 text-sm underline underline-offset-4 transition-colors hover:opacity-80"
+              >
+                Cloudflare SaaS starter guides <span aria-hidden="true">↗</span>
+              </a>
+            )}
 
             <p className="rise stagger-4 hb-ink-3 mt-12 text-sm">{t("home.hero.socialProof")}</p>
 

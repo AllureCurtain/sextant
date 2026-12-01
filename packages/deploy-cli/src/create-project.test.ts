@@ -41,7 +41,10 @@ test("rebranding clears custom social links and still supports revisions before 
     'social: [{ label: "Upstream account", url: "https://upstream.example.test" }]',
   );
   expect(customizeSite(withLinks, values)).not.toContain("upstream.example.test");
-  expect(customizeSite(source, values)).toContain(`${values.brand} guidebook`);
+  const customized = customizeSite(source, values);
+  expect(customized).toContain(`${values.brand} guidebook`);
+  expect(customized).toContain("origin: null");
+  expect(customized).not.toContain("guides.sextant.785777.xyz");
   expect(customizeSite(source.replace("  social: [],\n", ""), values)).toContain(
     'name: "New product"',
   );
