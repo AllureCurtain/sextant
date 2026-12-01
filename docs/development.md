@@ -1634,3 +1634,7 @@ confirm the intended frequency: consecutive observed executions remain hours
 apart. Do not repeatedly change cron expressions or count manual dispatch as a
 cadence repair. Retain run IDs and report the observed delivery gap separately;
 see [monitor acceptance](MONITORING-ACCEPTANCE.md).
+
+For bounded email fixture diagnosis, run `pnpm test:auth:email --repeat-email` or
+`pnpm test:postgres:email --repeat-email`. Each repeats the four API cases eight
+times and then runs the two browser cases. See `RESET-MAIL-ACCEPTANCE.md`.

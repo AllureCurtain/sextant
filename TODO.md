@@ -221,4 +221,4 @@ not meet the configured 15-minute target; see `docs/MONITORING-ACCEPTANCE.md`.
 
 | 127 | Wait for confirmed analytics consent in click acceptance (#249) | done |
 
-| 128 | Diagnose intermittent PostgreSQL reset-mail acceptance (#251) | investigation open |
+| 128 | Diagnose intermittent PostgreSQL reset-mail acceptance (#251) | callback isolation repaired; original delivery cause unproven |

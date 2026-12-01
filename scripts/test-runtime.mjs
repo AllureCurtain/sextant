@@ -1,3 +1,4 @@
+import { mailTestEvidence } from "./mail-test-evidence.mjs";
 import { startGrowthDouble } from "./growth-double.mjs";
 import { capabilities } from "./capabilities.mjs";
 import { assertPortsAvailable, waitForTestServer } from "./test-server.mjs";
@@ -108,6 +109,10 @@ const analyticsEnv = Object.fromEntries(
   ),
 );
 const authMode = mode.startsWith("auth-") ? mode.slice(5) : undefined;
+if (process.argv.includes("--repeat-email")) {
+  if (mode !== "auth-email") throw new Error("Email repetition requires auth-email mode");
+  process.env.SEXTANT_EMAIL_REPEAT = "8";
+}
 if (!["integration", "e2e", "auth-email", "auth-google"].includes(mode))
   throw new Error("Unknown test mode");
 const runDirectory = resolve(
@@ -417,6 +422,9 @@ try {
     revision: revision(),
     passed,
     completedAt: new Date().toISOString(),
+    ...(authMode === "email"
+      ? { mail: mailTestEvidence(readFileSync(resolve(runDirectory, "worker.log"), "utf8")) }
+      : {}),
   });
   console.log(`Test evidence: ${runDirectory}`);
 }
