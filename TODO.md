@@ -180,29 +180,40 @@ Completion of #201 takes effect when its PR merges. Local validation and externa
 tool limitations are recorded in `docs/TEMPLATE-SELECTION-REVIEW.md`; search and
 provider recommendation outcomes remain under #194.
 
-| 104 | Optional discovery notifications and external tool acceptance (#203) | done on acceptance merge |
+| 104 | Optional discovery notifications and external tool acceptance (#203) | done |
 | 105 | Fix public form labels and pricing heading hierarchy (#205) | done |
 | 106 | Resolve blog pagination canonical and sitemap redirects (#207) | done |
-| 107 | Map acquisition intent and publish sourced selection comparisons (#210) | done on PR merge |
-| 108 | Improve homepage feature-label contrast (#211) | done on PR merge |
+| 107 | Map acquisition intent and publish sourced selection comparisons (#210) | done |
+| 108 | Improve homepage feature-label contrast (#211) | done |
 
-| 111 | Restore scheduled monitoring after account recovery (#217) | done on scheduled acceptance |
+| 111 | Restore scheduled monitoring after account recovery (#217) | schedule resumed; cadence pending |
 
 Completion of #205 and #207 takes effect when their respective PRs merge. See
 `docs/PUBLIC-SEMANTICS-ACCEPTANCE.md` and `docs/BLOG-DISCOVERY-ACCEPTANCE.md`.
 
 Discovery tool setup, completed manual audits and release acceptance are recorded in `docs/DISCOVERY-TOOLS-ACCEPTANCE.md`. Completion of #203 takes effect only when the acceptance PR merges after successful main deployments, live fix/proof verification and accepted IndexNow receipts. Final run IDs and notification evidence are recorded in #203; search and citation outcomes remain under #194.
 
-| 109 | Measure template entry actions and local adoption milestones (#214) | done on PR merge |
-| 110 | Publish a measured local template adoption case study (#216) | done on PR merge |
+| 109 | Measure template entry actions and local adoption milestones (#214) | done |
+| 110 | Publish a measured local template adoption case study (#216) | done |
 
-| 112 | Apply open-source SEO/GEO tools and record useful findings (#221) | done on tool acceptance and fix deployment |
+| 112 | Apply open-source SEO/GEO tools and record useful findings (#221) | done |
 | 113 | Link legal pages from the default homepage footer (#222) | done |
-| 114 | Describe the SaaS homepage in document and social titles (#226) | done on PR merge |
+| 114 | Describe the SaaS homepage in document and social titles (#226) | done |
 | 115 | Remove noindex response header from public sitemap (#228) | done |
-| 116 | Clarify SEO metadata and connect the SaaS homepage to guides (#232) | done on PR merge |
-| 117 | Serve llms.txt and llms-full.txt from the SaaS app (#234) | done on PR merge |
-| 118 | Use absolute URLs in content llms.txt exports (#239) | done on PR merge |
-| 119 | Exempt sextant hosts from zone AI bot blocking (#237) | in progress |
+| 116 | Clarify SEO metadata and connect the SaaS homepage to guides (#232) | done |
+| 117 | Serve llms.txt and llms-full.txt from the SaaS app (#234) | done |
+| 118 | Use absolute URLs in content llms.txt exports (#239) | done |
+| 119 | Exempt sextant hosts from zone AI bot blocking (#237) | done |
+| 120 | Resolve SaaS llms body links against their public origin (#242) | done |
 
-| 120 | Resolve SaaS llms body links against their public origin (#242) | done on PR merge |
+| 122 | Verify linked production analytics handoff (#220) | external pending |
+| 123 | Track external listings and community launch (#236) | external pending |
+| 124 | Publish the standalone project creator (#238) | open |
+| 125 | Align public AI retrieval robots policy (#243) | in progress |
+| 126 | Reconcile milestone and acceptance records (#244) | done on PR merge |
+
+The December 1 reconciliation confirms that #232, #234, #237 and #239 are
+merged and deployed. #237 covers training-crawler access; the remaining managed
+robots restrictions on user-requested AI retrieval are tracked separately in #243.
+Real scheduled monitor executions resumed, but their observed multi-hour gaps do
+not meet the configured 15-minute target; see `docs/MONITORING-ACCEPTANCE.md`.

@@ -54,6 +54,7 @@ in each report before using it as evidence for your deployment.
 | Initial hosted and payment acceptance | [Phase one](PHASE-ONE-ACCEPTANCE.md), [hardening](HARDENING-ACCEPTANCE.md)                                                                                 |
 | Database and backend behavior         | [Database](DATABASE-ACCEPTANCE.md), [backend](BACKEND-ACCEPTANCE.md), [default integrations](DEFAULT-INTEGRATION-ACCEPTANCE.md)                            |
 | Authentication                        | [Email and recovery](AUTH-ACCEPTANCE.md), [Google](GOOGLE-ACCEPTANCE.md)                                                                                   |
+| Scheduled monitor                     | [Observed schedule delivery](MONITORING-ACCEPTANCE.md)                                                                                                     |
 | Jobs and optional services            | [AI](AI-ACCEPTANCE.md), [newsletter](NEWSLETTER-ACCEPTANCE.md), [hosted operations](HOSTED-OPERATIONS-ACCEPTANCE.md)                                       |
 | Independent product adoption          | [Template adoption](TEMPLATE-ADOPTION-ACCEPTANCE.md), [portability](PORTABILITY-ACCEPTANCE.md), [portability evidence](evidence/portability-20261126.json) |
 | Fresh local template setup case       | [Harbor Notes evidence](LOCAL-ADOPTION-CASE.md)                                                                                                            |

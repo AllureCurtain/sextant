@@ -1016,7 +1016,7 @@ Provide `OPS_MONITOR_URL` (HTTPS origin), `OPS_TOKEN`, `OPS_SYNTHETIC_EMAIL` and
 `OPS_SYNTHETIC_PASSWORD` through the process environment. It logs fixed status
 labels and latency only. Never use a customer account for this probe.
 
-`.github/workflows/monitor.yml` runs independently of Cloudflare every 15 minutes
+`.github/workflows/monitor.yml` requests execution independently of Cloudflare every 15 minutes
 when repository variable `OPS_MONITOR_ENABLED=true`; configure `OPS_MONITOR_URL`
 and secrets `OPS_MONITOR_TOKEN`, `OPS_SYNTHETIC_EMAIL`, `OPS_SYNTHETIC_PASSWORD`.
 Manual dispatch uses the same checks and serialized state. Only completed main
@@ -1603,7 +1603,7 @@ for rotation, proof verification, bounded manual notifications and status meanin
 
 ## Recover scheduled monitoring after actor suspension
 
-The staging monitor runs at minutes 8, 23, 38 and 53 UTC of every hour when
+The staging monitor requests runs at minutes 8, 23, 38 and 53 UTC of every hour when
 `OPS_MONITOR_ENABLED=true`. GitHub can delay or drop scheduled work; a manual
 success does not establish scheduler health. After account suspension/recovery,
 a still-enabled schedule can remain stopped because its actor is inactive.
@@ -1612,3 +1612,9 @@ recommends a writer committing a cron change to restart it. The November 29 repa
 moves the existing cadence one minute, preserving four checks per hour and the
 separate alert opt-in. Confirm a new run whose event is `schedule`; do not count
 `workflow_dispatch` as this acceptance.
+
+The December 1 check confirms real scheduled executions have resumed. It does not
+confirm the intended frequency: consecutive observed executions remain hours
+apart. Do not repeatedly change cron expressions or count manual dispatch as a
+cadence repair. Retain run IDs and report the observed delivery gap separately;
+see [monitor acceptance](MONITORING-ACCEPTANCE.md).
