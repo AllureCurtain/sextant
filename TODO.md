@@ -231,4 +231,4 @@ Completion of #217 takes effect on merge after three real Cloudflare alarm
 receipts span two 15-minute intervals. The live receipt record is in #217;
 manual checks and the initial failed deployment are retained separately.
 
-| 129 | Pilot hostname-scoped retrieval of published guides (#256) | provider indexing and release validation |
+| 129 | Pilot hostname-scoped retrieval of published guides (#256) | public GET and QUERY verified; HTML discovery tracked in #256 |

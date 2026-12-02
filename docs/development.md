@@ -1673,4 +1673,11 @@ workflow dispatch for manual fallback and use its separate state deliberately.
 
 ### Public guide search
 
-For the optional pilot, configure a website AI Search instance scoped to the guide host and its published guide paths. Bind the instance as `GUIDES_SEARCH` and a per-IP rate limiter as `GUIDES_QUERY_LIMIT`. Set the build-time repository variable `PUBLIC_GUIDE_SEARCH_ORIGIN` to the exact public guide origin. Deploy the isolated read-only Worker with `pnpm --filter @sextant/guides-search deploy`. Its path route covers the discovery endpoint on the guides hostname. Set its `GUIDE_ORIGIN` to that hostname. It checks the content site’s current publication manifest before returning indexed excerpts. New projects receive a clean content Worker configuration. Remove its route to disable the endpoint. Clear the public build origin and rebuild to remove its discovery metadata.
+For the optional pilot, configure a website AI Search instance scoped to the guide host and its published guide paths. Bind the instance as `GUIDES_SEARCH` and a per-IP rate limiter as `GUIDES_QUERY_LIMIT`. Set the build-time repository variable `PUBLIC_GUIDE_SEARCH_ORIGIN` to the exact public guide origin. Deploy the isolated read-only Worker with `pnpm --filter @sextant/guides-search run deploy`. Its path route covers the discovery endpoint on the guides hostname. Set its `GUIDE_ORIGIN` to that hostname. It checks the content site’s current publication manifest before returning indexed excerpts. New projects receive a clean content Worker configuration. Remove its route to disable the endpoint. Clear the public build origin and rebuild to remove its discovery metadata.
+
+On December 2, 2026, the public GET search returned the independent Astro/SaaS
+deployment guide and an HTTP QUERY with a plain-text body returned the D1 versus
+PostgreSQL guide. Both served Markdown with links to the published articles.
+The empty query returned 400, POST returned 405 and the sibling SaaS host
+returned 404 for the search path. The pilot indexed nine items with 28 vectors
+and zero indexing errors.
