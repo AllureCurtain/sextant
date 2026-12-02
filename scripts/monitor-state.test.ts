@@ -83,3 +83,26 @@ test("ambiguous sends reserve the rolling budget before delivery and recovery ca
   for (let i = 0; i < 3; i++) state = advanceMonitor(state, false, Date.now(), "staging", true);
   expect(state.pending).toBeNull();
 });
+
+test("async durable reservation completes before an alert can reach its provider", async () => {
+  const state = failure();
+  let release!: () => void;
+  let called = false;
+  const reservation = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const result = deliverMonitorAlert(
+    state,
+    { apiKey: "fixture", from: "fixture", to: "fixture" },
+    async () => {
+      called = true;
+      return Response.json({ id: "fixture" });
+    },
+    () => reservation,
+  );
+  await Promise.resolve();
+  expect(called).toBe(false);
+  release();
+  expect(await result).toBe(true);
+  expect(called).toBe(true);
+});

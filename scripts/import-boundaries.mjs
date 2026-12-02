@@ -26,6 +26,7 @@ const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 /** Classify physical destinations, not the spelling of an import or its extension. */
 function domain(path) {
   if (testFile(path)) return "test";
+  if (/^scripts\/monitor-(probe|state)\.mjs$/.test(path)) return "monitor-shared";
   const match = /^(apps|packages)\/([^/]+)\/src\/(.+)$/.exec(path);
   if (!match) return "tooling";
   const [, kind, name, local] = match;
@@ -33,7 +34,7 @@ function domain(path) {
     if (["deploy", "deploy-cli"].includes(name)) return "tooling";
     return publicPackages.has(name)
       ? "public-package"
-      : ["email", "content-trigger"].includes(name)
+      : ["email", "content-trigger", "monitor"].includes(name)
         ? name
         : "unknown";
   }
@@ -46,6 +47,8 @@ function domain(path) {
   return "browser";
 }
 const allowed = {
+  monitor: ["monitor", "monitor-shared"],
+  "monitor-shared": ["monitor-shared"],
   content: ["content", "public-package"],
   "public-package": ["public-package"],
   email: ["email", "public-package"],

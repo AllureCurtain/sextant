@@ -65,11 +65,11 @@ export async function deliverMonitorAlert(state, config, fetcher = fetch, persis
   else state.attempted.push({ key: pending.key, at: now });
   // Reserve the budget durably before the external call. An ambiguous send
   // counts too, even when recovery replaces its pending failure notification.
-  persist();
+  await persist();
   const label = pending.kind === "failure" ? "Failure" : "Recovery";
   const response = await fetcher("https://api.resend.com/emails", {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(10000),
     headers: {
       Authorization: `Bearer ${config.apiKey}`,
