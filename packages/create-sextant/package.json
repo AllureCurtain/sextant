@@ -1,0 +1,26 @@
+{
+  "name": "create-sextant",
+  "version": "0.1.0",
+  "description": "Create an independent Cloudflare SaaS and content site from Sextant.",
+  "type": "module",
+  "bin": {
+    "create-sextant": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AllureCurtain/sextant.git",
+    "directory": "packages/create-sextant"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

@@ -3,8 +3,9 @@
 The guided entry point exports a committed Sextant revision, applies your public
 identity, installs dependencies and migrates a disposable local D1 database.
 Local creation is the default. Git history, GitHub publication and Cloudflare
-deployment are separate explicit choices. This is a repository command, not a
-published npm generator.
+deployment are separate explicit choices. The standalone `create-sextant` launcher runs this creator from a pinned
+template checkout in a temporary directory. Pass the destination first, followed
+by creator options. Use the same launcher version to resume an interrupted run.
 
 ## Prerequisites and local creation
 

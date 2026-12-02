@@ -209,7 +209,7 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | done |
 | 122 | Verify linked production analytics handoff (#220) | preparing consented handoffs; live acceptance pending |
 | 123 | Track external listings and community launch (#236) | external pending |
-| 124 | Publish the standalone project creator (#238) | open |
+| 124 | Publish the standalone project creator (#238) | launcher implemented; registry verification pending |
 | 125 | Align public AI retrieval robots policy (#243) | done |
 | 126 | Reconcile milestone and acceptance records (#244) | done |
 

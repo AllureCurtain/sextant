@@ -101,6 +101,8 @@ Install **Node 22.23.4 or newer**, Git, and **pnpm 12.16.1** (pinned in
 [`package.json`](package.json)). If needed, install pnpm with
 `npm install --global pnpm@12.16.1`.
 
+The standalone launcher accepts a directory and the same creator flags. After its first npm release, use `pnpm create sextant my-product --yes`. The checkout workflow is available now:
+
 ```bash
 git clone https://github.com/AllureCurtain/sextant.git sextant-template
 cd sextant-template

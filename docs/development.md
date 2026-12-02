@@ -21,6 +21,10 @@ The SaaS debugger uses a free port so the Astro and SaaS servers can run togethe
 
 ## Setup
 
+The standalone launcher lives in `packages/create-sextant`. Its release version pins
+a full upstream Git revision. Run `npm pack --dry-run` in that directory before
+publishing. Validate an actual tarball from a directory outside the workspace.
+
 To start an independent product, use `pnpm project:create` after installing this
 checkout. It prompts for a destination and brand, creates local configuration and
 installs/migrates the new project. See [project creation](PROJECT-CREATION.md) for
