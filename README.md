@@ -101,14 +101,11 @@ Install **Node 22.23.4 or newer**, Git, and **pnpm 12.16.1** (pinned in
 [`package.json`](package.json)). If needed, install pnpm with
 `npm install --global pnpm@12.16.1`.
 
-The standalone launcher accepts a directory and the same creator flags. After its first npm release, use `pnpm create sextant my-product --yes`. The checkout workflow is available now:
+Run the [published creator](https://www.npmjs.com/package/create-sextant) in the directory where you keep your projects.
 
 ```bash
-git clone https://github.com/AllureCurtain/sextant.git sextant-template
-cd sextant-template
-pnpm install --frozen-lockfile
-pnpm project:create --target ../my-product --name my-product --brand "My Product" --yes
-cd ../my-product
+pnpm create sextant my-product --yes
+cd my-product
 pnpm dev:saas
 ```
 
