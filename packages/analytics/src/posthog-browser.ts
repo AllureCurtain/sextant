@@ -97,6 +97,7 @@ export function startPosthog(config: Config): GrowthController {
       ? campaignId(incoming.searchParams.get("utm_campaign"))
       : null;
   let handoff = incoming.hash.startsWith("#growth=") ? incoming.hash.slice(8) : null;
+  let redemption: ReturnType<typeof request> | undefined;
   if (handoff) history.replaceState(history.state, "", incoming.pathname + incoming.search);
   const panel = document.createElement("aside");
   panel.setAttribute("aria-label", "Analytics preferences");
@@ -172,21 +173,26 @@ export function startPosthog(config: Config): GrowthController {
     })().catch(() => {});
   }
   async function importHandoff() {
-    if (!handoff || owner || !preference.granted || config.surface !== "product") return;
-    const token = handoff;
-    handoff = null;
+    if (owner || !preference.granted || config.surface !== "product") return;
+    if (handoff) {
+      redemption = request("/api/analytics/handoff", { action: "redeem", token: handoff });
+      handoff = null;
+    }
+    if (!redemption) return;
     const revision = generation;
     try {
-      const value = await request("/api/analytics/handoff", { action: "redeem", token });
+      const value = await redemption;
       if (revision === generation && preference.granted && anonymousId(value.id)) {
         preference.id = value.id;
         preference.campaign = campaignId(value.campaign);
-        persist();
       }
     } catch {
       /* Ordinary product entry still works without linkage. */
+    } finally {
+      if (revision === generation) redemption = undefined;
     }
   }
+
   function pageview() {
     if (!ready || !preference.granted || currentPath === last) return;
     last = currentPath;
@@ -195,8 +201,10 @@ export function startPosthog(config: Config): GrowthController {
   async function choose(granted: boolean) {
     ++generation;
     prepared.clear();
+    ready = false;
     last = "";
     if (!granted) {
+      redemption = undefined;
       preference = { ...preference, granted: false, id: "", campaign: null, at: Date.now() };
       persist();
     }
@@ -218,9 +226,11 @@ export function startPosthog(config: Config): GrowthController {
         owner,
         campaign: granted ? (preference.campaign ?? incomingCampaign) : null,
       };
+      const revision = generation;
+      await importHandoff();
+      if (revision !== generation) return;
       ready = true;
       persist();
-      await importHandoff();
       message = "";
       promptOpen = false;
       if (owner && granted)
@@ -288,6 +298,7 @@ export function startPosthog(config: Config): GrowthController {
             preference = { granted: false, id: "", at: 0, owner: userId, campaign: null };
             incomingCampaign = null;
             handoff = null;
+            redemption = undefined;
           }
         }
         owner = userId;
@@ -300,9 +311,10 @@ export function startPosthog(config: Config): GrowthController {
           if (preference.granted && !preference.id) preference.id = crypto.randomUUID();
           if (!preference.granted && previous !== null) preference.id = "";
         }
+        await importHandoff();
+        if (revision !== generation) return;
         ready = true;
         persist();
-        await importHandoff();
         if (userId && preference.granted && previous === null)
           capture(
             "$identify",
@@ -320,6 +332,7 @@ export function startPosthog(config: Config): GrowthController {
   win.__sextantGrowth = { key: JSON.stringify(config), controller };
   window.addEventListener("storage", (event) => {
     if (event.key !== KEY) return;
+    redemption = undefined;
     ++generation;
     prepared.clear();
     ready = false;
