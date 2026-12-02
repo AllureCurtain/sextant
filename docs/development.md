@@ -1634,3 +1634,31 @@ confirm the intended frequency: consecutive observed executions remain hours
 apart. Do not repeatedly change cron expressions or count manual dispatch as a
 cadence repair. Retain run IDs and report the observed delivery gap separately;
 see [monitor acceptance](MONITORING-ACCEPTANCE.md).
+
+### Dedicated Cloudflare monitor
+
+`pnpm build:monitor` validates the independent Worker bundle; `pnpm deploy:monitor`
+deploys it. Copy `packages/monitor/.dev.vars.example` for local development and use
+Wrangler secrets for deployment. Set `OPS_MONITOR_URL`, `OPS_TOKEN`,
+`OPS_SYNTHETIC_EMAIL`, `OPS_SYNTHETIC_PASSWORD` for an existing isolated synthetic
+account. Set a distinct `MONITOR_CONTROL_TOKEN` of at least 32 random characters.
+Never put these credentials in public repository variables or request URLs.
+
+The Worker exposes authenticated `POST /start`, `POST /stop`, `POST /check`, and
+`GET /status`.
+Use `Authorization: Bearer <MONITOR_CONTROL_TOKEN>`. Start/stop are idempotent;
+status returns only the enabled flag, next alarm, interval and 96 safe receipts.
+Starting schedules the next 15-minute UTC boundary; it does not execute a probe.
+`POST /check` runs a read-only manual probe without advancing alert state or
+scheduled history. Durable
+Object alarms target 15-minute UTC boundaries and reserve the next alarm before
+network calls. Duplicate delivery in a slot does not count a second failure.
+Stopping disables future alarms; a probe already in progress may still finish.
+No Cron slot is consumed. The Worker shares Cloudflare's failure domain.
+
+`OPS_ALERTS_ENABLED` defaults to `false`. Only after separate operator approval,
+set it to `true` and supply `RESEND_API_KEY`, `OPS_ALERT_FROM`, `OPS_ALERT_TO`.
+The existing three-failure threshold, two-message rolling-day budget and provider
+idempotency remain in force. The reservation is awaited before a provider request.
+Disable the GitHub schedule after the new monitor has been activated; retain
+workflow dispatch for manual fallback and use its separate state deliberately.

@@ -177,3 +177,9 @@ an allowed direction.
 
 [`docs/decisions.md`](decisions.md) records design changes. [`docs/PLAN.md`](PLAN.md)
 is the original scaffold plan, not the current operating manual.
+
+`packages/monitor` is an independently deployed operational Worker. Its imports
+are restricted to its own source and `scripts/monitor-probe.mjs` /
+`monitor-state.mjs`; it probes the SaaS app over authenticated HTTPS and cannot
+import application auth, billing, content or browser code. The shared monitor
+modules also serve the manual CLI. A Durable Object owns its alarm and safe state.

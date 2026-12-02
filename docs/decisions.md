@@ -1059,3 +1059,15 @@ path in the named group and emit no exceptions in noindex mode. Other adopters
 can omit or disable the setting. Matching managed and origin groups combine under
 RFC 9309, with the longer private paths taking precedence and Allow winning equal
 root paths. Live synthetic probes remain distinct from real provider outcomes.
+
+## 2026-12-01 — Dedicated Cloudflare monitor after scheduler gaps (#217)
+
+The owner selected a separate Cloudflare Worker after observing multi-hour GitHub
+schedule gaps. Use one SQLite Durable Object alarm at a 15-minute target, without
+consuming another account Cron slot. Persist the next alarm before probing and
+claim each time slot durably to avoid duplicate counts after a retry. Retain the
+existing read-only synthetic probes, opt-in bounded alerts and a 96-entry safe
+history. This replaces the primary GitHub schedule only after activation; manual
+Actions remain available. This monitor detects application/dependency failures
+but shares Cloudflare's failure domain and cannot independently detect a platform
+outage. Alarms are not an exact-time SLA. No paid plan upgrade is required.

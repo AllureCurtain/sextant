@@ -186,7 +186,7 @@ provider recommendation outcomes remain under #194.
 | 107 | Map acquisition intent and publish sourced selection comparisons (#210) | done |
 | 108 | Improve homepage feature-label contrast (#211) | done |
 
-| 111 | Restore scheduled monitoring after account recovery (#217) | schedule resumed; cadence pending |
+| 111 | Restore scheduled monitoring after account recovery (#217) | done |
 
 Completion of #205 and #207 takes effect when their respective PRs merge. See
 `docs/PUBLIC-SEMANTICS-ACCEPTANCE.md` and `docs/BLOG-DISCOVERY-ACCEPTANCE.md`.
@@ -226,3 +226,7 @@ not meet the configured 15-minute target; see `docs/MONITORING-ACCEPTANCE.md`.
 Completion of #225 takes effect when the signup navigation repair merges. The
 controlled delayed-route regression and historical evidence boundary are in
 `docs/SIGNUP-ACCEPTANCE.md`.
+
+Completion of #217 takes effect on merge after three real Cloudflare alarm
+receipts span two 15-minute intervals. The live receipt record is in #217;
+manual checks and the initial failed deployment are retained separately.

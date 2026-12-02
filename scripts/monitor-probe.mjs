@@ -36,19 +36,30 @@ export async function probeMonitor(config, fetcher = fetch) {
     logout: "failed",
   };
   const started = performance.now();
+  const responses = {};
   let cookie;
-  const request = (path, options = {}) =>
-    fetcher(new URL(path, config.origin), {
-      ...options,
-      redirect: "error",
-      signal: AbortSignal.timeout(10000),
-      headers: {
-        Origin: config.origin,
-        "Content-Type": "application/json",
-        ...(cookie ? { Cookie: cookie } : {}),
-        ...options.headers,
-      },
-    });
+  const request = async (path, options = {}) => {
+    try {
+      const response = await fetcher(new URL(path, config.origin), {
+        ...options,
+        redirect: "manual",
+        signal: AbortSignal.timeout(10000),
+        headers: {
+          Origin: config.origin,
+          "Content-Type": "application/json",
+          ...(cookie ? { Cookie: cookie } : {}),
+          ...options.headers,
+        },
+      });
+      responses[path] = response.status;
+      if ([301, 302, 303, 307, 308].includes(response.status))
+        throw new Error("Unexpected monitor redirect");
+      return response;
+    } catch {
+      responses[path] = "transport-failed";
+      throw new Error("Monitor transport unavailable");
+    }
+  };
   try {
     const response = await request("/api/ready", {
       headers: { Authorization: `Bearer ${config.token}` },
@@ -100,6 +111,7 @@ export async function probeMonitor(config, fetcher = fetch) {
   return {
     healthy: Object.values(checks).every((value) => value === "ok"),
     checks,
+    responses,
     elapsedMs: Math.round(performance.now() - started),
   };
 }
