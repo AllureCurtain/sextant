@@ -1,6 +1,6 @@
 import { siteConfig } from "../../packages/site-config/src/index";
 import { createHmac } from "node:crypto";
-import { expect, test } from "vitest";
+import { expect, test as baseTest } from "vitest";
 import { sql } from "../integration/helpers";
 import {
   authHeaders,
@@ -14,6 +14,11 @@ import {
   signup,
 } from "./helpers";
 
+const test =
+  process.env.SEXTANT_EMAIL_REPEAT === "8"
+    ? baseTest.each(Array.from({ length: 8 }, (_, i) => i))
+    : baseTest;
+
 test("required verification blocks sessions, delivers both messages and verifies idempotently", async () => {
   const account = await signup();
   expect(cookies(account.response).includes("session_token")).toBe(false);
@@ -21,8 +26,8 @@ test("required verification blocks sessions, delivers both messages and verifies
   await mailbox(account.email, `Welcome to ${siteConfig.brand.name}`);
   const verify = new URL(link(await mailbox(account.email, "Verify your email address")));
   verify.searchParams.delete("callbackURL");
-  expect((await fetch(verify)).status).toBe(200);
-  expect((await fetch(verify)).status).toBe(200);
+  expect((await fetch(verify, { headers: authHeaders() })).status).toBe(200);
+  expect((await fetch(verify, { headers: authHeaders() })).status).toBe(200);
   expect(
     (await sql(`SELECT email_verified FROM "user" WHERE id='${account.user.id}'`))[0]
       .email_verified,
@@ -41,7 +46,7 @@ test("tampered and expired verification links cannot verify an account", async (
   verify.searchParams.delete("callbackURL");
   const token = verify.searchParams.get("token")!;
   verify.searchParams.set("token", `${token}tampered`);
-  expect((await fetch(verify)).ok).toBe(false);
+  expect((await fetch(verify, { headers: authHeaders() })).ok).toBe(false);
   const [header, payload] = token.split(".");
   const claims = JSON.parse(Buffer.from(payload, "base64url").toString());
   const expiredPayload = Buffer.from(JSON.stringify({ ...claims, exp: 1 })).toString("base64url");
@@ -50,7 +55,7 @@ test("tampered and expired verification links cannot verify an account", async (
     .update(unsigned)
     .digest("base64url");
   verify.searchParams.set("token", `${unsigned}.${signature}`);
-  expect((await fetch(verify)).ok).toBe(false);
+  expect((await fetch(verify, { headers: authHeaders() })).ok).toBe(false);
   expect(
     (await sql(`SELECT email_verified FROM "user" WHERE id='${account.user.id}'`))[0]
       .email_verified,
@@ -61,8 +66,9 @@ test("reset is one-time, rejects the old password and revokes previously issued 
   const account = await signup();
   const verify = new URL(link(await mailbox(account.email, "Verify your email address")));
   verify.searchParams.delete("callbackURL");
-  await fetch(verify);
+  await fetch(verify, { headers: authHeaders() });
   const login = await post("sign-in/email", { email: account.email, password });
+  expect(login.status).toBe(200);
   const cookie = cookies(login);
   expect(
     (
@@ -74,7 +80,9 @@ test("reset is one-time, rejects the old password and revokes previously issued 
   ).toBe(200);
   const callback = await fetch(link(await mailbox(account.email, "Reset your password")), {
     redirect: "manual",
+    headers: authHeaders(),
   });
+  expect(callback.status).toBe(302);
   const token = new URL(callback.headers.get("location")!).searchParams.get("token");
   expect((await post("reset-password", { token, newPassword: replacement })).status).toBe(200);
   expect((await post("reset-password", { token, newPassword: password })).status).toBe(400);
@@ -95,6 +103,7 @@ test("expired reset, account enumeration and foreign callback rejection", async 
     email: `absent-${crypto.randomUUID()}@example.test`,
     redirectTo: `${origin}/reset-password`,
   });
+  expect(known.status).toBe(200);
   expect(known.status).toBe(unknown.status);
   expect(await known.json()).toEqual(await unknown.json());
   const reset = new URL(link(await mailbox(account.email, "Reset your password")));
