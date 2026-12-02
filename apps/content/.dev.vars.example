@@ -31,3 +31,6 @@
 # Export INDEXNOW_KEY (32 lowercase hex characters) to pnpm indexnow:prepare content.
 # CI reads CONTENT_INDEXNOW_KEY from GitHub secrets after build. Empty disables it.
 # INDEXNOW_KEY=
+
+# Optional build-time origin for a configured public guide search instance.
+# PUBLIC_GUIDE_SEARCH_ORIGIN=

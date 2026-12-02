@@ -1071,3 +1071,7 @@ history. This replaces the primary GitHub schedule only after activation; manual
 Actions remain available. This monitor detects application/dependency failures
 but shares Cloudflare's failure domain and cannot independently detect a platform
 outage. Alarms are not an exact-time SLA. No paid plan upgrade is required.
+
+## 2026-12-02 — Host-scoped agent search pilot (#256)
+
+The parent Cloudflare zone serves other hosts. Use a website-source AI Search instance limited to the public guides hostname and paths. A small Worker owns only the search route. The static editorial app publishes discovery metadata on opt-in. Public retrieval checks the current guide inventory before returning matches.
