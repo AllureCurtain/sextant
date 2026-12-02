@@ -149,13 +149,17 @@ test("content click requires product consent and links signup to the original vi
       handoffs.push(request.postDataJSON().action);
   });
   let prepared = false;
+  const releaseRedemption = Promise.withResolvers<void>();
   await context.route(process.env.SAAS_SITE_URL! + "/api/analytics/handoff", async (route) => {
     if (route.request().postDataJSON().action === "create") {
       await new Promise((resolve) => setTimeout(resolve, 2000));
       const response = await route.fetch({ url: "http://localhost:3100/api/analytics/handoff" });
       await route.fulfill({ response });
       prepared = true;
-    } else await route.fallback();
+    } else {
+      await releaseRedemption.promise;
+      await route.fallback();
+    }
   });
   await page.goto(
     process.env.CONTENT_SITE_URL! +
@@ -172,7 +176,16 @@ test("content click requires product consent and links signup to the original vi
   expect(handoffs).toEqual(["create"]);
   expect(captured.filter((event) => event.properties.surface === "product")).toHaveLength(0);
   await page.getByRole("button", { name: "Allow analytics" }).click();
-  await expect.poll(() => handoffs).toEqual(["create", "redeem"]);
+  try {
+    await expect.poll(() => handoffs).toEqual(["create", "redeem"]);
+    // The route effect may finish its initial account read during redemption.
+    await page.evaluate(() => {
+      const { controller } = Reflect.get(window, "__sextantGrowth");
+      controller.pageview(location.href);
+    });
+  } finally {
+    releaseRedemption.resolve();
+  }
   await expect
     .poll(() =>
       captured.some(
@@ -183,6 +196,11 @@ test("content click requires product consent and links signup to the original vi
       ),
     )
     .toBe(true);
+  expect(
+    captured
+      .filter((event) => event.event === "$pageview" && event.properties.surface === "product")
+      .map((event) => event.distinct_id),
+  ).toEqual([anonymous]);
   await page.locator('a[href="/signup"]').first().click();
   await page.getByLabel("Name", { exact: true }).fill("Handoff test");
   await page
