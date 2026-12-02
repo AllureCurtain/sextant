@@ -207,7 +207,7 @@ Discovery tool setup, completed manual audits and release acceptance are recorde
 | 120 | Resolve SaaS llms body links against their public origin (#242) | done |
 
 | 121 | Diagnose signup navigation and isolate browser fixture visitors (#225) | done |
-| 122 | Verify linked production analytics handoff (#220) | preparing consented handoffs; live acceptance pending |
+| 122 | Verify linked production analytics handoff (#220) | done |
 | 123 | Track external listings and community launch (#236) | external pending |
 | 124 | Publish the standalone project creator (#238) | launcher implemented; registry verification pending |
 | 125 | Align public AI retrieval robots policy (#243) | done |
@@ -232,3 +232,4 @@ receipts span two 15-minute intervals. The live receipt record is in #217;
 manual checks and the initial failed deployment are retained separately.
 
 | 129 | Pilot hostname-scoped retrieval of published guides (#256) | public GET and QUERY verified; HTML discovery tracked in #256 |
+| 130 | Keep the first product pageview linked during redemption (#259) | done on merge |

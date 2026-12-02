@@ -116,3 +116,7 @@ Private runs: `1796126982058-d1-e2e-8f0ea4` (unchanged baseline),
 `1796127078932-d1-e2e-7e63a0` (controlled failure), and
 `1796127212035-d1-e2e-25b99e` (fixed regression). This fixture correction does not
 accept the separately tracked live PostHog linkage in #220.
+
+The product resolves an incoming guide identity before recording its first
+consented pageview. A route update during redemption retains the current path.
+If redemption fails, navigation and consented product-local measurement continue.
