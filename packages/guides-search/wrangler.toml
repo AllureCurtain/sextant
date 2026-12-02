@@ -1,0 +1,21 @@
+name = "sextant-guides-search"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "guides.sextant.785777.xyz/.well-known/search*"
+zone_name = "785777.xyz"
+
+[vars]
+GUIDE_ORIGIN = "https://guides.sextant.785777.xyz"
+
+[[ai_search]]
+binding = "GUIDES_SEARCH"
+instance_name = "sextant-public-guides"
+
+[[ratelimits]]
+name = "GUIDES_QUERY_LIMIT"
+namespace_id = "134577430493460"
+simple = { limit = 30, period = 60 }

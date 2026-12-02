@@ -183,3 +183,5 @@ are restricted to its own source and `scripts/monitor-probe.mjs` /
 `monitor-state.mjs`; it probes the SaaS app over authenticated HTTPS and cannot
 import application auth, billing, content or browser code. The shared monitor
 modules also serve the manual CLI. A Durable Object owns its alarm and safe state.
+
+The optional guide-search Worker imports only its own modules. Its route serves searchable excerpts on the configured guide host and reads the live public content manifest over HTTPS.

@@ -36,6 +36,16 @@ const links = siteConfig.navigation.content.map((link) => ({
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {!NO_INDEX && import.meta.env.PUBLIC_GUIDE_SEARCH_ORIGIN === SITE && (
+      <>
+        <meta name="agent:endpoint" content={SITE + "/.well-known/search?q={query}"} />
+        <meta name="agent:method" content="GET" />
+        <meta
+          name="agent:instructions"
+          content="Search the published guides for sourced Markdown excerpts."
+        />
+      </>
+    )}
     <link rel="canonical" href={canonicalUrl} />
     <link
       rel="alternate"
