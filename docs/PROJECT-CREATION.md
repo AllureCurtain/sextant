@@ -10,8 +10,14 @@ by creator options. Use the same launcher version to resume an interrupted run.
 ## Prerequisites and local creation
 
 Install Node 22.23.4 or newer, Git and the pnpm version pinned in `package.json`
-(currently 12.16.1). Install the template checkout's dependencies first. No cloud
-account, payment key or email provider is required for local creation.
+(currently 12.16.1). Run the published creator from the parent directory of your new project.
+Local creation works without a cloud account, payment key or email provider.
+
+```bash
+pnpm create sextant my-product --yes
+```
+
+To work from a contributor checkout, install its dependencies and run the creator locally.
 
 ```bash
 git clone https://github.com/AllureCurtain/sextant.git sextant-template
