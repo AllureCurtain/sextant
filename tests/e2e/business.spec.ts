@@ -1,5 +1,6 @@
 import { siteConfig, type AppSection } from "../../packages/site-config/src/index";
 import { expect, test, type Page, type Response } from "@playwright/test";
+import { waitForSignupForm } from "./helpers/signup-navigation";
 import { sql } from "../integration/helpers";
 
 test.beforeEach(async ({ context }) => {
@@ -41,10 +42,7 @@ async function signup(page: Page) {
       await page.goto(process.env.SAAS_SITE_URL ?? "http://localhost:3100");
     }
     await page.locator('a[href="/signup"]').first().click();
-    await page.waitForURL(
-      new URL("/signup", process.env.SAAS_SITE_URL ?? "http://localhost:3100").href,
-    );
-    await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeEnabled();
+    await waitForSignupForm(page);
     await page.getByLabel("Name", { exact: true }).fill("Browser Acceptance");
     await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");

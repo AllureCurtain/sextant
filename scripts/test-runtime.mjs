@@ -341,6 +341,9 @@ try {
             "exec",
             "playwright",
             "test",
+            ...(process.argv.includes("--signup-navigation")
+              ? ["tests/e2e/signup-navigation.spec.ts", "--workers", "1"]
+              : []),
             ...(process.argv.includes("--business-auth")
               ? [
                   "tests/e2e/business.spec.ts",
