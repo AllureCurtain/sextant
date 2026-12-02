@@ -34,7 +34,7 @@ function domain(path) {
     if (["deploy", "deploy-cli"].includes(name)) return "tooling";
     return publicPackages.has(name)
       ? "public-package"
-      : ["email", "content-trigger", "monitor"].includes(name)
+      : ["email", "content-trigger", "monitor", "guides-search"].includes(name)
         ? name
         : "unknown";
   }
@@ -48,6 +48,7 @@ function domain(path) {
 }
 const allowed = {
   monitor: ["monitor", "monitor-shared"],
+  "guides-search": ["guides-search"],
   "monitor-shared": ["monitor-shared"],
   content: ["content", "public-package"],
   "public-package": ["public-package"],

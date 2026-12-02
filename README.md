@@ -235,3 +235,5 @@ in `docs/development.md`. Alert delivery remains explicitly opt-in.
 Consented content visitors prepare a short-lived, encrypted analytics handoff for
 published product-entry links. Clicking keeps the existing 1.5-second navigation
 budget; product-side consent is still required before the identity is redeemed.
+
+The optional guides search endpoint returns sourced Markdown from published articles on its configured hostname. See [development](docs/development.md#public-guide-search).
