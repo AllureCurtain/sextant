@@ -1,0 +1,11 @@
+# Use a distinct random control secret of at least 32 characters.
+MONITOR_CONTROL_TOKEN=
+OPS_MONITOR_URL=https://your-staging-saas.workers.dev
+OPS_TOKEN=
+OPS_SYNTHETIC_EMAIL=
+OPS_SYNTHETIC_PASSWORD=
+OPS_ALERTS_ENABLED=false
+# Optional alerts require separate explicit operator authorization.
+RESEND_API_KEY=
+OPS_ALERT_FROM=
+OPS_ALERT_TO=
