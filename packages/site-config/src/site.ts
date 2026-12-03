@@ -5,7 +5,7 @@ export const siteConfig = defineSiteConfig({
   homepage: "template",
   brand: {
     name: "Sextant",
-    tagline: "Open-source SaaS and content template for Cloudflare",
+    tagline: "Open-source Cloudflare SaaS & Astro content starter",
     logoLight: null,
     logoDark: null,
   },
@@ -13,9 +13,9 @@ export const siteConfig = defineSiteConfig({
   seo: {
     allowAiRetrieval: true,
     saasDescription:
-      "MIT-licensed Cloudflare SaaS template with independent TanStack Start and Astro apps, D1 or PostgreSQL, and optional Ghost, PostHog and Chatwoot.",
+      "MIT-licensed open-source TanStack Start + Hono SaaS starter for Cloudflare Workers with Better Auth, Stripe, Workers AI, D1 or PostgreSQL, and an independent Astro SEO/GEO site.",
     contentDescription:
-      "Compare Cloudflare SaaS starters, choose D1 or PostgreSQL, deploy Astro and TanStack Start independently, and configure optional publishing and search discovery.",
+      "Compare Cloudflare SaaS starters, choose D1 or PostgreSQL, deploy TanStack Start and Astro independently on Workers, and set up optional Ghost publishing and search discovery.",
     saasImage: "/og-image.png",
     contentImage: "/og-image.png",
     saasIcon: null,

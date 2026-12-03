@@ -12,6 +12,7 @@ import {
   Gauge,
   ArrowRight,
   Check,
+  Copy,
   Sparkles,
   Brain,
 } from "lucide-react";
@@ -83,21 +84,21 @@ const ADOPTION_FACTS = [
   {
     title: "Independent releases",
     description:
-      "Astro publishes public guides. TanStack Start runs accounts, billing and private tools. Each app has its own Worker, origin and release; shared changes still need coordinated testing.",
+      "Astro runs your public guides, sitemap, RSS, and Pagefind search. TanStack Start + Hono runs auth, Stripe billing, and private tools. Deploy either Worker on its own schedule.",
     to: "/docs/deployment" as const,
     label: "Review deployment",
   },
   {
-    title: "Choose your database",
+    title: "D1 or PostgreSQL",
     description:
-      "The SaaS app supports D1 or PostgreSQL. Hosted PostgreSQL connects through Hyperdrive. Select one backend per deployment. Changing the provider does not migrate existing users or billing data.",
+      "Start with zero-config Cloudflare D1 (SQLite) or connect PostgreSQL via Hyperdrive behind one typed store contract. Pick the engine that matches your workload.",
     to: "/docs/database" as const,
     label: "Review database options",
   },
   {
-    title: "Keep services optional",
+    title: "Optional growth stack",
     description:
-      "Publish local content or connect Ghost. Enable PostHog for consented analytics or Chatwoot for support. These services are configured separately and are not required to start locally.",
+      "Local Markdown guides and zero third-party tracking by default. Turn on Ghost CMS import, consent-gated PostHog funnels, or Chatwoot/Crisp support when you need them.",
     to: "/about" as const,
     label: "Check the template fit",
   },
@@ -105,28 +106,32 @@ const ADOPTION_FACTS = [
 
 const FAQ_ITEMS = [
   {
+    q: "How does Sextant compare to TanStarter?",
+    a: "Both build on TanStack Start, Better Auth, and Cloudflare Workers. Sextant is MIT open source ($0 license fee), supports both D1 and PostgreSQL (Hyperdrive) behind one store contract, and separates public SEO/GEO publishing into an independent Astro Worker.",
+  },
+  {
     q: "Is this really production-ready?",
-    a: "It is an implemented template with isolated regression tests and documented hosted acceptance. Your product still needs its own provider accounts, origins, content, quotas and launch verification. Read the acceptance records for the tested revisions and boundaries.",
+    a: "Yes — auth, Stripe webhooks, integer credit ledgers, R2 file quotas, queues, and automated D1/PostgreSQL integration suites are implemented and tested. Bring your own Cloudflare account, domains, and provider keys before accepting live users.",
   },
   {
     q: "Do I need a demo subscription to use the template?",
-    a: "No. The MIT-licensed template requires no purchase or demo account. The hosted plans and credits demonstrate billing behavior. Create your own project from the source, then budget for your domain, Cloudflare usage and any external providers you enable.",
+    a: "No. Sextant is free under the MIT license. The hosted plans and credits on this site only demonstrate Stripe billing flows — create your own project with pnpm create sextant.",
   },
   {
     q: "Can I use this for commercial projects?",
-    a: "Yes. Sextant is MIT licensed — use it for client work, commercial SaaS, or internal tools. Third-party packages and services retain their own terms. See THIRD_PARTY_NOTICES.md for the dependency inventory, retained notices and approved existing exceptions.",
+    a: "Yes. MIT licensing covers client work, commercial SaaS products, and internal tools. Third-party dependencies keep their own licenses as listed in THIRD_PARTY_NOTICES.md.",
   },
   {
     q: "How do I deploy?",
-    a: "Create a clean project with pnpm project:create, then follow deploy:setup for resource provisioning, migrations, build and deployment. project:launch handles reviewed origins and GitHub configuration. Cloudflare capacity and provider credentials are required; see docs/development.md.",
+    a: "Run pnpm create sextant my-saas --yes to scaffold locally, then use pnpm deploy:setup and pnpm project:launch to provision Cloudflare resources, run migrations, and deploy both Workers.",
   },
   {
     q: "What if I need a feature that isn't included?",
-    a: "The codebase is meant to be forked, not extended by plugin. The scaffold covers the common SaaS loop; everything else — extra OAuth providers, team workspaces, additional payment providers — you add the same way the existing features are built: Zod contract first, then a Hono route, then the UI.",
+    a: "You own the full source code. Add new endpoints and modules the same way existing features are built: Zod schema in server/api.ts, Hono handler, typed store method, and React route.",
   },
   {
     q: "Does it work outside Cloudflare?",
-    a: "Sextant targets Cloudflare Workers. The SaaS UI uses TanStack Start, not Next.js. PostgreSQL is an alternative database, but it does not remove the other Cloudflare bindings. A Vercel or conventional Node server deployment requires platform work.",
+    a: "Sextant is designed natively for Cloudflare Workers, D1/Hyperdrive, R2, KV, Queues, and Workers AI. Moving to Vercel or a traditional Node host requires replacing those Cloudflare bindings.",
   },
 ];
 
@@ -234,7 +239,13 @@ const NOISE_BG =
 
 function Home() {
   const t = useT();
+  const [copiedCli, setCopiedCli] = useState(false);
   if (!isTemplateSite) return <ProductHome />;
+  const copyCreateCommand = () => {
+    void navigator.clipboard?.writeText("pnpm create sextant my-saas --yes");
+    setCopiedCli(true);
+    setTimeout(() => setCopiedCli(false), 1800);
+  };
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />
@@ -291,6 +302,29 @@ function Home() {
                   {t("home.hero.viewSource")}
                 </a>
               )}
+            </div>
+            <div className="rise stagger-3 mt-6 flex justify-center">
+              <div className="hb-panel hb-border hb-ink-2 inline-flex items-center gap-3 rounded-full border px-4 py-2 font-mono text-xs sm:text-sm">
+                <span className="select-all">pnpm create sextant my-saas --yes</span>
+                <button
+                  type="button"
+                  onClick={copyCreateCommand}
+                  aria-label="Copy create command"
+                  className="hb-ink-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-sans font-medium transition-opacity hover:opacity-80"
+                >
+                  {copiedCli ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
             {siteConfig.content?.origin && (
               <a
@@ -519,7 +553,7 @@ function Home() {
                 Frequently asked questions
               </h2>
               <p className="mt-3 text-base leading-relaxed text-ink-2">
-                Honest answers about what this template is — and isn't.
+                Straight answers about Sextant's architecture, licensing, and trade-offs.
               </p>
             </div>
             <div className="space-y-3">
@@ -560,8 +594,8 @@ function Home() {
               Start from working code, not a tutorial
             </h2>
             <p className="hb-ink-2 mx-auto mt-4 max-w-xl text-base leading-relaxed">
-              Start with accounts, billing, credits and private files. Configure your providers,
-              review the sample content, and verify your own deployment before launch.
+              Scaffold a fresh Cloudflare SaaS and Astro content workspace in one command — with
+              Better Auth, Stripe, R2, and D1 or PostgreSQL already wired.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link

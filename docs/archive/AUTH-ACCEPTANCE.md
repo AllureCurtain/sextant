@@ -109,7 +109,7 @@ repeat login without another signup grant were observed. See the
 [Google acceptance ledger](GOOGLE-ACCEPTANCE.md) for configuration and sanitized
 request references. This client remains External / Testing; production and
 PostgreSQL staging Google sign-in were not enabled by this run.
-See [hosted OAuth diagnostics](OAUTH-TROUBLESHOOTING.md) for safe support
+See [hosted OAuth diagnostics](../OAUTH-TROUBLESHOOTING.md) for safe support
 references, stage records and the filtered log command.
 
 `pnpm test:auth:google` uses Google's profile mapping with local authorization,

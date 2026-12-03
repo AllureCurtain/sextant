@@ -147,7 +147,7 @@ traffic from mentions, or infer causal improvement from one favorable response.
 
 ## Project evidence
 
-See the [dated acceptance record](DISCOVERY-ACCEPTANCE.md) for real deployment
+See the [dated acceptance record](archive/DISCOVERY-ACCEPTANCE.md) for real deployment
 checks, BeatGEO setup, manual answer samples and remaining provider steps.
 
 ## Official references

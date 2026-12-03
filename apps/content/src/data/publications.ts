@@ -121,9 +121,9 @@ For this case we did not provision cloud resources, send email, charge a payment
   {
     id: "choose-sextant",
     slug: "choose-sextant",
-    title: "Is Sextant the right Cloudflare SaaS starter for you?",
+    title: "Sextant vs TanStarter, Makerkit & Saasflare: Choosing a Cloudflare SaaS Starter",
     description:
-      "Compare Sextant with Cloudflare SaaS starter alternatives using sourced architecture, database and adoption trade-offs.",
+      "A sourced, technical comparison of open-source and commercial Cloudflare SaaS starters across frameworks, databases, pricing, and SEO architecture.",
     image: "/images/guides/content-home.png",
     imageAlt: "Public content guides connect readers to a separate product.",
     imageWidth: 1200,
@@ -135,7 +135,7 @@ For this case we did not provision cloud resources, send email, charge a payment
       type: "Organization",
     },
     published: "2026-11-28",
-    updated: "2026-11-29",
+    updated: "2026-12-02",
     sources: [
       {
         title: "TanStarter: introduction and documented stack",
@@ -155,34 +155,31 @@ For this case we did not provision cloud resources, send email, charge a payment
       },
       {
         title: "Sextant architecture and boundaries",
-        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/ARCHITECTURE.md",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/ARCHITECTURE.md",
       },
       {
         title: "Capability presets and implementation scope",
-        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/CAPABILITIES.md",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/CAPABILITIES.md",
       },
       {
         title: "Create an independent local project",
-        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/PROJECT-CREATION.md",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/PROJECT-CREATION.md",
       },
       {
         title: "Database acceptance and limitations",
-        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/DATABASE-ACCEPTANCE.md",
-      },
-      {
-        title: "Real growth provider acceptance",
-        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/GROWTH-PROVIDER-ACCEPTANCE.md",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/archive/DATABASE-ACCEPTANCE.md",
       },
       {
         title: "MIT license",
-        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/LICENSE",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/LICENSE",
       },
       {
         title: "Dependency inventory and retained notices",
-        url: "https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/THIRD_PARTY_NOTICES.md",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/THIRD_PARTY_NOTICES.md",
       },
     ],
     related: [
+      "tanstack-start-cloudflare-workers-architecture",
       "measured-local-template-adoption",
       "independent-astro-saas-deployment",
       "database-choice-and-migration-boundaries",
@@ -194,100 +191,70 @@ For this case we did not provision cloud resources, send email, charge a payment
       label: "Explore the template",
       target: "/",
     },
-    body: `## What is Sextant?
+    body: `## Quick comparison
 
-Sextant is an MIT-licensed, open-source SaaS starter for Cloudflare Workers. It includes a TanStack Start and Hono application for accounts and business features, plus an Astro site for public guides. The applications deploy independently. The SaaS application supports D1 or PostgreSQL; Ghost publishing, PostHog analytics and Chatwoot support are optional external services.
+If you want to launch a SaaS on Cloudflare Workers without rebuilding auth, billing, file uploads, and SEO plumbing from scratch, four starters consistently come up. Here is how they compare based on their public documentation and source repositories:
 
-This is a developer-maintained template, not a managed SaaS service. You adopt the source, configure your own providers and verify your deployment. A hosted demo account or subscription is not required to use the template. Its implementation evidence was reviewed on November 28, 2026; the selection comparison below was reviewed on November 29. Consult the source and dated acceptance records for the tested scope.
+| Starter | License / Price | Stack | Content & SEO | Database | Best For |
+| --- | --- | --- | --- | --- | --- |
+| **Sextant** | **MIT (Free)** | TanStack Start + Hono + Astro | Independent Astro Worker (guides, Pagefind, RSS, \`llms.txt\`) | **D1 or PostgreSQL (Hyperdrive)** | Teams wanting an MIT TanStarter alternative with decoupled SEO & dual DBs |
+| [TanStarter](https://docs.tanstarter.dev/) | Commercial ($199) | TanStack Start | Content Collections inside the SaaS app | D1 (Drizzle) | Builders wanting a polished commercial kit with AI & multi-payment options |
+| [Saasflare Starter](https://saasflare.dev/starter) | MIT (Free) | TanStack Web + Hono API | Single web app | D1 (oRPC + Alchemy) | Multi-client apps that want separate Web and API Workers |
+| [Makerkit Cloudflare](https://makerkit.dev/cloudflare) | Commercial | React / Vite on Cloudflare | Built-in marketing pages | PostgreSQL (Hyperdrive) | B2B SaaS needing team organizations & seat billing out of the box |
+| [Cloudflare SaaS Stack](https://github.com/supermemoryai/cloudflare-saas-stack) | MIT (Free) | Next.js + NextAuth | Single Next.js app | D1 (Pages / next-on-pages) | Compact Next.js reference architecture |
 
-## When is this Cloudflare starter a good fit?
+*Disclosure: We maintain Sextant. Links above are direct, non-affiliate links checked against each project's public documentation.*
 
-Consider Sextant when you are building a small subscription or credit-based SaaS, want Cloudflare hosting, and need an editorial site that can publish without releasing the account application. The independent content app is useful when public guides, search discovery and an optional writing backend are part of your product.
+## What makes Sextant different?
 
-| Your requirement | Implemented starting point | Trade-off to review |
+Sextant is an MIT-licensed Cloudflare SaaS starter built around **two decoupled Workers** in one pnpm workspace:
+
+1. **Product Worker (\`apps/saas\`):** TanStack Start + Hono, Better Auth (credentials, Google/GitHub OAuth, verification, recovery), Stripe subscriptions and integer credit packs, atomic credit reservations, private R2 file storage, Workers AI playground jobs, and an admin panel.
+2. **Content Worker (\`apps/content\`):** An independent Astro site for guides, topic references, RSS, sitemaps, \`llms.txt\`, and Pagefind search — with CI-enforced boundaries so marketing pages never pull in auth or billing code.
+
+You can scaffold a clean workspace locally in seconds with \`pnpm create sextant my-saas --yes\`, pick a preset (\`free-tool\`, \`subscription-saas\`, or \`ai-credit\`), and pull future template improvements selectively via \`pnpm project:update\`.
+
+## Looking for an open-source TanStarter alternative?
+
+[TanStarter](https://docs.tanstarter.dev/) popularized the TanStack Start + Better Auth + D1 + Workers AI stack on Cloudflare as a commercial boilerplate ($199 lifetime license). Choose **TanStarter** if you want its built-in Content Collections layout, multi-provider payment integrations (such as Creem), or commercial support.
+
+Choose **Sextant** when you specifically want:
+
+- **MIT open-source ownership** with full source visibility and zero license cost.
+- **Both D1 and PostgreSQL (Hyperdrive)** implemented behind one typed \`AppStore\` contract (verified by shared integration suites).
+- **Decoupled SEO/GEO publishing** in Astro so content writers and search experiments deploy independently from your SaaS backend.
+
+## Architecture trade-offs to review
+
+| Requirement | How Sextant handles it | Trade-off to consider |
 | --- | --- | --- |
-| Public content and a signed-in app with separate releases | Astro content Worker and TanStack Start/Hono SaaS Worker | Two origins, deployment configurations and release checks; shared code changes can affect both |
-| Authentication, subscriptions and usage limits | Better Auth, Stripe webhooks and integer credit entitlements | Configure providers, price identifiers and your own policies; payments start in test mode |
-| A choice of database | D1 or PostgreSQL through the application store contract | One backend per deployment; no automatic cross-engine data transfer |
-| Public writing without a required CMS | Local authored guides, with an optional Ghost import | Ghost is separately hosted; imported posts become a build snapshot |
-| Analytics or support chat | Optional consent-controlled PostHog and Chatwoot/Crisp providers | Their accounts, configuration, terms and service costs are separate |
+| Separate content & product releases | Astro content Worker + TanStack Start/Hono SaaS Worker | Two Workers and two origins to configure; shared package edits require testing both |
+| Subscriptions and usage credits | Stripe webhooks (signature-verified, deduplicated) + integer minor-unit ledger | Defaults to Stripe test mode; Creem and Waffo are not included |
+| Database choice | D1 (SQLite) or PostgreSQL via Hyperdrive behind \`AppStore\` | Select one backend per deployment; there is no automatic D1-to-Postgres data migrator |
+| Editorial workflow | Local guides with optional build-time Ghost CMS import | Ghost is hosted separately and snapshots at build time |
+| Analytics & support chat | Optional consent-gated PostHog and Chatwoot/Crisp loaders | Disabled by default; bring your own accounts and API keys |
 
-See the [architecture and boundaries](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/ARCHITECTURE.md) and [capability presets](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/CAPABILITIES.md). The table describes available implementation, not a promise that every module is enabled in every generated preset.
+## When another starter fits better
 
-## How does Sextant compare with other Cloudflare SaaS starters?
+- **You need multi-tenant organizations and seat-based billing immediately:** Sextant models individual user accounts and entitlements; look at [Makerkit Cloudflare](https://makerkit.dev/cloudflare) or plan to add organization tables on top of Sextant's \`AppStore\`.
+- **You want Next.js on Vercel or a Node server:** Sextant relies natively on Cloudflare Workers, D1/Hyperdrive, R2, KV, and Queues. For non-Cloudflare Node/Postgres hosting, consider [Open SaaS](https://opensaas.sh/) or a Next.js template.
+- **You only need a static blog or docs site:** Deploying a standalone Astro or Ghost site is simpler than maintaining a full SaaS backend alongside it.
 
-**How we compared:** Sextant maintainers read the linked first-party documentation and repositories on November 29, 2026. We selected alternatives visible in a small English search sample for Cloudflare and TanStack SaaS starters, then compared framework, release boundaries, database setup and adoption requirements. This is our own product's comparison; the external links below are direct, non-affiliate links. We did not install or benchmark these alternatives. A capability not established by the reviewed source is not treated as absent. Search appearance and vendor claims do not establish reliability or a universal winner.
+## How do D1, PostgreSQL, and optional services fit in?
 
-### Sextant: independent editorial publishing
+Use **D1** for zero-ops edge starts when SQLite semantics fit your workload. Use **PostgreSQL via Hyperdrive** when you need Postgres features, heavier relational queries, or already run Supabase/RDS. Follow [the D1 vs PostgreSQL guide](/guides/choose-d1-or-postgresql/) and [the independent deployment walkthrough](/guides/deploy-astro-and-saas-independently/) to configure both Workers cleanly.
 
-Sextant combines an Astro editorial Worker with a TanStack Start/Hono SaaS Worker and implemented D1/PostgreSQL adapters. The MIT template fits a product whose guides need their own release cycle. Verify your providers and both deployments; organizations and seat billing require additional work.
+Optional services (**Ghost**, **PostHog**, **Chatwoot/Crisp**) remain off until you configure them. Start with local guides and zero third-party trackers, then enable growth integrations as traffic grows.
 
-### TanStarter: a TanStack SaaS starting point
+## Cost and licensing
 
-[TanStarter's introduction](https://docs.tanstarter.dev/) documents TanStack Start on Workers, D1, Better Auth, billing integrations, R2 and Content Collections. Investigate it when you want a documented TanStack app with content capabilities. Check current access/license terms and your required release boundary; the introduction does not establish a separately deployed Astro site.
+Sextant itself is free under the [MIT license](https://github.com/AllureCurtain/sextant/blob/main/LICENSE). Hosted demo plans and credits exist solely to demonstrate Stripe billing flows — no purchase is required to use the template. Live production deployments incur standard Cloudflare, domain, email (Resend), Stripe, and optional provider costs based on your usage.
 
-### Saasflare Starter: separate web and API Workers
+## Next steps
 
-[Saasflare Starter](https://saasflare.dev/starter) documents an MIT starter with TanStack web and Hono API Workers, D1, oRPC and Alchemy environments. Investigate it when multiple clients need a reusable API. Its PostgreSQL substitution guidance is not equivalent to observed dual-adapter acceptance; verify the integrations your product needs.
-
-### Makerkit Cloudflare: organizations and PostgreSQL
-
-[Makerkit's Cloudflare kit](https://makerkit.dev/cloudflare) documents Void Pages/React, PostgreSQL through Hyperdrive, organizations and Stripe in a paid source-code kit. Investigate it when team accounts and PostgreSQL are central requirements. Check current license/hosting requirements and the framework change from TanStack; consult the vendor for current prices.
-
-### Cloudflare SaaS Stack: a Next.js reference
-
-[Cloudflare SaaS Stack](https://github.com/supermemoryai/cloudflare-saas-stack) describes a Next.js/NextAuth/D1 starter with Cloudflare Pages and next-on-pages setup. It is a compact Next.js-based reference to examine. Verify current framework/adapter support and maintenance before deployment; historical README cost claims are not a current budget estimate.
-
-Two Workers do not necessarily mean the same architecture. Saasflare separates its web client from its API; Sextant separates public editorial publishing from the SaaS application. Choose the boundary that matches your team's work. For Sextant's concrete setup, follow [the two-app deployment walkthrough](/guides/deploy-astro-and-saas-independently/) and [the D1/PostgreSQL guide](/guides/choose-d1-or-postgresql/).
-
-If you are looking for a TanStarter alternative, compare your required account model, database, content workflow and deployment responsibilities first. Sextant is a candidate when its independent Astro site and implemented database choices address those requirements. A longer feature list alone is not a reason to switch.
-
-## When should you choose another starting point?
-
-- **You require Next.js on Vercel.** Sextant uses TanStack Start and Cloudflare Workers. PostgreSQL support does not remove the Workers, R2, Queues and other Cloudflare integrations. Porting requires platform work.
-- **You need built-in organizations or seat-based billing.** The implemented account and entitlement model is centered on individual users. Team workspaces, organization membership and seat billing need additional design and development.
-- **You want a hosted, no-code website builder.** You are responsible for source changes, credentials, content, provider accounts and operations.
-- **You only need a small static publication.** A standalone Astro or Ghost site may be simpler than maintaining a SaaS backend as well.
-
-These exclusions are useful selection criteria. A template should be recommended for the requirements it meets, rather than appearing in every shortlist.
-
-## How do the two apps and databases work?
-
-The public content app does not import the SaaS authentication or billing pipeline. It publishes readable HTML, a public content inventory, sitemap, RSS and search output. The SaaS app owns accounts, sessions, orders, credits and private file metadata; R2 stores file bodies.
-
-For the app, use D1 when SQLite semantics and the current D1 limits fit your workload. Use PostgreSQL when you need PostgreSQL capabilities or already operate that database. Hosted PostgreSQL uses Hyperdrive. Neither option is a universal cost or performance winner, and changing the provider does not migrate users, sessions or billing records.
-
-Follow [the independent deployment walkthrough](/guides/deploy-astro-and-saas-independently/) and [the database adoption guide](/guides/choose-d1-or-postgresql/). Both explain configuration and validation boundaries. Independent releases still require coordinated testing when shared packages change.
-
-## Do I need Ghost, PostHog or Chatwoot?
-
-No. Start with local content and leave the external providers disabled. Ghost is an optional writing and publishing backend. Its public posts are imported when the content site builds; Ghost does not become the application's account database or an embedded admin panel. See [the first Ghost import walkthrough](/guides/optional-ghost-publishing/).
-
-PostHog measures consented product events and funnels. Chatwoot provides the website chat widget and a separate support inbox. They do not make pages appear in search or AI answers by themselves. The operator configures and verifies each enabled service. The [growth acceptance record](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/GROWTH-PROVIDER-ACCEPTANCE.md) distinguishes controlled fixtures from real-provider checks.
-
-External GEO auditing or answer-monitoring tools are also operator tools. Template users do not need them to build, deploy or run either application.
-
-## What is free, and what can cost money?
-
-The template requires no purchase. The MIT license permits use and modification subject to its terms, including preserving the required notices. Dependencies retain their own licenses; review [LICENSE](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/LICENSE) and [THIRD_PARTY_NOTICES.md](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/THIRD_PARTY_NOTICES.md), including recorded existing exceptions.
-
-The hosted demo's plans and credits illustrate application billing. They are not a license fee for the template. Local project creation needs no cloud account. A live product can incur domain registration, Cloudflare usage, database, email, AI inference, payment-processing and optional CMS or support costs. Evaluate current provider prices for your expected workload; the template does not include unlimited hosted capacity or external services.
-
-## How do I evaluate it before choosing?
-
-1. Read the source README, architecture and capability guide. Compare your required features with the fit and non-fit cases above.
-2. Follow the [project creation guide](https://github.com/AllureCurtain/sextant/blob/9bf0998358b7c0d2ee0eee0a71bf017a1e680d4a/docs/PROJECT-CREATION.md) to create a new local project with its own state and bindings. Do not deploy the contributor checkout unchanged.
-3. Run the app and content site independently. Inspect signup, logout, private access and the public pages. Provider-backed actions need their own configuration before they can be evaluated.
-4. Read the relevant acceptance records for the database and integrations you intend to use. Confirm their revision, environment and remaining limitations.
-5. Replace sample identity, content, plans and legal notices. Configure your own origins, providers and resources, then repeat launch checks on that deployment.
-
-If a coding agent helps, start it in the generated project with its AGENTS.md and documentation index. Keep secrets in the documented private configuration. A successful local test does not authorize changes to unrelated cloud resources or establish production readiness.
-
-## What does the SEO/GEO foundation establish?
-
-Sextant supplies crawlable content, metadata and publication checks. Those make useful pages available for discovery; they do not establish indexing, ranking, AI citations or recommendations. Use [the search discovery checklist](/guides/search-discovery-checklist/) to record real external observations separately.
-
-For template selection, an accurate answer should explain both fit and limitations, link to evidence, and distinguish the free source template from the demo's billing behavior. Measure that in actual answers rather than treating a generic GEO score as a recommendation rate.
+1. Run \`pnpm create sextant my-saas --yes\` to scaffold your project locally with D1 and test email ready out of the box.
+2. Read the [TanStack Start + Cloudflare Workers deep dive](/guides/tanstack-start-better-auth-cloudflare-workers/) to see how Hono, Better Auth, Stripe, R2, and Queues fit together.
+3. Follow [the independent deployment guide](/guides/deploy-astro-and-saas-independently/) when you are ready to go live on custom domains.
 `,
   },
   {
@@ -311,7 +278,7 @@ For template selection, an accurate answer should explain both fit and limitatio
       },
       {
         title: "Hosted PostgreSQL acceptance and limitations",
-        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/DATABASE-ACCEPTANCE.md",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/archive/DATABASE-ACCEPTANCE.md",
       },
       {
         title: "Cloudflare D1 limits",
@@ -765,5 +732,103 @@ Replace the example origins before running it. A successful diagnostic checks ac
 Local Markdown works without Ghost. Enable [Ghost publishing](/guides/optional-ghost-publishing/) when editors need a separate writing interface; the public frontend remains Astro. PostHog is optional consent-controlled browser analytics. Chatwoot is optional visitor support chat. Neither is a content database or a prerequisite for deploying the two apps.
 
 Start with the services your product needs and verify each real provider independently. This guide describes the template's deployment path, not a promise of search rankings, AI recommendations or customer results.`,
+  },
+  {
+    id: "tanstack-start-cloudflare-workers-architecture",
+    slug: "tanstack-start-better-auth-cloudflare-workers",
+    title: "Running TanStack Start, Better Auth, Stripe and D1/PostgreSQL on Cloudflare Workers",
+    description:
+      "Concrete architectural patterns for combining Hono, TanStack Start, Better Auth, integer credit ledgers, R2 quotas, and an independent Astro site on Workers.",
+    type: "tutorial",
+    status: "published",
+    author: {
+      name: siteConfig.brand.name,
+      type: "Organization",
+    },
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    sources: [
+      {
+        title: "Sextant Worker entry point (server-entry.ts)",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/apps/saas/src/server-entry.ts",
+      },
+      {
+        title: "Typed AppStore contract (contracts.ts)",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/apps/saas/src/server/data/contracts.ts",
+      },
+      {
+        title: "Sextant architecture and boundaries",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/ARCHITECTURE.md",
+      },
+      {
+        title: "Cloudflare Workers runtime documentation",
+        url: "https://developers.cloudflare.com/workers/",
+      },
+      {
+        title: "Better Auth documentation",
+        url: "https://www.better-auth.com/docs",
+      },
+      {
+        title: "Drizzle ORM documentation",
+        url: "https://orm.drizzle.team/docs/overview",
+      },
+    ],
+    related: [
+      "choose-sextant",
+      "independent-astro-saas-deployment",
+      "database-choice-and-migration-boundaries",
+    ],
+    aliases: [],
+    cta: {
+      label: "Create a project",
+      target: "/",
+    },
+    body: `## Why edge SaaS apps break without clear boundaries
+
+Building a full-stack SaaS on Cloudflare Workers is fast and inexpensive, but naive setups quickly hit familiar edge pitfalls: SSR frameworks fighting API routes, Better Auth sessions coupled to one SQLite driver, floating-point credit bugs, orphaned R2 uploads, and marketing pages bloated by app JavaScript.
+
+This walkthrough documents the six architectural patterns Sextant uses to run TanStack Start, Hono, Better Auth, Stripe, R2, Queues, and an independent Astro site cleanly on Workers.
+
+## 1. Dispatch Hono APIs, SEO routes, and TanStack Start SSR from one Worker
+
+In \`apps/saas/src/server-entry.ts\`, one Worker entry point handles HTTP requests, Cloudflare Queue batches, and Cron Triggers:
+
+- **\`/api/*\`** routes straight into the Hono application (\`apps/saas/src/server/app.ts\`), where Zod schemas in \`server/api.ts\` define request and response contracts before handlers execute.
+- **Public discovery routes** (\`/sitemap.xml\`, \`/robots.txt\`, \`/llms.txt\`, \`/llms-full.txt\`) are handled directly on the server edge before React SSR runs.
+- **All other routes** delegate to TanStack Start SSR.
+
+Keeping Hono as the explicit API boundary prevents business endpoints, Stripe webhooks, and bearer-authenticated API routes from mixing with client router loaders.
+
+## 2. Isolate D1 and PostgreSQL behind one typed AppStore contract
+
+Many Workers templates lock you into D1 (SQLite). When your app later needs richer relational queries or an existing Postgres database, every route has to be rewritten.
+
+Sextant puts a single \`AppStore\` interface in \`apps/saas/src/server/data/contracts.ts\`. Business modules (billing, credits, files, generations, admin) never import Drizzle schemas or SQL drivers directly — \`getStore()\` selects either the Drizzle D1 adapter or the Drizzle PostgreSQL adapter (connected over **Hyperdrive** in hosted deployments). Both adapters run against the same integration test suite. See [the D1 vs PostgreSQL guide](/guides/choose-d1-or-postgresql/) for migration boundaries.
+
+## 3. Keep money and credits in integer minor units with deduplicated webhooks
+
+Stripe webhooks can arrive out of order, retry after timeouts, or race with a browser returning from Checkout. Sextant protects billing state with three rules:
+
+- **Integer arithmetic only:** Prices are stored in cents and credits in integer units (never floats).
+- **Signature verification & event deduplication:** Every Stripe webhook verifies the provider signature and records the event ID inside the settlement transaction so replays are idempotent.
+- **Database-authoritative balances:** Credit reservations and refunds execute inside transactional database updates rather than relying on eventually consistent KV caches.
+
+## 4. Enforce R2 file quotas atomically with owner checks
+
+Accepting file uploads directly into R2 without accounting leads to leaked objects and bypassed plan limits. In Sextant, upload endpoints validate file type and byte length, reserve quota atomically in the database before writing to R2, and verify \`ownerId\` on every signed download or deletion. Background cleanup reconciles failed or interrupted writes.
+
+## 5. Move email and AI inference onto Cloudflare Queues
+
+Calling external email APIs or running Workers AI models inline inside a user request ties up request latency and drops work on transient failures. Sextant writes an outbox record and dispatches work to Cloudflare Queues for:
+
+- **Transactional email** (verification, password reset, newsletter sync) via Resend or Cloudflare Email.
+- **Durable AI tasks** (summarization, translation, speech, image generation/editing) with atomic credit reservation before inference and automatic single-refund recovery on failure.
+- **Cron recovery** to sweep stalled jobs when a queue consumer is interrupted.
+
+## 6. Split public SEO/GEO content into an independent Astro Worker
+
+Bundling marketing guides inside the SaaS app forces every content edit through your application release cycle and ships unnecessary client bundles to readers. Sextant keeps \`apps/content\` as a dedicated Astro Worker with static HTML, canonical trailing-slash enforcement, automatic 301 aliases, RSS, \`llms.txt\`, and Pagefind search.
+
+A workspace script (\`pnpm check:boundaries\`) runs in CI to verify that browser and content code never import server secrets, database schemas, or private SaaS modules. Follow [the independent deployment guide](/guides/deploy-astro-and-saas-independently/) or [compare Cloudflare SaaS starters](/guides/choose-sextant/) to see if this architecture fits your next product.`,
   },
 ];

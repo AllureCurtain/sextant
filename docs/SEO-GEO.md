@@ -159,7 +159,7 @@ For each real product:
 
 The current acceptance evidence establishes build/lifecycle behavior, public
 HTTP outputs and selected provider flows. Search rankings and customer acquisition remain unestablished. Dated AI answer
-samples, when collected, belong to the observation ledger and are not population-wide visibility measures. See [growth acceptance](GROWTH-PROVIDER-ACCEPTANCE.md)
+samples, when collected, belong to the observation ledger and are not population-wide visibility measures. See [growth acceptance](archive/GROWTH-PROVIDER-ACCEPTANCE.md)
 and the [verification index](README.md#verification-and-evidence).
 
 ## November 28 discovery additions
@@ -253,4 +253,4 @@ recommends Allow for an equal-length match. Longer private-path exclusions still
 win. Other named agents and sibling hosts retain their existing policy. This
 changes robots preferences only; it cannot bypass WAF enforcement or establish
 actual provider retrieval, indexing or citations. See
-[the acceptance record](DISCOVERY-ACCEPTANCE.md#public-ai-retrieval-policy-243).
+[the acceptance record](archive/DISCOVERY-ACCEPTANCE.md#public-ai-retrieval-policy-243).

@@ -3,7 +3,7 @@
 External auditing and reporting tools belong to the operator environment. Sextant
 ships no BeatGEO, Ahrefs or SiteOne runtime dependency. None of these tools proves
 indexing or AI recommendations by itself. Outcome acceptance remains separate in
-[the discovery ledger](DISCOVERY-ACCEPTANCE.md).
+[the discovery ledger](archive/DISCOVERY-ACCEPTANCE.md).
 
 ## Bing Webmaster Tools
 

@@ -150,6 +150,6 @@ publication work without cancelling SaaS deployment. See
 `https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency`.
 
 Real local Ghost 6.79.0 Content API lifecycle and signed publish webhook acceptance
-are recorded in [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md). Hosted
+are recorded in [provider acceptance](archive/GROWTH-PROVIDER-ACCEPTANCE.md). Hosted
 GitHub dispatch, content promotion and the intended production instance remain
 separate acceptance.

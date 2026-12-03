@@ -1,13 +1,42 @@
 # create-sextant
 
-Generate an independent Astro content site and TanStack Start SaaS app for Cloudflare Workers.
+Create an independent Cloudflare SaaS + Astro content project from the [Sextant](https://github.com/AllureCurtain/sextant) MIT template.
 
-Install Node 22.23.4 or newer, Git and pnpm 12.16.1. From the directory where you keep your projects, run:
+## Quickstart
 
 ```bash
-pnpm create sextant my-product --yes
-cd my-product
-pnpm dev:saas
+pnpm create sextant my-saas --yes
+cd my-saas
+pnpm dev:saas      # SaaS app at http://localhost:3000
+pnpm dev:content   # Content site at http://localhost:4321
 ```
 
-Open localhost:3000. In a second terminal run `pnpm dev:content` from the new project and open localhost:4321. Use `--preset free-tool` for a smaller product or omit `--yes` to choose your brand interactively. Each launcher version downloads a pinned template revision. Cloud accounts are optional for local creation.
+## Presets
+
+Choose a focused starting configuration:
+
+```bash
+pnpm create sextant my-tool --preset free-tool
+pnpm create sextant my-app  --preset subscription-saas
+pnpm create sextant my-ai   --preset ai-credit
+```
+
+## Requirements
+
+- Node.js `>=22.23.4`
+- Git
+- pnpm `12.16.1` (`npm install -g pnpm@12.16.1`)
+
+## Useful flags
+
+- `--brand "My Brand"` — set initial brand name
+- `--tagline "..."` — set initial tagline
+- `--dry-run` — preview what will be created
+- `--resume` — resume an interrupted setup
+- `--skip-install` — skip dependency installation
+
+## Links
+
+- [GitHub Repository](https://github.com/AllureCurtain/sextant)
+- [Live SaaS Demo](https://sextant.785777.xyz)
+- [Project Creation Guide](https://github.com/AllureCurtain/sextant/blob/main/docs/PROJECT-CREATION.md)

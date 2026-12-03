@@ -1,41 +1,34 @@
 ---
 title: "Introducing Sextant: a Cloudflare-native SaaS starter"
 date: "2026-11-14"
-excerpt: "One repo, two decoupled apps, all the plumbing already wired. Sextant ships a working SaaS on Cloudflare Workers so you can start from code, not a tutorial."
+excerpt: "One repo, two decoupled Workers, all the plumbing already wired. Sextant gives you TanStack Start + Hono for your SaaS and Astro for SEO/GEO under an MIT license."
 author: "Sextant Team"
 slug: "introducing-sextant"
 tags: ["announcement", "release"]
 ---
 
-Sextant is an independent template for a content site and SaaS application that deploy separately to Cloudflare Workers. Shared configuration and guided setup help you start a product while keeping its identity, resources and secrets separate from this template.
-
-This is sample editorial content. Replace it with your product story and verified claims before launch.
+Sextant is an MIT-licensed starter for building a SaaS application and an independent content/SEO site on Cloudflare Workers. Guided project creation and shared public configuration let you launch a product quickly while keeping its branding, database bindings, and secrets completely independent.
 
 ## What's included
 
-- **Accounts** — Better Auth with credentials, optional Google/GitHub, verification, recovery, profile settings and guarded account deletion.
-- **Billing** — Stripe test-mode checkout, subscriptions, credit packs, refunds and a customer portal. Credits are integers with an auditable ledger.
-- **Data** — D1 or PostgreSQL through typed stores, plus private R2 files with quotas, upload policy and pagination.
-- **AI examples** — saved text, translation, taglines, speech, captions, image generation/editing, search and typed decisions. Provider configuration and usage costs apply.
-- **Operations** — durable jobs, required hosted rate limiters, readiness, monitoring and documented recovery checks.
+- **Accounts** — Better Auth with email/password, optional Google and GitHub OAuth, email verification, password recovery, profile avatars, and an admin panel.
+- **Billing & Credits** — Stripe checkout, subscriptions, credit packs, customer portal, signature-verified webhooks, and an integer minor-unit credit ledger.
+- **Data & Storage** — Typed `AppStore` adapters for Cloudflare D1 or PostgreSQL (via Hyperdrive), plus private R2 file storage with per-plan quotas.
+- **Workers AI Playground** — Durable, owner-scoped jobs with atomic credit reservations for text summarization, translation, taglines, speech, image generation/editing, and web search.
+- **Operations** — Queued email delivery, scheduled Cron recovery, readiness endpoints, and reviewed upstream template updates (`pnpm project:update`).
 
 ## Create a local project
 
-Use the Node and pnpm versions declared by the repository:
+With Node 22.23.4+, Git, and pnpm 12.16.1 installed, run:
 
 ```bash
-git clone https://github.com/AllureCurtain/sextant.git sextant-template
-cd sextant-template
-pnpm install --frozen-lockfile
-pnpm project:create --target ../northstar --name northstar --brand "Northstar" --yes
-cd ../northstar
+pnpm create sextant my-saas --yes
+cd my-saas
 pnpm dev:saas
 ```
 
-Run `pnpm dev:content` in a second terminal inside the new project. Creation installs dependencies, applies local D1 migrations and generates a private auth secret. Local email uses the private test provider. External login, billing and inference require separate provider configuration.
+Run `pnpm dev:content` in a second terminal to preview the Astro content site locally. Creation installs dependencies, applies local D1 migrations, generates an auth secret, and uses the built-in test email provider — no cloud account is required to try it locally.
 
-## Prepare a real launch
+## Prepare for launch
 
-Deployment needs your Cloudflare account, available resources and correct public origins. Configure sender domains, payment products, provider secrets and legal/editorial content before accepting real users. Costs depend on providers and usage; the template does not promise free production hosting.
-
-Read the [setup guide](/docs) and [deployment guide](/docs/deployment). The repository's alignment and acceptance records distinguish implemented features, hosted evidence and owner-dependent checks.
+When you are ready to deploy, configure your custom domains, Cloudflare resources, Stripe products, and sender credentials. Read the [setup guide](/docs) and [deployment guide](/docs/deployment) for the full launch checklist.

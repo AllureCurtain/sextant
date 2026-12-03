@@ -2,7 +2,7 @@
 
 Real Google consent requires the owner to use their existing Google account on
 the deployed Cloudflare site. Dedicated D1 staging acceptance passed on 2026-11-26;
-the observed evidence is in [the Google acceptance ledger](GOOGLE-ACCEPTANCE.md). No new
+the observed evidence is in [the Google acceptance ledger](archive/GOOGLE-ACCEPTANCE.md). No new
 Google account is required. Isolated CI acceptance remains enabled.
 
 ## Configure the deployed site
@@ -93,5 +93,5 @@ state, even when application logs are safe; do not save that raw stream as share
 evidence. Never capture credentials or identity screenshots.
 
 After a dedicated staging test, restore default secrets and redeploy as described
-in [authentication acceptance](AUTH-ACCEPTANCE.md). Mark #23 complete only after
+in [authentication acceptance](archive/AUTH-ACCEPTANCE.md). Mark #23 complete only after
 the owner's actual Google login, session and logout have been observed.

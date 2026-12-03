@@ -233,3 +233,4 @@ manual checks and the initial failed deployment are retained separately.
 
 | 129 | Pilot hostname-scoped retrieval of published guides (#256) | public GET and QUERY verified; HTML discovery tracked in #256 |
 | 130 | Keep the first product pageview linked during redemption (#259) | done on merge |
+| 131 | Reposition Sextant as MIT TanStarter alternative and archive historical docs (#263) | done on merge |

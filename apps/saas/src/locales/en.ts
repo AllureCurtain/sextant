@@ -16,17 +16,17 @@ export const en = {
   },
   home: {
     hero: {
-      badge: "MIT-licensed Cloudflare SaaS template",
+      badge: "Open-source · MIT-licensed Cloudflare SaaS template",
       titleA: "Build your SaaS.",
       titleB: "Publish your content.",
       subtitle:
-        "An open-source starter with a TanStack Start SaaS app and an Astro content site. Deploy each independently on Cloudflare Workers, with D1 or PostgreSQL for the app.",
+        "The open-source TanStack Start + Hono SaaS starter with an independent Astro content site. Ship on Cloudflare Workers with Better Auth, Stripe, Workers AI, and D1 or PostgreSQL.",
       getStarted: "Create your project",
       viewSource: "View source on GitHub",
       haveAccount: "Explore the hosted demo:",
       login: "Demo log in",
       socialProof:
-        "No template purchase required. Hosting and optional providers have their own costs.",
+        "100% MIT open source · Start locally in seconds with pnpm create sextant · No license fee.",
     },
   },
   common: {

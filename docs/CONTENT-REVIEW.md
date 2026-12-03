@@ -25,7 +25,7 @@ examples ready for a different product's acquisition strategy.
 The GEO and llms examples now remove claims that more pages outperform fewer
 pages, that markup guarantees attribution, or that llms.txt is universally used.
 The per-question review and explicit redirect registry for #193 are recorded in
-[the legacy review](LEGACY-CONTENT-REVIEW.md). All answers remain available in their
+[the legacy review](archive/LEGACY-CONTENT-REVIEW.md). All answers remain available in their
 topic context. A word-count threshold cannot replace editorial review.
 
 The `deploy-astro-and-saas-independently` guide, added for #188, serves adopters
@@ -52,7 +52,7 @@ The two expanded guides preserve their IDs, slugs, publication dates and cover
 assets. Their substantive updates share the original publication date because
 both occurred on November 28. Related links connect setup and search follow-up;
 the README exposes both walkthroughs. No page-count target or new dependency is
-introduced. See the [acceptance record](DISCOVERY-ACCEPTANCE.md) for validation.
+introduced. See the [acceptance record](archive/DISCOVERY-ACCEPTANCE.md) for validation.
 
 ## Per-page publication checklist
 

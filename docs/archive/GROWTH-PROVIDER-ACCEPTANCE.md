@@ -208,7 +208,7 @@ contained none. Best-effort analytics is not an exactly-once financial ledger.
 Sanitized evidence is retained in the primary checkout's ignored
 `.sextant.local/growth-evidence/2026-11-27-posthog-acceptance.json`, with browser,
 query, funnel and screenshot companion files. The repeatable opt-in procedure is
-in [POSTHOG.md](POSTHOG.md). The free test project and saved insight remain for the
+in [POSTHOG.md](../POSTHOG.md). The free test project and saved insight remain for the
 owner; no personal API key was created and no production application was enabled.
 
 The first PR CI also exposed a short polling window in the existing queue storage

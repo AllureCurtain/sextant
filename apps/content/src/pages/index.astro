@@ -8,7 +8,7 @@ import { newestGuides, typeLabels, formatDate } from "../lib/reading";
 import { KEYWORDS } from "../data/keywords";
 const guides = newestGuides(inventory.published);
 const featured = guides.find((entry) => entry.id === siteConfig.content?.featuredId) ?? guides[0];
-const latest = guides.filter((entry) => entry.id !== featured?.id).slice(0, 3);
+const latest = guides.filter((entry) => entry.id !== featured?.id).slice(0, 6);
 const heading = siteConfig.content?.title ?? `${siteConfig.brand.name} guides`;
 const title = siteConfig.content?.metaTitle ?? heading;
 ---
@@ -85,7 +85,7 @@ const title = siteConfig.content?.metaTitle ?? heading;
   )}
   <section class="hub-section">
     <div class="section-heading">
-      <h2>Explore by topic</h2>
+      <h2>Reference topics</h2>
       <a href="/keywords/" class="text-link">
         All topics <span aria-hidden="true">→</span>
       </a>
