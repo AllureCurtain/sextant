@@ -33,12 +33,12 @@ underlying implementation, not the new presentation.
 | Claim                                                           | First-party evidence                                                  | Boundary retained                                                    |
 | --------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Astro content and TanStack Start/Hono SaaS deploy independently | `docs/ARCHITECTURE.md`, app configurations and import-boundary checks | Shared changes can require testing/releasing both                    |
-| D1 and PostgreSQL are implemented choices                       | `docs/DATABASE-ACCEPTANCE.md`, application store adapters             | One backend per deployment; no cross-engine transfer tool            |
+| D1 and PostgreSQL are implemented choices                       | `docs/archive/DATABASE-ACCEPTANCE.md`, application store adapters     | One backend per deployment; no cross-engine transfer tool            |
 | Ghost, PostHog and Chatwoot are optional                        | `docs/GHOST.md`, `docs/POSTHOG.md`, `docs/CHAT.md`, growth acceptance | Separate provider setup/hosting; fixtures and live acceptance differ |
 | Template use does not require demo subscription                 | `LICENSE`, `docs/PROJECT-CREATION.md`                                 | Hosting, provider terms and retained dependency notices remain       |
 | Focused products have their own conversion flow                 | `docs/CAPABILITIES.md`, project creator and product homepage          | Full preset remains a template demonstration                         |
 | Team organizations and seat billing are not included            | Current account, commerce and capability contracts                    | Additional implementation, not a hidden provider switch              |
-| No guaranteed indexing or recommendation                        | `docs/SEO-GEO.md`, `docs/DISCOVERY-ACCEPTANCE.md`                     | Provider outcomes remain tracked separately in #194                  |
+| No guaranteed indexing or recommendation                        | `docs/SEO-GEO.md`, `docs/archive/DISCOVERY-ACCEPTANCE.md`             | Provider outcomes remain tracked separately in #194                  |
 
 ## External tools remain external
 

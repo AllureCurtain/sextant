@@ -56,7 +56,7 @@ reported as passed until their evidence is recorded.
 The detailed provider audit adds complete browser handoff coverage, actual local
 Ghost/Chatwoot services, and real workerd restart/alarm acceptance. It found and
 corrected the trigger compatibility-date startup failure missed by bundle-only
-checks. See [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md) for the per-stage
+checks. See [provider acceptance](archive/GROWTH-PROVIDER-ACCEPTANCE.md) for the per-stage
 evidence matrix and remaining hosted acceptance.
 
 ## Public provider follow-up (#169)
@@ -67,7 +67,7 @@ signed webhook → cloud alarm → Actions → content deployment/recovery passe
 Public HTTPS Chatwoot passed the real operator-dashboard reply and account/mobile
 journey, including the specified primary-tab cookie restriction. Runtime testing
 fixed native fetch invocation; Cloud testing fixed signup occurrence timestamps.
-See [provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md) for evidence and limitations.
+See [provider acceptance](archive/GROWTH-PROVIDER-ACCEPTANCE.md) for evidence and limitations.
 
 Remaining work is production-domain/CSP acceptance when configuring a concrete
 product, long-lived service operations, optional Crisp live receipt, and observed

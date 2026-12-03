@@ -65,5 +65,5 @@ External alert delivery, hosted database plus object recovery, meaningful
 business-load tests and successful AI generation remain unproven. There is no
 claim that all backend capabilities or the owned product are complete.
 The [owned-product brief](OWNED-PRODUCT.md) defines the next useful workload and
-full customer journey; the [operations runbook](OPERATIONS.md) defines launch
+full customer journey; the [operations runbook](../OPERATIONS.md) defines launch
 gates and recovery responsibilities.

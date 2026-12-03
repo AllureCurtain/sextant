@@ -206,7 +206,7 @@ deployment secrets via stdin, and separately enable the deployment gate.
 runtime secrets and real-domain/provider acceptance.
 
 The final benchmark pass re-created independent branded projects and exercised a
-real reviewed update. See [template adoption acceptance](TEMPLATE-ADOPTION-ACCEPTANCE.md)
+real reviewed update. See [template adoption acceptance](archive/TEMPLATE-ADOPTION-ACCEPTANCE.md)
 for revisions, test counts and the separate external-launch boundary.
 
 ### Business presets

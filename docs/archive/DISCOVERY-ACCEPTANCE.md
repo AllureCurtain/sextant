@@ -151,7 +151,7 @@ provides the Chrome connection expected by this pinned BeatGEO collector.
 ## Initial manual answer sample
 
 All ten English queries (q01–q10 from the
-[fixed set](DISCOVERY-OPERATIONS.md#fixed-initial-observation-set)) were attempted
+[fixed set](../DISCOVERY-OPERATIONS.md#fixed-initial-observation-set)) were attempted
 in separate ChatGPT signed-out web conversations, asking it to search and cite
 sources. Model identity was not displayed. Full answer text and visible source
 links are retained privately. Collection used manual browser operation, not
@@ -198,7 +198,7 @@ expands the search-discovery and optional-Ghost guides without changing their
 URLs. Search instructions were checked against Google's current Search, Sitemaps,
 URL Inspection and recrawl documentation. Ghost instructions were checked against
 its Content API documentation and Sextant's build adapter and lifecycle behavior.
-The [editorial record](CONTENT-REVIEW.md#first-party-core-page-review-190) keeps
+The [editorial record](../CONTENT-REVIEW.md#first-party-core-page-review-190) keeps
 per-page decisions and unresolved limits, including the separate license issue.
 
 Validation passed: formatting, lint (two existing SaaS warnings, no errors),
@@ -312,7 +312,7 @@ ChatGPT-User, Claude-User and Perplexity-User on both Sextant origins despite HT
 filter. No Cloudflare setting or WAF rule was changed during this repair.
 
 The application policy uses the explicit `seo.allowAiRetrieval` option documented
-in [SEO-GEO.md](SEO-GEO.md#explicit-public-ai-retrieval-policy). Matching named
+in [SEO-GEO.md](../SEO-GEO.md#explicit-public-ai-retrieval-policy). Matching named
 groups combine; their public Allow wins an equal root Disallow, while longer
 private exclusions still win. The option affects only hosts serving these apps.
 The existing #237 training-crawler rule and sibling policies remain in place.

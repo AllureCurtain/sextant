@@ -172,6 +172,6 @@ the new login presentation and completing the same product paths. No backend beh
 changed in this second update. The final template fast gates and SaaS build passed.
 The manual browser refresh confirmed the corrected PlainKit pitch.
 
-Sanitized [run receipts](evidence/portability-20261126.json) record exact product
+Sanitized [run receipts](../evidence/portability-20261126.json) record exact product
 revisions, completion times, adapter/mode and pass status. No cookies, credentials,
 account data or provider snapshots are included.

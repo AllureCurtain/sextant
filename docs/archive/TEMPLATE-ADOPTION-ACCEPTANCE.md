@@ -74,7 +74,7 @@ private temporary/test-run directories, not committed database or credential
 artifacts. Public source, tests, PR check runs and this scoped summary are the
 reviewable record. The unit/browser fixtures simulate selected providers.
 
-Retained external acceptance is listed in [the alignment ledger](TANSTARTER-ALIGNMENT.md):
+Retained external acceptance is listed in [the alignment ledger](../TANSTARTER-ALIGNMENT.md):
 funded search, real optional provider dashboards and delivery, plus
 product-specific domains/secrets/quotas and launch validation. Google owner
 consent (#23) subsequently passed on dedicated D1 staging on 2026-11-26; see the

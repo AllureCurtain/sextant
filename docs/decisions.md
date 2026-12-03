@@ -458,7 +458,7 @@ The owner approved pausing the five-minute schedule on
 `sextant-staging-postgres-saas` to free one of the account's five Cron slots for
 the independent ReleaseKit preview. Requests and queue consumers remain active;
 scheduled recovery on PostgreSQL staging is paused. Retain its desired config
-and record the live exception in `RELEASEKIT-VALIDATION.md`. Coordinate the slot
+and record the live exception in `archive/RELEASEKIT-VALIDATION.md`. Coordinate the slot
 before staging redeployment or restoration. No paid upgrade was authorized.
 
 ## 2026-11-25 — Public site configuration across independent apps
@@ -704,7 +704,7 @@ and retained financial records are unchanged.
 The owner's real Google consent, verified session, single signup credit grant,
 logout protection and repeat login passed on dedicated D1 staging. This completes
 the deferred hosted acceptance recorded on 2026-11-22; isolated signed-provider
-CI coverage remains separate and enabled. See `GOOGLE-ACCEPTANCE.md` for evidence.
+CI coverage remains separate and enabled. See `archive/GOOGLE-ACCEPTANCE.md` for evidence.
 
 Keep the dedicated client in External / Testing mode for continued owner testing,
 with no linked billing account and only identity/email/profile scopes. Secrets
@@ -1075,3 +1075,7 @@ outage. Alarms are not an exact-time SLA. No paid plan upgrade is required.
 ## 2026-12-02 — Host-scoped agent search pilot (#256)
 
 The parent Cloudflare zone serves other hosts. Use a website-source AI Search instance limited to the public guides hostname and paths. A small Worker owns only the search route. The static editorial app publishes discovery metadata on opt-in. Public retrieval checks the current guide inventory before returning matches.
+
+## 2026-12-03 — Reposition storefront as MIT TanStarter alternative and archive historical ledgers (#263)
+
+Move the 21 dated `*-ACCEPTANCE.md` reports and five historical review/sample files into `docs/archive/` so top-level `docs/` stays focused on onboarding, configuration, architecture, and operations. Reposition the root `README.md`, SaaS landing copy, and flagship guides explicitly around Sextant's core differentiators — an MIT-licensed Cloudflare Workers SaaS starter (TanStack Start + Hono, D1 or PostgreSQL via Hyperdrive) paired with an independent Astro SEO/GEO Worker — while keeping existing E2E contracts and factual comparison boundaries intact.

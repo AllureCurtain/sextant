@@ -1,238 +1,127 @@
 # Sextant
 
-**A Cloudflare-native SaaS starter with an independent content site for SEO and GEO.**
+**The open-source (MIT) Cloudflare SaaS starter — TanStack Start + Hono for your product, paired with an independent Astro site for SEO and GEO.**
 
-Build your product with TanStack Start, Hono and Better Auth. Publish useful guides
-with Astro. Deploy each app to its own Cloudflare Worker from one TypeScript monorepo.
+Ship accounts, Stripe billing, integer credits, R2 storage, Workers AI, and D1 or PostgreSQL on Cloudflare Workers — with a separate Astro content site that publishes and deploys without touching your app. An open-source alternative to commercial TanStack SaaS boilerplates like TanStarter.
 
 [![CI](https://github.com/AllureCurtain/sextant/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AllureCurtain/sextant/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![npm create-sextant](https://img.shields.io/npm/v/create-sextant?label=create-sextant)](https://www.npmjs.com/package/create-sextant)
 
-[Create a project](#quickstart) · [Documentation](docs/README.md) ·
-[SaaS demo](https://sextant.785777.xyz) ·
-[Content demo](https://guides.sextant.785777.xyz) ·
-[Contribute](CONTRIBUTING.md)
+[Quickstart](#quickstart) · [Live SaaS Demo](https://sextant.785777.xyz) · [Live Guides Demo](https://guides.sextant.785777.xyz) · [Comparison](#how-sextant-compares) · [Documentation](docs/README.md)
 
-| SaaS app                                                                                                                    | Content site                                                                                                                       |
+| SaaS App (`apps/saas`)                                                                                                      | Content Site (`apps/content`)                                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [![SaaS landing page with product navigation and signup actions](docs/assets/saas-preview.png)](https://sextant.785777.xyz) | [![Content homepage with topic navigation, guides and search](docs/assets/content-preview.png)](https://guides.sextant.785777.xyz) |
 
-Screenshots show the SaaS demo (November 27) and the redesigned content demo (November 28, 2026). Dashboard
-figures in the landing illustration are sample data. The demos are shared previews;
-use a local project for your own data and configuration.
+## Quickstart
+
+Requires **Node 22.23.4+**, **Git**, and **pnpm 12.16.1** (`npm i -g pnpm@12.16.1`).
+
+```bash
+pnpm create sextant my-saas --yes
+cd my-saas
+pnpm dev:saas      # SaaS app at http://localhost:3000
+pnpm dev:content   # Content site at http://localhost:4321 (run in a second terminal)
+```
+
+Local startup installs dependencies, generates a fresh auth secret, applies local D1 migrations, and uses a built-in test email provider — **no Cloudflare account or external API keys required** to explore locally.
+
+Pick a focused starting preset when creating your project:
+
+```bash
+pnpm create sextant my-tool --preset free-tool           # Public tools + waitlist, minimal backend
+pnpm create sextant my-app  --preset subscription-saas   # Auth, Stripe subscriptions, files, blog
+pnpm create sextant my-ai   --preset ai-credit           # Full AI credit packs + Workers AI playground
+```
+
+See [Project Creation](docs/PROJECT-CREATION.md) for `--dry-run`, `--resume`, and custom branding flags.
+
+> **Contributor note:** A plain `git clone` retains the template's demo configuration and deployment identifiers. Always use `pnpm create sextant` when starting a real product.
 
 ## Why Sextant?
 
-- **Product and content can evolve independently.** The SaaS app owns accounts,
-  billing and private data. The content site owns public acquisition guides and
-  search. Shared packages provide branding, analytics and SEO helpers.
-- **Start with the product you need.** Choose a free tool, subscription SaaS or
-  AI-credit preset. Export an independent project with fresh local resources,
-  then review future template updates without inheriting template history.
-- **Use Cloudflare as the runtime.** Workers, R2, KV, Queues and optional Cron
-  recovery work together. Choose D1 or PostgreSQL through Hyperdrive.
-- **Keep growth services optional.** PostHog, Ghost and Chatwoot have documented
-  integration paths. [Template adoption measurement](docs/ADOPTION-MEASUREMENT.md) separates
-  consented source/setup clicks from local creation and deployment evidence.
-  Local content and disabled browser analytics/chat are the defaults.
+- **Open source & MIT-licensed:** Full source code for auth, Stripe billing, credit ledgers, R2 storage, Workers AI, and deployment tooling — free under the MIT license, with zero vendor lock-in.
+- **Product and content evolve independently:** `apps/saas` (TanStack Start + Hono) owns accounts, billing, and private data. `apps/content` (Astro) owns guides, sitemaps, `llms.txt`, RSS, and Pagefind search. Deploy either Worker without risking the other.
+- **D1 or PostgreSQL (Hyperdrive):** Choose Cloudflare D1 (SQLite) for zero-ops edge simplicity or PostgreSQL via Hyperdrive behind one typed `AppStore` contract.
+- **Built for real Cloudflare Workers operations:** Signature-verified & deduplicated Stripe webhooks, integer minor-unit credit ledgers, atomic R2 quota enforcement, durable Queues for email/AI tasks, and reviewed upstream template updates (`pnpm project:update`).
+- **Optional growth stack:** Local content and zero tracking by default. Enable Ghost CMS import, consent-gated PostHog conversion tracking, Chatwoot/Crisp chat, or Cloudflare/GA4/Plausible/Umami analytics via config.
 
-The source is MIT licensed. Third-party packages retain their own licenses; see
-[notices and the current review](THIRD_PARTY_NOTICES.md). Hosting and external providers have their own quotas
-and costs. See the [Open SaaS comparison](docs/OPEN-SAAS-COMPARISON.md) for deliberate
-stack differences and the scope of the comparison.
+## How Sextant compares
+
+| Starter                                                | License / Price   | Stack                         | Content & SEO                                              | Database                          | Key Strength                                                 |
+| ------------------------------------------------------ | ----------------- | ----------------------------- | ---------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------ |
+| **Sextant**                                            | **MIT (Free)**    | TanStack Start + Hono + Astro | Dedicated Astro Worker (guides, Pagefind, RSS, `llms.txt`) | **D1 or PostgreSQL (Hyperdrive)** | Decoupled SEO/SaaS Workers + dual DB adapters + MIT license  |
+| [TanStarter](https://tanstarter.dev/)                  | Commercial ($199) | TanStack Start                | Content Collections inside SaaS app                        | D1 (Drizzle)                      | Polished commercial kit with AI & multi-payment integrations |
+| [Saasflare](https://saasflare.dev/starter)             | MIT (Free)        | TanStack Web + Hono API       | Single web app                                             | D1 (oRPC + Alchemy)               | Separate Web and API Workers                                 |
+| [Makerkit Cloudflare](https://makerkit.dev/cloudflare) | Commercial        | React / Vite on Cloudflare    | Built-in marketing pages                                   | PostgreSQL (Hyperdrive)           | Team workspaces & organizations out of the box               |
+| [Open SaaS](https://opensaas.sh/)                      | MIT (Free)        | Wasp (React + Node/Prisma)    | Integrated blog & docs                                     | PostgreSQL (Node server)          | Mature batteries-included Wasp ecosystem (non-Workers)       |
+
+Read the sourced breakdown in [the starter selection guide](https://guides.sextant.785777.xyz/guides/choose-sextant/) and [TanStarter alignment notes](docs/TANSTARTER-ALIGNMENT.md).
 
 ## What's included
 
-| Area           | Included                                                                                                    | Guide                                        |
-| -------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Accounts       | Better Auth, email/password, optional Google/GitHub, verification, recovery, account lifecycle and admin    | [Development](docs/development.md)           |
-| Billing        | Stripe subscriptions and credit packs, integer credit ledger, signed webhooks, reconciliation and refunds   | [Commerce](docs/COMMERCE.md)                 |
-| Data and files | D1 or PostgreSQL, private R2 files, plan limits and recovery                                                | [Storage](docs/STORAGE.md)                   |
-| AI examples    | Durable owner-scoped tasks, text, image, speech and source-search examples; provider configuration required | [AI acceptance](docs/AI-ACCEPTANCE.md)       |
-| Public content | Responsive guidebook, article outlines, validated publishing, RSS and Pagefind search                       | [Publishing](docs/CONTENT-PUBLISHING.md)     |
-| SEO / GEO      | Canonical URLs, share images, sitemap/robots, structured data, llms exports and deployed audits             | [SEO / GEO](docs/SEO-GEO.md)                 |
-| Operations     | Queued email/jobs, optional scheduled recovery, readiness probes and backup/restore drills                  | [Operations](docs/OPERATIONS.md)             |
-| Adoption       | Guided project creation, public branding, capability presets, deployment profiles and reviewed updates      | [Create a project](docs/PROJECT-CREATION.md) |
-
-Accounts and sessions use the selected SaaS database; the public content app has no
-business database. Stripe defaults to test mode. Follow the explicit
-[production payment setup](docs/PAYMENT-MODES.md) before accepting real payments.
-
-Optional providers are configured explicitly:
-
-| Integration                                    | Purpose                                                                | Default       |
-| ---------------------------------------------- | ---------------------------------------------------------------------- | ------------- |
-| [PostHog](docs/POSTHOG.md)                     | Consent-controlled product conversion events and funnels               | Off           |
-| [Ghost](docs/GHOST.md)                         | Import public CMS posts during builds; optional signed rebuild trigger | Local content |
-| [Chatwoot or Crisp](docs/CHAT.md)              | Support chat bubble connected to an external inbox                     | Off           |
-| [Browser analytics](docs/BROWSER-ANALYTICS.md) | Cloudflare Web Analytics, GA4, Umami, Plausible or Clarity             | Off           |
-
-The topic reference keeps short answers together and preserves old question URLs
-with permanent redirects. See the [D1/PostgreSQL guide](https://guides.sextant.785777.xyz/guides/choose-d1-or-postgresql/)
-for a concrete database adoption workflow and migration boundaries.
-
-Optional [discovery tools](docs/DISCOVERY-TOOLS.md) cover Bing reporting, manual
-IndexNow notifications and external site audits. IndexNow ownership proofs are
-prepared after builds only when configured; no auditing service is a template dependency.
-
-The SaaS [blog](docs/BLOG.md) serves its first page directly at `/blog`; numbered
-pages have canonical URLs matching their content so later articles remain discoverable.
-
-An optional external [BeatGEO workbench](docs/DISCOVERY-OPERATIONS.md) supports
-operator-run question tracking; it is not a template runtime dependency.
-
-Start with the [template selection guide](https://guides.sextant.785777.xyz/guides/choose-sextant/)
-for fit, limitations, operating costs, optional services and a dated comparison
-with alternative Cloudflare starters. Its method and primary sources are visible;
-the [acquisition review](docs/ACQUISITION-REVIEW.md) maps search intent to existing pages. The reference
-homepage leads to project creation and source code; its account, plans and credit
-flows are labeled as demos. No demo subscription is required to adopt the template.
-Product-mode homepages keep their own signup and pricing flow.
-
-Homepage authentication/database badges and the billing helper use the secondary
-text color so their small text remains readable against the feature-card panels.
-
-Ghost manages publishing; Chatwoot provides support conversations. Neither service
-becomes an embedded admin application or is automatically hosted by Sextant.
-
-## Quickstart
-
-Install **Node 22.23.4 or newer**, Git, and **pnpm 12.16.1** (pinned in
-[`package.json`](package.json)). If needed, install pnpm with
-`npm install --global pnpm@12.16.1`.
-
-Run the [published creator](https://www.npmjs.com/package/create-sextant) in the directory where you keep your projects.
-
-```bash
-pnpm create sextant my-product --yes
-cd my-product
-pnpm dev:saas
-```
-
-Open `http://localhost:3000`. In a second terminal, run `pnpm dev:content` from
-`my-product` and open `http://localhost:4321`.
-
-Creation installs dependencies, creates a fresh auth secret and migrates local D1.
-Local email uses a test provider. No cloud account or external service key is
-required for this local start. Payments, hosted AI and external login providers
-need their own configuration before use.
-
-Add `--preset free-tool`, `--preset subscription-saas` or `--preset ai-credit`
-to the creation command to select a focused product. Without a preset, it exports
-the full demonstration. `--dry-run` previews creation; `--resume` continues an
-interrupted run. See [project creation](docs/PROJECT-CREATION.md) for all flags.
-
-Use the creator for a new product: it resets the template's deployment bindings
-and identity. A plain clone or fork is a contributor checkout and retains those
-public configuration files. Do not deploy it to your account unchanged.
-
-The content hub includes a practical [independent Astro and SaaS deployment guide](https://guides.sextant.785777.xyz/guides/deploy-astro-and-saas-independently/), covering separate builds, origins, releases and optional services. Follow the [search discovery checklist](https://guides.sextant.785777.xyz/guides/search-discovery-checklist/) for Search Console submission and status follow-up, or the [optional Ghost walkthrough](https://guides.sextant.785777.xyz/guides/optional-ghost-publishing/) for a first public import and lifecycle checks.
-
-## Make it yours
-
-1. Edit [`packages/site-config/src/site.ts`](packages/site-config/src/site.ts) for
-   branding, navigation, capabilities and SEO defaults. The SaaS homepage title uses
-   your brand name and tagline in the browser and social previews. The default homepage footer
-   links to Privacy, Terms and Cookies. Review example content,
-   images, pricing and legal copy for your product.
-2. Configure plans in [`apps/saas/src/config/commerce.ts`](apps/saas/src/config/commerce.ts)
-   and publish guides in [`apps/content/src/data/publications.ts`](apps/content/src/data/publications.ts).
-3. Follow [deployment profiles](docs/DEPLOYMENT-PROFILES.md) and
-   [launch configuration](docs/LAUNCH-CONFIGURATION.md) to provision your resources,
-   set both public origins and configure GitHub deployment. Stripe starts in test
-   mode; new exports start with Cron recovery paused.
-4. Use [template updates](docs/TEMPLATE-UPDATES.md) to prepare a reviewable update
-   bundle when you adopt a newer Sextant revision.
-
-A [measured local setup case](docs/LOCAL-ADOPTION-CASE.md) records a fresh free-tool project, warm-cache timings and the boundary between local acceptance and cloud deployment.
+| Area                       | Capabilities                                                                                                                                   | Guide                                    |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| **Authentication & Admin** | Better Auth (email/password, Google & GitHub OAuth), email verification, password reset, private profile avatars, role/ban/session admin panel | [Development](docs/development.md)       |
+| **Billing & Credits**      | Stripe subscriptions, credit packs, customer portal, signature-verified & deduplicated webhooks, integer credit ledger                         | [Commerce](docs/COMMERCE.md)             |
+| **Databases & Storage**    | Drizzle ORM on D1 or PostgreSQL (Hyperdrive), private R2 uploads with per-plan atomic quotas and cursor pagination                             | [Storage](docs/STORAGE.md)               |
+| **AI Playground**          | Durable owner-scoped jobs with atomic credit reservations for text, translation, taglines, speech, image generation/editing, and web search    | [Capabilities](docs/CAPABILITIES.md)     |
+| **SEO / GEO Content Site** | Static Astro pages, validated publishing lifecycle, automatic 301 aliases, RSS, `sitemap.xml`, `robots.txt`, `llms.txt`, and Pagefind search   | [SEO and GEO](docs/SEO-GEO.md)           |
+| **Operations & CLI**       | Durable email/job queues, Cron recovery, `pnpm deploy:setup`, `pnpm project:launch`, and 3-way reviewed `pnpm project:update`                  | [Operations](docs/OPERATIONS.md)         |
+| **Optional Growth**        | Consent-controlled PostHog conversion handoff, build-time Ghost CMS import, Chatwoot/Crisp chat, IndexNow proofs                               | [Growth Roadmap](docs/GROWTH-ROADMAP.md) |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   Reader[Readers and crawlers] --> Content["Content Worker · Astro"]
-  Content -->|Public product links| SaaS["SaaS Worker · TanStack Start + Hono"]
-  User[Product users] --> SaaS
-  Shared["Shared public config, SEO and analytics"] -.-> Content
+  Content -->|Product CTAs| SaaS["SaaS Worker · TanStack Start + Hono"]
+  User[App users] --> SaaS
+  Shared["Shared config, SEO & analytics packages"] -.-> Content
   Shared -.-> SaaS
   SaaS --> DB["D1 or PostgreSQL via Hyperdrive"]
   SaaS --> Services["R2 · KV · Queues · Workers AI"]
-  Ghost["Optional external Ghost"] -.->|Build-time import| Content
+  Ghost["Optional Ghost CMS"] -.->|Build-time import| Content
 ```
 
 ```text
-apps/content/             Astro content and discovery
-apps/saas/                TanStack Start UI, Hono API and business services
-packages/site-config/     Shared public brand and capabilities
-packages/seo/             Pure discovery and structured-data generators
-packages/analytics/       Browser analytics and consent
-packages/email/           Email delivery wrapper and templates
-packages/deploy-cli/      Project creation, setup, launch and update tools
-packages/deploy/          Deployment verification helpers
-packages/content-trigger/ Optional Ghost webhook Worker
+apps/
+  content/             Astro content site, guides, Pagefind search, sitemap & llms.txt
+  saas/                TanStack Start UI, Hono API, Better Auth, Stripe, R2 & Workers AI
+packages/
+  site-config/         Shared brand identity, navigation, SEO defaults & capability flags
+  seo/                 Sitemap, robots, JSON-LD & llms.txt generators
+  analytics/           Browser analytics & consent-gated cross-origin handoff
+  email/               Resend / Cloudflare Email wrapper & escaped templates
+  deploy-cli/          project:create, deploy:setup, project:launch & project:update
+  create-sextant/      Published npm CLI (`pnpm create sextant`)
+  deploy/              Deployment verification & discovery audit helpers
+  content-trigger/     Optional signed Ghost webhook Worker
+  guides-search/       Optional hostname-scoped guide search Worker
+  monitor/             Optional Durable Object alarm health monitor
 ```
 
-The apps have separate builds, bindings and deployments. Shared source changes
-require rebuilding their consumers. Removing an app also requires adjusting root
-scripts and CI. See [architecture and boundaries](docs/ARCHITECTURE.md).
+Each app builds and deploys independently. See [Architecture and Boundaries](docs/ARCHITECTURE.md) for dependency rules enforced by `pnpm check:boundaries`.
 
-## Validation and project status
+## Make it yours
 
-Sextant is actively developed. CI runs formatting, lint, type checks, unit tests,
-real Worker integration tests, D1/PostgreSQL checks, browser regressions and
-focused content/provider suites. Local checks begin with:
+1. **Brand & capabilities:** Edit [`packages/site-config/src/site.ts`](packages/site-config/src/site.ts) for your app name, tagline, domains, navigation, and enabled modules.
+2. **Plans & content:** Define Stripe pricing and credit packs in [`apps/saas/src/config/commerce.ts`](apps/saas/src/config/commerce.ts), and author guides in [`apps/content/src/data/publications.ts`](apps/content/src/data/publications.ts) (or connect Ghost).
+3. **Provision & deploy:** Follow [Deployment Profiles](docs/DEPLOYMENT-PROFILES.md) and [Launch Configuration](docs/LAUNCH-CONFIGURATION.md) to provision Cloudflare resources, set custom domains, and switch Stripe from test mode to live mode.
+
+## Validation
+
+CI runs formatting, ESLint, license verification, workspace import-boundary checks, TypeScript checks, Vitest unit tests, Worker integration tests (D1 & PostgreSQL), and Playwright E2E acceptance suites.
 
 ```bash
-pnpm format:check
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
+pnpm format:check && pnpm lint && pnpm check:boundaries && pnpm typecheck && pnpm test && pnpm build
 ```
 
-The [acceptance index](docs/README.md#verification-and-evidence) links dated results,
-including real Stripe sandbox, email, Google, PostHog, Ghost and Chatwoot checks.
-A passing fixture or provider test covers its recorded configuration; configure
-and verify your own deployment. Both apps publish llms exports whose body links
-include their public origin for off-page retrieval. The reference site explicitly
-permits ChatGPT-User, Claude-User and Perplexity-User on public pages through
-`seo.allowAiRetrieval`; private routes stay excluded. Disable or omit this site
-setting to retain an edge provider's retrieval robots policy.
-Search rankings and AI citations are not measured
-or guaranteed by this template.
+See [Documentation Index](docs/README.md) for all guides and [docs/archive/](docs/archive/) for historical verification records.
 
-[`TODO.md`](TODO.md) is the issue index. Changes land through PRs; configuration
-and migration changes should be reviewed before updating a product.
+## Contributing & License
 
-Public waitlist forms provide associated email labels, and pricing groups preserve a sequential heading hierarchy for assistive technology.
+Contributions are welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md) and open an issue to align on scope before sending a PR. See [SUPPORT.md](SUPPORT.md) for help and [SECURITY.md](SECURITY.md) for vulnerability reports.
 
-## Contributing and support
-
-Start with [CONTRIBUTING.md](CONTRIBUTING.md), then open an issue with the proposed
-scope and acceptance criteria. See [SUPPORT.md](SUPPORT.md) for usage questions and
-[SECURITY.md](SECURITY.md) for private vulnerability reporting. Community
-participation follows the [Code of Conduct](CODE_OF_CONDUCT.md).
-
-## License
-
-[MIT](LICENSE). Dependency and reused-code notices are in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-Content pages use consistent trailing-slash canonical URLs, with old links and
-renamed guide aliases preserved. Before replacing the sample content, follow the
-[editorial review checklist](docs/CONTENT-REVIEW.md) and verify the deployed URLs
-with the [content publishing checks](docs/CONTENT-PUBLISHING.md).
-
-The [content hub guide](docs/CONTENT-HUB.md) explains featured articles, image metadata,
-reading layouts and RSS. Ghost remains an optional writing backend for the same frontend.
-
-An optional independent Cloudflare monitor uses Durable Object alarms for a
-15-minute target cadence and authenticated, read-only application probes. It
-shares Cloudflare's failure domain; see the deployment and control instructions
-in `docs/development.md`. Alert delivery remains explicitly opt-in.
-
-Consented content visitors prepare a short-lived, encrypted analytics handoff for
-published product-entry links. Clicking keeps the existing 1.5-second navigation
-budget; product-side consent is still required before the identity is redeemed.
-
-The optional guides search endpoint returns sourced Markdown from published articles on its configured hostname. See [development](docs/development.md#public-guide-search).
+Licensed under [MIT](LICENSE). Third-party dependency notices are tracked in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

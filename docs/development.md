@@ -313,7 +313,7 @@ harness sets `SEXTANT_BUSINESS_AUTH` internally; it is not a deployment variable
 Run runtime suites sequentially because their local fixture ports are shared.
 Signup failures log only navigation/auth response paths and statuses, without
 query strings, bodies, headers or account identifiers. See
-[SIGNUP-ACCEPTANCE.md](SIGNUP-ACCEPTANCE.md) for evidence and the unresolved
+[SIGNUP-ACCEPTANCE.md](archive/SIGNUP-ACCEPTANCE.md) for evidence and the unresolved
 historical navigation symptom.
 
 Generation ban acceptance polls persisted terminal status for at most ten seconds.
@@ -395,7 +395,7 @@ pnpm staging:deploy           # reuse the saved environment profile
 
 Staging Resend refuses all recipients other than the designated recipient.
 Default deployment does not enable email verification on the public preview.
-See `docs/AUTH-ACCEPTANCE.md` for the receipt and link-completion evidence
+See `docs/archive/AUTH-ACCEPTANCE.md` for the receipt and link-completion evidence
 recorded for #22, including the observed inbox receipt and recovery checks.
 
 ### Google sign-in acceptance
@@ -407,7 +407,7 @@ unless both provider/application origins are loopback and `APP_ENV=test`.
 
 The owner completed real Google consent on dedicated D1 staging on 2026-11-26
 with an existing account. Session, credit and logout evidence is recorded in
-[Google acceptance](GOOGLE-ACCEPTANCE.md). Each new deployment repeats acceptance
+[Google acceptance](archive/GOOGLE-ACCEPTANCE.md). Each new deployment repeats acceptance
 with its own client and callback; no new Google account is required.
 Authentication failures have safe stage records and a support reference on the
 login page. `pnpm -s auth:logs` streams only sanitized authentication records;
@@ -691,7 +691,7 @@ orders, event deduplication, ledger entries and balances together when restoring
 Hosted acceptance passed on 2026-11-23 using a dedicated free Supabase project
 and Hyperdrive: sign-up/login, ownership isolation, concurrent credits, actual
 Stripe sandbox settlement/refunds and replay, migration reapplication, RLS
-denial and bounded connection behavior. See `DATABASE-ACCEPTANCE.md` for the
+denial and bounded connection behavior. See `archive/DATABASE-ACCEPTANCE.md` for the
 deployed revision, observations and remaining limits. Repeat these checks for
 each new hosted configuration; local PostgreSQL or mocked setup tests alone do
 not prove its network path or provider behavior.
@@ -733,7 +733,7 @@ Resend receives a stable `sextant-email/<uuid>` idempotency key; the application
 caps job lifetime below its documented 24-hour deduplication window. Cloudflare
 Email has no equivalent guarantee in this wrapper and may duplicate a delivery
 when success is ambiguous. Neither provider acceptance nor the private mailbox
-proves real inbox receipt; see `docs/AUTH-ACCEPTANCE.md` for the separate
+proves real inbox receipt; see `docs/archive/AUTH-ACCEPTANCE.md` for the separate
 hosted Resend receipt and recovery acceptance completed under #22. The outbox write
 is not transactionally coupled to account creation or payment settlement.
 
@@ -927,7 +927,7 @@ results under ignored `.sextant.local/ai-acceptance/`. It requires the deployed
 revision to match the checkout, staging noindex, disabled email verification and
 the private test-mailbox configuration. Fixture accounts/results remain in the
 dedicated test environment. The script never changes plans or production data.
-See `docs/AI-ACCEPTANCE.md` for observed results and remaining scope.
+See `docs/archive/AI-ACCEPTANCE.md` for observed results and remaining scope.
 
 ## Account lifecycle and private browser state
 
@@ -1083,7 +1083,7 @@ PostgreSQL hosted restore, or establish production traffic capacity or an RPO/RT
 
 ## Newsletter synchronization
 
-See `NEWSLETTER-ACCEPTANCE.md` for supported providers, durable intent, bounded
+See `archive/NEWSLETTER-ACCEPTANCE.md` for supported providers, durable intent, bounded
 retries, interrupted-call reconciliation, destination pinning and external
 acceptance limits. New database migrations add per-subscriber sync state; apply
 migrations before deploy. `local` requires no external configuration. Resend uses
@@ -1312,7 +1312,7 @@ Configure `siteConfig.blog.pageSize`; see [Blog authoring](BLOG.md).
 
 Disabled credentials reject direct email sign-up/sign-in. Disabled social providers reject direct starts, linking and callbacks, including normalized Better Auth paths. Existing sessions, sign-out, profile/password management and recovery remain available under their existing authorization rules; changing the flag is not a session revocation operation. Public configuration may be cached for up to 60 seconds but server checks remain authoritative. Disabling a method during an OAuth round trip rejects its callback; owners should plan transitions accordingly.
 
-Credential fields disappear in an OAuth-only configuration. Unconfigured social buttons remain visibly unavailable as in the template default. Google consent and real owner provider credentials retain the separate acceptance boundary in `AUTH-ACCEPTANCE.md`.
+Credential fields disappear in an OAuth-only configuration. Unconfigured social buttons remain visibly unavailable as in the template default. Google consent and real owner provider credentials retain the separate acceptance boundary in `archive/AUTH-ACCEPTANCE.md`.
 
 `pnpm test:auth:methods` and `pnpm test:postgres:auth:methods` run disabled-all and OAuth-only server/browser fixtures. The OAuth-only case uses the existing signed loopback Google double and tests actual consent, session creation and logout; no external identity provider receives a request.
 
@@ -1362,7 +1362,7 @@ provider dashboard before enabling recurring purchases for those accounts.
 
 ## Backend reliability acceptance
 
-See [the backend ledger](BACKEND-ACCEPTANCE.md) for executable contracts,
+See [the backend ledger](archive/BACKEND-ACCEPTANCE.md) for executable contracts,
 current evidence and external launch gates. The regular D1/PostgreSQL integration
 suites inject a task-specific database claim failure, observe queue handling and
 recover the same task through scheduled maintenance. These are disposable local
@@ -1508,7 +1508,7 @@ Chatwoot inbox. Its default provider is `https://localhost:3343`, with the local
 test certificate accepted. The private fixture can instead provide an HTTPS
 `origin`; this enables normal certificate verification and public-provider waits.
 The command never provisions a hosted account. See
-[provider acceptance](GROWTH-PROVIDER-ACCEPTANCE.md) for setup and evidence.
+[provider acceptance](archive/GROWTH-PROVIDER-ACCEPTANCE.md) for setup and evidence.
 
 Set the tooling variable `SEXTANT_CHATWOOT_ACCEPTANCE_FILE` to a private JSON file,
 or use `.sextant.local/provider-acceptance/chat-private.json` in the primary
@@ -1637,11 +1637,11 @@ The December 1 check confirms real scheduled executions have resumed. It does no
 confirm the intended frequency: consecutive observed executions remain hours
 apart. Do not repeatedly change cron expressions or count manual dispatch as a
 cadence repair. Retain run IDs and report the observed delivery gap separately;
-see [monitor acceptance](MONITORING-ACCEPTANCE.md).
+see [monitor acceptance](archive/MONITORING-ACCEPTANCE.md).
 
 For bounded email fixture diagnosis, run `pnpm test:auth:email --repeat-email` or
 `pnpm test:postgres:email --repeat-email`. Each repeats the four API cases eight
-times and then runs the two browser cases. See `RESET-MAIL-ACCEPTANCE.md`.
+times and then runs the two browser cases. See `archive/RESET-MAIL-ACCEPTANCE.md`.
 
 ### Dedicated Cloudflare monitor
 

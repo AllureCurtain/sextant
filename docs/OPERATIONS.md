@@ -116,12 +116,12 @@ with newly provisioned Cloudflare D1/R2 resources and HTTP acceptance. It encryp
 a database/object bundle and checks restored login, owned file bytes, ledger
 balances, ownership denial and idempotent/new credit debits. Its eight concurrent
 business writes are a bounded correctness smoke workload, not a capacity claim.
-See `HOSTED-OPERATIONS-ACCEPTANCE.md` for measured results and remaining duties.
+See `archive/HOSTED-OPERATIONS-ACCEPTANCE.md` for measured results and remaining duties.
 
 The independent staging workflow requests a check every 15 minutes when explicitly
 enabled; GitHub may delay or drop scheduled events. Actual recent runs are separated
 by hours, so this workflow currently provides periodic smoke checks rather than
-15-minute outage detection. See `MONITORING-ACCEPTANCE.md` for measured delivery.
+15-minute outage detection. See `archive/MONITORING-ACCEPTANCE.md` for measured delivery.
 Three failures trigger one notification; recovery triggers one, with a rolling
 maximum of two accepted emails per day. Monitor state loss, GitHub availability,
 missed scheduled runs and alert-provider failures still need an operator. The

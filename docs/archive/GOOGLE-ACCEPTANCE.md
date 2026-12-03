@@ -113,7 +113,7 @@ project/client can be retired separately when no longer needed. The owner's
 account-wide MFA setting is independent of this project.
 
 Use `pnpm -s auth:logs --config <staging-config>` as documented in
-[the troubleshooting runbook](OAUTH-TROUBLESHOOTING.md). Store only sanitized
+[the troubleshooting runbook](../OAUTH-TROUBLESHOOTING.md). Store only sanitized
 stage records locally. Do not save raw authorization URLs, codes, state, cookies,
 tokens, credentials, email addresses or identity screenshots. All hosted
 acceptance criteria for #23 above have now been observed; PR #139 records closure.
