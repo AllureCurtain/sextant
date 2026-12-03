@@ -1,6 +1,6 @@
 {
   "name": "create-sextant",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Create an independent Cloudflare SaaS and content site from Sextant.",
   "type": "module",
   "bin": {

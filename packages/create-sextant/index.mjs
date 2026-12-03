@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 
-const revision = "5ceb882e6472efbdb8dbad60f6e98cbfa28ae7e2";
+const revision = "bfaf4bfc465de724edfb46ee24ee5c346818aa76";
 const upstream = "https://github.com/AllureCurtain/sextant.git";
 const [target, ...options] = process.argv.slice(2);
 if (!target || ["--help", "-h"].includes(target)) {
