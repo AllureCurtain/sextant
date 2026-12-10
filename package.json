@@ -87,7 +87,9 @@
     "check:licenses": "node scripts/check-licenses.mjs",
     "indexnow:prepare": "node scripts/prepare-indexnow.mjs",
     "deploy:monitor": "pnpm --filter @sextant/monitor run deploy",
-    "build:monitor": "pnpm --filter @sextant/monitor build"
+    "build:monitor": "pnpm --filter @sextant/monitor build",
+    "doctor": "node scripts/doctor.mjs",
+    "check:schema": "node scripts/check-schema-parity.mjs"
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "0.5.3",

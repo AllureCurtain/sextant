@@ -151,6 +151,7 @@ describe("actual indexing evidence", () => {
       canonicalMatches: true,
       jsonLdValid: true,
       h1Count: 1,
+      agentDiscovery: { present: false, valid: null },
     });
     expect(
       inspectHtml(response("<html><body><script>" + "x".repeat(1000) + "</script></body></html>"))
@@ -162,6 +163,23 @@ describe("actual indexing evidence", () => {
     expect(
       inspectHtml(response(html().replace(origin + "/", "https://else.example/"))).canonicalMatches,
     ).toBe(false);
+  });
+  test("validates hostname-scoped HTML agent:endpoint discovery metadata (#256)", () => {
+    const validMeta =
+      `<meta name="agent:endpoint" content="${origin}/.well-known/search?q={query}">` +
+      '<meta name="agent:method" content="GET">' +
+      '<meta name="agent:instructions" content="Search the published guides for sourced Markdown excerpts.">';
+    expect(
+      inspectHtml(response(html().replace("</head>", `${validMeta}</head>`))).agentDiscovery,
+    ).toEqual({ present: true, valid: true });
+
+    const crossOriginMeta =
+      '<meta name="agent:endpoint" content="https://other.example/.well-known/search?q={query}">' +
+      '<meta name="agent:method" content="GET">' +
+      '<meta name="agent:instructions" content="Search guides.">';
+    expect(
+      inspectHtml(response(html().replace("</head>", `${crossOriginMeta}</head>`))).agentDiscovery,
+    ).toEqual({ present: true, valid: false });
   });
   test.each([
     "<html><title>Just a moment...</title><body>challenge</body></html>",
@@ -211,7 +229,7 @@ test("audits explicit pages, bounded sitemap indexes and crawler purposes withou
   expect(report.findings).toEqual([
     { severity: "warning", code: "synthetic-PerplexityBot-needs-review", url: origin + "/" },
   ]);
-  expect(report.sites[0].probes.find((row) => row.token === "GPTBot")).toMatchObject({
+  expect(report.sites[0]!.probes.find((row) => row.token === "GPTBot")).toMatchObject({
     status: 403,
     robotsAllowed: false,
     identity: "synthetic-unverified",
@@ -242,7 +260,7 @@ test("retains partial failures and never probes out-of-origin sitemap entries", 
     return response("<title>Just a moment</title>", url);
   });
   expect(report.status).toBe("failed");
-  expect(report.sites[0].sitemaps).toHaveLength(3);
+  expect(report.sites[0]!.sitemaps).toHaveLength(3);
   expect(visited.every((url) => url.startsWith(origin))).toBe(true);
   expect(report.findings.map((row) => row.code)).toContain("sitemap-sample-incomplete");
 });

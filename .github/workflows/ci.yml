@@ -37,6 +37,9 @@ jobs:
       - name: Architecture import boundaries
         run: pnpm check:boundaries
 
+      - name: Dual-database schema parity
+        run: pnpm check:schema
+
       - name: Typecheck
         run: pnpm typecheck
 
@@ -142,6 +145,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Dependency license declarations
         run: pnpm check:licenses
+      - name: Dual-database schema parity
+        run: pnpm check:schema
       - name: Build both applications
         run: pnpm build
       - name: Disposable PostgreSQL backup and restore drill

@@ -84,11 +84,11 @@ export function blocksIndex(value: string, token: string): boolean {
     if (
       match &&
       !["unavailable_after", "max-snippet", "max-image-preview", "max-video-preview"].includes(
-        match[1].toLowerCase(),
+        match[1]!.toLowerCase(),
       )
     ) {
-      scope = match[1].toLowerCase();
-      part = match[2];
+      scope = match[1]!.toLowerCase();
+      part = match[2]!;
     }
     return (
       (!scope || scope === token.toLowerCase()) &&
@@ -113,14 +113,14 @@ export function inspectHtml(response: AuditResponse, token = "Googlebot") {
         ["robots", token.toLowerCase()].includes(attr(node, "name").toLowerCase()) &&
         /(?:^|[\s,;])(noindex|none)(?:[\s,;]|$)/i.test(attr(node, "content")),
     );
+  const pageOrigin = new URL(response.url).origin;
   const canonical = elements("link")
     .filter((node) => attr(node, "rel").toLowerCase().split(/\s+/).includes("canonical"))
     .map((node) => attr(node, "href"));
   let canonicalMatches = false;
   try {
     canonicalMatches =
-      canonical.length === 1 &&
-      publicUrl(canonical[0], new URL(response.url).origin).href === response.url;
+      canonical.length === 1 && publicUrl(canonical[0]!, pageOrigin).href === response.url;
   } catch {
     /* Report a mismatch without echoing fetched URLs. */
   }
@@ -139,6 +139,33 @@ export function inspectHtml(response: AuditResponse, token = "Googlebot") {
       jsonLdValid = false;
     }
   }
+  // Hostname-scoped HTML agent-endpoint discovery (#256)
+  const agentEndpointNodes = metas.filter(
+    (node) => attr(node, "name").toLowerCase() === "agent:endpoint",
+  );
+  const agentMethod = metas.find((node) => attr(node, "name").toLowerCase() === "agent:method")
+    ? attr(
+        metas.find((node) => attr(node, "name").toLowerCase() === "agent:method")!,
+        "content",
+      ).toUpperCase()
+    : "";
+  const agentInstructions = metas.find(
+    (node) => attr(node, "name").toLowerCase() === "agent:instructions",
+  )
+    ? attr(
+        metas.find((node) => attr(node, "name").toLowerCase() === "agent:instructions")!,
+        "content",
+      ).trim()
+    : "";
+  const agentDiscoveryPresent = agentEndpointNodes.length > 0;
+  const agentDiscoveryValid = agentDiscoveryPresent
+    ? !noindex &&
+      agentEndpointNodes.length === 1 &&
+      attr(agentEndpointNodes[0]!, "content") === `${pageOrigin}/.well-known/search?q={query}` &&
+      (agentMethod === "GET" || agentMethod === "QUERY") &&
+      Boolean(agentInstructions)
+    : null;
+
   const content = elements("main")[0] ?? elements("body")[0];
   return {
     html: /\btext\/html\b|\bapplication\/xhtml\+xml\b/i.test(
@@ -156,6 +183,10 @@ export function inspectHtml(response: AuditResponse, token = "Googlebot") {
     bodyCharacters: content ? text(content).length : 0,
     jsonLdCount: scripts.length,
     jsonLdValid,
+    agentDiscovery: {
+      present: agentDiscoveryPresent,
+      valid: agentDiscoveryValid,
+    },
     bodySha256: createHash("sha256").update(response.body).digest("hex"),
   };
 }
@@ -321,6 +352,8 @@ export async function auditDeployment(inputs: string[], fetcher: Fetcher = fetch
       if (!html.titlePresent || !html.descriptionPresent || html.h1Count !== 1)
         add(url, "incomplete-page-metadata", "warning");
       if (!html.jsonLdValid) add(url, "invalid-jsonld", "warning");
+      if (html.agentDiscovery.present && html.agentDiscovery.valid === false)
+        add(url, "invalid-agent-discovery", "warning");
       const inSitemap = listed.has(response.url);
       if (!inSitemap && !sitemapTruncated) add(url, "page-missing-from-sitemap");
       const searchAllowed = robots

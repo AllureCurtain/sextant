@@ -24,6 +24,59 @@ type Receipt = Awaited<ReturnType<typeof probeMonitor>> & {
   deliveryFailed: boolean;
 };
 
+export interface MonitorCadenceSummary {
+  receipts: number;
+  maxGapMs: number | null;
+  missedSlots: number;
+  consecutiveHealthySlots: number;
+  /** True once at least three consecutive healthy scheduled receipts span 15-minute slots (#217). */
+  cadenceTargetMet: boolean;
+}
+
+export function summarizeMonitorCadence(
+  history: Pick<Receipt, "at" | "healthy">[],
+  intervalMs = INTERVAL_MS,
+): MonitorCadenceSummary {
+  if (history.length === 0) {
+    return {
+      receipts: 0,
+      maxGapMs: null,
+      missedSlots: 0,
+      consecutiveHealthySlots: 0,
+      cadenceTargetMet: false,
+    };
+  }
+  const toleranceMs = Math.round(intervalMs * 1.5);
+  let maxGapMs: number | null = null;
+  let missedSlots = 0;
+  let consecutiveHealthySlots = history[0]!.healthy ? 1 : 0;
+
+  for (let i = 1; i < history.length; i++) {
+    const prev = history[i - 1]!;
+    const curr = history[i]!;
+    const gap = Math.max(0, curr.at - prev.at);
+    maxGapMs = maxGapMs === null ? gap : Math.max(maxGapMs, gap);
+    const prevSlot = Math.floor(prev.at / intervalMs);
+    const currSlot = Math.floor(curr.at / intervalMs);
+    const slotDelta = currSlot - prevSlot;
+    if (slotDelta > 1) missedSlots += slotDelta - 1;
+
+    if (curr.healthy && prev.healthy && slotDelta === 1 && gap <= toleranceMs) {
+      consecutiveHealthySlots += 1;
+    } else {
+      consecutiveHealthySlots = curr.healthy ? 1 : 0;
+    }
+  }
+
+  return {
+    receipts: history.length,
+    maxGapMs,
+    missedSlots,
+    consecutiveHealthySlots,
+    cadenceTargetMet: consecutiveHealthySlots >= 3,
+  };
+}
+
 /** A separately deployed monitor. Its Cloudflare failure domain is explicit. */
 export class Monitor {
   constructor(
@@ -47,19 +100,23 @@ export class Monitor {
       )
         return Response.json({ error: "Incomplete alert configuration" }, { status: 400 });
       await this.ctx.storage.put("enabled", true);
-      if (!(await this.ctx.storage.getAlarm()))
+      const currentAlarm = await this.ctx.storage.getAlarm();
+      if (!currentAlarm || currentAlarm <= Date.now()) {
         await this.ctx.storage.setAlarm((Math.floor(Date.now() / INTERVAL_MS) + 1) * INTERVAL_MS);
+      }
     } else if (request.method === "POST" && path === "/stop") {
       await this.ctx.storage.put("enabled", false);
       await this.ctx.storage.deleteAlarm();
     } else if (request.method !== "GET" || path !== "/status")
       return new Response("Not found", { status: 404 });
+    const history = (await this.ctx.storage.get<Receipt[]>("history")) ?? [];
     return Response.json(
       {
         enabled: (await this.ctx.storage.get("enabled")) === true,
         nextAlarm: await this.ctx.storage.getAlarm(),
         intervalMs: INTERVAL_MS,
-        history: (await this.ctx.storage.get<Receipt[]>("history")) ?? [],
+        cadence: summarizeMonitorCadence(history, INTERVAL_MS),
+        history,
       },
       { headers: { "Cache-Control": "no-store" } },
     );
