@@ -16,10 +16,9 @@ import { speechTextLimit, speechVoiceSchema } from "../lib/ai-speech";
 import { CAPTION_STYLE_VALUES } from "../lib/ai-caption";
 
 /**
- * API contract for the SaaS app's own JSON endpoints (auth lives under
- * `/api/auth/*` and is owned by Better Auth; the Stripe webhook is a special
- * case documented below). Zod schemas come first; handlers validate against
- * them. No undocumented endpoint.
+ * API contract for the SaaS app's own JSON and SSE endpoints (auth lives under
+ * `/api/auth/*` and is owned by Better Auth; payment webhooks verify raw bodies).
+ * Zod schemas come first; handlers validate against them. No undocumented endpoint.
  */
 
 export const deleteAccountRequestSchema = z.strictObject({
@@ -269,13 +268,13 @@ export const readinessSchema = z.object({
 export const retryJobRequestSchema = z.strictObject({});
 export const retryJobResponseSchema = z.object({ status: z.literal("queued") });
 
-/** Stripe availability requires the selected provider, API mode/key and webhook
- * signing-secret configuration. It is not a live provider connectivity check.
- * Incomplete new-checkout configuration returns 503 before any order/provider write. */
+/** Billing availability requires the selected provider (Stripe or Creem), API mode/key and webhook
+ * signing-secret configuration. Incomplete configuration returns 503 before any order/provider write. */
 export const appConfigSchema = z.object({
   googleOAuth: z.boolean(),
   githubOAuth: z.boolean(),
   stripe: z.boolean(),
+  paymentProvider: z.enum(["stripe", "creem"]).nullable().optional(),
   paymentMode: z.enum(["test", "live"]).nullable().default(null),
   resend: z.boolean(),
   crisp: z.string().nullable(),
@@ -331,10 +330,6 @@ export const uploadResponseSchema = z.object({
   name: z.string(),
   sizeBytes: z.number().int(),
 });
-// GET /api/files accepts cursor and limit (1–50, default 20); returns a bounded page and upload policy.
-// POST /api/files/upload accepts one file and optional folder multipart field.
-// Upload: 400 invalid multipart, 413 oversized body/file, 409 quota exhausted,
-// 503 recoverable storage failure. Only ready files appear in lists/downloads.
 
 // ── Notifications ─────────────────────────────────────────────────────────
 
@@ -353,6 +348,30 @@ export const notificationListSchema = z.object({
   unreadCount: z.number().int(),
 });
 export type NotificationList = z.infer<typeof notificationListSchema>;
+
+// Multi-turn SSE streaming chat messages (reserves 1 credit via generation_task triggers).
+export const chatStreamMessageSchema = z.strictObject({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(8000),
+});
+export type ChatStreamMessage = z.infer<typeof chatStreamMessageSchema>;
+
+export const chatPersonaSchema = z.enum(["general", "architect", "product", "custom"]);
+export type ChatPersona = z.infer<typeof chatPersonaSchema>;
+
+export const chatStreamRequestSchema = z
+  .strictObject({
+    messages: z.array(chatStreamMessageSchema).min(1).max(24),
+    persona: chatPersonaSchema.optional(),
+    systemPrompt: z.string().trim().max(2000).optional(),
+  })
+  .refine((val) => val.messages.at(-1)?.role === "user", {
+    message: "The latest conversation message must come from the user",
+  })
+  .refine((val) => val.messages.reduce((sum, m) => sum + m.content.length, 0) <= 16000, {
+    message: "Conversation context exceeds 16,000 characters; clear or shorten earlier turns",
+  });
+export type ChatStreamRequest = z.infer<typeof chatStreamRequestSchema>;
 
 // Durable generation jobs cost one reserved credit; terminal failure releases it.
 export const generationKindSchema = z.enum([
@@ -466,10 +485,6 @@ export const generationTaskSchema = z.object({
 export type GenerationTask = z.infer<typeof generationTaskSchema>;
 
 // ── Routes table ──────────────────────────────────────────────────────────
-//
-// Auth endpoints are provided by Better Auth under `/api/auth/*` (sign-up,
-// sign-in, sign-out, session, OAuth, password reset). The Stripe webhook is a
-// raw-body POST. The routes below are the app's own JSON API.
 
 export const API_ROUTES = {
   paymentAlerts: { method: "GET", path: "/api/admin/payment-alerts" },
@@ -506,6 +521,7 @@ export const API_ROUTES = {
   adminUser: { method: "GET", path: "/api/admin/users/:id" },
   adminUserAction: { method: "POST", path: "/api/admin/users/:id/actions" },
   stripeWebhook: { method: "POST", path: "/api/webhooks/stripe" },
+  creemWebhook: { method: "POST", path: "/api/webhooks/creem" },
   newsletterSyncList: { method: "GET", path: "/api/admin/newsletter" },
   newsletterSyncRetry: { method: "POST", path: "/api/admin/newsletter/:id/retry" },
   newsletterSubscribe: { method: "POST", path: "/api/newsletter/subscribe" },
@@ -520,22 +536,14 @@ export const API_ROUTES = {
   createGeneration: { method: "POST", path: "/api/ai/tasks" },
   listGenerations: { method: "GET", path: "/api/ai/tasks" },
   getGeneration: { method: "GET", path: "/api/ai/tasks/:id" },
+  deleteGeneration: { method: "DELETE", path: "/api/ai/tasks/:id" },
+  streamChat: { method: "POST", path: "/api/ai/chat/stream" },
   aiSummarize: { method: "POST", path: "/api/ai/summarize" },
   aiTranslate: { method: "POST", path: "/api/ai/translate" },
   aiChat: { method: "POST", path: "/api/ai/chat" },
   aiImage: { method: "POST", path: "/api/ai/image" },
   aiEditImage: { method: "POST", path: "/api/ai/edit-image" },
 } as const;
-
-/**
- * Account lifecycle:
- * POST /api/account/delete — session required; { confirmation: "DELETE", password? }.
- * A valid password or a session created within five minutes is required.
- * Returns 200 { deleted: true }; 400 invalid confirmation/password; 401 missing session;
- * 403 recent sign-in required; 409 unsettled work/admin or cleanup still in progress;
- * 503 storage unavailable. No user id is accepted. R2 cleanup precedes user deletion.
- * Financial records remain with nullable user references. Generic auth deletion is disabled.
- */
 
 export const newsletterRequestSchema = z.strictObject({
   email: z
@@ -558,10 +566,6 @@ export const newsletterSyncRowSchema = z.object({
   subscribed: z.boolean(),
 });
 
-/** Public integration availability only; no credentials are cached. */
-/** All optional module routes return 404 { error: "feature unavailable" } when
- * disabled in public capabilities, before authentication or provider work.
- * Core auth/session/account/notifications/readiness routes remain available. */
 export const capabilitiesSchema = z.object({
   billing: z.boolean(),
   credits: z.boolean(),
@@ -579,6 +583,7 @@ export const publicConfigSchema = z.object({
   googleOAuth: z.boolean(),
   githubOAuth: z.boolean(),
   stripe: z.boolean(),
+  paymentProvider: z.enum(["stripe", "creem"]).nullable().optional(),
   paymentMode: z.enum(["test", "live"]).nullable().default(null),
   resend: z.boolean(),
   requireEmailVerification: z.boolean(),
@@ -603,20 +608,3 @@ export const paymentAlertPublicSchema = z.object({
   error: z.string().nullable(),
   createdAt: z.number().int(),
 });
-
-/**
- * GET /api/account/avatar returns the current owned ready file ID and private image URL.
- * POST /api/account/avatar accepts { fileId: UUID | null }, with a 1 KiB body and
- * exact same-origin/session checks. Only owned ready PNG/JPEG/WebP files up to 4 MiB
- * with valid signatures are accepted. Null removes the selection, not the file.
- * GET /api/account/avatar/image?fileId=<uuid> serves only the current selection to
- * its owner, with no-store/nosniff headers; old, foreign and deleted selections 404.
- * Responses: 200 success, 400 invalid input/image, 401 unauthenticated, 403 origin,
- * 409 concurrent lifecycle change, 413 oversized body. Database outages may 500. */
-
-/** Public discovery routes handled before SSR: GET /sitemap.xml (application/xml),
- * GET /robots.txt (text/plain) and GET /llms.txt plus /llms-full.txt (text/plain).
- * Only curated public SaaS routes and enabled blog posts are listed. NO_INDEX emits
- * an empty sitemap/llms list and disallows all robots; invalid PUBLIC_SITE_URL makes
- * the sitemap and llms files unavailable (503). No private data.
- */

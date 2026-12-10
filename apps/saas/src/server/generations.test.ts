@@ -1,3 +1,4 @@
+import type * as GenerationImageInputModule from "./generation-image-input";
 import type * as SiteConfigModule from "@sextant/site-config";
 import { capabilities } from "@sextant/site-config";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -8,7 +9,14 @@ import { SPEECH_MODEL } from "./generation-audio";
 import { uploadFile, deleteFile } from "./files";
 const { env, tasks, users, queue, inference } = vi.hoisted(() => ({
   env: {} as Record<string, unknown>,
-  tasks: { reserve: vi.fn(), claim: vi.fn(), settle: vi.fn(), find: vi.fn(), maintain: vi.fn() },
+  tasks: {
+    reserve: vi.fn(),
+    claim: vi.fn(),
+    settle: vi.fn(),
+    find: vi.fn(),
+    remove: vi.fn(),
+    maintain: vi.fn(),
+  },
   users: { find: vi.fn() },
   queue: vi.fn(),
   inference: vi.fn(),
@@ -20,7 +28,7 @@ vi.mock("./data/context", () => ({
   deferDataWork: vi.fn(),
 }));
 vi.mock("./generation-image-input", async (original) => ({
-  ...(await original<typeof import("./generation-image-input")>()),
+  ...(await original<typeof GenerationImageInputModule>()),
   ownedImage: vi.fn(),
 }));
 vi.mock("./files", () => ({ uploadFile: vi.fn(), deleteFile: vi.fn(), fileQuota: vi.fn() }));

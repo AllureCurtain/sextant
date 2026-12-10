@@ -178,6 +178,7 @@ export interface TaskStore {
   list(userId: string): Promise<TaskRecord[]>;
   claim(id: string, lease: string, now: number): Promise<TaskRecord | undefined>;
   settle(id: string, lease: string, result: string | null, error: string | null): Promise<boolean>;
+  remove(id: string, userId: string): Promise<"deleted" | "active" | "missing">;
   maintain(now: number): Promise<TaskRecord[]>;
 }
 
