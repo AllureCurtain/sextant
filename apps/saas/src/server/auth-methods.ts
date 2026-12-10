@@ -29,7 +29,13 @@ export function disabledAuthMethod(
   body: unknown,
   methods: ReturnType<typeof authMethods>,
 ) {
-  if (["/sign-in/email", "/sign-up/email"].includes(path) && !methods.credentialLogin) return true;
+  if (
+    ["/sign-in/email", "/sign-up/email", "/sign-in/magic-link", "/magic-link/verify"].includes(
+      path,
+    ) &&
+    !methods.credentialLogin
+  )
+    return true;
   const provider = path.startsWith("/callback/")
     ? path.slice("/callback/".length)
     : ["/sign-in/social", "/link-social"].includes(path) &&

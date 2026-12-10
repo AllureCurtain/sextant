@@ -4,10 +4,15 @@ import { siteConfig } from "@sextant/site-config";
 import { createAuthMiddleware, APIError } from "better-auth/api";
 import { deferDataWork } from "./data/context";
 import { betterAuth } from "better-auth";
-import { admin } from "better-auth/plugins";
+import { admin, magicLink } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getStore, getAuthDatabase } from "./data";
-import { sendPasswordResetEmail, sendVerificationEmail, sendWelcomeEmail } from "./emails";
+import {
+  sendMagicLinkEmail,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+  sendWelcomeEmail,
+} from "./emails";
 import { getEnv } from "./env";
 import { getOrCreateEntitlement } from "./entitlements";
 import { getAnalytics } from "./analytics";
@@ -19,13 +24,13 @@ import { logAuthEvent, type AuthDiagnosticContext } from "./auth-diagnostics";
 /**
  * Better Auth configuration.
  *
- * Sessions and accounts live on D1 via the Drizzle adapter. `tanstackStartCookies`
+ * Sessions and accounts live on D1/PostgreSQL via the Drizzle adapter. `tanstackStartCookies`
  * bridges Better Auth's Set-Cookie headers into TanStack Start's response.
  * `admin()` adds role/ban fields; generic admin routes are blocked in favor of guarded app APIs.
+ * `magicLink()` enables passwordless email sign-in governed by `AUTH_CREDENTIALS_ENABLED`.
  *
- * Transactional emails (welcome, password reset) are sent through
- * @sextant/email; both persist to a private outbox so auth
- * responses never wait on Resend.
+ * Transactional emails (welcome, password reset, verification, magic link) are sent through
+ * @sextant/email and persist to a private outbox so auth responses never wait on Resend.
  */
 export function getAuth(diagnostics?: AuthDiagnosticContext) {
   const env = getEnv();
@@ -76,7 +81,7 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
       user: {
         create: {
           // Welcome email + in-app notification + analytics on every new
-          // account (email+password and OAuth). Email waits for durable enqueue.
+          // account (email+password, magic link, and OAuth). Email waits for durable enqueue.
           after: async (user, context) => {
             await getOrCreateEntitlement(user.id);
             if (env.POSTHOG_ENABLED === "true")
@@ -155,6 +160,12 @@ export function getAuth(diagnostics?: AuthDiagnosticContext) {
     },
     plugins: [
       admin(),
+      magicLink({
+        expiresIn: 900,
+        sendMagicLink: async ({ email, url }) => {
+          await sendMagicLinkEmail(email, url, { expiresInMinutes: 15 });
+        },
+      }),
       ...(methods.googleOAuth ? googleTestPlugins(env) : []),
       googleVerificationPlugin(diagnostics),
       tanstackStartCookies(),

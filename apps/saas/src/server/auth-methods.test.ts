@@ -19,9 +19,16 @@ test("auth defaults preserve credentials and require actual social configuration
       }),
     ).toEqual({ credentialLogin: false, googleOAuth: false, githubOAuth: false });
 });
-test("disabled methods cover direct normalized starts, linking and callbacks without blocking sessions", () => {
+test("disabled methods cover direct normalized starts, magic links, linking and callbacks without blocking sessions", () => {
   const methods = { credentialLogin: false, googleOAuth: false, githubOAuth: false };
-  for (const path of ["/sign-in/email", "/sign-up/email", "/callback/google", "/callback/github"])
+  for (const path of [
+    "/sign-in/email",
+    "/sign-up/email",
+    "/sign-in/magic-link",
+    "/magic-link/verify",
+    "/callback/google",
+    "/callback/github",
+  ])
     expect(disabledAuthMethod(path, {}, methods)).toBe(true);
   for (const provider of ["google", "github"])
     for (const path of ["/sign-in/social", "/link-social"])

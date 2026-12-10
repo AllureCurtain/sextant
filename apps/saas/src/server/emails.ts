@@ -1,5 +1,4 @@
 import { siteConfig } from "@sextant/site-config";
-import { escapeHtml } from "@sextant/email/templates/escape-html";
 import { enqueueMail } from "./jobs";
 import { getEnv } from "./env";
 // EMAIL_FROM overrides this development-only fallback in the durable outbox.
@@ -43,26 +42,14 @@ export function sendPasswordResetEmail(to: string, resetUrl: string, name?: stri
 /**
  * Email-verification message for Better Auth's
  * `emailVerification.sendVerificationEmail`. Sent when sign-up requires a
- * verified email (REQUIRE_EMAIL_VERIFICATION=true). Persisted asynchronously like the
- * other transactional sends; there is no shared template yet, so the body is
- * built inline in the same plain style as the password-reset template.
+ * verified email (`REQUIRE_EMAIL_VERIFICATION=true`).
  */
 export function sendVerificationEmail(to: string, verifyUrl: string, name?: string) {
   return sendLater(
     (async () => {
-      const greeting = name ? `Hi ${name},` : "Hi,";
-      const subject = "Verify your email address";
-      const text = `${greeting}\n\nConfirm your email address using this link: ${verifyUrl}\n\nIf you did not create an account, you can ignore this email.\n\n— The ${siteConfig.brand.name} team`;
-      const safeGreeting = greeting.replace(
-        /[&<>"']/g,
-        (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!,
-      );
-      const safeUrl = verifyUrl
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;");
-      const html = `<p>${safeGreeting}</p><p>Confirm your email address using this link: <a href="${safeUrl}">${safeUrl}</a></p><p>If you did not create an account, you can ignore this email.</p><p>— The ${escapeHtml(siteConfig.brand.name)} team</p>`;
-      await enqueueMail({ from: FROM, to, subject, html, text });
+      const { verificationEmail } = await import("@sextant/email/templates/verification");
+      const mail = verificationEmail({ verifyUrl, name });
+      await enqueueMail({ from: FROM, to, ...mail });
     })(),
   );
 }
@@ -81,8 +68,8 @@ export function sendReceiptEmail(
 }
 
 /**
- * Magic-link sign-in email. The template is available in @sextant/email even
- * if the app does not wire it into auth yet — callers pass the signed URL.
+ * Magic-link sign-in email connected to Better Auth's `magicLink` plugin.
+ * Persists asynchronously in the durable outbox so auth responses stay fast.
  */
 export function sendMagicLinkEmail(
   to: string,
