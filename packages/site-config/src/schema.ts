@@ -3,6 +3,7 @@ import { capabilityKeys, pageCapability, type Capability } from "./capability-sc
 export type BuiltinAppSection = "dashboard" | "playground" | "settings" | "admin";
 export type BusinessSection = `business:${string}`;
 export type AppSection = BuiltinAppSection | BusinessSection;
+export type SupportedSiteLocale = "en" | "es" | "fr";
 export type NavigationItem<Key extends string> =
   | {
       key: Key;
@@ -27,6 +28,15 @@ export interface SiteConfig {
   homepage?: "template" | "product";
   brand: { name: string; tagline: string; logoLight?: string | null; logoDark?: string | null };
   appearance?: { defaultTheme: "light" | "dark" | "system" };
+  /**
+   * Optional multi-language UI & blog configuration.
+   * Edit `locales` to restrict visible languages (e.g. `["en", "es"]`) or
+   * change `defaultLocale` when shipping a single-region product.
+   */
+  i18n?: {
+    defaultLocale?: SupportedSiteLocale;
+    locales?: SupportedSiteLocale[];
+  };
   seo: {
     /** Explicit public retrieval policy; omit or disable to retain edge robots choices. */
     allowAiRetrieval?: boolean;
@@ -64,6 +74,7 @@ export interface SiteConfig {
   };
   widgets: {
     themeToggle: boolean;
+    localeSwitcher?: boolean;
     notifications: boolean;
     newsletter: boolean;
     waitlist: boolean;
@@ -98,10 +109,36 @@ export function publicContactLinks(config: SiteConfig): SocialLink[] {
   ];
 }
 
+const VALID_SITE_LOCALES: readonly SupportedSiteLocale[] = ["en", "es", "fr"];
+
 /** Fail early during builds instead of shipping broken links or email headers. */
 export function defineSiteConfig(config: SiteConfig): SiteConfig {
   if (config.homepage && !["template", "product"].includes(config.homepage))
     throw new Error("Invalid homepage mode");
+  if (
+    config.widgets.localeSwitcher !== undefined &&
+    typeof config.widgets.localeSwitcher !== "boolean"
+  )
+    throw new Error("Invalid site configuration: widgets.localeSwitcher");
+  if (config.i18n !== undefined) {
+    const { defaultLocale, locales } = config.i18n;
+    if (defaultLocale !== undefined && !VALID_SITE_LOCALES.includes(defaultLocale)) {
+      throw new Error("Invalid site configuration: i18n.defaultLocale");
+    }
+    if (locales !== undefined) {
+      if (
+        !Array.isArray(locales) ||
+        locales.length === 0 ||
+        new Set(locales).size !== locales.length ||
+        locales.some((loc) => !VALID_SITE_LOCALES.includes(loc))
+      ) {
+        throw new Error("Invalid site configuration: i18n.locales");
+      }
+      if (defaultLocale !== undefined && !locales.includes(defaultLocale)) {
+        throw new Error("Invalid site configuration: i18n.defaultLocale must be in i18n.locales");
+      }
+    }
+  }
   if (
     config.blog?.pageSize !== undefined &&
     (!Number.isInteger(config.blog.pageSize) ||

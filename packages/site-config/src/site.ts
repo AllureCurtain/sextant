@@ -10,10 +10,14 @@ export const siteConfig = defineSiteConfig({
     logoDark: null,
   },
   appearance: { defaultTheme: "system" },
+  i18n: {
+    defaultLocale: "en",
+    locales: ["en", "es", "fr"],
+  },
   seo: {
     allowAiRetrieval: true,
     saasDescription:
-      "MIT-licensed open-source TanStack Start + Hono SaaS starter for Cloudflare Workers with Better Auth, Stripe, Workers AI, D1 or PostgreSQL, and an independent Astro SEO/GEO site.",
+      "MIT-licensed open-source TanStack Start + Hono SaaS starter for Cloudflare Workers with Better Auth, Stripe or Creem, Workers AI, D1 or PostgreSQL, and an independent Astro SEO/GEO site.",
     contentDescription:
       "Compare Cloudflare SaaS starters, choose D1 or PostgreSQL, deploy TanStack Start and Astro independently on Workers, and set up optional Ghost publishing and search discovery.",
     saasImage: "/og-image.png",
@@ -83,6 +87,7 @@ export const siteConfig = defineSiteConfig({
   // Presentation switches only; server permissions and provider setup are separate.
   widgets: {
     themeToggle: true,
+    localeSwitcher: true,
     notifications: true,
     newsletter: true,
     waitlist: true,

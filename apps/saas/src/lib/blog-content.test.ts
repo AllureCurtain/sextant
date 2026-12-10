@@ -10,6 +10,7 @@ test("existing metadata and optional cover/category remain validated", () => {
     ),
   ).toMatchObject({
     slug: "hello",
+    locale: "en",
     tags: ["one", "two"],
     image: "/cover.png",
     category: "Engineering",
@@ -32,6 +33,23 @@ test("duplicate slugs fail and equal dates order by slug", () => {
   expect(() =>
     parseBlogSources({ "b.md": source("slug: same\n"), "a.md": source("slug: same\n") }),
   ).toThrow("Duplicate blog slug");
+});
+test("localized suffix files override matching slug for active locale while retaining English fallback", () => {
+  const catalog = {
+    "hello.md": source(),
+    "hello.es.md": `---\ntitle: "Hola"\ndate: "2026-11-25"\nexcerpt: "Resumen"\nauthor: "Author"\ntags: ["uno"]\n---\n# Cuerpo`,
+    "other.md": source("", "2026-11-24"),
+  };
+  const enPosts = parseBlogSources(catalog, "en");
+  expect(enPosts.map((p) => [p.slug, p.title])).toEqual([
+    ["hello", "Fixture"],
+    ["other", "Fixture"],
+  ]);
+  const esPosts = parseBlogSources(catalog, "es");
+  expect(esPosts.map((p) => [p.slug, p.title])).toEqual([
+    ["hello", "Hola"],
+    ["other", "Fixture"],
+  ]);
 });
 test("blog pages clamp invalid requests and keep stable bounds", () => {
   const posts = [1, 2, 3, 4, 5];
