@@ -47,9 +47,16 @@ export async function send(input: SendMailInput, apiKey?: string, idempotencyKey
 // `@sextant/email` or the `@sextant/email/templates/*` subpaths.
 export { welcomeEmail } from "./templates/welcome";
 export { passwordResetEmail } from "./templates/password-reset";
+export { verificationEmail } from "./templates/verification";
 export { receiptEmail } from "./templates/receipt";
 export { magicLinkEmail } from "./templates/magic-link";
 export { otpEmail } from "./templates/otp";
 export { invoiceEmail } from "./templates/invoice";
 export type { InvoiceLineItem } from "./templates/invoice";
 export { teamInviteEmail } from "./templates/team-invite";
+export {
+  renderEmailLayout,
+  renderEmailButton,
+  renderEmailFallbackLink,
+  type EmailLayoutOptions,
+} from "./templates/layout";

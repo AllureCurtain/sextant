@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { welcomeEmail } from "./welcome";
 import { passwordResetEmail } from "./password-reset";
+import { verificationEmail } from "./verification";
 import { receiptEmail } from "./receipt";
 import { invoiceEmail } from "./invoice";
 import { teamInviteEmail } from "./team-invite";
@@ -16,6 +17,7 @@ test("every transactional template escapes the configured brand while retaining 
   const messages = [
     welcomeEmail({ siteUrl: url }),
     passwordResetEmail({ resetUrl: url }),
+    verificationEmail({ verifyUrl: url }),
     receiptEmail({ siteUrl: url, amountCents: 100, currency: "usd", planName: "Free" }),
     invoiceEmail({ siteUrl: url, currency: "usd", items: [] }),
     teamInviteEmail({ inviteUrl: url, inviterName: "Ada", orgName: "Team" }),

@@ -1,5 +1,6 @@
 import { siteConfig } from "@sextant/site-config";
 import { escapeHtml } from "./escape-html";
+import { renderEmailButton, renderEmailFallbackLink, renderEmailLayout } from "./layout";
 
 /** Magic-link sign-in email — the link both verifies and signs the user in. */
 export function magicLinkEmail(input: {
@@ -12,6 +13,16 @@ export function magicLinkEmail(input: {
   const expires = input.expiresInMinutes ?? 15;
   const subject = "Your sign-in link";
   const text = `${greeting}\n\nClick the link below to sign in to your account. This link expires in ${expires} minutes.\n\n${input.url}\n\nIf you did not request this link, you can ignore this email.\n\n— The ${siteConfig.brand.name} team`;
-  const html = `<p>${escapeHtml(greeting)}</p><p>Click the button below to sign in to your account. This link expires in ${escapeHtml(expires)} minutes.</p><p><a href="${escapeHtml(input.url)}" style="display:inline-block;padding:10px 20px;background:#000;color:#fff;text-decoration:none;border-radius:6px;">Sign in</a></p><p>Or paste this link into your browser: <a href="${escapeHtml(input.url)}">${escapeHtml(input.url)}</a></p><p>If you did not request this link, you can ignore this email.</p><p>— The ${escapeHtml(siteConfig.brand.name)} team</p>`;
+  const html = renderEmailLayout({
+    category: "Sign in",
+    heading: "Sign in to your account",
+    bodyHtml: [
+      `<p style="margin:0 0 14px;">${escapeHtml(greeting)}</p>`,
+      `<p style="margin:0 0 8px;">Use the button below to sign in directly without a password. This single-use link expires in <strong style="color:#09090b;">${escapeHtml(expires)} minutes</strong>.</p>`,
+      renderEmailButton(input.url, "Sign in"),
+      renderEmailFallbackLink(input.url, "Or paste this link into your browser:"),
+    ].join(""),
+    footnoteHtml: "If you did not request this link, you can ignore this email.",
+  });
   return { subject, html, text };
 }

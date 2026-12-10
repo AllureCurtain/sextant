@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { welcomeEmail } from "./welcome";
 import { passwordResetEmail } from "./password-reset";
+import { verificationEmail } from "./verification";
 import { receiptEmail } from "./receipt";
 import { invoiceEmail } from "./invoice";
 import { teamInviteEmail } from "./team-invite";
@@ -12,6 +13,7 @@ const url = 'https://example.test/verify?token=fixture&next="data"';
 const inputs = [
   welcomeEmail({ name, siteUrl: url }),
   passwordResetEmail({ name, resetUrl: url }),
+  verificationEmail({ name, verifyUrl: url }),
   receiptEmail({ name, siteUrl: url, amountCents: 1234, currency: "usd", planName: name }),
   invoiceEmail({
     name,
