@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import worker, { INTERVAL_MS, Monitor } from "./index";
+import worker, { INTERVAL_MS, Monitor, summarizeMonitorCadence } from "./index";
 import { probeMonitor } from "../../../scripts/monitor-probe.mjs";
 vi.mock("../../../scripts/monitor-probe.mjs", () => ({
   monitorConfig: vi.fn(() => ({})),
@@ -101,4 +101,38 @@ test("manual checks do not create scheduled receipts or advance failure counters
   );
   expect(await response.json()).toMatchObject({ trigger: "manual", healthy: true });
   expect(values.size).toBe(0);
+});
+
+test("start heals a stale past-due alarm and status reports #217 three-receipt cadence closure", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(200 * INTERVAL_MS + 1000);
+  const { monitor, storage } = fixture();
+  await storage.setAlarm(195 * INTERVAL_MS);
+  await monitor.fetch(new Request("https://monitor.test/start", { method: "POST" }));
+  expect(await storage.getAlarm()).toBe(201 * INTERVAL_MS);
+
+  for (const slot of [201, 202, 203]) {
+    vi.setSystemTime(slot * INTERVAL_MS + 500);
+    await monitor.alarm();
+  }
+  const statusRes = await monitor.fetch(new Request("https://monitor.test/status"));
+  const statusJson = (await statusRes.json()) as {
+    cadence: ReturnType<typeof summarizeMonitorCadence>;
+  };
+  expect(statusJson.cadence).toMatchObject({
+    receipts: 3,
+    missedSlots: 0,
+    consecutiveHealthySlots: 3,
+    cadenceTargetMet: true,
+  });
+
+  // A multi-hour gap resets consecutiveHealthySlots and records missedSlots.
+  const gapped = summarizeMonitorCadence([
+    { at: 10 * INTERVAL_MS, healthy: true },
+    { at: 11 * INTERVAL_MS, healthy: true },
+    { at: 20 * INTERVAL_MS, healthy: true },
+  ]);
+  expect(gapped.missedSlots).toBe(8);
+  expect(gapped.consecutiveHealthySlots).toBe(1);
+  expect(gapped.cadenceTargetMet).toBe(false);
 });
