@@ -1,9 +1,12 @@
 import { z } from "zod";
+import type { Locale } from "./i18n";
 
+export const BLOG_LOCALES = ["en", "es", "fr"] as const satisfies readonly Locale[];
 const slugSchema = z
   .string()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .max(160);
+const localeSchema = z.enum(BLOG_LOCALES);
 const imageSchema = z
   .string()
   .max(2048)
@@ -29,12 +32,26 @@ const metadataSchema = z.strictObject({
   excerpt: z.string().trim().min(1).max(500),
   author: z.string().trim().min(1).max(100),
   slug: slugSchema.optional(),
+  locale: localeSchema.optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   category: z.string().trim().min(1).max(60).optional(),
   image: imageSchema.optional(),
   imageAlt: z.string().trim().max(200).optional(),
 });
-export type BlogSource = z.infer<typeof metadataSchema> & { slug: string; content: string };
+export type BlogSource = Omit<z.infer<typeof metadataSchema>, "locale"> & {
+  slug: string;
+  locale: Locale;
+  content: string;
+};
+
+function deriveSlugAndLocale(filename: string): { baseSlug: string; fileLocale?: Locale } {
+  const baseName = filename.split("/").at(-1)?.replace(/\.md$/, "") ?? "";
+  const suffixMatch = baseName.match(/^(.+)\.(en|es|fr)$/);
+  if (suffixMatch) {
+    return { baseSlug: suffixMatch[1]!, fileLocale: suffixMatch[2] as Locale };
+  }
+  return { baseSlug: baseName };
+}
 
 /** A deliberately small author-controlled frontmatter format, not a YAML parser. */
 export function parseBlogSource(raw: string, filename: string): BlogSource {
@@ -65,15 +82,48 @@ export function parseBlogSource(raw: string, filename: string): BlogSource {
         : scalar(value);
   }
   const data = metadataSchema.parse(values);
-  const slug = slugSchema.parse(data.slug ?? filename.split("/").at(-1)?.replace(/\.md$/, ""));
-  return { ...data, slug, content: raw.slice(match[0].length) };
+  const { baseSlug, fileLocale } = deriveSlugAndLocale(filename);
+  if (data.locale && fileLocale && data.locale !== fileLocale) {
+    throw new Error(`Mismatched blog locale suffix and frontmatter: ${filename}`);
+  }
+  const slug = slugSchema.parse(data.slug ?? baseSlug);
+  const locale: Locale = data.locale ?? fileLocale ?? "en";
+  return { ...data, slug, locale, content: raw.slice(match[0].length) };
 }
-export function parseBlogSources(files: Record<string, string>): BlogSource[] {
-  const posts = Object.entries(files).map(([name, raw]) => parseBlogSource(raw, name));
-  if (new Set(posts.map((post) => post.slug)).size !== posts.length)
-    throw new Error("Duplicate blog slug");
-  return posts.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+
+/**
+ * Parse and validate all Markdown blog sources, resolving localized overrides
+ * (`<slug>.<locale>.md`) for `requestedLocale` with seamless English fallback.
+ */
+export function parseBlogSources(
+  files: Record<string, string>,
+  requestedLocale: Locale = "en",
+): BlogSource[] {
+  const allPosts = Object.entries(files).map(([name, raw]) => parseBlogSource(raw, name));
+  const seenKeys = new Set<string>();
+  for (const post of allPosts) {
+    const key = `${post.locale}:${post.slug}`;
+    if (seenKeys.has(key)) throw new Error("Duplicate blog slug");
+    seenKeys.add(key);
+  }
+
+  const bySlug = new Map<string, BlogSource>();
+  for (const post of allPosts) {
+    if (post.locale === "en" && !bySlug.has(post.slug)) {
+      bySlug.set(post.slug, post);
+    }
+  }
+  for (const post of allPosts) {
+    if (post.locale === requestedLocale) {
+      bySlug.set(post.slug, post);
+    }
+  }
+
+  return [...bySlug.values()].sort(
+    (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug),
+  );
 }
+
 export function blogPage<T>(posts: readonly T[], requested: number, pageSize: number) {
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50)
     throw new Error("Invalid blog page size");
