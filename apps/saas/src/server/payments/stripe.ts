@@ -94,6 +94,7 @@ export const stripeProvider: PaymentProvider = {
     return { customerId: customer.id };
   },
   async createCheckout(params) {
+    const env = getEnv();
     const stripe = getStripe();
     const price = await stripe.prices.retrieve(params.priceId);
     configuredObject(price);
@@ -111,8 +112,11 @@ export const stripeProvider: PaymentProvider = {
       orderId: params.orderId,
       userId: params.userId,
       application: "sextant",
-      origin: getEnv().PUBLIC_SITE_URL,
+      origin: env.PUBLIC_SITE_URL,
     };
+    const allowPromotionCodes = env.STRIPE_ALLOW_PROMOTION_CODES === "true";
+    const createOneTimeInvoice =
+      params.mode === "payment" && env.STRIPE_INVOICE_CREATION === "true";
     const session = await stripe.checkout.sessions.create(
       {
         mode: params.mode,
@@ -123,6 +127,8 @@ export const stripeProvider: PaymentProvider = {
         success_url: params.successUrl,
         cancel_url: params.cancelUrl,
         ...(params.expiresAt ? { expires_at: params.expiresAt } : {}),
+        ...(allowPromotionCodes ? { allow_promotion_codes: true } : {}),
+        ...(createOneTimeInvoice ? { invoice_creation: { enabled: true } } : {}),
         allowed_payment_method_types: ["card"],
         metadata,
         ...(params.mode === "subscription"

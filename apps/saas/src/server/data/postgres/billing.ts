@@ -47,6 +47,15 @@ export async function reconcilePaymentEvent(
         );
       },
       ensureCredits: (id) => ensureCredits(tx, id),
+      async promoteCustomer(row, customerId) {
+        if (!row.userId || !row.customerId) return;
+        await tx.execute(
+          sql`UPDATE entitlement SET stripe_customer_id=${customerId},updated_at=${new Date(now)} WHERE user_id=${row.userId} AND (stripe_customer_id IS NULL OR stripe_customer_id=${row.customerId})`,
+        );
+        await tx.execute(
+          sql`UPDATE billing_order SET customer_id=${customerId},updated_at=${now} WHERE user_id=${row.userId} AND (id=${row.id} OR customer_id=${row.customerId})`,
+        );
+      },
       async checkout(row, value) {
         await tx.execute(sql`UPDATE billing_order SET checkout_session_id=${value.sessionId},
           subscription_id=coalesce(${value.subscriptionId},subscription_id),

@@ -2,21 +2,31 @@ import { capabilities } from "@sextant/site-config";
 import { PRODUCTS } from "../../config/products";
 import { getEnv } from "../env";
 
+const CREEM_PRODUCT_ENV_MAP: Record<string, string> = {
+  STRIPE_PRICE_ID: "CREEM_PRO_PRODUCT_ID",
+  STRIPE_PRO_YEARLY_PRICE_ID: "CREEM_PRO_YEARLY_PRODUCT_ID",
+  STRIPE_CREDIT_PACK_PRICE_ID: "CREEM_CREDIT_PACK_PRODUCT_ID",
+};
+
 export function catalogPrices(env: object): Record<string, string | null> {
   const values = env as Record<string, unknown>,
     result: Record<string, string | null> = {};
+  const isCreem = values.PAYMENT_PROVIDER === "creem";
+  const pattern = isCreem ? /^prod_[a-zA-Z0-9_]+$/ : /^price_[a-zA-Z0-9_]+$/;
+  const label = isCreem ? "Creem product" : "Stripe price";
   const used = new Set<string>();
   for (const item of Object.values(PRODUCTS).filter((item) => item.active)) {
-    const value = values[item.priceEnv];
-    if (
-      value !== undefined &&
-      value !== "" &&
-      (typeof value !== "string" || !/^price_[a-zA-Z0-9_]+$/.test(value))
-    )
-      throw new Error(`Invalid Stripe price configuration for ${item.code}`);
+    const creemEnvKey = CREEM_PRODUCT_ENV_MAP[item.priceEnv];
+    const value =
+      isCreem && creemEnvKey && values[creemEnvKey] !== undefined && values[creemEnvKey] !== ""
+        ? values[creemEnvKey]
+        : isCreem
+          ? values[creemEnvKey ?? item.priceEnv]
+          : values[item.priceEnv];
+    if (value !== undefined && value !== "" && (typeof value !== "string" || !pattern.test(value)))
+      throw new Error(`Invalid ${label} configuration for ${item.code}`);
     const price = typeof value === "string" && value ? value : null;
-    if (price && used.has(price))
-      throw new Error("Stripe prices must identify one catalog product");
+    if (price && used.has(price)) throw new Error(`${label}s must identify one catalog product`);
     if (price) used.add(price);
     result[item.code] = price;
   }

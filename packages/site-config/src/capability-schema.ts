@@ -63,7 +63,7 @@ export function requiredResources(caps: Capabilities) {
 /** A disabled API is unavailable even to an authenticated caller. */
 export function apiCapability(path: string): Capability | null {
   if (
-    /^\/api\/(checkout|billing-portal|products|orders|webhooks\/stripe|admin\/payment-alerts)(?:\/|$)/.test(
+    /^\/api\/(checkout|billing-portal|products|orders|webhooks\/(?:stripe|creem)|admin\/payment-alerts)(?:\/|$)/.test(
       path,
     )
   )

@@ -141,3 +141,33 @@ test("production live mode accepts matched canonical resources and rejects test 
     stripeProvider.inspectCheckout({ ...request, sessionId: "cs_owned" }),
   ).rejects.toThrow("mode");
 });
+
+test("promotion codes and one-time invoice creation follow explicit environment flags", async () => {
+  Object.assign(mocks.env, {
+    STRIPE_ALLOW_PROMOTION_CODES: "true",
+    STRIPE_INVOICE_CREATION: "true",
+  });
+  mocks.price.mockResolvedValue({
+    livemode: false,
+    active: true,
+    currency: "usd",
+    unit_amount: 900,
+    recurring: null,
+  });
+  mocks.create.mockResolvedValue({ ...session(), url: "https://checkout.example.test" });
+  await stripeProvider.createCheckout({
+    orderId: "order_pack",
+    userId: "owner",
+    customerId: "cus_owner",
+    priceId: "price_pack",
+    mode: "payment",
+    amountCents: 900,
+    currency: "usd",
+    successUrl: "https://app.example.test/success",
+    cancelUrl: "https://app.example.test/cancel",
+  });
+  expect(mocks.create.mock.calls[0][0].allow_promotion_codes).toBe(true);
+  expect(mocks.create.mock.calls[0][0].invoice_creation).toEqual({ enabled: true });
+  delete (mocks.env as Record<string, unknown>).STRIPE_ALLOW_PROMOTION_CODES;
+  delete (mocks.env as Record<string, unknown>).STRIPE_INVOICE_CREATION;
+});

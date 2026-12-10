@@ -135,6 +135,24 @@ export async function reconcilePaymentEvent(
       );
     },
     ensureCredits: getOrCreateEntitlement,
+    async promoteCustomer(row, customerId) {
+      if (!row.userId || !row.customerId) return;
+      exec(
+        "UPDATE entitlement SET stripe_customer_id=?,updated_at=? WHERE user_id=? AND (stripe_customer_id IS NULL OR stripe_customer_id=?)",
+        customerId,
+        now,
+        row.userId,
+        row.customerId,
+      );
+      exec(
+        "UPDATE billing_order SET customer_id=?,updated_at=? WHERE user_id=? AND (id=? OR customer_id=?)",
+        customerId,
+        now,
+        row.userId,
+        row.id,
+        row.customerId,
+      );
+    },
     async checkout(row, value) {
       exec(
         "UPDATE billing_order SET checkout_session_id=?,subscription_id=coalesce(?,subscription_id),status=CASE WHEN initial_settlement_key IS NULL THEN ? ELSE status END,updated_at=? WHERE id=?",

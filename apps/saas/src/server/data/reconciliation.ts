@@ -17,6 +17,7 @@ export interface ReconciliationStore {
   findPayment(intentId: string): Promise<PaymentRecord | undefined>;
   hasCustomer(customerId: string): Promise<boolean>;
   ensureCredits(userId: string): Promise<unknown>;
+  promoteCustomer?(order: OrderRecord, customerId: string): Promise<void>;
   checkout(order: OrderRecord, event: CheckoutEvent): Promise<void>;
   grant(order: OrderRecord, payment: Settlement, kind: string): Promise<void>;
   refund(
@@ -30,6 +31,21 @@ export interface ReconciliationStore {
   finish(event: NormalizedPaymentEvent): Promise<boolean>;
 }
 
+/**
+ * Merchant-of-Record providers such as Creem create the canonical customer ID
+ * during hosted checkout rather than before redirect. Allow a deterministic
+ * `creem_pending_<userId>` order placeholder to promote once to the provider's
+ * verified customer ID when userId and priceId match the order snapshot.
+ */
+export function isPendingCustomerPromotion(row: OrderRecord, incomingCustomerId: string): boolean {
+  return Boolean(
+    row.userId &&
+    row.customerId === `creem_pending_${row.userId}` &&
+    incomingCustomerId &&
+    !incomingCustomerId.startsWith("creem_pending_"),
+  );
+}
+
 function verifyOrder(
   row: OrderRecord,
   userId: string | undefined,
@@ -37,12 +53,9 @@ function verifyOrder(
   priceId: string,
   quantity: number,
 ) {
-  if (
-    row.userId !== userId ||
-    row.customerId !== customerId ||
-    row.stripePriceId !== priceId ||
-    quantity !== 1
-  )
+  const customerMatches =
+    row.customerId === customerId || isPendingCustomerPromotion(row, customerId);
+  if (row.userId !== userId || !customerMatches || row.stripePriceId !== priceId || quantity !== 1)
     throw new Error("Payment ownership or product mismatch");
 }
 
@@ -53,6 +66,13 @@ export async function applyReconciliation(
   store: ReconciliationStore,
 ): Promise<ReconciliationResult> {
   let order: OrderRecord | undefined;
+  async function maybePromoteCustomer(row: OrderRecord, incomingCustomerId: string) {
+    if (isPendingCustomerPromotion(row, incomingCustomerId)) {
+      await store.promoteCustomer?.(row, incomingCustomerId);
+      return { ...row, customerId: incomingCustomerId };
+    }
+    return row;
+  }
   async function grant(row: OrderRecord, payment: Settlement, kind: string) {
     if (payment.amountCents !== row.amountCents || payment.currency !== row.currency)
       throw new Error("Settled amount does not match order snapshot");
@@ -62,10 +82,17 @@ export async function applyReconciliation(
   }
   async function subscription(row: OrderRecord, snapshot: SubscriptionSnapshot) {
     verifyOrder(row, snapshot.userId, snapshot.customerId, snapshot.priceId, snapshot.quantity);
-    if (row.mode !== "subscription") throw new Error("Unexpected subscription for one-time order");
-    if (!row.interval || snapshot.interval !== row.interval || snapshot.intervalCount !== 1)
+    const activeRow = await maybePromoteCustomer(row, snapshot.customerId);
+    order = activeRow;
+    if (activeRow.mode !== "subscription")
+      throw new Error("Unexpected subscription for one-time order");
+    if (
+      !activeRow.interval ||
+      snapshot.interval !== activeRow.interval ||
+      snapshot.intervalCount !== 1
+    )
       throw new Error("Subscription interval does not match order snapshot");
-    await store.subscription(row, snapshot);
+    await store.subscription(activeRow, snapshot);
   }
   if (
     event.action === "checkout" ||
@@ -85,6 +112,7 @@ export async function applyReconciliation(
         await store.ensureCredits(order.userId);
         if (event.action === "checkout") {
           verifyOrder(order, event.userId, event.customerId, event.priceId, event.quantity);
+          order = await maybePromoteCustomer(order, event.customerId);
           if (
             order.mode !== event.mode ||
             order.amountCents !== event.amountCents ||
@@ -96,6 +124,7 @@ export async function applyReconciliation(
           if (event.settlement) await grant(order, event.settlement, "purchase");
         } else if (event.action === "invoice") {
           verifyOrder(order, event.userId, event.customerId, event.priceId, event.quantity);
+          order = await maybePromoteCustomer(order, event.customerId);
           if (order.mode !== "subscription")
             throw new Error("Invoice does not match subscription order");
           if (

@@ -74,6 +74,8 @@ export function protectedUpdateReason(path: string): string | null {
       "packages/site-config/src/site.ts",
       "packages/site-config/src/capabilities.ts",
       "apps/saas/src/config/commerce.ts",
+      "apps/saas/src/config/ai-assistant.ts",
+      "apps/saas/src/server/routes/custom.ts",
       "package.json",
     ].includes(path) ||
     /^deploy\/.*\.json$/.test(path)

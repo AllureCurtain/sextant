@@ -5,6 +5,7 @@ export interface CheckoutParams {
   mode: "subscription" | "payment";
   interval?: "month" | "year" | null;
   customerId: string;
+  customerEmail?: string;
   amountCents: number;
   currency: string;
   successUrl: string;

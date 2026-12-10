@@ -9,7 +9,7 @@ const upstream = "https://github.com/AllureCurtain/sextant.git";
 const [target, ...options] = process.argv.slice(2);
 if (!target || ["--help", "-h"].includes(target)) {
   console.log(
-    "Usage: pnpm create sextant DIRECTORY [creator options]\nExamples: --preset free-tool, --brand NAME, --yes, --skip-install, --resume\nRequires Git, Node 22.23.4+ and pnpm 12.16.1. Downloads the release template from GitHub.\nSee https://github.com/AllureCurtain/sextant/blob/" +
+    "Usage: pnpm create sextant DIRECTORY [creator options]\nExamples: --preset subscription-saas --payment creem, --preset free-tool, --brand NAME, --yes, --resume\nRequires Git, Node 22.23.4+ and pnpm 12.16.1. Downloads the release template from GitHub.\nSee https://github.com/AllureCurtain/sextant/blob/" +
       revision +
       "/docs/PROJECT-CREATION.md",
   );
