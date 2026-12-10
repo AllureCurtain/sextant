@@ -10,12 +10,6 @@ type Commit = {
   date: string;
 };
 
-/**
- * The list is generated at build time by `scripts/generate-commits.mjs`
- * (predev/prebuild) — a Worker cannot shell out to `git`, so the data is
- * baked into the bundle as src/data/commits.json. The glob keeps the route
- * working (with an empty state) when the file hasn't been generated yet.
- */
 const files = import.meta.glob("../data/commits.json", {
   eager: true,
   import: "default",
@@ -46,47 +40,46 @@ function Commits() {
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />
-      <main className="page-in mx-auto w-full max-w-2xl flex-1 px-4 py-16">
+      <main className="page-in mx-auto w-full max-w-2xl flex-1 px-4 py-16 sm:px-6">
         <div className="mb-10">
-          <p className="rise label-caps text-signal">Commits</p>
-          <h1 className="rise stagger-1 mt-2 text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl">
+          <h1 className="display-type rise text-3xl font-extrabold text-ink-1 sm:text-4xl">
             Recent activity
           </h1>
-          <p className="rise stagger-2 mt-3 text-ink-2">
+          <p className="rise stagger-1 mt-3 text-base leading-relaxed text-ink-2">
             {COMMITS.length > 0
               ? `The last ${COMMITS.length} commits to this repo, generated at build time.`
               : "Recent commits to this repo, generated at build time."}
           </p>
         </div>
         {COMMITS.length === 0 ? (
-          <div className="rounded-xl border border-border bg-panel p-6 text-center shadow-xs">
+          <div className="glass-surface rounded-[22px] p-6 text-center">
             <p className="text-sm text-ink-2">
               No commits found. Run{" "}
-              <code className="rounded-sm border border-border bg-panel-2 px-1.5 py-0.5 text-xs">
+              <code className="rounded-md border border-border bg-panel-2 px-1.5 py-0.5 font-mono text-xs">
                 pnpm generate:commits
               </code>{" "}
               to populate this page.
             </p>
           </div>
         ) : (
-          <ol className="relative space-y-6 border-l border-border pl-8">
+          <ol className="relative space-y-5 border-l border-border pl-8">
             {COMMITS.map((commit) => (
               <li key={commit.hash} className="relative">
                 <span
                   aria-hidden="true"
-                  className="absolute top-1 -left-[39px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-page bg-panel"
+                  className="absolute top-1 -left-[41px] flex h-5 w-5 items-center justify-center rounded-full border border-border bg-panel shadow-2xs"
                 >
-                  <GitCommitHorizontal className="h-2.5 w-2.5 text-accent-600" />
+                  <GitCommitHorizontal className="h-3 w-3 text-coral-500" />
                 </span>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <code className="rounded-sm border border-border bg-panel-2 px-1.5 py-0.5 font-mono text-xs text-accent-700">
+                  <code className="rounded-full border border-border bg-panel-2 px-2.5 py-0.5 font-mono text-xs text-ink-1 tabular-nums">
                     {commit.hash}
                   </code>
                   <time dateTime={commit.date} className="text-xs text-ink-3">
                     {relativeTime(commit.date)}
                   </time>
                 </div>
-                <p className="mt-1 text-sm leading-relaxed text-ink-1">{commit.message}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-1">{commit.message}</p>
               </li>
             ))}
           </ol>

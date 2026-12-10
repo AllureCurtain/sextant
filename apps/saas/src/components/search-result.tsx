@@ -18,7 +18,7 @@ export function SearchResult({ result }: { result: string }) {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-accent-700 underline"
+                  className="font-medium font-semibold text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
                 >
                   {item.title}
                 </a>

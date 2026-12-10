@@ -7,9 +7,9 @@ export const Route = createFileRoute("/docs/authentication")({
 
 function DocsAuthentication() {
   return (
-    <div className="min-w-0 max-w-2xl">
+    <div className="min-w-0 max-w-3xl">
       <DocsPageIntro
-        kicker="Docs"
+        kicker="Documentation"
         title="Authentication"
         blurb="Better Auth on D1 or PostgreSQL: credentials, Google/GitHub, recovery, sessions and roles."
       />
@@ -20,7 +20,7 @@ function DocsAuthentication() {
           Sextant uses{" "}
           <a
             href="https://www.better-auth.com"
-            className="font-medium text-accent-700 transition-colors hover:text-accent-800"
+            className="font-medium text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
           >
             Better Auth
           </a>
@@ -86,7 +86,7 @@ betterAuth({
               In{" "}
               <a
                 href="https://console.cloud.google.com/apis/credentials"
-                className="font-medium text-accent-700 transition-colors hover:text-accent-800"
+                className="font-medium text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
               >
                 Google Cloud Console → APIs &amp; Services → Credentials
               </a>

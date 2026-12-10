@@ -7,9 +7,9 @@ export const Route = createFileRoute("/docs/deployment")({
 
 function DocsDeployment() {
   return (
-    <div className="min-w-0 max-w-2xl">
+    <div className="min-w-0 max-w-3xl">
       <DocsPageIntro
-        kicker="Docs"
+        kicker="Documentation"
         title="Deployment"
         blurb="deploy:setup, wrangler deploy, GitHub Actions CI/CD, and promoting dev → staging → prod."
       />

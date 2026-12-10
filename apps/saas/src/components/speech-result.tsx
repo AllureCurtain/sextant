@@ -10,7 +10,11 @@ export function SpeechResult({ url }: { url: string }) {
       >
         Your browser does not support audio playback. Download the saved audio below.
       </audio>
-      <a href={url} download className="text-sm text-accent-700 underline">
+      <a
+        href={url}
+        download
+        className="text-sm font-semibold text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
+      >
         Download saved audio
       </a>
     </div>
