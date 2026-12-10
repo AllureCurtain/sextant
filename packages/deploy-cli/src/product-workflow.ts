@@ -19,6 +19,10 @@ export function productWorkflow(source: string): string {
 
       - name: Architecture import boundaries
         run: pnpm check:boundaries
+      - name: Dual-database schema parity
+        run: pnpm check:schema
+      - name: Design system tokens and typography
+        run: pnpm check:design
       - name: Unit contracts
         run: pnpm test
       - name: Build both applications

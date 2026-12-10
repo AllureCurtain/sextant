@@ -510,3 +510,15 @@ test("local adoption reports distinguish export, failure, resume and matching de
   createProject({ ...dry.options, dryRun: true }, dry.run, () => {});
   expect(() => adoptionReport(dry.options.target)).toThrow();
 });
+
+test("scaffolds Creem Merchant-of-Record configuration when --payment creem is chosen", () => {
+  const f = fixture();
+  createProject({ ...f.options, payment: "creem" }, f.run, () => {});
+  const wrangler = parseJsonc(
+    readFileSync(resolve(f.options.target, "apps/saas/wrangler.jsonc"), "utf8"),
+  );
+  expect(wrangler.vars.PAYMENT_PROVIDER).toBe("creem");
+  const devVars = readFileSync(resolve(f.options.target, "apps/saas/.dev.vars"), "utf8");
+  expect(devVars).toContain("PAYMENT_PROVIDER=creem");
+  expect(devVars).toContain("# CREEM_API_KEY=creem_test_...");
+});

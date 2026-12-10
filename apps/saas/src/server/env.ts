@@ -76,10 +76,25 @@ export interface Env {
   STRIPE_PRO_YEARLY_PRICE_ID?: string;
   /** One-time price id for the credit pack (must be a non-recurring price). */
   STRIPE_CREDIT_PACK_PRICE_ID?: string;
+  /** Set to "true" to display promotion / discount code input on hosted Checkout. */
+  STRIPE_ALLOW_PROMOTION_CODES?: string;
+  /** Set to "true" to automatically generate Stripe PDF invoices on one-time payments. */
+  STRIPE_INVOICE_CREATION?: string;
+
+  /** Creem Merchant-of-Record (MoR) payment configuration when PAYMENT_PROVIDER=creem. */
+  CREEM_MODE?: string;
+  CREEM_API_KEY?: string;
+  CREEM_WEBHOOK_SECRET?: string;
+  CREEM_PRO_PRODUCT_ID?: string;
+  CREEM_PRO_YEARLY_PRODUCT_ID?: string;
+  CREEM_CREDIT_PACK_PRODUCT_ID?: string;
+  /** Loopback-only Creem double; rejected unless APP_ENV=test. */
+  CREEM_API_BASE_URL?: string;
+
   RESEND_API_KEY: string;
   PUBLIC_SITE_URL: string;
 
-  /** Active payment provider for the payments abstraction (default "stripe"). */
+  /** Active payment provider for the payments abstraction ("stripe" default or "creem"). */
   PAYMENT_PROVIDER?: string;
 
   /** Operator payment alerts are disabled unless a provider is explicitly selected. */

@@ -89,6 +89,7 @@
     "deploy:monitor": "pnpm --filter @sextant/monitor run deploy",
     "build:monitor": "pnpm --filter @sextant/monitor build",
     "doctor": "node scripts/doctor.mjs",
+    "creem:catalog": "node scripts/creem-catalog.mjs",
     "check:schema": "node scripts/check-schema-parity.mjs"
   },
   "devDependencies": {

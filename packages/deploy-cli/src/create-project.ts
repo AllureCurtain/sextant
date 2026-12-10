@@ -34,6 +34,7 @@ export interface CreateOptions {
   name: string;
   brand: string;
   preset?: ProjectPreset;
+  payment?: "stripe" | "creem";
   tagline: string;
   install: boolean;
   git: boolean;
@@ -95,6 +96,8 @@ const MANIFEST = "sextant.project.json";
 
 export function validateOptions(options: CreateOptions) {
   if (!presetNames.includes(options.preset ?? "full")) throw new Error("Unknown project preset");
+  if (options.payment !== undefined && !["stripe", "creem"].includes(options.payment))
+    throw new Error("Choose --payment stripe or creem.");
   if (!/^[a-z0-9][a-z0-9-]{0,49}$/.test(options.name))
     throw new Error("Use a project name of 1–50 lowercase letters, digits or hyphens.");
   for (const [value, max] of [
@@ -408,7 +411,7 @@ export function prepareFiles(
         vars: {
           APP_ENV: "development",
           DATABASE_PROVIDER: "d1",
-          PAYMENT_PROVIDER: caps.billing ? "stripe" : "none",
+          PAYMENT_PROVIDER: caps.billing ? (options.payment ?? "stripe") : "none",
           PUBLIC_SITE_URL: "http://localhost:3000",
         },
       },
@@ -426,9 +429,16 @@ export function prepareFiles(
       `name = "${options.name}-trigger"\nmain = "src/index.ts"\ncompatibility_date = "2026-11-20"\n\n[[durable_objects.bindings]]\nname = "REBUILD"\nclass_name = "ContentRebuild"\n\n[[migrations]]\ntag = "v1"\nnew_sqlite_classes = ["ContentRebuild"]\n`,
     );
   }
+  const selectedPayment = caps.billing ? (options.payment ?? "stripe") : "none";
+  const paymentNotes =
+    selectedPayment === "creem"
+      ? "\nPAYMENT_PROVIDER=creem\n# CREEM_MODE=test\n# CREEM_API_KEY=creem_test_...\n# CREEM_WEBHOOK_SECRET=whsec_creem_...\n# CREEM_PRO_PRODUCT_ID=prod_...\n"
+      : selectedPayment === "stripe"
+        ? "\n# STRIPE_MODE=test\n# STRIPE_SECRET_KEY=sk_test_...\n# STRIPE_WEBHOOK_SECRET=whsec_...\n# STRIPE_PRICE_ID=price_...\n# STRIPE_ALLOW_PROMOTION_CODES=true\n# STRIPE_INVOICE_CREATION=true\n"
+        : "";
   set(
     "apps/saas/.dev.vars",
-    `APP_ENV=development\nPUBLIC_SITE_URL=http://localhost:3000\nDATABASE_PROVIDER=d1\nEMAIL_PROVIDER=test\nBETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}\n`,
+    `APP_ENV=development\nPUBLIC_SITE_URL=http://localhost:3000\nDATABASE_PROVIDER=d1\nEMAIL_PROVIDER=test\nBETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}\n${paymentNotes}`,
   );
   set("apps/saas/src/data/commits.json", "[]\n");
   const pkg = JSON.parse(files.get("package.json")!.toString());
@@ -459,7 +469,7 @@ export function prepareFiles(
   );
   set(
     "GETTING-STARTED.md",
-    `# ${options.brand}\n\nCreated from Sextant revision \`${revision}\`.\n\nRun \`pnpm dev:saas\` and \`pnpm dev:content\` in separate terminals.\nThe SaaS app uses a disposable local D1 database and private test mailbox.\nNo cloud resources or provider credentials are inherited from the template.\n\nEdit \`packages/site-config/src/site.ts\` for public settings. Review sample\neditorial/legal content, replace brand assets, and configure payment/email/OAuth\nproviders before launch. See \`docs/CUSTOMIZATION.md\` and \`docs/PROJECT-CREATION.md\`.\n\nProduction deployment uses \`pnpm deploy:setup\`. Local PostgreSQL setup is a\nseparate choice; a requested PostgreSQL deployment does not copy hosted credentials\nto local development. GitHub CI deployment is off until the documented repository\nsecrets/variables and \`SEXTANT_DEPLOY_ENABLED=true\` are configured.\n`,
+    `# ${options.brand}\n\nCreated from Sextant revision \`${revision}\`.\n\nRun \`pnpm doctor\` to inspect your workspace readiness, then run \`pnpm dev:saas\` and \`pnpm dev:content\` in separate terminals.\nThe SaaS app uses a disposable local D1 database and private test mailbox.\nNo cloud resources or provider credentials are inherited from the template.\n\nEdit \`packages/site-config/src/site.ts\` for public settings. Review sample\neditorial/legal content, replace brand assets, and configure payment/email/OAuth\nproviders before launch. See \`docs/CUSTOMIZATION.md\` and \`docs/PROJECT-CREATION.md\`.\n\nProduction deployment uses \`pnpm deploy:setup\`. Local PostgreSQL setup is a\nseparate choice; a requested PostgreSQL deployment does not copy hosted credentials\nto local development. GitHub CI deployment is off until the documented repository\nsecrets/variables and \`SEXTANT_DEPLOY_ENABLED=true\` are configured.\n`,
   );
   // Format the two rewritten source files through stdin, before the target exists.
   const prettier = createRequire(import.meta.url).resolve("prettier/bin/prettier.cjs");
@@ -541,6 +551,8 @@ function loadState(target: string): State {
     state.options?.target !== state.target ||
     state.options?.name !== manifest.name ||
     (state.options?.preset ?? "full") !== (manifest.preset ?? "full") ||
+    (state.options?.payment !== undefined &&
+      !["stripe", "creem"].includes(state.options.payment)) ||
     [state.options?.install, state.options?.git, state.options?.deploy].some(
       (value) => typeof value !== "boolean",
     )

@@ -53,8 +53,21 @@ STRIPE_PRO_YEARLY_PRICE_ID=
 # its checkout runs in mode "payment", which rejects subscription prices.
 STRIPE_CREDIT_PACK_PRICE_ID=
 
-# Payment provider for the billing API (optional, defaults to "stripe")
+# Optional Stripe Checkout enhancements ("true" enables discount codes / PDF invoices on one-time packs)
+STRIPE_ALLOW_PROMOTION_CODES=
+STRIPE_INVOICE_CREATION=
+
+# Payment provider for the billing API (optional, defaults to "stripe"; also "creem" for Merchant-of-Record)
 PAYMENT_PROVIDER=
+
+# Creem Merchant-of-Record (only when PAYMENT_PROVIDER=creem)
+CREEM_MODE=test
+CREEM_API_KEY=
+CREEM_WEBHOOK_SECRET=
+CREEM_PRO_PRODUCT_ID=
+CREEM_PRO_YEARLY_PRODUCT_ID=
+CREEM_CREDIT_PACK_PRODUCT_ID=
+CREEM_API_BASE_URL=
 
 # Email
 # Provider for transactional email (optional, defaults to "resend"; also "cloudflare"

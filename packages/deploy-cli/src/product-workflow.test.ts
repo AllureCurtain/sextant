@@ -13,6 +13,8 @@ test("product workflow retains deployment gates and runs configured contracts on
     source.slice(source.indexOf("  deploy:\n")),
   );
   expect(output.match(/pnpm check:boundaries/g)).toHaveLength(2);
+  expect(output.match(/pnpm check:schema/g)).toHaveLength(2);
+  expect(output.match(/pnpm check:design/g)).toHaveLength(2);
   expect(output).toContain("pnpm test:integration --suite capabilities");
   expect(output).toContain("pnpm test:postgres --suite capabilities");
   expect(output).toContain("pnpm test:capabilities --postgres");

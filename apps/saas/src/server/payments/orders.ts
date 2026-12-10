@@ -4,7 +4,7 @@ import { getEnv } from "../env";
 import { getOrCreateEntitlement } from "../entitlements";
 import { getProvider } from "./index";
 import { getCatalog } from "./catalog";
-import { stripeConfigured } from "./config";
+import { billingConfigured } from "./config";
 import type { ProductCode } from "../../config/products";
 
 export class CheckoutConflict extends Error {
@@ -37,7 +37,7 @@ export async function createOrderCheckout(
   requestId: string,
 ) {
   const env = getEnv();
-  if (!stripeConfigured(env)) throw new Error("Checkout configuration unavailable");
+  if (!billingConfigured(env)) throw new Error("Checkout configuration unavailable");
   const store = getStore();
   const provider = getProvider();
   const item = (await getCatalog()).find((item) => item.code === productCode);
@@ -112,6 +112,7 @@ export async function createOrderCheckout(
     amountCents: order.amountCents,
     currency: order.currency,
     customerId,
+    customerEmail: user.email,
     successUrl: `${env.PUBLIC_SITE_URL}/dashboard?order=${order.id}`,
     cancelUrl: `${env.PUBLIC_SITE_URL}/dashboard?order=${order.id}&cancelled=1`,
     ...(order.checkoutExpiresAt ? { expiresAt: order.checkoutExpiresAt } : {}),

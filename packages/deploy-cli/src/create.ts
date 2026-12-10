@@ -10,6 +10,7 @@ const { values } = parseArgs({
     target: { type: "string" },
     name: { type: "string" },
     preset: { type: "string" },
+    payment: { type: "string" },
     brand: { type: "string" },
     tagline: { type: "string" },
     ref: { type: "string" },
@@ -33,6 +34,7 @@ if (values.help) {
   --target PATH       Empty or new project directory (required without prompts)
   --name SLUG         Lowercase project/resource name
   --preset NAME       full (default), free-tool, subscription-saas, or ai-credit
+  --payment PROVIDER  stripe (default) or creem (Merchant of Record)
   --brand TEXT        Public brand name
   --tagline TEXT      Public tagline and initial SEO descriptions
   --ref REVISION      Local template Git revision (default HEAD)
@@ -85,13 +87,22 @@ try {
     const brand = values.brand ?? (await ask("Public brand", name));
     const tagline =
       values.tagline ?? (await ask("Public tagline", "Build something worth sharing"));
+    const selectedPreset = (values.preset ?? "full") as CreateOptions["preset"];
+    const payment =
+      selectedPreset === "free-tool"
+        ? undefined
+        : ((values.payment ??
+            (rl
+              ? await ask("Payment provider (stripe/creem)", "stripe")
+              : "stripe")) as CreateOptions["payment"]);
     const options: CreateOptions = {
       source,
       target: resolve(target),
       ref: values.ref ?? "HEAD",
       name,
       brand,
-      preset: (values.preset ?? "full") as CreateOptions["preset"],
+      preset: selectedPreset,
+      ...(payment ? { payment } : {}),
       tagline,
       install: !values["skip-install"],
       git: values.git ?? false,

@@ -1,5 +1,5 @@
 import { localRateLimits } from "./rate-limit";
-import { stripeConfigured } from "./payments/config";
+import { billingConfigured } from "./payments/config";
 import { capabilities } from "@sextant/site-config";
 import { timingSafeEqual } from "node:crypto";
 import { getEnv } from "./env";
@@ -72,7 +72,7 @@ export async function readiness() {
           : "unconfigured",
       billing: !capabilities.billing
         ? "disabled"
-        : stripeConfigured(env)
+        : billingConfigured(env)
           ? "configured"
           : "unconfigured",
     },

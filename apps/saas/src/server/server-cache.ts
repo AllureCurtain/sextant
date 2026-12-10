@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { z } from "zod";
 
 const namespace = "server-cache:v1:";
 const maxBytes = 65536;
