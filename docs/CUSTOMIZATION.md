@@ -207,3 +207,26 @@ Astro deliberately retains its warm, light content palette and uses the light lo
 Crisp loads only in production by default, when `widgets.chat` is true and the Worker has a valid UUID `CRISP_WEBSITE_ID`. Set the public build variable `VITE_CHAT_IN_DEVELOPMENT=true` only when intentionally checking the widget locally. Missing/invalid configuration or blocked requests leaves navigation usable. A document contains one Crisp embed, preserved across React remounts; a failed script load can retry on the next mount. Disabling chat requires rebuilding and reloading the document, not an attempt to unload third-party state dynamically.
 
 The integration does not send account identifiers or messages. Local acceptance intercepts the embed script; workspace delivery and support-agent behavior require the owner's Crisp setup and are not established by a loader test.
+
+## 15-Minute Product Customization Playbook
+
+When adopting Sextant for a new product, you only need to touch five focused files:
+
+1. **Brand, Navigation & Multi-Language (`packages/site-config/src/site.ts`)**
+   - Set `homepage: "product"` (automatic when using a non-`full` preset in `pnpm create sextant`).
+   - Update `brand.name`, `brand.tagline`, `seo.*`, and `contact.*`.
+   - Configure active languages in one place via `i18n: { defaultLocale: "en", locales: ["en", "es", "fr"] }` (set `locales: ["en"]` to run English-only and automatically hide `<LocaleSwitcher />`).
+   - Add or edit UI strings in `apps/saas/src/locales/{en,es,fr}.ts`; TypeScript enforces 100% key parity against `typeof en`.
+
+2. **Plans, Credits & Payment Provider (`apps/saas/src/config/commerce.ts` & `apps/saas/.dev.vars`)**
+   - Edit integer prices, included credits, and storage/API-key quotas in `apps/saas/src/config/commerce.ts`.
+   - Choose **Stripe** (`PAYMENT_PROVIDER=stripe`, with optional `STRIPE_ALLOW_PROMOTION_CODES=true` and `STRIPE_INVOICE_CREATION=true`, verified via `pnpm stripe:catalog`) or **Creem Merchant of Record** (`PAYMENT_PROVIDER=creem`, verified via `pnpm creem:catalog` with `/api/webhooks/creem` HMAC-SHA256 signature and `refund.created` reconciliation).
+
+3. **Streaming AI Assistant Persona & Starter Prompts (`apps/saas/src/config/ai-assistant.ts`)**
+   - Edit `AI_ASSISTANT_PERSONAS` and `AI_STARTER_PROMPTS` in `apps/saas/src/config/ai-assistant.ts` to tailor the multi-turn SSE streaming assistant (`POST /api/ai/chat/stream`) to your product's domain without editing streaming or ledger internals.
+
+4. **Localized Markdown Blog (`apps/saas/src/content/blog/`)**
+   - Author default posts as `<slug>.md` and optional translations as `<slug>.es.md` or `<slug>.fr.md`. Missing translations fall back seamlessly to the English article with an automatic reader notice.
+
+5. **Pre-Flight Workspace Diagnostic (`pnpm doctor`)**
+   - Run `pnpm doctor` anytime during local setup or before deploying to verify your `site.ts` mode, `BETTER_AUTH_SECRET` entropy, database settings, Stripe/Creem key-mode alignment, webhook secrets, and localized blog files.

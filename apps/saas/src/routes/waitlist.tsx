@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { siteConfig } from "@sextant/site-config";
+import { capabilities, siteConfig } from "@sextant/site-config";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
@@ -18,11 +18,18 @@ function Waitlist() {
   const hydrated = useHydrated();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [unsubEmail, setUnsubEmail] = useState("");
+  const [unsubBusy, setUnsubBusy] = useState(false);
+  const [unsubResult, setUnsubResult] = useState<string | null>(null);
+  const [unsubError, setUnsubError] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema) });
+
   async function join(values: Values) {
     setError(null);
     try {
@@ -39,23 +46,59 @@ function Waitlist() {
       setError("We could not save your interest. Please try again shortly.");
     }
   }
+
+  async function handleUnsubscribe(event: React.FormEvent) {
+    event.preventDefault();
+    setUnsubError(null);
+    setUnsubResult(null);
+    const parsed = schema.safeParse({ email: unsubEmail });
+    if (!parsed.success) {
+      setUnsubError(parsed.error.issues[0]?.message ?? "Enter a valid email address");
+      return;
+    }
+    setUnsubBusy(true);
+    try {
+      const response = await fetch("/api/newsletter/unsubscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: parsed.data.email, source: "waitlist-page" }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = (await response.json()) as { ok?: boolean; status?: string; error?: string };
+      if (!response.ok || data.ok !== true) {
+        throw new Error(data.error ?? "Newsletter unsubscribe is temporarily unavailable.");
+      }
+      setUnsubResult(
+        data.status === "pending"
+          ? "Unsubscribe recorded and queued for provider synchronization."
+          : "You have been unsubscribed from newsletter updates.",
+      );
+      setUnsubEmail("");
+    } catch (cause) {
+      setUnsubError(
+        cause instanceof Error ? cause.message : "Could not process unsubscribe request.",
+      );
+    } finally {
+      setUnsubBusy(false);
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />
-      <main className="page-in mx-auto w-full max-w-xl flex-1 px-4 py-16">
-        <p className="label-caps text-signal">Waitlist</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink-1">
+      <main className="page-in mx-auto w-full max-w-xl flex-1 px-4 py-16 sm:px-6">
+        <h1 className="display-type text-3xl font-extrabold text-ink-1 sm:text-4xl">
           Stay in the loop with {siteConfig.brand.name}
         </h1>
-        <p className="mt-3 text-ink-2">
+        <p className="mt-3 text-base leading-relaxed text-ink-2">
           Register your interest without creating an account. This form records your email for the
           site owner; it does not send a message or subscribe you to a newsletter.
         </p>
-        <div className="mt-8 rounded-xl border border-border bg-panel p-6 shadow-xs">
+        <div className="glass-surface mt-8 rounded-[24px] p-6">
           {!siteConfig.widgets.waitlist ? (
-            <p>Waitlist registration is currently closed.</p>
+            <p className="text-sm text-ink-2">Waitlist registration is currently closed.</p>
           ) : saved ? (
-            <p role="status" className="text-sm text-ink-1">
+            <p role="status" className="text-sm font-medium text-ink-1">
               Your interest has been recorded. No email was sent.
             </p>
           ) : (
@@ -92,14 +135,59 @@ function Waitlist() {
             </form>
           )}
         </div>
-        <p className="mt-4 text-sm text-ink-3">
+
+        {capabilities.newsletter && (
+          <details className="glass-surface mt-5 rounded-[22px] p-5">
+            <summary className="cursor-pointer text-sm font-semibold text-ink-1 select-none">
+              Subscribed to the newsletter? Unsubscribe anytime
+            </summary>
+            <p className="mt-2 text-xs leading-relaxed text-ink-2">
+              Remove an address from product &amp; guide dispatches without signing in.
+            </p>
+            <form onSubmit={handleUnsubscribe} className="mt-4 space-y-3">
+              <fieldset disabled={!hydrated || unsubBusy} className="space-y-3">
+                <div>
+                  <Label htmlFor="newsletter-unsubscribe-email">Subscribed email</Label>
+                  <Input
+                    id="newsletter-unsubscribe-email"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={254}
+                    required
+                    value={unsubEmail}
+                    onChange={(event) => setUnsubEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    className="mt-1.5"
+                  />
+                </div>
+                <Button type="submit" variant="outline" size="sm">
+                  {unsubBusy ? "Unsubscribing…" : "Unsubscribe"}
+                </Button>
+              </fieldset>
+              {unsubResult && <p className="text-sm font-medium text-up">{unsubResult}</p>}
+              {unsubError && (
+                <p role="alert" className="text-sm text-down">
+                  {unsubError}
+                </p>
+              )}
+            </form>
+          </details>
+        )}
+
+        <p className="mt-5 text-sm text-ink-3">
           Read our{" "}
-          <Link to="/privacy" className="text-accent-700 underline">
+          <Link
+            to="/privacy"
+            className="font-medium text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
+          >
             privacy notice
           </Link>{" "}
           before submitting. You can contact the site owner about your saved information.
         </p>
-        <Link to="/roadmap" className="mt-6 inline-block text-sm text-accent-700">
+        <Link
+          to="/roadmap"
+          className="mt-6 inline-flex items-center text-sm font-semibold text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
+        >
           View roadmap
         </Link>
       </main>

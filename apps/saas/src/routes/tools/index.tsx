@@ -26,8 +26,8 @@ const TOOLS = [
     icon: Clapperboard,
     name: "Video intro generator",
     description:
-      "Animated title cards for product videos. Not built yet — tell us if you'd use it.",
-    status: "Coming soon",
+      "Animate a 1280×720 60fps product title card with spring typography, brass accents, and export WebM video or a poster PNG locally.",
+    status: "Free",
   },
 ] as const;
 
@@ -35,15 +35,14 @@ function Tools() {
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />
-      <main className="page-in mx-auto w-full max-w-5xl flex-1 px-4 py-16">
+      <main className="page-in mx-auto w-full max-w-6xl flex-1 px-4 py-16 sm:px-6">
         <div className="mb-10 max-w-xl">
-          <p className="rise label-caps text-signal">Free tools</p>
-          <h1 className="rise stagger-1 mt-2 text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl">
+          <h1 className="display-type rise text-3xl font-extrabold text-ink-1 sm:text-4xl">
             Small tools, no sign-up
           </h1>
-          <p className="rise stagger-2 mt-3 text-ink-2">
-            Two working utilities compose images in your browser without an account or credits. The
-            planned video tool is an interest page; its form saves an email with the site owner.
+          <p className="rise stagger-1 mt-3 text-base leading-relaxed text-ink-2">
+            Three client-side utilities compose social cards, geometric icons, and animated 720p
+            product intro clips right in your browser without an account or credits.
           </p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -51,26 +50,23 @@ function Tools() {
             <Link
               key={tool.name}
               to={tool.to}
-              className="group rounded-xl border border-border bg-panel p-5 shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
+              className="glass-surface group flex flex-col justify-between rounded-[24px] p-6 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent-600">
-                  <tool.icon className="h-4.5 w-4.5" />
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-soft text-ink-1">
+                    <tool.icon className="h-5 w-5" />
+                  </div>
+                  <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-medium text-ink-2">
+                    {tool.status}
+                  </span>
                 </div>
-                <span
-                  className={
-                    tool.status === "Free"
-                      ? "rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-700"
-                      : "rounded-full bg-coral-100 px-2 py-0.5 text-[11px] font-medium text-coral-600"
-                  }
-                >
-                  {tool.status}
-                </span>
+                <h2 className="display-type mt-4 text-lg font-bold text-ink-1">{tool.name}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-ink-2">{tool.description}</p>
               </div>
-              <h2 className="mt-4 text-sm font-semibold tracking-tight text-ink-1">{tool.name}</h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{tool.description}</p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 transition-colors group-hover:text-accent-800">
-                Open <ArrowRight className="h-3.5 w-3.5" />
+              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-1 transition-colors group-hover:text-coral-600 dark:group-hover:text-coral-500">
+                Open{" "}
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
               </span>
             </Link>
           ))}

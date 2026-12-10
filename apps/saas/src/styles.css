@@ -1,102 +1,139 @@
 @import "tailwindcss";
-/* Self-hosted display face for headings (Space Grotesk) — no runtime Google
- * Fonts request, keeps the app Cloudflare-native. Body stays on --font-sans. */
-@import "@fontsource/space-grotesk/latin-500.css";
-@import "@fontsource/space-grotesk/latin-600.css";
-@import "@fontsource/space-grotesk/latin-700.css";
+
+/* Self-hosted WOFF2 typography — zero third-party Google Fonts network requests. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: italic;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sextant Editorial Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/editorial-serif-latin-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sextant Editorial Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/editorial-serif-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sextant Mono";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("/fonts/mono-latin-400.woff2") format("woff2");
+}
 
 /* Dark theme keyed on `.dark` on <html>, toggled by ThemeToggle. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* finesse · register=product · dual-theme=editorial-light+linear-dark · shell=topbar-content */
 /*
- * Sextant design tokens — SaaS app (product register), two themes on one ramp pair.
- * Light = Jitter-style editorial: warm-white page, ink text, near-black primary.
- * Dark  = Linear-style: pure-black page, white ink, white primary (ramps invert).
- * accent = theme ink (the primary action); coral = indigo partner hue for
- * badges/highlights; on-accent flips so pill buttons stay readable both ways.
+ * Sextant design tokens — Alabaster Ceramic (Light) + Obsidian Glass (Dark).
+ * Fluid geometric sans (Plus Jakarta Sans) paired with editorial italic
+ * accents (Instrument Serif) and native monospace for CLI / ledger figures.
  */
 
 @theme {
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Display face for headings/hero — Space Grotesk, self-hosted via Fontsource. */
+    "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
   --font-display:
-    "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-editorial: "Instrument Serif", "Sextant Editorial Serif", Georgia, serif;
+  --font-mono: "Sextant Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Page / surface — Jitter-style editorial light: warm-white page, ink text,
-   * near-black primary action. Coolness kept minimal (no tint). */
+  /* Alabaster Ceramic (Light) — warm gallery alabaster, crisp ceramic panels. */
   --color-page: #fafaf9;
   --color-panel: #ffffff;
-  --color-panel-2: #f5f4f2;
-  --color-border: rgba(25, 23, 28, 0.08);
-  --color-border-strong: rgba(25, 23, 28, 0.14);
+  --color-panel-2: #f2f2f0;
+  --color-border: rgba(9, 9, 11, 0.08);
+  --color-border-strong: rgba(9, 9, 11, 0.16);
 
-  /* Ink ramp — near-neutral warm charcoal. */
-  --color-ink-1: #19171c;
-  --color-ink-2: #44403c;
-  --color-ink-3: #78716c;
+  /* Ink ramp — carbon ink with WCAG AA contrast. */
+  --color-ink-1: #09090b;
+  --color-ink-2: #44444a;
+  --color-ink-3: #686870;
 
-  /* Neutral utility scale — warm grey ramp. */
+  /* Neutral utility scale — pure warm-neutral zinc ramp. */
   --color-neutral-50: #fafaf9;
-  --color-neutral-100: #f5f5f4;
-  --color-neutral-200: #e7e5e4;
-  --color-neutral-300: #d6d3d1;
-  --color-neutral-400: #a8a29e;
-  --color-neutral-500: #78716c;
-  --color-neutral-600: #57534e;
-  --color-neutral-700: #44403c;
-  --color-neutral-800: #292524;
-  --color-neutral-900: #1c1917;
-  --color-neutral-950: #0c0a09;
+  --color-neutral-100: #f2f2f0;
+  --color-neutral-200: #e4e4e2;
+  --color-neutral-300: #d0d0ce;
+  --color-neutral-400: #9b9ba0;
+  --color-neutral-500: #686870;
+  --color-neutral-600: #44444a;
+  --color-neutral-700: #2c2c31;
+  --color-neutral-800: #18181b;
+  --color-neutral-900: #09090b;
+  --color-neutral-950: #050506;
 
-  /* Accent — near-black ink (the primary action is the black pill). */
-  --color-accent-50: #f5f4f2;
-  --color-accent-100: #e7e5e4;
-  --color-accent-200: #d6d3d1;
-  --color-accent-300: #a8a29e;
-  --color-accent-400: #78716c;
-  --color-accent-500: #57534e;
-  --color-accent-600: #44403c;
-  --color-accent-700: #292524;
-  --color-accent-800: #1c1917;
-  --color-accent-900: #19171c;
-  --color-accent-950: #0c0a09;
+  /* Accent — monochrome carbon ramp. */
+  --color-accent-50: #f5f5f4;
+  --color-accent-100: #e7e7e5;
+  --color-accent-200: #d4d4d2;
+  --color-accent-300: #a1a1aa;
+  --color-accent-400: #71717a;
+  --color-accent-500: #3f3f46;
+  --color-accent-600: #18181b;
+  --color-accent-700: #09090b;
+  --color-accent-800: #000000;
+  --color-accent-900: #09090b;
+  --color-accent-950: #000000;
 
-  /* Partner hue — Jitter accent: indigo-violet, used once per screen at most. */
-  --color-coral-100: #eae8fd;
-  --color-coral-500: #6d64f0;
-  --color-coral-600: #574bd9;
+  /* Partner hue — restrained maritime brass micro-accent (zero blue/purple). */
+  --color-coral-100: #fbf0e1;
+  --color-coral-500: #c26d1f;
+  --color-coral-600: #9f5414;
 
-  /* Accent soft tint — chips, badges, icon tiles, focus ring. */
-  --color-accent-soft: rgba(25, 23, 28, 0.06);
+  /* Accent soft tint — chips, icon tiles, focus ring. */
+  --color-accent-soft: rgba(9, 9, 11, 0.06);
 
-  /* Text on accent fills (accent is the near-black ink pill → white text). */
-  --color-on-accent: #fafaf9;
+  /* Text on accent fills. */
+  --color-on-accent: #fafafa;
 
   /* Semantic. */
-  --color-up: #2c7a62;
+  --color-up: #15803d;
   --color-down: #c0453c;
-  --color-warn: #b77a16;
+  --color-warn: #b45309;
 
   /* Radius tiers. */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  --radius-xs: 0.375rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.375rem;
 
-  /* Whisper shadows tinted toward ink. */
-  --shadow-xs: 0 1px 2px 0 rgb(15 35 34 / 0.04);
-  --shadow-sm: 0 1px 2px 0 rgb(15 35 34 / 0.05), 0 1px 3px 0 rgb(15 35 34 / 0.05);
-  --shadow-md: 0 2px 4px -1px rgb(15 35 34 / 0.06), 0 4px 8px -2px rgb(15 35 34 / 0.06);
-  --shadow-lg: 0 4px 8px -2px rgb(15 35 34 / 0.07), 0 10px 20px -4px rgb(15 35 34 / 0.08);
+  /* Whisper atmospheric shadows tinted toward carbon ink. */
+  --shadow-xs: 0 1px 2px 0 rgb(9 9 11 / 0.04);
+  --shadow-sm: 0 2px 6px -1px rgb(9 9 11 / 0.06), 0 1px 3px 0 rgb(9 9 11 / 0.04);
+  --shadow-md: 0 8px 20px -6px rgb(9 9 11 / 0.08), 0 3px 8px -2px rgb(9 9 11 / 0.05);
+  --shadow-lg: 0 18px 44px -14px rgb(9 9 11 / 0.14), 0 6px 16px -4px rgb(9 9 11 / 0.06);
 
   /* Micro-motion. */
-  --animate-page-in: page-in 0.4s cubic-bezier(0.21, 0.6, 0.35, 1) both;
-  --animate-rise: rise 0.7s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+  --animate-page-in: page-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-rise: rise 0.75s cubic-bezier(0.16, 0.84, 0.44, 1) both;
   --animate-fade: fade 0.5s ease-out both;
-  --animate-glow: glow 3s ease-in-out infinite;
+  --animate-glow: glow 4s ease-in-out infinite;
   --animate-shimmer: shimmer 2.5s linear infinite;
 
   @keyframes page-in {
@@ -112,7 +149,7 @@
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(20px);
+      transform: translateY(18px);
     }
     to {
       opacity: 1;
@@ -130,10 +167,10 @@
   @keyframes glow {
     0%,
     100% {
-      opacity: 0.5;
+      opacity: 0.55;
     }
     50% {
-      opacity: 1;
+      opacity: 0.95;
     }
   }
   @keyframes shimmer {
@@ -141,6 +178,43 @@
       transform: translateX(100%);
     }
   }
+}
+
+:root {
+  color-scheme: light;
+  interpolate-size: allow-keywords;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --vt-x: 50vw;
+  --vt-y: 0px;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(
+      0,
+      0.009,
+      0.035 2.1%,
+      0.141 4.4%,
+      0.723 12.9%,
+      0.938 16.7%,
+      1.017,
+      1.077,
+      1.107,
+      1.118 27.1%,
+      1.102 30.8%,
+      1.019 39.2%,
+      0.996,
+      0.985 47.4%,
+      0.983 51.3%,
+      0.998 63%,
+      1.002 72.1%,
+      1
+    );
+  }
+}
+
+:root.dark {
+  color-scheme: dark;
 }
 
 html,
@@ -158,17 +232,24 @@ html {
   color: var(--color-accent-900);
 }
 
-/* Display face for hero + section headings — Space Grotesk, self-hosted. */
+/* Fluid display face + sculpted editorial serif accent. */
 .display-type {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
-/* Small caps kicker above page titles. */
+.font-editorial {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+/* Small caps kicker for data-table / documentation contexts. */
 .label-caps {
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .text-signal {
@@ -176,6 +257,79 @@ html {
 }
 .dark .text-signal {
   color: var(--color-accent-400);
+}
+
+/* Frosted Ceramic (Light) & Obsidian Glass (Dark) surfaces. */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(9, 9, 11, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 18px 50px -18px rgba(9, 9, 11, 0.09);
+}
+
+.dark .glass-surface {
+  background: rgba(14, 14, 16, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.095);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 28px 70px -22px rgba(0, 0, 0, 0.95);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(9, 9, 11, 0.1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 4px 16px -6px rgba(9, 9, 11, 0.09);
+}
+
+.dark .glass-pill {
+  background: rgba(20, 20, 23, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 8px 24px -8px rgba(0, 0, 0, 0.8);
+}
+
+/* Subtle cursor spotlight sheen on interactive surfaces (no layout shift). */
+.spotlight-card {
+  position: relative;
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease-out;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 30%),
+    rgba(9, 9, 11, 0.045),
+    transparent 65%
+  );
+}
+
+.dark .spotlight-card::before {
+  background: radial-gradient(
+    460px circle at var(--mx, 50%) var(--my, 30%),
+    rgba(255, 255, 255, 0.07),
+    transparent 65%
+  );
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
 }
 
 /* Soft fade-and-rise on route content. */
@@ -196,110 +350,426 @@ html {
     animation: var(--animate-shimmer);
   }
 
-  /* Stagger delay utilities — apply `.rise` to children with `.stagger-1..6`. */
   .stagger-1 {
-    animation-delay: 0.08s;
+    animation-delay: 0.07s;
   }
   .stagger-2 {
-    animation-delay: 0.16s;
+    animation-delay: 0.14s;
   }
   .stagger-3 {
-    animation-delay: 0.24s;
+    animation-delay: 0.21s;
   }
   .stagger-4 {
-    animation-delay: 0.32s;
+    animation-delay: 0.28s;
   }
   .stagger-5 {
-    animation-delay: 0.4s;
+    animation-delay: 0.35s;
   }
   .stagger-6 {
-    animation-delay: 0.48s;
+    animation-delay: 0.42s;
   }
 }
 
-/* Scroll reveal — hidden until `.is-visible` is added by the IntersectionObserver
- * mounted in __root.tsx (no scroll listeners). Visible by default when reduced
- * motion is preferred or the observer never runs, so content is never lost. */
+/* Scroll progress bar + scroll-driven reveals + staggered entry ranges. */
+.scroll-progress-bar {
+  transform-origin: 0% 50%;
+  transform: scaleX(0);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .reveal {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(20px);
     transition:
-      opacity 0.7s cubic-bezier(0.16, 0.84, 0.44, 1),
-      transform 0.7s cubic-bezier(0.16, 0.84, 0.44, 1);
+      opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .reveal.is-visible {
     opacity: 1;
     transform: translateY(0);
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  @supports (animation-timeline: scroll()) {
+    @keyframes scroll-progress-grow {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .scroll-progress-bar {
+      animation: scroll-progress-grow linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes scroll-float-in {
+      from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.988);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .scroll-float {
+      animation: scroll-float-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 18%;
+    }
+
+    .scroll-stagger-1 {
+      animation: scroll-float-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 20%;
+    }
+
+    .scroll-stagger-2 {
+      animation: scroll-float-in linear both;
+      animation-timeline: view();
+      animation-range: entry 4% entry 25%;
+    }
+
+    .scroll-stagger-3 {
+      animation: scroll-float-in linear both;
+      animation-timeline: view();
+      animation-range: entry 8% entry 30%;
+    }
   }
 }
 
-/* ── Dark theme token overrides ────────────────────────────────────
- * Applied when `.dark` is on <html> (see ThemeToggle + the bootstrap script
- * in __root.tsx). Linear/Vercel-style: near-pure black page, white text,
- * the primary action flips to a white pill. One restrained violet glow. */
+/* Smooth native <details> expansion where interpolate-size is supported. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    details.faq-item::details-content {
+      block-size: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition:
+        block-size 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.24s ease-out,
+        content-visibility 0.32s allow-discrete;
+    }
+
+    details.faq-item[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+}
+
+/* Hero mask-clip headline reveal, gradient drift, and CTA sheen sweep. */
+@keyframes clip-reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0% 0);
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes gradient-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% 0;
+  width: 44%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-120%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transition:
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease-out;
+}
+
+.dark .btn-sheen::after {
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.14), transparent);
+}
+
+/* Interactive micro-motion keyframes (SVG draw, halos, ripples, swaps, ledger, wave). */
+@keyframes line-draw {
+  from {
+    stroke-dashoffset: 260;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes halo-pulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.42);
+    opacity: 0.14;
+  }
+}
+
+@keyframes edge-ripple {
+  from {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+@keyframes code-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes row-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes delta-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(1.02);
+  }
+}
+
+@keyframes wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  65% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Astrolabe and Dual-Worker pulse-beam SVG motion. */
+@keyframes orbit-drift {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse-beam {
+  from {
+    stroke-dashoffset: 180;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clip-reveal {
+    animation: clip-reveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .clip-reveal-delay {
+    animation: clip-reveal 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  }
+  .editorial-shimmer {
+    background-size: 200% 200%;
+    animation: gradient-shift 9s ease-in-out infinite;
+  }
+  .btn-sheen:hover::after {
+    opacity: 1;
+    transform: translateX(220%) skewX(-18deg);
+  }
+  .sparkline-draw {
+    stroke-dasharray: 260;
+    animation: line-draw 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+  }
+  .halo-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: halo-pulse 2.6s ease-in-out infinite;
+  }
+  .edge-ripple {
+    animation: edge-ripple 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .code-swap {
+    animation: code-swap 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .row-pop-in {
+    animation: row-pop-in 0.38s var(--ease-spring) both;
+  }
+  .delta-float {
+    animation: delta-float 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .wave-bar {
+    transform-origin: center bottom;
+    animation: wave-bar 0.95s ease-in-out infinite;
+  }
+  .check-pop {
+    animation: check-pop 0.32s var(--ease-spring) both;
+  }
+  .orbit-slow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: orbit-drift 64s linear infinite;
+  }
+  .orbit-reverse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: orbit-drift 88s linear infinite reverse;
+  }
+  .beam-flow {
+    stroke-dasharray: 16 14;
+    animation: pulse-beam 3.6s linear infinite;
+  }
+}
+
+/* View Transitions circular theme reveal from the toggle origin. */
+@keyframes theme-reveal-circle {
+  from {
+    clip-path: circle(0px at var(--vt-x, 50vw) var(--vt-y, 0px));
+  }
+  to {
+    clip-path: circle(150vmax at var(--vt-x, 50vw) var(--vt-y, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transitioning::view-transition-old(root),
+  html.theme-transitioning::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  html.theme-transitioning::view-transition-old(root) {
+    z-index: 1;
+  }
+
+  html.theme-transitioning::view-transition-new(root) {
+    z-index: 9999;
+    animation: theme-reveal-circle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ── Dark theme token overrides (Obsidian Glass) ─────────────────── */
 .dark {
   --color-page: #000000;
   --color-panel: #0c0c0e;
-  --color-panel-2: #141416;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --color-panel-2: #151518;
+  --color-border: rgba(255, 255, 255, 0.09);
+  --color-border-strong: rgba(255, 255, 255, 0.18);
 
-  --color-ink-1: #f5f5f4;
-  --color-ink-2: #d6d3d1;
-  --color-ink-3: #a8a29e;
+  --color-ink-1: #fafafa;
+  --color-ink-2: #b4b4bb;
+  --color-ink-3: #84848d;
 
-  --color-neutral-50: #141416;
-  --color-neutral-100: #1c1c1f;
-  --color-neutral-200: #2a2a2e;
-  --color-neutral-300: #44403c;
-  --color-neutral-400: #78716c;
-  --color-neutral-500: #a8a29e;
-  --color-neutral-600: #d6d3d1;
-  --color-neutral-700: #e7e5e4;
-  --color-neutral-800: #f5f5f4;
-  --color-neutral-900: #fafaf9;
+  --color-neutral-50: #0c0c0e;
+  --color-neutral-100: #151518;
+  --color-neutral-200: #202024;
+  --color-neutral-300: #333339;
+  --color-neutral-400: #5c5c64;
+  --color-neutral-500: #84848d;
+  --color-neutral-600: #b4b4bb;
+  --color-neutral-700: #d8d8de;
+  --color-neutral-800: #ececf0;
+  --color-neutral-900: #fafafa;
   --color-neutral-950: #ffffff;
 
-  /* Accent — near-white ramp (the dark primary action is the white pill). */
-  --color-accent-50: #1c1c1f;
-  --color-accent-100: #2a2a2e;
-  --color-accent-200: #44403c;
-  --color-accent-300: #78716c;
-  --color-accent-400: #a8a29e;
-  --color-accent-500: #d6d3d1;
-  --color-accent-600: #e7e5e4;
-  --color-accent-700: #f5f5f4;
-  --color-accent-800: #fafaf9;
+  --color-accent-50: #121214;
+  --color-accent-100: #1c1c20;
+  --color-accent-200: #2b2b30;
+  --color-accent-300: #a1a1aa;
+  --color-accent-400: #d4d4d8;
+  --color-accent-500: #e4e4e7;
+  --color-accent-600: #f4f4f5;
+  --color-accent-700: #fafafa;
+  --color-accent-800: #ffffff;
   --color-accent-900: #ffffff;
   --color-accent-950: #ffffff;
 
   --color-accent-soft: rgba(255, 255, 255, 0.08);
-  --color-on-accent: #0c0a09;
+  --color-on-accent: #050506;
 
-  /* Partner hue — indigo lifted for dark contrast. */
-  --color-coral-100: #2a2750;
-  --color-coral-500: #8b84f7;
-  --color-coral-600: #a5a0fa;
+  /* Partner hue — champagne maritime brass on obsidian glass. */
+  --color-coral-100: rgba(232, 168, 85, 0.13);
+  --color-coral-500: #e8a855;
+  --color-coral-600: #f2be76;
 
-  /* Semantic — brighter so status colors hold contrast. */
-  --color-up: #4fae90;
-  --color-down: #e06c62;
-  --color-warn: #d9a144;
+  /* Semantic — crisp contrast on pure obsidian. */
+  --color-up: #34d399;
+  --color-down: #f87171;
+  --color-warn: #e8a855;
 
-  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35), 0 1px 3px 0 rgb(0 0 0 / 0.35);
-  --shadow-md: 0 2px 4px -1px rgb(0 0 0 / 0.4), 0 4px 8px -2px rgb(0 0 0 / 0.4);
-  --shadow-lg: 0 4px 8px -2px rgb(0 0 0 / 0.45), 0 10px 20px -4px rgb(0 0 0 / 0.45);
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.32);
+  --shadow-sm: 0 2px 8px -2px rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.35);
+  --shadow-md: 0 10px 26px -8px rgb(0 0 0 / 0.5), 0 4px 10px -2px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 22px 54px -16px rgb(0 0 0 / 0.65), 0 8px 20px -4px rgb(0 0 0 / 0.45);
 }
 
 .dark ::selection {
@@ -307,35 +777,34 @@ html {
   color: var(--color-accent-950);
 }
 
-/* ── Marketing hero surface (`.hero-band`) ───────────────────────
- * Public pages wrap their hero + bottom CTA in `.hero-band`. Tokens flip with
- * `.dark`: light = warm white with ink text + ink pill CTA (Jitter), dark =
- * pure black with white text + white pill CTA (Linear). */
+/* ── Marketing atmospheric surface (`.hero-band`) ──────────────── */
 .hero-band {
   --hb-bg: #fafaf9;
-  --hb-panel: rgba(25, 23, 28, 0.04);
-  --hb-border: rgba(25, 23, 28, 0.1);
-  --hb-ink-1: #19171c;
-  --hb-ink-2: #57534e;
-  --hb-ink-3: #a8a29e;
-  --hb-cta-bg: #19171c;
-  --hb-cta-ink: #fafaf9;
-  --hb-glow-a: rgba(109, 100, 240, 0.14);
-  --hb-glow-b: rgba(109, 100, 240, 0.08);
+  --hb-panel: rgba(255, 255, 255, 0.78);
+  --hb-border: rgba(9, 9, 11, 0.1);
+  --hb-ink-1: #09090b;
+  --hb-ink-2: #44444a;
+  --hb-ink-3: #686870;
+  --hb-cta-bg: #09090b;
+  --hb-cta-ink: #fafafa;
+  --hb-glow-a: rgba(9, 9, 11, 0.04);
+  --hb-glow-b: rgba(194, 109, 31, 0.075);
+  --hb-glow-c: rgba(9, 9, 11, 0.025);
   background-color: var(--hb-bg);
   color: var(--hb-ink-1);
 }
 .dark .hero-band {
   --hb-bg: #000000;
-  --hb-panel: rgba(255, 255, 255, 0.04);
-  --hb-border: rgba(255, 255, 255, 0.1);
-  --hb-ink-1: #f5f5f4;
-  --hb-ink-2: #d6d3d1;
-  --hb-ink-3: #78716c;
-  --hb-cta-bg: #f5f5f4;
-  --hb-cta-ink: #0c0a09;
-  --hb-glow-a: rgba(139, 132, 247, 0.22);
-  --hb-glow-b: rgba(139, 132, 247, 0.1);
+  --hb-panel: rgba(20, 20, 23, 0.8);
+  --hb-border: rgba(255, 255, 255, 0.11);
+  --hb-ink-1: #fafafa;
+  --hb-ink-2: #b4b4bb;
+  --hb-ink-3: #84848d;
+  --hb-cta-bg: #fafafa;
+  --hb-cta-ink: #050506;
+  --hb-glow-a: rgba(255, 255, 255, 0.075);
+  --hb-glow-b: rgba(232, 168, 85, 0.055);
+  --hb-glow-c: rgba(255, 255, 255, 0.03);
 }
 .hero-band .hb-panel {
   background-color: var(--hb-panel);
@@ -357,7 +826,7 @@ html {
   color: var(--hb-cta-ink);
 }
 .hero-band .hb-cta:hover {
-  opacity: 0.88;
+  opacity: 0.9;
 }
 .hero-band .hb-ghost {
   border-color: var(--hb-border);
@@ -391,14 +860,18 @@ html {
   margin-top: 1.75em;
 }
 .post-body a {
-  color: var(--color-accent-700);
+  color: var(--color-ink-1);
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: var(--color-accent-200);
-  text-underline-offset: 2px;
+  text-decoration-color: var(--color-coral-500);
+  text-underline-offset: 3px;
+  transition: color 150ms ease-out;
 }
 .post-body a:hover {
-  color: var(--color-accent-800);
+  color: var(--color-coral-600);
+}
+.dark .post-body a:hover {
+  color: var(--color-coral-500);
 }
 .post-body ul,
 .post-body ol {
@@ -421,11 +894,12 @@ html {
   padding: 0.15em 0.4em;
 }
 .post-body pre {
-  background: var(--color-neutral-950);
-  border-radius: var(--radius-lg);
-  color: var(--color-neutral-100);
+  background: #0c0c0e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.125rem;
+  color: #e4e4e7;
   overflow-x: auto;
-  padding: 1em 1.25em;
+  padding: 1.1em 1.35em;
 }
 .post-body pre code {
   background: none;
@@ -446,4 +920,55 @@ html {
 .post-body strong {
   color: var(--color-ink-1);
   font-weight: 600;
+}
+
+/* ── Uniform sculpted form selects & textareas ─────────────────── */
+.select-control {
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  background-color: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+  color: var(--color-ink-1);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color 200ms ease-out,
+    box-shadow 200ms ease-out,
+    background-color 200ms ease-out;
+}
+.select-control:hover {
+  border-color: color-mix(in srgb, var(--color-ink-3) 60%, transparent);
+}
+.select-control:focus-visible {
+  outline: none;
+  border-color: var(--color-coral-500);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-coral-500) 22%, transparent);
+}
+
+.textarea-control {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: 1px solid var(--color-border-strong);
+  background-color: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-ink-1);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color 200ms ease-out,
+    box-shadow 200ms ease-out,
+    background-color 200ms ease-out;
+}
+.textarea-control::placeholder {
+  color: var(--color-ink-3);
+}
+.textarea-control:hover {
+  border-color: color-mix(in srgb, var(--color-ink-3) 60%, transparent);
+}
+.textarea-control:focus-visible {
+  outline: none;
+  border-color: var(--color-coral-500);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-coral-500) 22%, transparent);
 }

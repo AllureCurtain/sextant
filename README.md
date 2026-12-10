@@ -61,15 +61,16 @@ Read the sourced breakdown in [the starter selection guide](https://guides.sexta
 
 ## What's included
 
-| Area                       | Capabilities                                                                                                                                   | Guide                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| **Authentication & Admin** | Better Auth (email/password, Google & GitHub OAuth), email verification, password reset, private profile avatars, role/ban/session admin panel | [Development](docs/development.md)       |
-| **Billing & Credits**      | Stripe subscriptions, credit packs, customer portal, signature-verified & deduplicated webhooks, integer credit ledger                         | [Commerce](docs/COMMERCE.md)             |
-| **Databases & Storage**    | Drizzle ORM on D1 or PostgreSQL (Hyperdrive), private R2 uploads with per-plan atomic quotas and cursor pagination                             | [Storage](docs/STORAGE.md)               |
-| **AI Playground**          | Durable owner-scoped jobs with atomic credit reservations for text, translation, taglines, speech, image generation/editing, and web search    | [Capabilities](docs/CAPABILITIES.md)     |
-| **SEO / GEO Content Site** | Static Astro pages, validated publishing lifecycle, automatic 301 aliases, RSS, `sitemap.xml`, `robots.txt`, `llms.txt`, and Pagefind search   | [SEO and GEO](docs/SEO-GEO.md)           |
-| **Operations & CLI**       | Durable email/job queues, Cron recovery, `pnpm deploy:setup`, `pnpm project:launch`, and 3-way reviewed `pnpm project:update`                  | [Operations](docs/OPERATIONS.md)         |
-| **Optional Growth**        | Consent-controlled PostHog conversion handoff, build-time Ghost CMS import, Chatwoot/Crisp chat, IndexNow proofs                               | [Growth Roadmap](docs/GROWTH-ROADMAP.md) |
+| Area                       | Capabilities                                                                                                                                 | Guide                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| **Authentication & Admin** | Better Auth (email/password, **Magic Link**, Google & GitHub OAuth), verification, recovery, private avatars, admin outbox & storage panels  | [Development](docs/development.md)       |
+| **Billing & Credits**      | **Stripe** (promo codes, one-time invoices) & **Creem MoR** adapter, subscriptions, credit packs, portal, refund-reconciled integer ledger   | [Commerce](docs/COMMERCE.md)             |
+| **Databases & Storage**    | Drizzle ORM on D1 or PostgreSQL (Hyperdrive), private R2 uploads with per-plan atomic quotas, cursor pagination, and admin cleanup sweeps    | [Storage](docs/STORAGE.md)               |
+| **AI & Free Tools**        | **Multi-turn SSE streaming chat** + durable Workers AI jobs (summary, translate, speech, image, search) + 3 browser tools incl. 720p60 Video | [Capabilities](docs/CAPABILITIES.md)     |
+| **Internationalization**   | Cookie-persisted `LocaleProvider` (`en`, `es`, `fr`), `<LocaleSwitcher />` widget, and `<slug>.<locale>.md` localized blog post resolution   | [Development](docs/development.md)       |
+| **SEO / GEO Content Site** | Static Astro pages, validated publishing lifecycle, automatic 301 aliases, RSS, `sitemap.xml`, `robots.txt`, `llms.txt`, and Pagefind search | [SEO and GEO](docs/SEO-GEO.md)           |
+| **Operations & CLI**       | Durable email/job queues, Cron recovery, `pnpm deploy:setup`, `pnpm project:launch`, and 3-way reviewed `pnpm project:update`                | [Operations](docs/OPERATIONS.md)         |
+| **Optional Growth**        | Consent-controlled PostHog conversion handoff, build-time Ghost CMS import, Chatwoot/Crisp chat, IndexNow proofs                             | [Growth Roadmap](docs/GROWTH-ROADMAP.md) |
 
 ## Architecture
 

@@ -1,24 +1,23 @@
-import { getSeoContext } from "#/lib/seo-server";
-import { pageHead } from "#/lib/public-seo";
-import { getBlogPage, getPost } from "#/lib/blog";
 import { siteConfig } from "@sextant/site-config";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  HeadContent,
-  Scripts,
   createRootRoute,
+  HeadContent,
   Outlet,
+  Scripts,
   useLoaderData,
 } from "@tanstack/react-router";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import appCss from "../styles.css?url";
-import { AccountBoundary } from "#/lib/private-query";
+import { useEffect, useState, type ReactNode } from "react";
 import { BrowserAnalytics } from "#/components/browser-analytics";
 import { SupportChat } from "#/components/support-chat";
+import { getBlogPage, getPost } from "#/lib/blog";
 import { LocaleProvider } from "#/lib/i18n";
 import { getDocumentLocale, getRequestLocale } from "#/lib/i18n-server";
-
+import { AccountBoundary } from "#/lib/private-query";
+import { pageHead } from "#/lib/public-seo";
+import { getSeoContext } from "#/lib/seo-server";
 import { themeBootstrap } from "#/lib/theme";
+import appCss from "../styles.css?url";
 
 const themeInitScript = themeBootstrap();
 
@@ -28,11 +27,14 @@ export const Route = createRootRoute({
     const search = matches.at(-1)?.search;
     const requestedPage =
       search && "page" in search && typeof search.page === "number" ? search.page : 1;
+    const activeLocale = loaderData?.locale ?? "en";
     const blogPage =
-      path.replace(/\/+$/, "") === "/blog" ? getBlogPage(requestedPage).currentPage : 1;
+      path.replace(/\/+$/, "") === "/blog"
+        ? getBlogPage(requestedPage, activeLocale).currentPage
+        : 1;
     const article =
       path.startsWith("/blog/") && siteConfig.blog?.enabled !== false
-        ? getPost(path.slice(6))
+        ? getPost(path.slice(6), activeLocale)
         : undefined;
     const seo = pageHead(
       path,
@@ -46,9 +48,17 @@ export const Route = createRootRoute({
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { name: "color-scheme", content: "light dark" },
         ...seo.meta,
       ],
       links: [
+        {
+          rel: "preload",
+          href: "/fonts/plus-jakarta-sans-latin-400.woff2",
+          as: "font",
+          type: "font/woff2",
+          crossOrigin: "anonymous",
+        },
         { rel: "stylesheet", href: appCss },
         ...(siteConfig.seo.saasIcon ? [{ rel: "icon", href: siteConfig.seo.saasIcon }] : []),
         ...seo.links,
@@ -113,11 +123,7 @@ function RootComponent() {
   );
 }
 
-function RootDocument({ children }: { children: React.ReactNode }) {
-  // The root route's own useLoaderData is typed to its loader return, so this
-  // reads `{ locale }` directly without the loose strict:false union. On the
-  // client the cookie is re-read so <html lang> always matches the locale the
-  // copy was rendered in.
+function RootDocument({ children }: { children: ReactNode }) {
   const { locale } = Route.useLoaderData();
   const lang = getDocumentLocale(locale);
   return (

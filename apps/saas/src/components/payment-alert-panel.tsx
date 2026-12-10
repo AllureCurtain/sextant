@@ -5,6 +5,7 @@ import { privateQueryKey, useAccountId } from "#/lib/private-query";
 import { paymentAlertPublicSchema } from "#/server/api";
 import { Button } from "./ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "./ui/card";
+
 export function PaymentAlertPanel() {
   const ownerId = useAccountId(),
     [error, setError] = useState(""),
@@ -21,6 +22,7 @@ export function PaymentAlertPanel() {
       return z.object({ entries: paymentAlertPublicSchema.array() }).parse(await response.json());
     },
   });
+
   async function retry(id: string) {
     if (!confirmed || busy) return;
     setBusy(true);
@@ -41,8 +43,9 @@ export function PaymentAlertPanel() {
       setBusy(false);
     }
   }
+
   return (
-    <Card className="mt-6">
+    <Card className="glass-surface mt-6">
       <CardHeader>
         <CardTitle>Payment alerts</CardTitle>
         <CardDescription>
@@ -50,18 +53,23 @@ export function PaymentAlertPanel() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {(error || query.error) && <p role="alert">{error || query.error?.message}</p>}
+        {(error || query.error) && (
+          <p role="alert" className="text-sm text-down">
+            {error || query.error?.message}
+          </p>
+        )}
         <Button variant="outline" onClick={() => void query.refetch()}>
           Refresh alerts
         </Button>
-        {query.isPending && <p>Loading alerts…</p>}
+        {query.isPending && <p className="text-sm text-ink-3">Loading alerts…</p>}
         {query.data?.entries.length === 0 && (
           <p className="text-sm text-ink-3">No failed payment alerts.</p>
         )}
         {Boolean(query.data?.entries.length) && (
-          <label className="flex items-start gap-2 text-sm">
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink-1">
             <input
               type="checkbox"
+              className="mt-1 accent-coral-500"
               checked={confirmed}
               onChange={(event) => setConfirmed(event.target.checked)}
             />
@@ -69,16 +77,17 @@ export function PaymentAlertPanel() {
           </label>
         )}
         {query.data?.entries.map((row) => (
-          <div key={row.id} className="rounded-lg border border-border p-3 text-sm">
-            <p className="font-medium">
+          <div key={row.id} className="rounded-2xl border border-border bg-panel-2/45 p-4 text-sm">
+            <p className="font-semibold text-ink-1">
               {row.productName} · {row.provider}
             </p>
-            <p className="break-all text-ink-3">
+            <p className="mt-1 font-mono text-xs break-all text-ink-3">
               {row.id} · {row.error ?? "failed"} · {row.attempts} attempts
             </p>
             <Button
               variant="outline"
-              className="mt-2"
+              size="sm"
+              className="mt-3"
               disabled={!confirmed || busy}
               onClick={() => void retry(row.id)}
             >

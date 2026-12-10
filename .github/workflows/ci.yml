@@ -40,6 +40,9 @@ jobs:
       - name: Dual-database schema parity
         run: pnpm check:schema
 
+      - name: Design system tokens and typography
+        run: pnpm check:design
+
       - name: Typecheck
         run: pnpm typecheck
 
@@ -147,6 +150,8 @@ jobs:
         run: pnpm check:licenses
       - name: Dual-database schema parity
         run: pnpm check:schema
+      - name: Design system tokens and typography
+        run: pnpm check:design
       - name: Build both applications
         run: pnpm build
       - name: Disposable PostgreSQL backup and restore drill

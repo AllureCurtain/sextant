@@ -83,6 +83,7 @@
     "test:content-trigger": "node scripts/test-content-trigger.mjs",
     "test:content:urls": "node scripts/test-content-urls.mjs",
     "check:boundaries": "node scripts/import-boundaries.mjs",
+    "check:design": "node scripts/check-design-tokens.mjs",
     "audit:discovery": "node packages/deploy/src/audit-cli.ts",
     "check:licenses": "node scripts/check-licenses.mjs",
     "indexnow:prepare": "node scripts/prepare-indexnow.mjs",

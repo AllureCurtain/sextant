@@ -30,7 +30,7 @@ export const publicPages = [
   [
     "/tools/video-intro",
     "Video intro tool",
-    "Register interest in a planned video tool; video generation is not available.",
+    "Compose and export animated 1280×720 product title cards in your browser as WebM video or PNG.",
   ],
   ["/docs", "Documentation", "Set up and customize the template."],
   [

@@ -1,4 +1,5 @@
 import { SearchResult } from "./search-result";
+import { ChatMarkdown } from "./playground/chat-markdown";
 import { languageLabel, savedTranslation } from "#/lib/ai-translation";
 import { SpeechResult } from "./speech-result";
 import { decisionResultSchema, decisionTeams, taglinesResultSchema } from "#/lib/ai-results";
@@ -7,6 +8,7 @@ import type { GenerationTask } from "#/server/api";
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 export function GenerationResult({ task }: { task: GenerationTask }) {
   if (!task.result) return null;
+  if (task.kind === "chat") return <ChatMarkdown content={task.result} />;
   if (task.kind === "search") return <SearchResult result={task.result} />;
   if (task.kind === "translate") {
     const result = savedTranslation(task.result);
@@ -28,11 +30,11 @@ export function GenerationResult({ task }: { task: GenerationTask }) {
           src={task.result}
           alt="Saved generated image"
           loading="lazy"
-          className="max-h-96 max-w-full rounded-lg border border-border object-contain"
+          className="max-h-96 max-w-full rounded-2xl border border-border object-contain"
         />
         <a
           href={task.result}
-          className="text-sm text-accent-700 underline"
+          className="text-sm font-semibold text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
           target="_blank"
           rel="noreferrer"
         >
