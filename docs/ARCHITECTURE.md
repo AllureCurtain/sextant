@@ -2,9 +2,10 @@
 
 Sextant is a TypeScript monorepo with two independently deployed Cloudflare
 Workers. The SaaS Worker is a modular application with one HTTP entry point;
-the public content Worker is a separate publication surface. This guide describes
-the implementation reviewed at `1ec6bb8` on November 27, 2026, with automated
-import enforcement added on November 28.
+the public content Worker is a separate publication surface. Both surfaces share
+one unified design-system specification in [`DESIGN.md`](../DESIGN.md) (`Alabaster
+Ceramic` light mode + `Pure Obsidian Glass` dark mode with `Maritime Brass`
+instrumentation accents) without sharing runtime code or databases.
 
 ## Runtime responsibilities
 
@@ -25,7 +26,7 @@ See [PostHog](POSTHOG.md) for its identity boundary.
 ```mermaid
 flowchart TD
   Request[HTTP request] --> Entry["src/server-entry.ts"]
-  Entry -->|/api/*| Hono["server/app.ts · Hono"]
+  Entry -->|/api/*| Hono["server/app.ts · Hono + server/routes/*"]
   Entry -->|Public sitemap and robots| Discovery["lib/public-seo.ts"]
   Entry -->|Other page routes| Start["TanStack Start SSR + React"]
   Hono --> Contract["server/api.ts · Zod and API_ROUTES"]
@@ -46,10 +47,26 @@ and scheduled maintenance. Scheduled cleanup and recovery can finish outstanding
 work after new capability requests are disabled.
 
 [`server/api.ts`](../apps/saas/src/server/api.ts) defines input/output schemas,
-route names and API behavior; [`server/app.ts`](../apps/saas/src/server/app.ts)
-validates requests and checks sessions/roles before invoking services. Better Auth
-owns `/api/auth/*`; the application blocks its generic admin interface in favor
-of its own administration policy. Public sitemap/robots handling precedes SSR.
+route names and API behavior. [`server/app.ts`](../apps/saas/src/server/app.ts)
+installs shared request-ID/logging, scoped CORS, capability-gate and rate-limit
+middleware in deterministic order, then delegates domain endpoints to focused
+registrars under `apps/saas/src/server/routes/`:
+
+- `routes/system.ts` — `/api/health`, `/api/ready`, `/api/config`, and KV cache demo (`/api/cache/:key`)
+- `routes/auth-account.ts` — `/api/auth/*`, `/api/session`, `/api/account/delete`, `/api/account/avatar*`, `/api/analytics/*`, and `/api/notifications*`
+- `routes/billing.ts` — `/api/entitlement`, `/api/products`, `/api/orders*`, `/api/credits/*`, `/api/checkout`, `/api/billing-portal`, and `/api/webhooks/stripe`
+- `routes/workspace.ts` — `/api/keys*`, `/api/usage`, `/api/files*`, `/api/ai/tasks*`, and legacy 410 `/api/ai/*` guards
+- `routes/public-admin.ts` — `/api/waitlist`, `/api/newsletter/*`, and `/api/admin/*`
+
+Shared session, admin-role, API-key verification, rate-limit reply and fire-and-forget
+notification/analytics helpers live in [`server/http-context.ts`](../apps/saas/src/server/http-context.ts).
+[`server/api-parity.test.ts`](../apps/saas/src/server/api-parity.test.ts) verifies
+bidirectional 1-to-1 parity between `API_ROUTES` in `server/api.ts` and the
+non-wildcard routes registered on the Hono `app`.
+
+Better Auth owns `/api/auth/*`; the application blocks its generic admin interface
+in favor of its own administration policy. Public sitemap/robots handling precedes
+SSR.
 
 Business modules depend on [`AppStore`](../apps/saas/src/server/data/contracts.ts).
 [`getStore`](../apps/saas/src/server/data/index.ts) selects the D1 or PostgreSQL
@@ -91,33 +108,21 @@ publication. The optional rebuild Worker dispatches a guarded GitHub workflow;
 it never edits the SaaS database. See [SEO and GEO](SEO-GEO.md),
 [publishing](CONTENT-PUBLISHING.md) and [Ghost](GHOST.md).
 
-## Review findings and limits
+## Architectural guards and invariants
 
-The current layout follows the repository's intended two-app architecture. The
-November 27 source review found no cross-app source imports and no direct Drizzle
-imports in SaaS business modules outside the data layer. API contracts, provider
-adapters, independent deployment configuration and both-database regression jobs
-are present. These findings concern the reviewed source, not an external security
-certification or a proof that every future change preserves the boundaries.
-
-The review also identified maintainability work:
-
-- **Boundary enforcement:** `pnpm check:boundaries` now enforces the source import
+- **Boundary enforcement:** `pnpm check:boundaries` enforces the source import
   rules below in template and generated-product CI. Passing it does not certify
   authorization, secrets handling or the final browser bundle.
-- **HTTP composition:** `server/app.ts` contains about 1,200 lines. Business and
-  persistence logic already have separate modules; group route registration by
-  domain when extending it, while preserving shared middleware ordering.
-- **Contract drift:** the route table and Hono registrations are maintained
-  separately. Tests exercise runtime behavior, but there is no exhaustive
-  generated route-to-contract parity check.
-- **Documentation drift:** the previous root/app READMEs and content AGENTS file
-  did not describe the current architecture. This documentation pass updates
-  those entry points; dated decisions/acceptance notes remain historical records.
-
-No framework migration or broad service split is needed for this repository
-presentation task. Treat import guards and route modularization as separate,
-issue-driven engineering changes with focused regression checks.
+- **Modular HTTP composition:** `server/app.ts` composes global middleware and
+  domain route registrars under `server/routes/*` while preserving identical
+  middleware ordering (`*` request ID/headers -> scoped CORS -> `/api/health` and
+  `/api/ready` -> `/api/*` capability & rate-limit guard -> domain handlers).
+- **Automated contract parity:** `server/api-parity.test.ts` asserts that every
+  entry in `API_ROUTES` is mounted on the Hono `app` with the exact HTTP method
+  and path, and that no undocumented non-wildcard `/api/*` endpoint is mounted.
+- **Design system contract:** [`DESIGN.md`](../DESIGN.md) defines canonical color,
+  typography, surface, elevation and motion tokens across `apps/saas` and
+  `apps/content`.
 
 ## Enforced import directions
 
