@@ -79,7 +79,7 @@ export function AppShell({
                 <Link
                   key={item.key}
                   to={item.to}
-                  className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white/65 transition-[background-color,color] duration-150 hover:bg-white/[0.06] hover:text-white"
+                  className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white/75 transition-[background-color,color] duration-150 hover:bg-white/[0.06] hover:text-white"
                 >
                   <item.icon className="h-4 w-4" />
                   {item.displayLabel}
@@ -90,7 +90,7 @@ export function AppShell({
 
           <div className="border-t border-white/[0.08] p-3.5">
             <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-              <p className="text-[11px] font-medium tracking-wide text-white/45 uppercase">
+              <p className="text-[11px] font-medium tracking-wide text-white/70 uppercase">
                 Signed in
               </p>
               <p className="mt-0.5 truncate font-mono text-xs text-white/80">{email}</p>

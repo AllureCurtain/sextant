@@ -88,7 +88,7 @@ function BlogIndex() {
         {posts.length === 0 && <p className="text-sm text-ink-3">{t("blog.empty")}</p>}
         {totalPages > 1 && (
           <nav
-            aria-label="Blog pagination"
+            aria-label="Blog pages"
             className="mt-12 flex items-center justify-between border-t border-border pt-6 text-sm"
           >
             {currentPage > 1 ? (
@@ -97,7 +97,7 @@ function BlogIndex() {
                 search={{ page: currentPage - 1 > 1 ? currentPage - 1 : undefined }}
                 className="inline-flex h-9 items-center rounded-full border border-border-strong bg-panel px-4 font-medium text-ink-1 transition-colors hover:bg-panel-2"
               >
-                &larr; Newer
+                Previous posts
               </Link>
             ) : (
               <span />
@@ -111,7 +111,7 @@ function BlogIndex() {
                 search={{ page: currentPage + 1 }}
                 className="inline-flex h-9 items-center rounded-full border border-border-strong bg-panel px-4 font-medium text-ink-1 transition-colors hover:bg-panel-2"
               >
-                Older &rarr;
+                Next posts
               </Link>
             ) : (
               <span />
