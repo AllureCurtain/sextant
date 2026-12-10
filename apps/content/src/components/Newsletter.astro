@@ -1,6 +1,7 @@
 ---
 /**
- * Newsletter signup form. Posts to the SaaS app's newsletter endpoint.
+ * Newsletter signup & self-serve unsubscribe form. Posts to the SaaS app's
+ * `/api/newsletter/subscribe` and `/api/newsletter/unsubscribe` endpoints.
  * The PUBLIC_SAAS_SITE_URL env var points to the SaaS app's Workers URL.
  */
 const apiUrl = import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000";
@@ -9,7 +10,7 @@ const apiUrl = import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000";
 <section class="newsletter" aria-labelledby="newsletter-title" data-pagefind-ignore>
   <div>
     <h2 id="newsletter-title">Get new guides in your inbox.</h2>
-    <p>Subscribe for new guides and product updates.</p>
+    <p id="newsletter-subtitle">Subscribe for new guides and product updates.</p>
   </div>
   <div>
     <form id="newsletter-form">
@@ -22,46 +23,91 @@ const apiUrl = import.meta.env.PUBLIC_SAAS_SITE_URL ?? "http://localhost:3000";
         required
         autocomplete="email"
       />
-      <button type="submit" class="button">
+      <button type="submit" class="button" id="newsletter-submit">
         Subscribe
       </button>
     </form>
-    <p id="newsletter-message" role="status" aria-live="polite" class="mt-2 hidden text-sm"></p>
+    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+      <p id="newsletter-message" role="status" aria-live="polite" class="hidden text-sm"></p>
+      <button
+        type="button"
+        id="newsletter-mode-toggle"
+        class="ml-auto cursor-pointer border-0 bg-transparent p-0 text-xs font-medium text-ink-3 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
+      >
+        Unsubscribe instead
+      </button>
+    </div>
   </div>
   <script define:vars={{ apiUrl }}>
-    document.getElementById("newsletter-form").addEventListener("submit", async (e) => {
+    const form = document.getElementById("newsletter-form");
+    const title = document.getElementById("newsletter-title");
+    const subtitle = document.getElementById("newsletter-subtitle");
+    const submitBtn = document.getElementById("newsletter-submit");
+    const toggleBtn = document.getElementById("newsletter-mode-toggle");
+    const msg = document.getElementById("newsletter-message");
+    let unsubscribing = false;
+
+    function applyMode(nextUnsubscribe) {
+      unsubscribing = nextUnsubscribe;
+      msg.classList.add("hidden");
+      msg.textContent = "";
+      if (unsubscribing) {
+        title.textContent = "Manage your email preferences.";
+        subtitle.textContent = "Enter your email address to unsubscribe from future updates.";
+        submitBtn.textContent = "Unsubscribe";
+        toggleBtn.textContent = "Back to subscribe";
+      } else {
+        title.textContent = "Get new guides in your inbox.";
+        subtitle.textContent = "Subscribe for new guides and product updates.";
+        submitBtn.textContent = "Subscribe";
+        toggleBtn.textContent = "Unsubscribe instead";
+      }
+    }
+
+    if (new URLSearchParams(window.location.search).get("unsubscribe") === "1") {
+      applyMode(true);
+    }
+
+    toggleBtn.addEventListener("click", () => applyMode(!unsubscribing));
+
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const form = e.target;
-      const msg = document.getElementById("newsletter-message");
       const email = form.email.value;
-      const btn = form.querySelector("button");
-      btn.disabled = true;
-      btn.textContent = "Subscribing…";
+      const endpoint = unsubscribing ? "unsubscribe" : "subscribe";
+      submitBtn.disabled = true;
+      submitBtn.textContent = unsubscribing ? "Unsubscribing…" : "Subscribing…";
       try {
-        const res = await fetch(`${apiUrl}/api/newsletter/subscribe`, {
+        const res = await fetch(`${apiUrl}/api/newsletter/${endpoint}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email }),
         });
         const data = await res.json();
         if (res.ok) {
-          msg.textContent =
-            data.status === "pending"
-              ? "Your request is saved. Subscription confirmation is pending."
-              : "Your subscription preference is saved.";
-          msg.className = "mt-2 text-sm text-up";
+          if (unsubscribing) {
+            msg.textContent =
+              data.status === "pending"
+                ? "Your unsubscribe request is saved and queued for provider sync."
+                : "You have been unsubscribed from future updates.";
+          } else {
+            msg.textContent =
+              data.status === "pending"
+                ? "Your request is saved. Subscription confirmation is pending."
+                : "Your subscription preference is saved.";
+          }
+          msg.className = "text-sm text-up";
           form.reset();
         } else {
           msg.textContent = data.error ?? "Something went wrong.";
-          msg.className = "mt-2 text-sm text-down";
+          msg.className = "text-sm text-down";
         }
       } catch {
         msg.textContent = "Could not reach the server.";
-        msg.className = "mt-2 text-sm text-down";
+        msg.className = "text-sm text-down";
       }
       msg.classList.remove("hidden");
-      btn.disabled = false;
-      btn.textContent = "Subscribe";
+      submitBtn.disabled = false;
+      submitBtn.textContent = unsubscribing ? "Unsubscribe" : "Subscribe";
     });
   </script>
 </section>

@@ -216,7 +216,7 @@ You can scaffold a clean workspace locally in seconds with \`pnpm create sextant
 
 ## Looking for an open-source TanStarter alternative?
 
-[TanStarter](https://docs.tanstarter.dev/) popularized the TanStack Start + Better Auth + D1 + Workers AI stack on Cloudflare as a commercial boilerplate ($199 lifetime license). Choose **TanStarter** if you want its built-in Content Collections layout, multi-provider payment integrations (such as Creem), or commercial support.
+[TanStarter](https://docs.tanstarter.dev/) popularized the TanStack Start + Better Auth + D1 + Workers AI stack on Cloudflare as a commercial boilerplate ($199 lifetime license). Choose **TanStarter** if you want its single-app Content Collections layout, Waffo gateway support, or commercial author support.
 
 Choose **Sextant** when you specifically want:
 
@@ -229,7 +229,7 @@ Choose **Sextant** when you specifically want:
 | Requirement | How Sextant handles it | Trade-off to consider |
 | --- | --- | --- |
 | Separate content & product releases | Astro content Worker + TanStack Start/Hono SaaS Worker | Two Workers and two origins to configure; shared package edits require testing both |
-| Subscriptions and usage credits | Stripe webhooks (signature-verified, deduplicated) + integer minor-unit ledger | Defaults to Stripe test mode; Creem and Waffo are not included |
+| Subscriptions and usage credits | Stripe (promo codes & tax invoices) or Creem MoR webhooks + integer minor-unit ledger & refund reconciliation | Defaults to test/sandbox mode; Waffo is not included |
 | Database choice | D1 (SQLite) or PostgreSQL via Hyperdrive behind \`AppStore\` | Select one backend per deployment; there is no automatic D1-to-Postgres data migrator |
 | Editorial workflow | Local guides with optional build-time Ghost CMS import | Ghost is hosted separately and snapshots at build time |
 | Analytics & support chat | Optional consent-gated PostHog and Chatwoot/Crisp loaders | Disabled by default; bring your own accounts and API keys |

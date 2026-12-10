@@ -43,9 +43,7 @@ const description = `Common questions about ${row.keyword}.`;
     </nav>
 
     <p class="label-caps mt-6 text-signal">Q&amp;A</p>
-    <h1 class="display-type mt-3 text-4xl font-medium text-ink sm:text-5xl">
-      {row.keyword}: common questions
-    </h1>
+    <h1 class="display-type mt-3 text-4xl text-ink sm:text-5xl">{row.keyword}: common questions</h1>
 
     <dl class="mt-10 divide-y divide-border border-y border-border">
       {row.faq.map((entry) => (
@@ -58,7 +56,7 @@ const description = `Common questions about ${row.keyword}.`;
               <span>{entry.question}</span>
               <span
                 aria-hidden="true"
-                class="mt-0.5 shrink-0 text-ink-4 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-signal"
+                class="mt-0.5 shrink-0 text-ink-4 transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-signal"
               >
                 →
               </span>

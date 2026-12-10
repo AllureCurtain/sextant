@@ -19,6 +19,7 @@ const canonicalUrl = canonical(path);
 const searchable = allPages().some((page) => page.path === contentPath(path));
 const socialImage = image?.src ?? siteConfig.seo.contentImage;
 const socialUrl = socialImage ? new URL(socialImage, SITE).href : undefined;
+const defaultMode = siteConfig.appearance?.defaultTheme ?? "system";
 const links = siteConfig.navigation.content.map((link) => ({
   ...link,
   href:
@@ -36,6 +37,26 @@ const links = siteConfig.navigation.content.map((link) => ({
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link
+      rel="preload"
+      href="/fonts/plus-jakarta-sans-latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script is:inline define:vars={{ defaultMode }}>
+      (() => {
+        try {
+          const saved = localStorage.getItem("sextant-theme");
+          const mode = saved === "light" || saved === "dark" ? saved : defaultMode;
+          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const dark = mode === "dark" || (mode === "system" && prefersDark);
+          document.documentElement.classList.toggle("dark", dark);
+        } catch {
+          /* Storage unavailable in restricted browsing contexts. */
+        }
+      })();
+    </script>
     {!NO_INDEX && import.meta.env.PUBLIC_GUIDE_SEARCH_ORIGIN === SITE && (
       <>
         <meta name="agent:endpoint" content={SITE + "/.well-known/search?q={query}"} />
@@ -97,15 +118,24 @@ const links = siteConfig.navigation.content.map((link) => ({
               class="brand-logo"
             />
           ) : (
-            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <path
-                d="M16 3 29 26H3L16 3Z"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linejoin="round"
-              />
-              <path d="m11 21 5-9 5 9H11Z" fill="currentColor" />
-            </svg>
+            <span class="brand-emblem" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 3L4.5 17.5M12 3L19.5 17.5M12 3V19.5"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M3.5 16.5C6 19.3 8.9 20.7 12 20.7C15.1 20.7 18 19.3 20.5 16.5"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                />
+                <circle cx="12" cy="14" r="1.6" fill="var(--color-signal)" />
+              </svg>
+            </span>
           )}
           <span>
             {SITE_NAME}
@@ -113,32 +143,73 @@ const links = siteConfig.navigation.content.map((link) => ({
             <span class="brand-section">Guides</span>
           </span>
         </a>
-        <nav aria-label="Content navigation" class="desktop-nav">
-          {links.map((link) => (
-            <a
-              href={link.href}
-              class:list={["nav-link", { "nav-product": link.to === "$saas" }]}
-              aria-current={link.current ? "page" : undefined}
-            >
-              {link.label}
-              {link.to === "$saas" && <span aria-hidden="true"> ↗</span>}
-            </a>
-          ))}
-        </nav>
-        <details class="mobile-menu">
-          <summary>
-            Menu <span aria-hidden="true">☰</span>
-          </summary>
-          <nav aria-label="Mobile content navigation">
+        <div class="header-controls">
+          <nav aria-label="Content navigation" class="desktop-nav">
             {links.map((link) => (
-              <a href={link.href} aria-current={link.current ? "page" : undefined}>
+              <a
+                href={link.href}
+                class:list={["nav-link", { "nav-product": link.to === "$saas" }]}
+                aria-current={link.current ? "page" : undefined}
+              >
                 {link.label}
                 {link.to === "$saas" && <span aria-hidden="true"> ↗</span>}
               </a>
             ))}
           </nav>
-        </details>
+          {siteConfig.widgets.themeToggle && (
+            <button
+              type="button"
+              id="content-theme-toggle"
+              class="theme-toggle"
+              aria-label="Toggle color theme"
+            >
+              <svg
+                class="icon-sun"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <svg
+                class="icon-moon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            </button>
+          )}
+          <details class="mobile-menu">
+            <summary>
+              Menu <span aria-hidden="true">☰</span>
+            </summary>
+            <nav aria-label="Mobile content navigation">
+              {links.map((link) => (
+                <a href={link.href} aria-current={link.current ? "page" : undefined}>
+                  {link.label}
+                  {link.to === "$saas" && <span aria-hidden="true"> ↗</span>}
+                </a>
+              ))}
+            </nav>
+          </details>
+        </div>
       </div>
+      <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
     </header>
     <main
       id="main"
@@ -151,7 +222,7 @@ const links = siteConfig.navigation.content.map((link) => ({
     <footer class="site-footer" data-pagefind-ignore>
       <div class="shell footer-inner">
         <div>
-          <a href="/" class="display-type text-xl">
+          <a href="/" class="display-type text-2xl">
             {SITE_NAME}
           </a>
           <p class="mt-2 text-sm text-ink-3">
@@ -178,6 +249,77 @@ const links = siteConfig.navigation.content.map((link) => ({
         if (menu?.open && event.target instanceof Node && !menu.contains(event.target))
           menu.open = false;
       });
+
+      const toggle = document.getElementById("content-theme-toggle");
+      toggle?.addEventListener("click", (event) => {
+        const root = document.documentElement;
+        const nextDark = !root.classList.contains("dark");
+        const apply = () => {
+          root.classList.toggle("dark", nextDark);
+          try {
+            localStorage.setItem("sextant-theme", nextDark ? "dark" : "light");
+          } catch {
+            /* Ignore storage errors. */
+          }
+        };
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const docWithTransition = document as Document & {
+          startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+        };
+        if (!docWithTransition.startViewTransition || reduced) {
+          apply();
+          return;
+        }
+        const rect = toggle.getBoundingClientRect();
+        const x =
+          event instanceof MouseEvent && event.clientX ? event.clientX : rect.left + rect.width / 2;
+        const y =
+          event instanceof MouseEvent && event.clientY ? event.clientY : rect.top + rect.height / 2;
+        const endRadius = Math.hypot(
+          Math.max(x, window.innerWidth - x),
+          Math.max(y, window.innerHeight - y),
+        );
+        const transition = docWithTransition.startViewTransition(apply);
+        transition.ready
+          .then(() => {
+            root.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${endRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 420,
+                easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                pseudoElement: "::view-transition-new(root)",
+              },
+            );
+          })
+          .catch(() => {});
+      });
+
+      const bar = document.getElementById("scroll-progress");
+      if (bar) {
+        let ticking = false;
+        const updateProgress = () => {
+          const max = document.documentElement.scrollHeight - window.innerHeight;
+          const progress = max > 40 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+          bar.style.transform = `scaleX(${progress})`;
+          ticking = false;
+        };
+        window.addEventListener(
+          "scroll",
+          () => {
+            if (!ticking) {
+              ticking = true;
+              window.requestAnimationFrame(updateProgress);
+            }
+          },
+          { passive: true },
+        );
+        updateProgress();
+      }
     </script>
   </body>
 </html>

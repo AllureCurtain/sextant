@@ -52,9 +52,7 @@ const { row, entry } = Astro.props;
       </a>
     </nav>
 
-    <h1 class="display-type mt-6 max-w-2xl text-4xl font-medium text-ink sm:text-5xl">
-      {entry.question}
-    </h1>
+    <h1 class="display-type mt-6 max-w-2xl text-4xl text-ink sm:text-5xl">{entry.question}</h1>
     <p class="mt-6 max-w-2xl text-lg leading-relaxed text-ink-2">{entry.answer}</p>
 
     <div class="mt-12 border-t border-border pt-8">
@@ -71,7 +69,7 @@ const { row, entry } = Astro.props;
                 <span>{f.question}</span>
                 <span
                   aria-hidden="true"
-                  class="shrink-0 text-ink-4 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-signal"
+                  class="shrink-0 text-ink-4 transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-signal"
                 >
                   →
                 </span>
