@@ -1,5 +1,7 @@
 import { capabilities } from "@sextant/site-config";
+import { NewsletterSyncPanel } from "#/components/newsletter-sync-panel";
 import { PaymentAlertPanel } from "#/components/payment-alert-panel";
+import { StorageMaintenancePanel } from "#/components/storage-maintenance-panel";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -21,8 +23,6 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const selectClass = "h-10 rounded-md border border-border bg-panel px-3 text-sm text-ink-1";
-
 function AccountDetail({ id, self, close }: { id: string; self: string; close: () => void }) {
   const client = useQueryClient();
   const { data, error, isLoading, refetch } = useAdminUser(id, true);
@@ -35,11 +35,13 @@ function AccountDetail({ id, self, close }: { id: string; self: string; close: (
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const user = data?.user;
+
   const changeAction = (value: typeof action) => {
     setAction(value);
     setConfirmed(false);
     setMessage("");
   };
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!confirmed || busy) return;
@@ -80,57 +82,60 @@ function AccountDetail({ id, self, close }: { id: string; self: string; close: (
       setBusy(false);
     }
   }
+
   return (
-    <Card className="mt-6" aria-label="Account details">
+    <Card className="glass-surface mt-6" aria-label="Account details">
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle>Account details</CardTitle>
-          <Button variant="ghost" onClick={close}>
+          <Button variant="ghost" size="sm" onClick={close}>
             Close details
           </Button>
         </div>
       </CardHeader>
       <CardContent>
-        {isLoading && <p>Loading account…</p>}
+        {isLoading && <p className="text-sm text-ink-3">Loading account…</p>}
         {error && (
-          <div role="alert">
+          <div role="alert" className="text-sm text-down">
             {error.message}{" "}
-            <Button variant="outline" onClick={() => void refetch()}>
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
               Retry details
             </Button>
           </div>
         )}
         {user && (
           <>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <dl className="grid gap-4 rounded-2xl border border-border bg-panel-2/45 p-4 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-ink-3">Email</dt>
-                <dd>{user.email}</dd>
+                <dt className="label-caps text-ink-3">Email</dt>
+                <dd className="mt-1 font-medium text-ink-1">{user.email}</dd>
               </div>
               <div>
-                <dt className="text-ink-3">Account ID</dt>
-                <dd className="break-all">{user.id}</dd>
+                <dt className="label-caps text-ink-3">Account ID</dt>
+                <dd className="mt-1 font-mono text-xs break-all text-ink-2">{user.id}</dd>
               </div>
               <div>
-                <dt className="text-ink-3">Role / status</dt>
-                <dd>
+                <dt className="label-caps text-ink-3">Role / status</dt>
+                <dd className="mt-1 font-medium text-ink-1">
                   {user.role ?? "user"} / {user.banned ? "Banned" : "Active"}
                   {user.deletionStartedAt ? " · Deletion pending" : ""}
                 </dd>
               </div>
               <div>
-                <dt className="text-ink-3">Email verification</dt>
-                <dd>{user.emailVerified ? "Verified" : "Unverified"}</dd>
+                <dt className="label-caps text-ink-3">Email verification</dt>
+                <dd className="mt-1 text-ink-1">
+                  {user.emailVerified ? "Verified" : "Unverified"}
+                </dd>
               </div>
               <div>
-                <dt className="text-ink-3">Plan / credits</dt>
-                <dd>
+                <dt className="label-caps text-ink-3">Plan / credits</dt>
+                <dd className="mt-1 text-ink-1 tabular-nums">
                   {user.plan ?? "free"} / {user.credits}
                 </dd>
               </div>
               <div>
-                <dt className="text-ink-3">Ban reason / expiry</dt>
-                <dd>
+                <dt className="label-caps text-ink-3">Ban reason / expiry</dt>
+                <dd className="mt-1 text-ink-2">
                   {user.banReason ?? "None"} /{" "}
                   {user.banExpires ? new Date(user.banExpires).toLocaleString() : "No expiry"}
                 </dd>
@@ -146,10 +151,10 @@ function AccountDetail({ id, self, close }: { id: string; self: string; close: (
                   Every action signs this account out of existing sessions. Review the selected
                   account before confirming.
                 </p>
-                <label className="block text-sm">
+                <label className="block text-sm font-medium text-ink-2">
                   Account action
                   <select
-                    className={`${selectClass} mt-1 block w-full`}
+                    className="select-control mt-1.5 block w-full"
                     aria-label="Account action"
                     value={action}
                     onChange={(e) => changeAction(e.target.value as typeof action)}
@@ -162,10 +167,10 @@ function AccountDetail({ id, self, close }: { id: string; self: string; close: (
                   </select>
                 </label>
                 {action === "set-role" && (
-                  <label className="block text-sm">
+                  <label className="block text-sm font-medium text-ink-2">
                     New role
                     <select
-                      className={`${selectClass} mt-1 block w-full`}
+                      className="select-control mt-1.5 block w-full"
                       aria-label="New role"
                       value={role}
                       onChange={(e) => {
@@ -181,9 +186,10 @@ function AccountDetail({ id, self, close }: { id: string; self: string; close: (
                 )}
                 {action === "ban" && (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="text-sm">
+                    <label className="text-sm font-medium text-ink-2">
                       Ban reason
                       <Input
+                        className="mt-1.5"
                         value={reason}
                         onChange={(e) => {
                           setReason(e.target.value);
@@ -194,9 +200,10 @@ function AccountDetail({ id, self, close }: { id: string; self: string; close: (
                         disabled={busy}
                       />
                     </label>
-                    <label className="text-sm">
+                    <label className="text-sm font-medium text-ink-2">
                       Ban duration in days (blank for no expiry)
                       <Input
+                        className="mt-1.5"
                         type="number"
                         min={1}
                         max={365}
@@ -210,10 +217,10 @@ function AccountDetail({ id, self, close }: { id: string; self: string; close: (
                     </label>
                   </div>
                 )}
-                <label className="flex items-start gap-2 text-sm">
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink-1">
                   <input
                     type="checkbox"
-                    className="mt-1"
+                    className="mt-1 accent-coral-500"
                     checked={confirmed}
                     onChange={(e) => setConfirmed(e.target.checked)}
                     required
@@ -231,7 +238,7 @@ function AccountDetail({ id, self, close }: { id: string; self: string; close: (
             )}
             {message && (
               <p
-                className={`mt-4 text-sm ${failed ? "text-down" : "text-ink-2"}`}
+                className={`mt-4 text-sm ${failed ? "text-down" : "text-up"}`}
                 role={failed ? "alert" : "status"}
               >
                 {message}
@@ -260,27 +267,33 @@ function Admin() {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const { data, isLoading, error, refetch } = useAdminUsers(isAdmin, query);
+
   const filter = (patch: Partial<AdminUsersQuery>) => {
     setQuery((current) => ({ ...current, ...patch, offset: 0 }));
     setSelected(null);
   };
+
   useEffect(() => {
     if (!isPending && !session) void navigate({ to: "/login" });
   }, [isPending, session, navigate]);
+
   if (isPending || !session)
     return <main className="mx-auto max-w-4xl px-4 py-24 text-center text-ink-3">Loading…</main>;
   if (sessionInfo && !isAdmin)
     return (
       <main className="mx-auto max-w-4xl px-4 py-24 text-center">
-        <h1 className="text-xl font-semibold text-ink-1">Forbidden</h1>
+        <h1 className="display-type text-2xl font-bold text-ink-1">Forbidden</h1>
         <p className="mt-2 text-ink-2">You need the admin role to view this page.</p>
       </main>
     );
+
   return (
     <AppShell active="admin" title="Admin" email={session.user.email} isAdmin={isAdmin}>
-      <h1 className="text-2xl font-semibold tracking-tight text-ink-1">Users</h1>
-      <p className="mt-1 text-sm text-ink-3">Search accounts and manage access.</p>
-      <Card className="mt-6">
+      <h1 className="display-type text-2xl font-bold text-ink-1">Users</h1>
+      <p className="mt-1 text-sm text-ink-3">
+        Search accounts, manage access, and recover background outbox or storage operations.
+      </p>
+      <Card className="glass-surface mt-6">
         <CardHeader>
           <CardTitle>Accounts</CardTitle>
           <CardDescription>
@@ -295,19 +308,20 @@ function Admin() {
               filter({ q: search });
             }}
           >
-            <label className="min-w-48 flex-1 text-sm">
+            <label className="min-w-52 flex-1 text-sm font-medium text-ink-2">
               Search accounts
               <Input
+                className="mt-1.5"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 maxLength={100}
                 placeholder="Name or email"
               />
             </label>
-            <label className="text-sm">
+            <label className="text-sm font-medium text-ink-2">
               Role
               <select
-                className={`${selectClass} block`}
+                className="select-control mt-1.5 block"
                 aria-label="Role"
                 value={query.role}
                 onChange={(e) => filter({ role: e.target.value as AdminUsersQuery["role"] })}
@@ -317,10 +331,10 @@ function Admin() {
                 <option value="admin">Admin</option>
               </select>
             </label>
-            <label className="text-sm">
+            <label className="text-sm font-medium text-ink-2">
               Status
               <select
-                className={`${selectClass} block`}
+                className="select-control mt-1.5 block"
                 aria-label="Status"
                 value={query.status}
                 onChange={(e) => filter({ status: e.target.value as AdminUsersQuery["status"] })}
@@ -340,7 +354,7 @@ function Admin() {
           {error && (
             <div role="alert" className="text-sm text-down">
               {error.message}{" "}
-              <Button variant="outline" onClick={() => void refetch()}>
+              <Button variant="outline" size="sm" onClick={() => void refetch()}>
                 Retry search
               </Button>
             </div>
@@ -350,7 +364,7 @@ function Admin() {
               <div className="-mx-6 overflow-x-auto">
                 <table aria-label="Accounts" className="w-full min-w-[720px] text-sm">
                   <thead>
-                    <tr className="border-y border-border bg-panel-2 text-left text-xs text-ink-3">
+                    <tr className="border-y border-border bg-panel-2/65 text-left text-xs font-semibold tracking-wide text-ink-3 uppercase">
                       {[
                         "Name",
                         "Email",
@@ -369,14 +383,22 @@ function Admin() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {data.users.map((user) => (
-                      <tr key={user.id} className="hover:bg-panel-2">
-                        <td className="px-4 py-3 font-medium">{user.name}</td>
-                        <td className="px-4 py-3">{user.email}</td>
-                        <td className="px-4 py-3">{user.role ?? "user"}</td>
-                        <td className="px-4 py-3">{user.banned ? "Banned" : "Active"}</td>
-                        <td className="px-4 py-3">{user.plan ?? "free"}</td>
-                        <td className="px-4 py-3 tabular-nums">{user.credits}</td>
-                        <td className="px-4 py-3">
+                      <tr key={user.id} className="transition-colors hover:bg-panel-2/50">
+                        <td className="px-4 py-3 font-medium text-ink-1">{user.name}</td>
+                        <td className="px-4 py-3 text-ink-2">{user.email}</td>
+                        <td className="px-4 py-3 text-ink-1">{user.role ?? "user"}</td>
+                        <td
+                          className={`px-4 py-3 font-medium ${
+                            user.banned ? "text-down" : "text-up"
+                          }`}
+                        >
+                          {user.banned ? "Banned" : "Active"}
+                        </td>
+                        <td className="px-4 py-3 text-ink-2">{user.plan ?? "free"}</td>
+                        <td className="px-4 py-3 font-mono text-ink-1 tabular-nums">
+                          {user.credits}
+                        </td>
+                        <td className="px-4 py-3 text-ink-3">
                           {new Date(user.createdAt).toLocaleDateString()}
                         </td>
                         <td className="px-4 py-3">
@@ -394,7 +416,7 @@ function Admin() {
                   No accounts match these filters.
                 </p>
               )}
-              <div className="mt-4 flex items-center justify-between gap-3">
+              <div className="mt-5 flex items-center justify-between gap-3">
                 <Button
                   variant="outline"
                   disabled={query.offset === 0}
@@ -405,7 +427,7 @@ function Admin() {
                 >
                   Previous
                 </Button>
-                <span className="text-sm text-ink-3">
+                <span className="text-sm text-ink-3 tabular-nums">
                   Page {Math.floor(query.offset / query.limit) + 1}
                 </span>
                 <Button
@@ -432,6 +454,8 @@ function Admin() {
         />
       )}
       {capabilities.billing && <PaymentAlertPanel />}
+      {capabilities.newsletter && <NewsletterSyncPanel />}
+      {capabilities.files && <StorageMaintenancePanel />}
     </AppShell>
   );
 }

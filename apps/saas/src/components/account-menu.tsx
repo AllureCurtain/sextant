@@ -16,7 +16,7 @@ const destinations = {
   billing: { to: "/dashboard", hash: "billing", icon: CreditCard },
 } as const;
 const itemClass =
-  "flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-1 outline-none data-highlighted:bg-panel-2 data-disabled:pointer-events-none data-disabled:opacity-50";
+  "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-1 outline-none transition-colors data-highlighted:bg-panel-2 data-disabled:pointer-events-none data-disabled:opacity-50";
 
 /** Configurable destinations; sign-out and private-cache cleanup remain application actions. */
 export function AccountMenu({ email, isAdmin = false }: { email: string; isAdmin?: boolean }) {
@@ -52,7 +52,7 @@ export function AccountMenu({ email, isAdmin = false }: { email: string; isAdmin
           size="sm"
           disabled={!hydrated || busy}
           aria-label="Account menu"
-          className="h-10 min-w-10 rounded-full px-2.5"
+          className="glass-pill h-9 min-w-9 rounded-full px-2.5 font-medium"
         >
           <ProfileAvatar />
           <span className="hidden sm:inline">Account</span>
@@ -63,9 +63,9 @@ export function AccountMenu({ email, isAdmin = false }: { email: string; isAdmin
           align="end"
           sideOffset={8}
           collisionPadding={12}
-          className="z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-border bg-panel p-1.5 shadow-lg"
+          className="glass-surface z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-[20px] p-1.5"
         >
-          <DropdownMenu.Label className="truncate px-3 py-2 text-xs text-ink-3">
+          <DropdownMenu.Label className="truncate px-3 py-2 font-mono text-xs text-ink-3">
             {email}
           </DropdownMenu.Label>
           {siteConfig.navigation.account
@@ -77,13 +77,13 @@ export function AccountMenu({ email, isAdmin = false }: { email: string; isAdmin
               return (
                 <DropdownMenu.Item key={item.key} asChild>
                   <Link {...destination} className={itemClass}>
-                    <Icon aria-hidden="true" className="h-4 w-4" />
+                    <Icon aria-hidden="true" className="h-4 w-4 text-ink-3" />
                     {item.label}
                   </Link>
                 </DropdownMenu.Item>
               );
             })}
-          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Separator className="my-1.5 h-px bg-border" />
           <DropdownMenu.Item
             className={itemClass}
             disabled={busy}
@@ -92,7 +92,7 @@ export function AccountMenu({ email, isAdmin = false }: { email: string; isAdmin
               void logout();
             }}
           >
-            <LogOut aria-hidden="true" className="h-4 w-4" />
+            <LogOut aria-hidden="true" className="h-4 w-4 text-ink-3" />
             {busy ? "Logging out…" : "Log out"}
           </DropdownMenu.Item>
           {error && (

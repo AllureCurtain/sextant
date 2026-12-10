@@ -15,12 +15,14 @@ export function GenerationImageUpload({
   const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const serial = useRef(0);
+
   useEffect(
     () => () => {
       serial.current++;
     },
     [],
   );
+
   async function upload(file: File | undefined) {
     const current = ++serial.current;
     onChange(null);
@@ -54,6 +56,7 @@ export function GenerationImageUpload({
       if (current === serial.current) setBusy(false);
     }
   }
+
   return (
     <div className="space-y-1.5">
       <Label htmlFor="generation-image">Source image</Label>
@@ -63,7 +66,7 @@ export function GenerationImageUpload({
         accept={CAPTION_IMAGE_TYPES.join(",")}
         disabled={busy}
         onChange={(event) => void upload(event.target.files?.[0])}
-        className="block w-full min-w-0 text-sm text-ink-2 file:mr-3 file:rounded-md file:border file:border-border file:bg-panel file:px-3 file:py-2"
+        className="block w-full min-w-0 text-sm text-ink-2 file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-border-strong file:bg-panel file:px-4 file:py-2 file:text-xs file:font-semibold file:text-ink-1 hover:file:bg-panel-2"
       />
       <p className="text-xs text-ink-3">
         JPEG, PNG or WebP, up to 4 MiB. Uploads stay private in your Files until you delete them.
@@ -79,7 +82,7 @@ export function GenerationImageUpload({
         {busy ? "Uploading image…" : name ? `Ready: ${name}` : "Choose an image to continue."}
       </p>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-down">
           {error}
         </p>
       )}

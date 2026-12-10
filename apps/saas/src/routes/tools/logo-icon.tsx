@@ -3,6 +3,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Download, ArrowLeft } from "lucide-react";
 import { SiteHeader } from "#/components/site-header";
+import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
 
 export const Route = createFileRoute("/tools/logo-icon")({ component: LogoIconTool });
 
@@ -14,9 +17,9 @@ const SHAPES = {
     path: (accent: string) => `<circle cx="256" cy="256" r="220" fill="${accent}"/>`,
   },
   square: {
-    label: "Rounded square",
+    label: "Rounded",
     path: (accent: string) =>
-      `<rect x="36" y="36" width="440" height="440" rx="96" fill="${accent}"/>`,
+      `<rect x="36" y="36" width="440" height="440" rx="108" fill="${accent}"/>`,
   },
   hexagon: {
     label: "Hexagon",
@@ -34,9 +37,9 @@ const SHAPES = {
 } as const;
 
 const COLORS = {
+  obsidian: { label: "Obsidian", value: "#111113" },
+  brass: { label: "Brass", value: "#c26d1f" },
   teal: { label: "Teal", value: "#176c6b" },
-  coral: { label: "Coral", value: "#a94f30" },
-  indigo: { label: "Indigo", value: "#4f46a5" },
 } as const;
 
 type ShapeId = keyof typeof SHAPES;
@@ -63,7 +66,7 @@ function buildSvg(company: string, initials: string, shape: ShapeId, color: Colo
   const accent = COLORS[color].value;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">
   ${SHAPES[shape].path(accent)}
-  <text x="256" y="292" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="170" font-weight="700" letter-spacing="-4" fill="#ffffff">${escapeXml(mark)}</text>
+  <text x="256" y="312" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="168" font-weight="800" letter-spacing="-5" fill="#ffffff">${escapeXml(mark)}</text>
 </svg>`;
 }
 
@@ -77,8 +80,8 @@ function triggerDownload(url: string, filename: string) {
 function LogoIconTool() {
   const [company, setCompany] = useState(siteConfig.brand.name);
   const [initials, setInitials] = useState("");
-  const [shape, setShape] = useState<ShapeId>("circle");
-  const [color, setColor] = useState<ColorId>("teal");
+  const [shape, setShape] = useState<ShapeId>("square");
+  const [color, setColor] = useState<ColorId>("obsidian");
   const [error, setError] = useState<string | null>(null);
 
   const svg = useMemo(
@@ -125,74 +128,61 @@ function LogoIconTool() {
     }
   }
 
-  const inputClass =
-    "h-9 w-full rounded-lg border border-border-strong bg-panel px-3 text-sm text-ink-1 placeholder:text-ink-3 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/30 focus:outline-none";
-
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />
-      <main className="page-in mx-auto w-full max-w-4xl flex-1 px-4 py-16">
+      <main className="page-in mx-auto w-full max-w-5xl flex-1 px-4 py-16 sm:px-6">
         <Link
           to="/tools"
-          className="inline-flex items-center gap-1.5 text-sm text-ink-3 transition-colors hover:text-ink-1"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-3 transition-colors hover:text-ink-1"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> All tools
         </Link>
-        <div className="mt-4 mb-8">
-          <p className="text-xs font-medium tracking-wide text-accent-700 uppercase">
-            Free tool — runs in your browser
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl">
+        <div className="mt-5 mb-9">
+          <h1 className="display-type text-3xl font-extrabold text-ink-1 sm:text-4xl">
             Logo icon generator
           </h1>
-          <p className="mt-3 max-w-xl text-ink-2">
-            A simple monogram icon for a side project or placeholder brand. Pick a shape and a
-            color, download SVG or PNG.
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-2">
+            A clean monogram icon for a side project or placeholder brand. Pick a shape and an
+            accent color, then download SVG or PNG.
           </p>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="logo-company" className="mb-1.5 block text-xs font-medium text-ink-2">
-                Company name
-              </label>
-              <input
+        <div className="grid items-start gap-8 lg:grid-cols-[330px_1fr]">
+          <div className="glass-surface space-y-5 rounded-[24px] p-6">
+            <div className="space-y-1.5">
+              <Label htmlFor="logo-company">Company name</Label>
+              <Input
                 id="logo-company"
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 maxLength={40}
-                className={inputClass}
               />
             </div>
-            <div>
-              <label
-                htmlFor="logo-initials"
-                className="mb-1.5 block text-xs font-medium text-ink-2"
-              >
-                Initials <span className="font-normal text-ink-3">(blank = derived from name)</span>
-              </label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="logo-initials">
+                Initials <span className="font-normal text-ink-3">(blank = derived)</span>
+              </Label>
+              <Input
                 id="logo-initials"
                 value={initials}
                 onChange={(e) => setInitials(e.target.value)}
                 maxLength={3}
                 placeholder={initialsOf(company)}
-                className={inputClass}
               />
             </div>
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-ink-2">Shape</span>
+              <span className="mb-2 block text-sm font-medium text-ink-2">Shape</span>
               <div className="grid grid-cols-3 gap-2">
                 {(Object.keys(SHAPES) as ShapeId[]).map((id) => (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setShape(id)}
-                    className={`inline-flex h-9 items-center justify-center rounded-lg border text-xs font-medium transition-colors ${
+                    className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-full border text-xs font-semibold transition-colors ${
                       shape === id
-                        ? "border-accent-600 bg-accent-soft text-accent-700"
-                        : "border-border-strong bg-panel text-ink-2 hover:bg-panel-2"
+                        ? "border-coral-500/45 bg-panel-2 text-ink-1 shadow-2xs"
+                        : "border-border-strong bg-panel text-ink-3 hover:text-ink-1"
                     }`}
                   >
                     {SHAPES[id].label}
@@ -201,17 +191,17 @@ function LogoIconTool() {
               </div>
             </div>
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-ink-2">Accent color</span>
-              <div className="flex gap-2">
+              <span className="mb-2 block text-sm font-medium text-ink-2">Accent color</span>
+              <div className="flex gap-2.5">
                 {(Object.keys(COLORS) as ColorId[]).map((id) => (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setColor(id)}
                     aria-label={COLORS[id].label}
-                    className={`h-9 flex-1 rounded-lg border-2 transition-all ${
+                    className={`h-9 flex-1 cursor-pointer rounded-full border-2 transition-[border-color,box-shadow] duration-150 ${
                       color === id
-                        ? "border-ink-1 ring-2 ring-accent-500/40"
+                        ? "border-coral-500 ring-2 ring-coral-500/30"
                         : "border-transparent hover:border-border-strong"
                     }`}
                     style={{ backgroundColor: COLORS[id].value }}
@@ -219,30 +209,22 @@ function LogoIconTool() {
                 ))}
               </div>
             </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={downloadSvg}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-border-strong bg-panel px-4 text-sm font-medium text-ink-1 shadow-xs transition-colors hover:bg-panel-2"
-              >
+            <div className="flex gap-2.5">
+              <Button type="button" variant="outline" onClick={downloadSvg} className="flex-1">
                 <Download className="h-4 w-4" /> SVG
-              </button>
-              <button
-                type="button"
-                onClick={downloadPng}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-accent-600 px-4 text-sm font-medium text-on-accent shadow-sm transition-all duration-150 hover:bg-accent-700"
-              >
+              </Button>
+              <Button type="button" onClick={downloadPng} className="flex-1">
                 <Download className="h-4 w-4" /> PNG
-              </button>
+              </Button>
             </div>
             {error && <p className="text-sm text-down">{error}</p>}
           </div>
 
           <div>
-            <div className="flex items-center justify-center overflow-hidden rounded-xl border border-border bg-panel p-10 shadow-xs">
-              <img src={dataUri} alt="Logo icon preview" className="h-56 w-56" />
+            <div className="glass-surface flex items-center justify-center overflow-hidden rounded-[26px] p-12">
+              <img src={dataUri} alt="Logo icon preview" className="h-56 w-56 drop-shadow-md" />
             </div>
-            <p className="mt-2 text-center text-xs text-ink-3">
+            <p className="mt-3 text-center text-xs text-ink-3 tabular-nums">
               Live preview — {SIZE}×{SIZE} pixels on export.
             </p>
           </div>

@@ -47,21 +47,25 @@ function ForgotPassword() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-page px-4 py-16">
+    <main className="hero-band relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-16">
+      <div
+        aria-hidden="true"
+        className="glow pointer-events-none absolute inset-0 bg-[radial-gradient(68%_50%_at_50%_0%,var(--hb-glow-a),transparent_72%)]"
+      />
       <Link
         to="/"
-        className="mb-6 text-[15px] font-semibold tracking-tight text-ink-1 transition-colors hover:text-accent-700"
+        className="relative z-10 mb-7 text-base font-bold tracking-[-0.03em] text-ink-1 transition-opacity duration-200 hover:opacity-80"
       >
         <BrandMark />
       </Link>
-      <Card className="page-in w-full max-w-sm">
+      <Card className="glass-surface page-in relative z-10 w-full max-w-[380px] rounded-[26px]">
         <CardHeader>
-          <CardTitle>Reset password</CardTitle>
+          <CardTitle className="text-xl">Reset password</CardTitle>
           <CardDescription>We&apos;ll email you a reset link</CardDescription>
         </CardHeader>
         {sent ? (
           <CardContent>
-            <p className="text-sm text-ink-2">
+            <p className="text-sm leading-relaxed text-ink-2">
               If an account exists for that email, a reset link is on its way.
             </p>
           </CardContent>
@@ -83,10 +87,10 @@ function ForgotPassword() {
           </form>
         )}
       </Card>
-      <p className="mt-4 text-center text-sm text-ink-3">
+      <p className="relative z-10 mt-5 text-center text-sm text-ink-3">
         <Link
           to="/login"
-          className="font-medium text-accent-700 underline decoration-accent-200 underline-offset-2 transition-colors hover:text-accent-800"
+          className="font-semibold text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
         >
           Back to login
         </Link>

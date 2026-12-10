@@ -9,7 +9,6 @@ type Release = {
   entries: string[];
 };
 
-/** Sample release content; replace versions, dates and entries for your product. */
 const RELEASES: Release[] = [
   {
     version: "0.2.0",
@@ -52,36 +51,35 @@ function Changelog() {
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />
-      <main className="page-in mx-auto w-full max-w-2xl flex-1 px-4 py-16">
+      <main className="page-in mx-auto w-full max-w-2xl flex-1 px-4 py-16 sm:px-6">
         <div className="mb-12">
-          <p className="rise label-caps text-signal">Changelog</p>
-          <h1 className="rise stagger-1 mt-2 text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl">
-            What's new
+          <h1 className="display-type rise text-3xl font-extrabold text-ink-1 sm:text-4xl">
+            What&apos;s new
           </h1>
-          <p className="rise stagger-2 mt-3 text-ink-2">
+          <p className="rise stagger-1 mt-3 text-base leading-relaxed text-ink-2">
             Sample release entries for your product changelog. The versions and dates below are
             examples, not a published Sextant release history.
           </p>
         </div>
-        <ol className="relative space-y-10 border-l border-border pl-8">
+        <ol className="relative space-y-8 border-l border-border pl-8">
           {RELEASES.map((release) => (
-            <li key={release.version} className="relative">
+            <li key={release.version} className="glass-surface relative rounded-[22px] p-6">
               <span
                 aria-hidden="true"
-                className="absolute -left-[37px] top-1.5 h-3 w-3 rounded-full border-2 border-page bg-accent-600"
+                className="absolute top-7 -left-[39px] h-3.5 w-3.5 rounded-full border-2 border-page bg-coral-500"
               />
-              <div className="flex items-baseline gap-3">
-                <h2 className="text-xl font-semibold tracking-tight text-ink-1">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <h2 className="display-type text-xl font-bold text-ink-1">
                   Example v{release.version}
                 </h2>
-                <time dateTime={release.date} className="text-sm text-ink-3">
+                <time dateTime={release.date} className="text-xs font-medium text-ink-3">
                   {formatDate(release.date)}
                 </time>
               </div>
-              <ul className="mt-4 space-y-2">
+              <ul className="mt-4 space-y-2.5">
                 {release.entries.map((entry) => (
                   <li key={entry} className="flex items-start gap-2.5 text-sm text-ink-2">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-ink-3" />
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-coral-500/80" />
                     {entry}
                   </li>
                 ))}

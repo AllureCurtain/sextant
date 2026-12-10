@@ -7,9 +7,9 @@ export const Route = createFileRoute("/docs/storage")({
 
 function DocsStorage() {
   return (
-    <div className="min-w-0 max-w-2xl">
+    <div className="min-w-0 max-w-3xl">
       <DocsPageIntro
-        kicker="Docs"
+        kicker="Documentation"
         title="Storage & bindings"
         blurb="R2 file uploads, the KV cache namespace, the Workers AI binding, and the rate limiter."
       />
