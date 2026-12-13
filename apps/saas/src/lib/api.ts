@@ -89,10 +89,17 @@ export interface AppConfig {
   googleOAuth: boolean;
   githubOAuth: boolean;
   stripe: boolean;
+  paymentProvider?: "stripe" | "creem" | null;
   paymentMode: "test" | "live" | null;
   resend: boolean;
   crisp: string | null;
-  /** Public Stripe price ids keyed by plan, resolved server-side. */
+  chat?: {
+    provider: string;
+    websiteUrl?: string;
+    websiteToken?: string;
+    crispWebsiteId?: string;
+  };
+  /** Public Stripe price ids or Creem product ids keyed by plan, resolved server-side. */
   prices: Record<string, string | null>;
 }
 

@@ -30,6 +30,7 @@ export function taskStore(): TaskStore {
     },
     async reserve(input) {
       await getOrCreateEntitlement(input.userId);
+      const dayFloor = input.createdAt - 86400000;
       await requireD1()
         .prepare(
           `INSERT INTO generation_task
@@ -38,6 +39,7 @@ export function taskStore(): TaskStore {
         WHERE EXISTS (SELECT 1 FROM entitlement WHERE user_id=? AND credits>=? AND credit_debt=0)
         AND (SELECT count(*) FROM generation_task WHERE user_id=? AND status IN ('queued','running'))<3
         AND (SELECT count(*) FROM generation_task WHERE created_at>=?)<100
+        AND (SELECT count(*) FROM credit_ledger WHERE kind='reserve' AND created_at>=?)<100
         ON CONFLICT(user_id,request_key) DO NOTHING`,
         )
         .bind(
@@ -55,7 +57,8 @@ export function taskStore(): TaskStore {
           input.userId,
           input.cost,
           input.userId,
-          input.createdAt - 86400000,
+          dayFloor,
+          dayFloor,
         )
         .run();
       const task = asTask(
@@ -97,6 +100,20 @@ export function taskStore(): TaskStore {
         )
         .all();
       return out.results.length === 1;
+    },
+    async remove(id, userId) {
+      const existing = await find(id, userId);
+      if (!existing) return "missing";
+      if (existing.status === "queued" || existing.status === "running") return "active";
+      const out = await requireD1()
+        .prepare(
+          "DELETE FROM generation_task WHERE id=? AND user_id=? AND status IN ('succeeded','failed') RETURNING id",
+        )
+        .bind(id, userId)
+        .all();
+      if (out.results.length === 1) return "deleted";
+      const latest = await find(id, userId);
+      return latest ? "active" : "missing";
     },
     async maintain(now) {
       await requireD1()

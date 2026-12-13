@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { generationTask } from "../../../db/postgres-schema";
 import { getDb } from "./client";
 import { ensureCredits } from "./credits";
@@ -7,17 +7,17 @@ const asTask = (row: typeof generationTask.$inferSelect | undefined) =>
   row as TaskRecord | undefined;
 export function taskStore(): TaskStore {
   const db = getDb();
+  const find: TaskStore["find"] = async (id, userId) =>
+    asTask(
+      await db.query.generationTask.findFirst({
+        where: and(
+          eq(generationTask.id, id),
+          userId ? eq(generationTask.userId, userId) : undefined,
+        ),
+      }),
+    );
   return {
-    async find(id, userId) {
-      return asTask(
-        await db.query.generationTask.findFirst({
-          where: and(
-            eq(generationTask.id, id),
-            userId ? eq(generationTask.userId, userId) : undefined,
-          ),
-        }),
-      );
-    },
+    find,
     async list(userId) {
       return (await db
         .select()
@@ -42,10 +42,18 @@ export function taskStore(): TaskStore {
         if (existing) return { task: existing };
         if (account.credits < input.cost || account.creditDebt > 0)
           return { reason: "credits" as const };
-        const counts = await tx.execute<{ active: string; daily: string }>(sql`SELECT
+        const dayFloor = input.createdAt - 86400000;
+        const counts = await tx.execute<{ active: string; daily: string; ledger_daily: string }>(
+          sql`SELECT
           (SELECT count(*) FROM generation_task WHERE user_id=${input.userId} AND status IN ('queued','running')) AS active,
-          (SELECT count(*) FROM generation_task WHERE created_at>=${input.createdAt - 86400000}) AS daily`);
-        if (Number(counts.rows[0].active) >= 3 || Number(counts.rows[0].daily) >= 100)
+          (SELECT count(*) FROM generation_task WHERE created_at>=${dayFloor}) AS daily,
+          (SELECT count(*) FROM credit_ledger WHERE kind='reserve' AND created_at>=${dayFloor}) AS ledger_daily`,
+        );
+        if (
+          Number(counts.rows[0].active) >= 3 ||
+          Number(counts.rows[0].daily) >= 100 ||
+          Number(counts.rows[0].ledger_daily) >= 100
+        )
           return { reason: "capacity" as const };
         const [task] = await tx
           .insert(generationTask)
@@ -95,6 +103,24 @@ export function taskStore(): TaskStore {
         )
         .returning({ id: generationTask.id });
       return rows.length === 1;
+    },
+    async remove(id, userId) {
+      const existing = await find(id, userId);
+      if (!existing) return "missing";
+      if (existing.status === "queued" || existing.status === "running") return "active";
+      const rows = await db
+        .delete(generationTask)
+        .where(
+          and(
+            eq(generationTask.id, id),
+            eq(generationTask.userId, userId),
+            inArray(generationTask.status, ["succeeded", "failed"]),
+          ),
+        )
+        .returning({ id: generationTask.id });
+      if (rows.length === 1) return "deleted";
+      const latest = await find(id, userId);
+      return latest ? "active" : "missing";
     },
     async maintain(now) {
       await db.execute(
