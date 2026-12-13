@@ -1,6 +1,8 @@
 import { capabilities, siteConfig } from "@sextant/site-config";
 import { SIGNUP_CREDITS } from "#/config/entitlements";
 import { BrandMark } from "#/components/brand-mark";
+import { LocaleSwitcher } from "#/components/locale-switcher";
+import { ThemeToggle } from "#/components/theme-toggle";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,6 +10,7 @@ import { z } from "zod";
 import { useState } from "react";
 import { Github } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
+import { useT } from "#/lib/i18n";
 import { startSocialSignIn } from "#/lib/social-sign-in";
 import { useHydrated } from "#/lib/use-hydrated";
 import { useAppConfig } from "#/lib/api";
@@ -34,6 +37,7 @@ const signupSchema = z.object({
 type SignupValues = z.infer<typeof signupSchema>;
 
 function Signup() {
+  const t = useT();
   const hydrated = useHydrated();
   const navigate = useNavigate();
   const { refetch: refreshSession } = authClient.useSession();
@@ -66,15 +70,10 @@ function Signup() {
       setError(error.message ?? "Sign up failed");
       return;
     }
-    // When REQUIRE_EMAIL_VERIFICATION is on, Better Auth skips auto-sign-in
-    // and returns no session token — prompt the user to verify instead of
-    // navigating into a session-gated dashboard.
     if (!data?.token) {
       setAwaitingVerification(true);
       return;
     }
-    // The root account boundary already observes the anonymous session. Wait
-    // for its authenticated snapshot before mounting a protected route.
     await refreshSession();
     navigate({ to: "/dashboard" });
   }
@@ -107,53 +106,56 @@ function Signup() {
     <main className="hero-band relative flex min-h-screen flex-col overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_55%_at_20%_0%,var(--hb-glow-a),transparent_70%)]"
+        className="glow pointer-events-none absolute inset-0 bg-[radial-gradient(70%_55%_at_20%_0%,var(--hb-glow-a),transparent_70%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_45%_at_90%_100%,var(--hb-glow-b),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_45%_at_88%_92%,var(--hb-glow-b),transparent_70%)]"
       />
 
       {/* Top bar */}
-      <div className="relative z-10 flex h-14 items-center justify-between px-4 sm:px-8">
+      <div className="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link
           to="/"
-          className="hb-ink-1 text-[15px] font-semibold tracking-tight transition-opacity hover:opacity-70"
+          className="hb-ink-1 text-base font-bold tracking-[-0.03em] transition-opacity duration-200 hover:opacity-80"
         >
           <BrandMark />
         </Link>
-        <p className="hb-ink-3 text-sm">
-          Already have an account?{" "}
-          <Link
-            to="/login"
-            className="hb-ink-1 font-medium underline decoration-[var(--hb-ink-3)] underline-offset-2 hover:opacity-80"
-          >
-            Log in
-          </Link>
-        </p>
+        <div className="flex items-center gap-2.5">
+          <p className="hb-ink-3 text-sm">
+            {t("auth.haveAccount")}{" "}
+            <Link
+              to="/login"
+              className="hb-ink-1 font-semibold underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
+            >
+              {t("auth.logInLink")}
+            </Link>
+          </p>
+          {siteConfig.widgets.localeSwitcher !== false && <LocaleSwitcher />}
+          {siteConfig.widgets.themeToggle && <ThemeToggle />}
+        </div>
       </div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-4xl flex-1 items-center gap-10 px-4 py-12 lg:grid-cols-2">
-        {/* Brand pitch — hidden on small screens */}
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_400px]">
+        {/* Brand pitch — clean display typography without eyebrow capsule */}
         <div className="hidden lg:block">
-          <p className="hb-panel hb-border hb-ink-2 inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-medium">
-            {siteConfig.brand.name}
-          </p>
-          <h1 className="hb-ink-1 mt-6 text-4xl font-bold tracking-[-0.03em] leading-[1.05] sm:text-5xl">
+          <h1 className="display-type hb-ink-1 text-4xl leading-[1.04] font-extrabold tracking-[-0.035em] sm:text-5xl">
             {siteConfig.brand.tagline}
           </h1>
-          <p className="hb-ink-2 mt-5 max-w-sm text-base leading-relaxed">
-            Create your account to get started. No card is required to sign up.
+          <p className="hb-ink-2 mt-5 max-w-md text-base leading-relaxed">
+            {t("auth.signupPitch")}
           </p>
-          <ul className="mt-8 space-y-2.5">
+          <ul className="mt-8 space-y-3">
             {[
-              ...(capabilities.credits ? [`${SIGNUP_CREDITS} free credits on sign-up`] : []),
-              ...(capabilities.ai && config?.ai ? ["AI workspace"] : []),
+              ...(capabilities.credits
+                ? [t("auth.freeCreditsBullet", { credits: SIGNUP_CREDITS })]
+                : []),
+              ...(capabilities.ai && config?.ai ? [t("appShell.aiWorkspace")] : []),
               ...(capabilities.files ? ["Private file storage"] : []),
               ...(capabilities.apiKeys ? ["Personal API keys"] : []),
             ].map((x) => (
-              <li key={x} className="hb-ink-2 flex items-center gap-2.5 text-sm">
-                <span className="hb-panel h-1.5 w-1.5 rounded-full" />
+              <li key={x} className="hb-ink-2 flex items-center gap-3 text-sm">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-coral-500" />
                 {x}
               </li>
             ))}
@@ -161,19 +163,19 @@ function Signup() {
         </div>
 
         {/* Form card */}
-        <Card className="page-in mx-auto w-full max-w-sm border-border bg-panel">
+        <Card className="glass-surface page-in mx-auto w-full max-w-[400px] rounded-[26px]">
           <CardHeader>
-            <CardTitle>Create account</CardTitle>
-            <CardDescription>Sign up to get started</CardDescription>
+            <CardTitle className="text-xl">{t("auth.signupTitle")}</CardTitle>
+            <CardDescription>{t("auth.signupDesc")}</CardDescription>
           </CardHeader>
           {awaitingVerification ? (
             <CardContent>
-              <p className="text-sm text-ink-2">
+              <p className="text-sm leading-relaxed text-ink-2">
                 Check your email — we sent a verification link. Confirm your address to finish
                 creating your account, then{" "}
                 <Link
                   to="/login"
-                  className="font-medium text-ink-1 underline decoration-border-strong underline-offset-2 transition-colors hover:opacity-80"
+                  className="font-semibold text-ink-1 underline decoration-coral-500 underline-offset-3 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
                 >
                   log in
                 </Link>
@@ -187,17 +189,17 @@ function Signup() {
                 {credentialEnabled && (
                   <>
                     <div className="space-y-1.5">
-                      <Label htmlFor="name">Name</Label>
+                      <Label htmlFor="name">{t("auth.nameLabel")}</Label>
                       <Input id="name" autoComplete="name" {...register("name")} />
                       {errors.name && <p className="text-xs text-down">{errors.name.message}</p>}
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="email">Email</Label>
+                      <Label htmlFor="email">{t("auth.emailLabel")}</Label>
                       <Input id="email" type="email" autoComplete="email" {...register("email")} />
                       {errors.email && <p className="text-xs text-down">{errors.email.message}</p>}
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="password">Password</Label>
+                      <Label htmlFor="password">{t("auth.passwordLabel")}</Label>
                       <Input
                         id="password"
                         type="password"
@@ -214,7 +216,9 @@ function Signup() {
                   <p role="alert" className="text-sm text-down">
                     {error}
                     {errorReference && (
-                      <span className="mt-1 block text-xs">Reference: {errorReference}</span>
+                      <span className="mt-1 block font-mono text-xs">
+                        Reference: {errorReference}
+                      </span>
                     )}
                   </p>
                 )}
@@ -223,11 +227,11 @@ function Signup() {
                 {credentialEnabled && (
                   <>
                     <Button type="submit" className="w-full" disabled={isSubmitting || !hydrated}>
-                      {isSubmitting ? "Creating account…" : "Create account"}
+                      {isSubmitting ? t("auth.creatingAccount") : t("auth.signupTitle")}
                     </Button>
-                    <div className="flex w-full items-center gap-3">
+                    <div className="flex w-full items-center gap-3 py-0.5">
                       <span className="h-px flex-1 bg-border" />
-                      <span className="text-xs text-ink-3">or</span>
+                      <span className="text-xs text-ink-3">{t("auth.orDivider")}</span>
                       <span className="h-px flex-1 bg-border" />
                     </div>
                   </>
@@ -240,7 +244,7 @@ function Signup() {
                   disabled={googleLoading || !googleEnabled}
                   title={googleEnabled ? undefined : "Google sign-in is currently unavailable"}
                 >
-                  {googleLoading ? "Redirecting…" : "Continue with Google"}
+                  {googleLoading ? t("auth.redirecting") : t("auth.continueGoogle")}
                 </Button>
                 <Button
                   type="button"
@@ -251,7 +255,7 @@ function Signup() {
                   title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
                 >
                   <Github className="h-4 w-4" />
-                  {githubLoading ? "Redirecting…" : "Continue with GitHub"}
+                  {githubLoading ? t("auth.redirecting") : t("auth.continueGithub")}
                 </Button>
                 {!googleEnabled && !githubEnabled && config && (
                   <p className="text-center text-xs text-ink-3">

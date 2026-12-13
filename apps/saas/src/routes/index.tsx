@@ -1,90 +1,71 @@
-import { ProductHome } from "#/components/product-home";
-import { siteConfig, visibleSiteLinks } from "@sextant/site-config";
-import { SocialLinks } from "#/components/social-links";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { DualWorkerFlow } from "#/components/home/dual-worker-flow";
+import { HeroWorkbenchStage } from "#/components/home/hero-workbench-stage";
+import { CapabilitiesShowcase } from "#/components/home/capabilities-showcase";
 import {
-  KeyRound,
-  CreditCard,
-  Coins,
-  FileUp,
-  Shield,
-  Gauge,
-  ArrowRight,
-  Check,
-  Copy,
-  Sparkles,
-  Brain,
-} from "lucide-react";
+  EngineeringProofGrid,
+  IntegrationEcosystemStrip,
+  PresetLaunchMatrix,
+} from "#/components/home/marketing-blocks";
+import { ProductHome } from "#/components/product-home";
 import { SiteHeader } from "#/components/site-header";
+import { SocialLinks } from "#/components/social-links";
 import { useT } from "#/lib/i18n";
 import { isTemplateSite } from "#/lib/site-mode";
+import { siteConfig, visibleSiteLinks } from "@sextant/site-config";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, Check, Copy } from "lucide-react";
+import { useState, type PointerEvent } from "react";
 
 export const Route = createFileRoute("/")({ component: Home });
 
-type Featured = "auth" | "billing" | undefined;
-const FEATURES: {
-  icon: typeof KeyRound;
-  title: string;
-  description: string;
-  featured?: Featured;
-}[] = [
+const COMPARISON_ROWS = [
   {
-    icon: KeyRound,
-    title: "Auth included",
-    description:
-      "Email/password, Google and GitHub OAuth on Better Auth. Sessions on D1 or PostgreSQL.",
-    featured: "auth",
+    starter: "Sextant",
+    license: "MIT ($0)",
+    stack: "TanStack Start + Hono + Astro",
+    content: "Dedicated Astro Worker (guides, Pagefind, RSS, llms.txt)",
+    database: "D1 or PostgreSQL (Hyperdrive)",
+    highlight: true,
   },
   {
-    icon: CreditCard,
-    title: "Stripe billing",
-    description:
-      "Checkout, webhooks, and a billing portal wired in test mode. Integer entitlements in the selected database.",
-    featured: "billing",
+    starter: "TanStarter",
+    license: "Commercial ($199)",
+    stack: "TanStack Start",
+    content: "Content Collections inside SaaS app",
+    database: "D1 (Drizzle)",
+    highlight: false,
   },
   {
-    icon: Coins,
-    title: "Usage credits",
-    description:
-      "Integer credit balances with a paywalled action ready to make your own. No floating point.",
+    starter: "Saasflare",
+    license: "MIT ($0)",
+    stack: "TanStack Web + Hono API",
+    content: "Single web app",
+    database: "D1 (oRPC + Alchemy)",
+    highlight: false,
   },
   {
-    icon: Brain,
-    title: "AI playground",
-    description:
-      "Summarize, translate, chat, generate, and edit images via Cloudflare Workers AI — credit-gated.",
+    starter: "Makerkit Cloudflare",
+    license: "Commercial",
+    stack: "React / Vite on Cloudflare",
+    content: "Built-in marketing pages",
+    database: "PostgreSQL (Hyperdrive)",
+    highlight: false,
   },
   {
-    icon: FileUp,
-    title: "File storage",
-    description: "R2 bucket with upload/download/delete endpoints and owner-scoped metadata.",
-  },
-  {
-    icon: Gauge,
-    title: "Rate limiting",
-    description: "Cloudflare abuse controls in production, local counters in development.",
+    starter: "Open SaaS",
+    license: "MIT ($0)",
+    stack: "Wasp (React + Node/Prisma)",
+    content: "Integrated blog & docs",
+    database: "PostgreSQL (Node server)",
+    highlight: false,
   },
 ];
 
-const STACK = [
-  "TanStack Start + Hono on Cloudflare Workers",
-  "D1 or PostgreSQL + Drizzle for accounts and application data",
-  "R2 for file storage with per-user namespacing",
-  "Better Auth for sessions, Google OAuth, password reset",
-  "Stripe test-mode billing with webhook entitlement sync",
-  "Workers AI for summarize, translate, chat, and image",
-  "React Hook Form + Zod for forms, TanStack Query for server state",
-  "Tailwind CSS v4 + shadcn/ui components",
-  "Explicit newsletter opt-in and durable transactional email",
-  "KV cache, rate limiting, analytics engine bindings",
-];
-
-const ADOPTION_FACTS = [
+const ADOPTION_NOTES = [
   {
     title: "Independent releases",
     description:
-      "Astro runs your public guides, sitemap, RSS, and Pagefind search. TanStack Start + Hono runs auth, Stripe billing, and private tools. Deploy either Worker on its own schedule.",
+      "Astro runs your public guides, sitemap, RSS, and Pagefind search. TanStack Start + Hono runs auth, Stripe or Creem billing, and private tools. Deploy either Worker on its own schedule.",
     to: "/docs/deployment" as const,
     label: "Review deployment",
   },
@@ -107,15 +88,15 @@ const ADOPTION_FACTS = [
 const FAQ_ITEMS = [
   {
     q: "How does Sextant compare to TanStarter?",
-    a: "Both build on TanStack Start, Better Auth, and Cloudflare Workers. Sextant is MIT open source ($0 license fee), supports both D1 and PostgreSQL (Hyperdrive) behind one store contract, and separates public SEO/GEO publishing into an independent Astro Worker.",
+    a: "Both build on TanStack Start, Better Auth, and Cloudflare Workers. Sextant is MIT open source ($0 license fee), supports both D1 and PostgreSQL (Hyperdrive) behind one store contract, pairs Stripe with an optional Creem Merchant-of-Record adapter, streams multi-turn AI chat with atomic credit refunds, and separates public SEO/GEO publishing into an independent Astro Worker.",
   },
   {
     q: "Is this really production-ready?",
-    a: "Yes — auth, Stripe webhooks, integer credit ledgers, R2 file quotas, queues, and automated D1/PostgreSQL integration suites are implemented and tested. Bring your own Cloudflare account, domains, and provider keys before accepting live users.",
+    a: "Yes. Auth (passwords, Magic Link, Google/GitHub OAuth), Stripe and Creem webhooks, integer credit ledgers, R2 file quotas, queues, and automated D1/PostgreSQL integration suites are implemented and tested. Bring your own Cloudflare account, domains, and provider keys before accepting live users.",
   },
   {
     q: "Do I need a demo subscription to use the template?",
-    a: "No. Sextant is free under the MIT license. The hosted plans and credits on this site only demonstrate Stripe billing flows — create your own project with pnpm create sextant.",
+    a: "No. Sextant is free under the MIT license. The hosted plans and credits on this site only demonstrate billing flows. Create your own project with pnpm create sextant.",
   },
   {
     q: "Can I use this for commercial projects?",
@@ -135,186 +116,134 @@ const FAQ_ITEMS = [
   },
 ];
 
-const STATS = [
-  { value: "Astro", label: "public content" },
-  { value: "TanStack", label: "SaaS application" },
-  { value: "2", label: "database backends" },
-  { value: "MIT", label: "license" },
-];
-
-/**
- * A pure-CSS miniature of the real dashboard — ink rail, KPI tiles, activity
- * rows — so the hero shows the actual product in both light and dark themes.
- * Uses the same --color-* tokens as the app, so it tracks the theme toggle.
- */
-function DashboardMock() {
-  const kpis = [
-    { label: "Credits", value: "87" },
-    { label: "Plan", value: "Pro" },
-    { label: "Usage", bars: [40, 65, 30, 80, 55, 95, 70] },
-  ];
-  const rows = [
-    { action: "ai.summarize", credits: "1", time: "2m ago" },
-    { action: "ai.translate", credits: "1", time: "14m ago" },
-    { action: "file.upload", credits: "0", time: "1h ago" },
-  ];
-  return (
-    <div
-      aria-hidden="true"
-      className="reveal overflow-hidden rounded-2xl border border-border bg-panel text-left shadow-2xl ring-1 ring-black/5 dark:shadow-black/40"
-    >
-      {/* Window chrome */}
-      <div className="flex items-center gap-1.5 border-b border-border bg-panel-2 px-4 py-2.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
-        <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
-        <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
-        <span className="ml-3 rounded-md bg-page px-2 py-0.5 text-[10px] text-ink-3">
-          your-project.workers.dev/dashboard
-        </span>
-      </div>
-      <div className="flex">
-        {/* Ink rail */}
-        <div className="hidden w-28 shrink-0 flex-col gap-1 border-r border-border bg-ink-1 p-3 dark:bg-black sm:flex">
-          <div className="mb-2 text-[10px] font-semibold text-page">{siteConfig.brand.name}</div>
-          {["Dashboard", "Playground", "Settings", "Admin"].map((n, i) => (
-            <div
-              key={n}
-              className={`rounded-md px-2 py-1.5 text-[10px] ${
-                i === 0 ? "bg-white/10 font-medium text-white" : "text-page/50"
-              }`}
-            >
-              {n}
-            </div>
-          ))}
-        </div>
-        {/* Content */}
-        <div className="min-w-0 flex-1 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-[11px] font-medium text-ink-1">Dashboard</span>
-            <span className="h-5 w-16 rounded-full bg-panel-2" />
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {kpis.map((k) => (
-              <div key={k.label} className="rounded-lg border border-border bg-panel-2 p-2.5">
-                <p className="text-[8px] font-medium tracking-wide text-ink-3 uppercase">
-                  {k.label}
-                </p>
-                {k.value ? (
-                  <p className="mt-1 text-lg font-semibold text-ink-1 tabular-nums">{k.value}</p>
-                ) : (
-                  <div className="mt-1 flex h-5 items-end gap-0.5">
-                    {k.bars!.map((h, i) => (
-                      <span
-                        key={i}
-                        className="flex-1 rounded-sm bg-accent-500/80"
-                        style={{ height: `${h}%` }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 overflow-hidden rounded-lg border border-border">
-            {rows.map((r) => (
-              <div
-                key={r.action}
-                className="flex items-center justify-between border-b border-border px-3 py-2 text-[10px] last:border-b-0"
-              >
-                <span className="font-medium text-ink-1">{r.action}</span>
-                <span className="text-ink-3 tabular-nums">{r.credits} cr</span>
-                <span className="text-ink-3">{r.time}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Grain texture inlined as an SVG data-uri — visible on the dark hero only. */
-const NOISE_BG =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E\")";
-
 function Home() {
   const t = useT();
   const [copiedCli, setCopiedCli] = useState(false);
+  const [heroOffset, setHeroOffset] = useState({ x: 0, y: 0 });
+
   if (!isTemplateSite) return <ProductHome />;
+
   const copyCreateCommand = () => {
     void navigator.clipboard?.writeText("pnpm create sextant my-saas --yes");
     setCopiedCli(true);
     setTimeout(() => setCopiedCli(false), 1800);
   };
+
+  const handleHeroMove = (e: PointerEvent<HTMLElement>) => {
+    if (
+      typeof window !== "undefined" &&
+      !window.matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches
+    ) {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 28;
+    const y = ((e.clientY - rect.top) / rect.height - 0.5) * 18;
+    setHeroOffset({ x, y });
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <SiteHeader />
       <main className="page-in flex-1">
-        {/* ── Hero — pulled up 64px so its glow extends behind the transparent
-            sticky header (header is not overlaid; the band reaches the top). ── */}
-        <section className="hero-band relative -mt-16 overflow-hidden">
-          {/* Soft glows — violet in both themes, stronger on dark. */}
+        {/* ── Atmospheric Hero bleeding cleanly to y=0 ─────────────── */}
+        <section
+          onPointerMove={handleHeroMove}
+          onPointerLeave={() => setHeroOffset({ x: 0, y: 0 })}
+          className="hero-band relative -mt-16 overflow-hidden pt-28 pb-16 sm:pt-36 sm:pb-24"
+        >
+          {/* Layered silver and warm maritime brass studio glow */}
           <div
             aria-hidden="true"
-            className="glow pointer-events-none absolute inset-0 bg-[radial-gradient(75%_55%_at_50%_0%,var(--hb-glow-a),transparent_70%)]"
+            className="glow pointer-events-none absolute inset-0 bg-[radial-gradient(68%_52%_at_50%_0%,var(--hb-glow-a),transparent_72%)]"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_35%_at_50%_100%,var(--hb-glow-b),transparent_70%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(48%_40%_at_80%_28%,var(--hb-glow-b),transparent_70%)]"
           />
-          {/* Grain. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-[0.04] dark:opacity-[0.05]"
-            style={{ backgroundImage: NOISE_BG }}
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(42%_34%_at_18%_42%,var(--hb-glow-c),transparent_72%)]"
           />
 
-          <div className="relative mx-auto max-w-4xl px-4 pt-36 pb-16 text-center sm:pt-44 sm:pb-20">
-            <p className="rise hb-panel hb-border hb-ink-2 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-medium shadow-xs backdrop-blur-sm">
-              <Sparkles className="h-3.5 w-3.5 text-coral-500" />
-              {t("home.hero.badge")}
-            </p>
-            <h1 className="display-type rise stagger-1 hb-ink-1 mt-8 text-5xl font-bold tracking-[-0.03em] sm:text-6xl sm:leading-[1.04] lg:text-7xl">
-              {t("home.hero.titleA")}
-              <br />
-              <span className="bg-gradient-to-r from-[#8b84f7] via-[var(--hb-ink-1)] to-[#8b84f7] bg-clip-text text-transparent dark:from-white dark:via-[#8a8a8a] dark:to-white">
+          {/* Subtle curved Sextant astrolabe arcs with gentle pointer parallax */}
+          <div
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(${heroOffset.x.toFixed(1)}px, ${heroOffset.y.toFixed(1)}px, 0)`,
+            }}
+            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 transition-transform duration-700 ease-out"
+          >
+            <svg
+              viewBox="0 0 1200 680"
+              className="h-[640px] w-[1200px] opacity-[0.22] dark:opacity-[0.18]"
+              fill="none"
+            >
+              <g className="orbit-slow">
+                <circle
+                  cx="600"
+                  cy="250"
+                  r="340"
+                  stroke="currentColor"
+                  strokeWidth="0.75"
+                  strokeDasharray="4 10"
+                  className="text-ink-3"
+                />
+                <path
+                  d="M 330 60 A 340 340 0 0 1 870 60"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  className="text-coral-500/70 dark:text-coral-500/60"
+                />
+              </g>
+              <g className="orbit-reverse">
+                <circle
+                  cx="600"
+                  cy="250"
+                  r="470"
+                  stroke="currentColor"
+                  strokeWidth="0.75"
+                  strokeDasharray="2 14"
+                  className="text-ink-3"
+                />
+              </g>
+            </svg>
+          </div>
+
+          <div className="relative mx-auto max-w-6xl px-4 text-center sm:px-6">
+            <h1 className="display-type clip-reveal mx-auto max-w-4xl text-[clamp(2.85rem,6.4vw,5.4rem)] leading-[0.98] font-extrabold tracking-[-0.038em] text-ink-1">
+              <span>{t("home.hero.titleA")} </span>
+              <span className="font-editorial editorial-shimmer clip-reveal-delay block bg-gradient-to-r from-ink-1 via-ink-2 to-coral-600 bg-clip-text font-normal text-transparent dark:from-white dark:via-zinc-200 dark:to-coral-500 sm:inline">
                 {t("home.hero.titleB")}
               </span>
             </h1>
-            <p className="rise stagger-2 hb-ink-2 mx-auto mt-6 max-w-2xl text-lg leading-relaxed sm:text-xl">
+
+            <p className="rise stagger-1 mx-auto mt-6 max-w-2xl text-base leading-relaxed text-ink-2 sm:text-lg">
               {t("home.hero.subtitle")}
             </p>
-            <div className="rise stagger-3 mt-10 flex flex-wrap items-center justify-center gap-3">
+
+            {/* Primary CTA with specular sheen + frosted copyable CLI pill */}
+            <div className="rise stagger-2 mt-8 flex flex-wrap items-center justify-center gap-3.5">
               <Link
                 to="/docs"
                 data-template-action="setup"
-                className="hb-cta group inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[15px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                className="hb-cta btn-sheen group inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[15px] font-semibold shadow-md transition-[transform,opacity] duration-200 hover:-translate-y-0.5"
               >
                 {t("home.hero.getStarted")}
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
-              {siteConfig.contact.github && (
-                <a
-                  href={siteConfig.contact.github}
-                  data-template-action="source"
-                  className="hb-ghost inline-flex h-12 items-center justify-center rounded-full border px-7 text-[15px] font-medium transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  {t("home.hero.viewSource")}
-                </a>
-              )}
-            </div>
-            <div className="rise stagger-3 mt-6 flex justify-center">
-              <div className="hb-panel hb-border hb-ink-2 inline-flex items-center gap-3 rounded-full border px-4 py-2 font-mono text-xs sm:text-sm">
+
+              <div className="glass-pill inline-flex h-12 items-center gap-3 rounded-full px-4 font-mono text-xs text-ink-2 sm:text-sm">
                 <span className="select-all">pnpm create sextant my-saas --yes</span>
                 <button
                   type="button"
                   onClick={copyCreateCommand}
                   aria-label="Copy create command"
-                  className="hb-ink-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-sans font-medium transition-opacity hover:opacity-80"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-panel-2 px-2.5 py-1 font-sans text-xs font-medium text-ink-1 transition-colors hover:bg-panel"
                 >
                   {copiedCli ? (
                     <>
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="check-pop h-3.5 w-3.5 text-up" />
                       Copied
                     </>
                   ) : (
@@ -326,156 +255,128 @@ function Home() {
                 </button>
               </div>
             </div>
-            {siteConfig.content?.origin && (
-              <a
-                href={`${siteConfig.content.origin}/guides/choose-sextant/`}
-                className="hb-ink-2 mt-5 inline-flex items-center gap-1 text-sm underline underline-offset-4 transition-colors hover:opacity-80"
+
+            {/* Quiet secondary links (preserving E2E accessible contracts) */}
+            <p className="rise stagger-3 mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-ink-3">
+              {siteConfig.contact.github && (
+                <a
+                  href={siteConfig.contact.github}
+                  data-template-action="source"
+                  className="font-medium text-ink-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
+                >
+                  {t("home.hero.viewSource")}
+                </a>
+              )}
+              <Link
+                to="/signup"
+                className="font-medium text-ink-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
               >
-                Cloudflare SaaS starter guides <span aria-hidden="true">↗</span>
-              </a>
-            )}
-
-            <p className="rise stagger-4 hb-ink-3 mt-12 text-sm">{t("home.hero.socialProof")}</p>
-
-            {/* Stats bar. */}
-            <dl className="rise stagger-5 hb-panel hb-border mt-14 grid grid-cols-2 divide-x divide-[var(--hb-border)] rounded-2xl border backdrop-blur-sm sm:grid-cols-4">
-              {STATS.map((s) => (
-                <div key={s.label} className="px-4 py-5 sm:px-6">
-                  <dd className="hb-ink-1 text-3xl font-bold tracking-tight tabular-nums">
-                    {s.value}
-                  </dd>
-                  <dt className="hb-ink-3 mt-1 text-[11px] tracking-widest uppercase">{s.label}</dt>
-                </div>
-              ))}
-            </dl>
-
-            <p className="rise stagger-6 hb-ink-3 mt-8 text-sm">
-              {t("home.hero.haveAccount")}{" "}
-              <Link to="/signup" className="hb-ink-1 font-medium underline underline-offset-2">
                 Try the demo
               </Link>
-              {" · "}
-              <Link to="/pricing" className="hb-ink-1 font-medium underline underline-offset-2">
+              <Link
+                to="/pricing"
+                className="font-medium text-ink-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
+              >
                 Demo pricing
               </Link>
-              {" · "}
               <Link
                 to="/login"
-                className="hb-ink-1 font-medium underline decoration-[var(--hb-ink-3)] underline-offset-2 transition-colors hover:opacity-80"
+                className="font-medium text-ink-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
               >
                 {t("home.hero.login")}
               </Link>
-            </p>
-          </div>
-        </section>
-
-        {/* ── Product visual — real UI, not a mock. A CSS miniature of the
-            actual dashboard so the first screen shows the product, in both
-            themes. Built from the real KPI tiles / rail / activity table. ── */}
-        <section className="relative overflow-hidden pb-20">
-          <div className="mx-auto max-w-4xl px-4">
-            <p className="mb-3 text-center text-xs text-ink-3">
-              Illustrative dashboard with sample data
-            </p>
-            <DashboardMock />
-          </div>
-        </section>
-
-        {/* ── Features ─────────────────────────────────────────── */}
-        <section className="border-b border-border bg-panel-2/60">
-          <div className="mx-auto max-w-5xl px-4 py-20">
-            <div className="reveal mb-12 max-w-xl">
-              <p className="text-xs font-semibold tracking-[0.15em] text-accent-700 uppercase">
-                Everything included
-              </p>
-              <h2 className="display-type mt-3 text-3xl font-bold tracking-tight text-ink-1 sm:text-4xl">
-                Implemented SaaS foundations
-              </h2>
-              <p className="mt-3 text-base leading-relaxed text-ink-2">
-                Auth, billing, credits, API keys, AI playground, file storage, rate limiting,
-                transactional email — the plumbing you usually rebuild every project, already done.
-              </p>
-            </div>
-            {/* Bento grid — Auth and Stripe billing take the large cells (they
-                carry a UI fragment), the rest are small. Desktop: 6-col bento;
-                mobile: single column. */}
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
-              {FEATURES.map((f) => (
-                <div
-                  key={f.title}
-                  className={`group rounded-xl border border-border bg-panel p-6 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-border-strong hover:shadow-md ${
-                    f.featured ? "sm:col-span-2 lg:col-span-3" : "lg:col-span-2"
-                  }`}
+              {siteConfig.content?.origin && (
+                <a
+                  href={`${siteConfig.content.origin}/guides/choose-sextant/`}
+                  className="inline-flex items-center gap-1 font-medium text-ink-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-accent-600 transition-transform duration-200 group-hover:scale-110">
-                    <f.icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 text-[15px] font-semibold tracking-tight text-ink-1">
-                    {f.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-2">{f.description}</p>
-                  {f.featured === "auth" && (
-                    <div className="mt-4 flex flex-wrap gap-1.5">
-                      {["Email/password", "Google OAuth", "GitHub OAuth", "D1 / PostgreSQL"].map(
-                        (c) => (
-                          <span
-                            key={c}
-                            className="rounded-md bg-panel-2 px-2 py-1 text-[10px] font-medium text-ink-2"
-                          >
-                            {c}
-                          </span>
-                        ),
-                      )}
-                    </div>
-                  )}
-                  {f.featured === "billing" && (
-                    <div className="mt-4 flex items-center gap-2 rounded-lg border border-border bg-panel-2 px-3 py-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded bg-[#635bff] text-[10px] font-bold text-white">
-                        S
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-medium text-ink-1">
-                          Checkout → webhook → entitlement
-                        </p>
-                        <p className="text-[10px] text-ink-2">Signature-verified, deduplicated</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                  Cloudflare SaaS starter guides <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </p>
+
+            <p className="rise stagger-3 mt-3 text-xs text-ink-3">{t("home.hero.badge")}</p>
+
+            {/* Above-the-fold living interactive product workbench */}
+            <HeroWorkbenchStage />
           </div>
         </section>
 
-        {/* Template selection facts replace the sample testimonial placeholders. */}
-        <section className="border-b border-border">
-          <div className="mx-auto max-w-5xl px-4 py-20">
-            <div className="reveal mb-12 max-w-xl">
-              <p className="text-xs font-semibold tracking-[0.15em] text-accent-700 uppercase">
-                Before you choose
-              </p>
-              <h2 className="display-type mt-3 text-3xl font-bold tracking-tight text-ink-1">
-                Know what you are adopting
+        {/* ── Verified Edge Primitives Strip ───────────────────────── */}
+        <IntegrationEcosystemStrip />
+
+        {/* ── Curved Dual-Worker Architecture Topology ─────────────── */}
+        <DualWorkerFlow />
+
+        {/* ── Interactive Bento Capabilities Showcase ────────────── */}
+        <CapabilitiesShowcase />
+
+        {/* ── Three Launch Presets Matrix ────────────────────────── */}
+        <PresetLaunchMatrix />
+
+        {/* ── Engineering & Production Proof Grid ────────────────── */}
+        <EngineeringProofGrid />
+
+        {/* ── Honest Comparison Table ────────────────────────────── */}
+        <section className="scroll-float py-20 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <h2 className="display-type text-3xl font-bold text-ink-1 sm:text-4xl">
+                How Sextant compares
               </h2>
               <p className="mt-3 text-base leading-relaxed text-ink-2">
-                A starting point for developers who want Cloudflare, an independent content site and
-                control of their source. Team workspaces and seat billing need additional
-                implementation.
+                An honest breakdown against commercial and open-source starter kits. Team workspaces
+                and seat billing remain outside the default scope.
               </p>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {ADOPTION_FACTS.map((fact) => (
+
+            <div className="glass-surface mt-8 overflow-hidden rounded-[26px]">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[700px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-panel-2/60 text-[13px] font-semibold text-ink-2">
+                      <th className="px-6 py-4">Starter</th>
+                      <th className="px-5 py-4">License / Price</th>
+                      <th className="px-5 py-4">Stack</th>
+                      <th className="px-5 py-4">Content &amp; SEO</th>
+                      <th className="px-6 py-4">Database</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {COMPARISON_ROWS.map((row) => (
+                      <tr
+                        key={row.starter}
+                        className={
+                          row.highlight
+                            ? "bg-accent-soft/60 font-medium text-ink-1"
+                            : "text-ink-2 transition-colors hover:bg-panel-2/40"
+                        }
+                      >
+                        <td className="px-6 py-4 font-semibold text-ink-1">{row.starter}</td>
+                        <td className="px-5 py-4 tabular-nums">{row.license}</td>
+                        <td className="px-5 py-4">{row.stack}</td>
+                        <td className="px-5 py-4">{row.content}</td>
+                        <td className="px-6 py-4">{row.database}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="mt-8 grid gap-5 sm:grid-cols-3">
+              {ADOPTION_NOTES.map((fact, idx) => (
                 <article
                   key={fact.title}
-                  className="flex flex-col rounded-xl border border-border bg-panel p-6 shadow-xs"
+                  className={`glass-surface flex flex-col justify-between rounded-[22px] p-6 transition-transform duration-200 hover:-translate-y-1 scroll-stagger-${idx + 1}`}
                 >
-                  <h3 className="text-lg font-semibold text-ink-1">{fact.title}</h3>
-                  <p className="mt-3 flex-1 text-[15px] leading-relaxed text-ink-2">
-                    {fact.description}
-                  </p>
+                  <div>
+                    <h3 className="text-lg font-semibold text-ink-1">{fact.title}</h3>
+                    <p className="mt-2.5 text-sm leading-relaxed text-ink-2">{fact.description}</p>
+                  </div>
                   <Link
                     to={fact.to}
-                    className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent-700"
+                    className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-1 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
                   >
                     {fact.label} <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -485,88 +386,28 @@ function Home() {
           </div>
         </section>
 
-        {/* ── What's included ──────────────────────────────────── */}
-        <section className="border-b border-border bg-panel-2/60">
-          <div className="reveal mx-auto max-w-5xl px-4 py-20">
-            <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr]">
-              <div>
-                <p className="text-xs font-semibold tracking-[0.15em] text-accent-700 uppercase">
-                  The stack
-                </p>
-                <h2 className="mt-3 text-3xl font-bold tracking-tight text-ink-1">
-                  Everything in one repo
-                </h2>
-                <p className="mt-4 text-base leading-relaxed text-ink-2">
-                  The SaaS app and the content site share plumbing but deploy independently. One
-                  pnpm workspace, separate release configurations and explicit Cloudflare
-                  dependencies.
-                </p>
-                <Link
-                  to="/docs"
-                  data-template-action="setup"
-                  className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-accent-700 transition-colors hover:text-accent-800"
-                >
-                  Create your project <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-              <ul className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">
-                {STACK.map((item) => (
-                  <li key={item} className="flex items-start gap-3">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-600" />
-                    <span className="text-[15px] leading-relaxed text-ink-2">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Security / ops callout ───────────────────────────── */}
-        <section className="border-b border-border">
-          <div className="reveal mx-auto max-w-5xl px-4 py-16">
-            <div className="flex items-start gap-5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-coral-100 text-coral-600">
-                <Shield className="h-6 w-6" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold tracking-tight text-ink-1">
-                  Built to be a template, not a toy
-                </h2>
-                <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-2">
-                  API keys are SHA-256 hashed and shown once. Webhooks are signature-verified and
-                  deduplicated by event id. Money and credits are integers in minor units. Rate
-                  limits degrade gracefully without the Cloudflare binding.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── FAQ ──────────────────────────────────────────────── */}
-        <section className="border-b border-border bg-panel-2/60">
-          <div className="mx-auto max-w-3xl px-4 py-20">
-            <div className="reveal mb-10 text-center">
-              <p className="text-xs font-semibold tracking-[0.15em] text-accent-700 uppercase">
-                FAQ
-              </p>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-ink-1">
+        {/* ── Smooth Native FAQ Accordion ────────────────────────── */}
+        <section className="scroll-float py-20 sm:py-24">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <div className="mb-10 text-center">
+              <h2 className="display-type text-3xl font-bold text-ink-1 sm:text-4xl">
                 Frequently asked questions
               </h2>
               <p className="mt-3 text-base leading-relaxed text-ink-2">
-                Straight answers about Sextant's architecture, licensing, and trade-offs.
+                Straight answers about Sextant&apos;s architecture, licensing, and trade-offs.
               </p>
             </div>
             <div className="space-y-3">
               {FAQ_ITEMS.map((item) => (
                 <details
                   key={item.q}
-                  className="group rounded-xl border border-border bg-panel shadow-xs transition-shadow duration-200 open:shadow-sm"
+                  className="faq-item glass-surface group rounded-[20px] transition-shadow duration-200 open:shadow-md"
                 >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 text-[15px] font-semibold text-ink-1 transition-colors hover:text-accent-700 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4.5 text-[15px] font-semibold text-ink-1 transition-colors hover:text-coral-600 dark:hover:text-coral-500 [&::-webkit-details-marker]:hidden">
                     {item.q}
                     <span
                       aria-hidden="true"
-                      className="shrink-0 text-xl font-light text-ink-3 transition-transform duration-200 group-open:rotate-45"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-panel-2 text-base font-normal text-ink-2 transition-transform duration-200 group-open:rotate-45"
                     >
                       +
                     </span>
@@ -578,52 +419,55 @@ function Home() {
           </div>
         </section>
 
-        {/* ── Bottom CTA ───────────────────────────────────────── */}
-        <section className="hero-band relative overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_100%,var(--hb-glow-a),transparent_70%)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-[0.04] dark:opacity-[0.05]"
-            style={{ backgroundImage: NOISE_BG }}
-          />
-          <div className="relative mx-auto max-w-3xl px-4 py-20 text-center">
-            <h2 className="hb-ink-1 text-3xl font-bold tracking-tight sm:text-4xl">
-              Start from working code, not a tutorial
-            </h2>
-            <p className="hb-ink-2 mx-auto mt-4 max-w-xl text-base leading-relaxed">
-              Scaffold a fresh Cloudflare SaaS and Astro content workspace in one command — with
-              Better Auth, Stripe, R2, and D1 or PostgreSQL already wired.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                to="/docs"
-                data-template-action="setup"
-                className="hb-cta inline-flex h-12 items-center justify-center rounded-full px-7 text-[15px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-              >
-                Create your project
-              </Link>
-              <Link
-                to="/signup"
-                className="hb-ghost inline-flex h-12 items-center justify-center rounded-full border px-7 text-[15px] font-medium transition-all duration-200 hover:-translate-y-0.5"
-              >
-                Try the demo
-              </Link>
+        {/* ── Sculpted Closing CTA Band ──────────────────────────── */}
+        <section className="px-4 pb-20 sm:px-6 sm:pb-24">
+          <div className="hero-band glass-surface relative mx-auto max-w-6xl overflow-hidden rounded-[32px] px-6 py-16 text-center sm:px-12 sm:py-20">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(65%_65%_at_50%_100%,var(--hb-glow-a),transparent_72%)]"
+            />
+            <div className="relative mx-auto max-w-2xl">
+              <h2 className="display-type text-3xl font-bold text-ink-1 sm:text-4xl">
+                Start from working code,{" "}
+                <span className="font-editorial font-normal">not a tutorial</span>
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-ink-2">
+                Scaffold a fresh Cloudflare SaaS and Astro content workspace in one command, with
+                Better Auth, Stripe or Creem, R2, and D1 or PostgreSQL already wired.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  to="/docs"
+                  data-template-action="setup"
+                  className="hb-cta inline-flex h-12 items-center justify-center rounded-full px-7 text-[15px] font-semibold shadow-md transition-[transform,opacity] duration-200 hover:-translate-y-0.5"
+                >
+                  Create your project
+                </Link>
+                <Link
+                  to="/signup"
+                  className="hb-ghost inline-flex h-12 items-center justify-center rounded-full border px-7 text-[15px] font-medium transition-[transform,background-color] duration-200 hover:-translate-y-0.5"
+                >
+                  Try the demo
+                </Link>
+              </div>
+              {siteConfig.widgets.waitlist && <WaitlistForm />}
             </div>
-            {siteConfig.widgets.waitlist && <WaitlistForm />}
           </div>
         </section>
       </main>
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-ink-3">
+
+      <footer className="border-t border-border bg-panel/40 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-ink-3 sm:px-6">
           <p>
             {siteConfig.brand.name} — {siteConfig.brand.tagline}
           </p>
           <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-5">
             {visibleSiteLinks(siteConfig.navigation.footer, siteConfig).map((link) => (
-              <Link key={link.to} to={link.to} className="transition-colors hover:text-ink-1">
+              <Link
+                key={link.to}
+                to={link.to}
+                className="transition-colors duration-150 hover:text-ink-1"
+              >
                 {link.label}
               </Link>
             ))}
@@ -635,11 +479,6 @@ function Home() {
   );
 }
 
-/**
- * Email capture for launch interest. Posts to /api/waitlist — idempotent on
- * email, so re-subscribing shows the same success state. Rendered inside the
- * dark bottom CTA band, so all controls use the glass-on-dark treatment.
- */
 function WaitlistForm() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
@@ -669,13 +508,13 @@ function WaitlistForm() {
   }
 
   if (state === "done") {
-    return <p className="hb-ink-1 mt-10 text-sm font-medium">You're on the waitlist.</p>;
+    return <p className="mt-10 text-sm font-medium text-ink-1">You&apos;re on the waitlist.</p>;
   }
 
   return (
-    <div className="hb-border mx-auto mt-12 max-w-md border-t pt-10">
-      <p className="hb-ink-3 text-sm">Follow template updates by email.</p>
-      <form onSubmit={join} className="mt-4 flex gap-2">
+    <div className="mx-auto mt-10 max-w-md border-t border-border pt-8">
+      <p className="text-sm text-ink-3">Follow template updates by email.</p>
+      <form onSubmit={join} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label htmlFor="template-updates-email" className="sr-only">
           Email address
         </label>
@@ -686,12 +525,12 @@ function WaitlistForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="hb-ghost h-11 flex-1 rounded-full border bg-transparent px-4 text-sm placeholder:text-[var(--hb-ink-3)] focus:border-[var(--hb-ink-1)] focus:ring-1 focus:ring-[var(--hb-ink-1)] focus:outline-none"
+          className="h-11 flex-1 rounded-full border border-border-strong bg-panel/80 px-4 text-sm text-ink-1 placeholder:text-ink-3 focus:border-accent-600 focus:ring-2 focus:ring-accent-600/20 focus:outline-none dark:focus:border-accent-500"
         />
         <button
           type="submit"
           disabled={state === "busy" || !email.trim()}
-          className="hb-cta inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-medium transition-all duration-150 disabled:opacity-50"
+          className="hb-cta inline-flex h-11 cursor-pointer items-center justify-center rounded-full px-6 text-sm font-medium transition-opacity duration-150 disabled:opacity-50"
         >
           {state === "busy" ? "Joining…" : "Join waitlist"}
         </button>
