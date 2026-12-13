@@ -23,8 +23,10 @@ test("required verification blocks sessions, delivers both messages and verifies
   const account = await signup();
   expect(cookies(account.response).includes("session_token")).toBe(false);
   expect((await post("sign-in/email", { email: account.email, password })).status).toBe(403);
-  await mailbox(account.email, `Welcome to ${siteConfig.brand.name}`);
-  const verify = new URL(link(await mailbox(account.email, "Verify your email address")));
+  await mailbox(account.email, `Welcome to ${siteConfig.brand.name}`, account.response.status);
+  const verify = new URL(
+    link(await mailbox(account.email, "Verify your email address", account.response.status)),
+  );
   verify.searchParams.delete("callbackURL");
   expect((await fetch(verify, { headers: authHeaders() })).status).toBe(200);
   expect((await fetch(verify, { headers: authHeaders() })).status).toBe(200);
@@ -42,7 +44,9 @@ test("required verification blocks sessions, delivers both messages and verifies
 
 test("tampered and expired verification links cannot verify an account", async () => {
   const account = await signup();
-  const verify = new URL(link(await mailbox(account.email, "Verify your email address")));
+  const verify = new URL(
+    link(await mailbox(account.email, "Verify your email address", account.response.status)),
+  );
   verify.searchParams.delete("callbackURL");
   const token = verify.searchParams.get("token")!;
   verify.searchParams.set("token", `${token}tampered`);
@@ -64,21 +68,21 @@ test("tampered and expired verification links cannot verify an account", async (
 
 test("reset is one-time, rejects the old password and revokes previously issued sessions", async () => {
   const account = await signup();
-  const verify = new URL(link(await mailbox(account.email, "Verify your email address")));
+  const verify = new URL(
+    link(await mailbox(account.email, "Verify your email address", account.response.status)),
+  );
   verify.searchParams.delete("callbackURL");
   await fetch(verify, { headers: authHeaders() });
   const login = await post("sign-in/email", { email: account.email, password });
   expect(login.status).toBe(200);
   const cookie = cookies(login);
-  expect(
-    (
-      await post("request-password-reset", {
-        email: account.email,
-        redirectTo: `${origin}/reset-password`,
-      })
-    ).status,
-  ).toBe(200);
-  const callback = await fetch(link(await mailbox(account.email, "Reset your password")), {
+  const request = await post("request-password-reset", {
+    email: account.email,
+    redirectTo: `${origin}/reset-password`,
+  });
+  expect(request.status).toBe(200);
+  const reset = await mailbox(account.email, "Reset your password", request.status);
+  const callback = await fetch(link(reset), {
     redirect: "manual",
     headers: authHeaders(),
   });
@@ -106,7 +110,7 @@ test("expired reset, account enumeration and foreign callback rejection", async 
   expect(known.status).toBe(200);
   expect(known.status).toBe(unknown.status);
   expect(await known.json()).toEqual(await unknown.json());
-  const reset = new URL(link(await mailbox(account.email, "Reset your password")));
+  const reset = new URL(link(await mailbox(account.email, "Reset your password", known.status)));
   const token = reset.pathname.split("/").at(-1)!;
   await sql(
     `UPDATE verification SET expires_at=${process.env.SEXTANT_TEST_DATABASE === "postgres" ? "to_timestamp(0.001)" : "1"} WHERE identifier='reset-password:${token}'`,
