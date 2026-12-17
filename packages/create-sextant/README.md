@@ -31,6 +31,7 @@ pnpm create sextant my-ai   --preset ai-credit
 
 - `--brand "My Brand"` — set initial brand name
 - `--tagline "..."` — set initial tagline
+- `--payment stripe|creem` — select Stripe (default) or Creem Merchant-of-Record billing
 - `--dry-run` — preview what will be created
 - `--resume` — resume an interrupted setup
 - `--skip-install` — skip dependency installation
