@@ -22,6 +22,20 @@ credits. Annual credits are granted once per paid annual invoice; there is no
 monthly installment grant. Public prices use product codes, with `creditPack`
 retained as a compatibility alias.
 
+## Stripe checkout flags and Creem Merchant of Record
+
+- **Stripe Checkout options:** Set `STRIPE_ALLOW_PROMOTION_CODES=true` to allow
+  Stripe promotion codes in Checkout, and `STRIPE_INVOICE_CREATION=true` to enable
+  PDF invoice creation on one-time credit-pack checkouts. Run `pnpm stripe:catalog`
+  (or `pnpm stripe:catalog --verify`) to check configured Stripe price variables.
+- **Creem Merchant of Record (`PAYMENT_PROVIDER=creem`):** Map the same catalog
+  slots to `CREEM_PRO_PRODUCT_ID`, optional `CREEM_PRO_YEARLY_PRODUCT_ID`, and
+  `CREEM_CREDIT_PACK_PRODUCT_ID`. Verify product IDs against the Creem API with
+  `pnpm creem:catalog`. Signed webhooks land on `/api/webhooks/creem` (HMAC-SHA256
+  with `CREEM_WEBHOOK_SECRET`), deduplicate by event ID, and reconcile
+  `refund.created` events against the atomic credit ledger. See
+  [Payment modes](PAYMENT-MODES.md) for mode and key-prefix rules.
+
 ## Alternate business
 
 `tests/fixtures/commerce.ts` provides Starter/Studio, monthly and yearly EUR
