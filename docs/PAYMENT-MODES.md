@@ -1,4 +1,4 @@
-# Stripe payment modes
+# Payment modes (Stripe and Creem)
 
 Payment mode is an explicit server deployment choice. `STRIPE_MODE=test` is the
 default, including when the variable is absent. Both secret and restricted keys
@@ -70,3 +70,20 @@ settles once. These fixtures initiate no live API requests or charges.
 On 2026-11-26, 312 unit tests and both complete Worker integration suites passed
 (93 passed / 8 environment-specific skips per adapter). Format, lint, typecheck
 and SaaS build passed; lint retains two unrelated pre-existing warnings.
+
+## Creem Merchant-of-Record modes
+
+When `PAYMENT_PROVIDER=creem`, `CREEM_MODE` follows the same explicit mode
+boundary:
+
+- `CREEM_MODE=test` is the default and requires a `creem_test_*` API key
+  (`https://test-api.creem.io`).
+- `CREEM_MODE=live` requires a `creem_live_*` API key (`https://api.creem.io`),
+  `APP_ENV=production`, an HTTPS `PUBLIC_SITE_URL`, and no `CREEM_API_BASE_URL`.
+- New-checkout availability requires a non-empty `CREEM_WEBHOOK_SECRET` (at least
+  12 non-whitespace characters). `/api/webhooks/creem` verifies HMAC-SHA256
+  signatures and rejects foreign-origin metadata.
+- `CREEM_API_BASE_URL` is restricted to bare loopback HTTP origins in
+  `APP_ENV=test` and is rejected in live/production mode.
+- Run `pnpm creem:catalog` to verify configured `CREEM_*_PRODUCT_ID` values
+  against the selected Creem environment before testing checkout.

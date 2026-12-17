@@ -13,7 +13,7 @@ Sextant is a Cloudflare-native template for building outbound sites fast: one re
 | Database        | Cloudflare D1 or Supabase PostgreSQL + Drizzle ORM              |
 | Files           | Cloudflare R2                                                   |
 | Auth            | Better Auth                                                     |
-| Payments        | Stripe (test mode by default)                                   |
+| Payments        | Stripe or Creem MoR (test mode by default)                      |
 | Email           | Resend (free tier) or Cloudflare Email                          |
 | Analytics       | Optional browser providers; separate server business events     |
 | Styling         | Tailwind CSS v4                                                 |
@@ -91,7 +91,10 @@ Run the fast tier for the apps the change touched:
 ```bash
 pnpm format:check
 pnpm lint
+pnpm check:licenses
 pnpm check:boundaries
+pnpm check:schema
+pnpm check:design
 pnpm typecheck
 pnpm test                 # affected suites
 pnpm build                # affected app

@@ -38,20 +38,26 @@ cp apps/saas/.dev.vars.example apps/saas/.dev.vars   # fill in your own values; 
 
 ## Commands
 
-| Command                                    | What it does                                                                                                 |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev:content`                         | Content site at http://localhost:4321                                                                        |
-| `pnpm dev:saas`                            | SaaS app at http://localhost:3000                                                                            |
-| `pnpm build`                               | Build both apps                                                                                              |
-| `pnpm build:content` / `pnpm build:saas`   | Build one app                                                                                                |
-| `pnpm typecheck`                           | Typecheck both apps                                                                                          |
-| `pnpm lint`                                | ESLint                                                                                                       |
-| `pnpm format` / `pnpm format:check`        | Prettier write / check                                                                                       |
-| `pnpm test`                                | Vitest unit tests                                                                                            |
-| `pnpm test:e2e`                            | Full Playwright regression suite                                                                             |
-| `pnpm deploy:content` / `pnpm deploy:saas` | Deploy one app to Workers                                                                                    |
-| `pnpm deploy:setup`                        | Configure both apps for a named project, provision/reuse selected database/R2/KV, migrate, deploy and verify |
-| `pnpm project:create`                      | Create a clean branded project; optional GitHub/Cloudflare setup, dry run and saved continuation             |
+| Command                                      | What it does                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev:content`                           | Content site at http://localhost:4321                                                                        |
+| `pnpm dev:saas`                              | SaaS app at http://localhost:3000                                                                            |
+| `pnpm build`                                 | Build both apps                                                                                              |
+| `pnpm build:content` / `pnpm build:saas`     | Build one app                                                                                                |
+| `pnpm typecheck`                             | Typecheck both apps                                                                                          |
+| `pnpm lint`                                  | ESLint                                                                                                       |
+| `pnpm format` / `pnpm format:check`          | Prettier write / check                                                                                       |
+| `pnpm check:licenses`                        | Verify dependency licenses against approved policy and exceptions                                            |
+| `pnpm check:boundaries`                      | Enforce app and shared-package import boundaries                                                             |
+| `pnpm check:schema`                          | Verify D1 and PostgreSQL Drizzle schema table/column parity                                                  |
+| `pnpm check:design`                          | Verify design-token discipline across both apps                                                              |
+| `pnpm doctor`                                | Run pre-flight workspace diagnostics (site config, auth secret, DB, payment mode/webhooks, localized blog)   |
+| `pnpm stripe:catalog` / `pnpm creem:catalog` | Validate configured Stripe or Creem catalog IDs against the selected mode                                    |
+| `pnpm test`                                  | Vitest unit tests                                                                                            |
+| `pnpm test:e2e`                              | Full Playwright regression suite                                                                             |
+| `pnpm deploy:content` / `pnpm deploy:saas`   | Deploy one app to Workers                                                                                    |
+| `pnpm deploy:setup`                          | Configure both apps for a named project, provision/reuse selected database/R2/KV, migrate, deploy and verify |
+| `pnpm project:create`                        | Create a clean branded project; optional GitHub/Cloudflare setup, dry run and saved continuation             |
 
 SaaS database (run inside `apps/saas`):
 
@@ -85,26 +91,32 @@ Content app: `PUBLIC_SITE_URL` (optional) — sets the canonical origin used for
 
 SaaS app (see `apps/saas/.dev.vars.example` for names and comments):
 
-| Variable                                     | Used for                                                                                          |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                         | Better Auth session signing                                                                       |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`  | Google OAuth login                                                                                |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`  | GitHub OAuth login (optional)                                                                     |
-| `REQUIRE_EMAIL_VERIFICATION`                 | Set to `"true"` to require email verification before login (optional, default off)                |
-| `STRIPE_MODE`                                | `test` (default) or explicit `live`; live requires a production HTTPS deployment                  |
-| `STRIPE_SECRET_KEY`                          | Stripe API (test mode keys while developing)                                                      |
-| `STRIPE_WEBHOOK_SECRET`                      | Stripe webhook signature verification                                                             |
-| `STRIPE_PRICE_ID`                            | Recurring price id for the Pro plan — served to the client via `/api/config`                      |
-| `STRIPE_CREDIT_PACK_PRICE_ID`                | One-time price id for the credit pack — must be a non-recurring Stripe price                      |
-| `PAYMENT_PROVIDER`                           | Payment provider key (optional, "stripe")                                                         |
-| `EMAIL_PROVIDER`                             | Transactional email provider (optional, "resend"; also "cloudflare" via the `send_email` binding) |
-| `RESEND_API_KEY`                             | Transactional email (provider "resend")                                                           |
-| `NEWSLETTER_PROVIDER`                        | Newsletter provider (optional, "local")                                                           |
-| `BEEHIIV_API_KEY` / `BEEHIIV_PUBLICATION_ID` | Beehiiv sync (provider "beehiiv")                                                                 |
-| `NEWSLETTER_RESEND_API_KEY`                  | Dedicated Resend Contacts API key for newsletter synchronization                                  |
-| `ANALYTICS_PROVIDER`                         | Server-side analytics provider (optional, "cloudflare")                                           |
-| `PUBLIC_SITE_URL`                            | Callbacks and email links                                                                         |
-| `CRISP_WEBSITE_ID`                           | Crisp Chat widget (optional)                                                                      |
+| Variable                                                                                | Used for                                                                                          |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                                                    | Better Auth session signing                                                                       |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                             | Google OAuth login                                                                                |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`                                             | GitHub OAuth login (optional)                                                                     |
+| `REQUIRE_EMAIL_VERIFICATION`                                                            | Set to `"true"` to require email verification before login (optional, default off)                |
+| `STRIPE_MODE`                                                                           | `test` (default) or explicit `live`; live requires a production HTTPS deployment                  |
+| `STRIPE_SECRET_KEY`                                                                     | Stripe API (test mode keys while developing)                                                      |
+| `STRIPE_WEBHOOK_SECRET`                                                                 | Stripe webhook signature verification                                                             |
+| `STRIPE_PRICE_ID`                                                                       | Recurring price id for the Pro plan — served to the client via `/api/config`                      |
+| `STRIPE_PRO_YEARLY_PRICE_ID`                                                            | Optional recurring yearly price id for the Pro plan                                               |
+| `STRIPE_CREDIT_PACK_PRICE_ID`                                                           | One-time price id for the credit pack — must be a non-recurring Stripe price                      |
+| `STRIPE_ALLOW_PROMOTION_CODES`                                                          | Set to `"true"` to allow Stripe Checkout promotion codes (optional)                               |
+| `STRIPE_INVOICE_CREATION`                                                               | Set to `"true"` to generate Stripe PDF invoices on one-time credit packs (optional)               |
+| `PAYMENT_PROVIDER`                                                                      | Payment provider key (optional, `"stripe"` default; `"creem"` for Creem Merchant of Record)       |
+| `CREEM_MODE`                                                                            | `test` (default) or explicit `live` when `PAYMENT_PROVIDER=creem`                                 |
+| `CREEM_API_KEY` / `CREEM_WEBHOOK_SECRET`                                                | Creem API key (`creem_test_*` / `creem_live_*`) and HMAC-SHA256 webhook signing secret            |
+| `CREEM_PRO_PRODUCT_ID` / `CREEM_PRO_YEARLY_PRODUCT_ID` / `CREEM_CREDIT_PACK_PRODUCT_ID` | Creem product IDs for Pro monthly, optional Pro yearly, and credit pack                           |
+| `EMAIL_PROVIDER`                                                                        | Transactional email provider (optional, "resend"; also "cloudflare" via the `send_email` binding) |
+| `RESEND_API_KEY`                                                                        | Transactional email (provider "resend")                                                           |
+| `NEWSLETTER_PROVIDER`                                                                   | Newsletter provider (optional, "local")                                                           |
+| `BEEHIIV_API_KEY` / `BEEHIIV_PUBLICATION_ID`                                            | Beehiiv sync (provider "beehiiv")                                                                 |
+| `NEWSLETTER_RESEND_API_KEY`                                                             | Dedicated Resend Contacts API key for newsletter synchronization                                  |
+| `ANALYTICS_PROVIDER`                                                                    | Server-side analytics provider (optional, "cloudflare")                                           |
+| `PUBLIC_SITE_URL`                                                                       | Callbacks and email links                                                                         |
+| `CRISP_WEBSITE_ID`                                                                      | Crisp Chat widget (optional)                                                                      |
 
 Never commit real values. Never print a secret in logs.
 
@@ -120,8 +132,8 @@ Generated local projects explicitly select `EMAIL_PROVIDER=test` instead.
 
 The SaaS app ships with:
 
-- **Auth** — Better Auth (email/password + Google/GitHub OAuth), sessions on the selected D1 or PostgreSQL database
-- **Billing** — Stripe checkout, billing portal, webhook → entitlement (test by default)
+- **Auth** — Better Auth (email/password, passwordless Magic Link, Google/GitHub OAuth), sessions on the selected D1 or PostgreSQL database
+- **Billing** — Stripe (with optional promo codes and one-time PDF invoices) or Creem Merchant-of-Record checkout, billing portal, webhook → entitlement (test by default)
 - **Usage credits** — integer balances, paywalled action consumes 1 credit
 - **API keys** — `sk_live_` + 32 hex, SHA-256 hashed, Bearer auth on `/api/credits/consume`
 - **Usage history** — `usage_event` table, last 50 actions in settings
@@ -129,21 +141,21 @@ The SaaS app ships with:
 - **Newsletter** — subscribe/unsubscribe endpoints, selected database table, `src/server/newsletter/` provider registry (`local` default, durable Resend Contacts and Beehiiv synchronization)
 - **KV cache** — `KV` binding, user-scoped `GET`/`PUT /api/cache/:key` demo, 60s internal cache on `/api/config`
 - **Rate limiting** — Cloudflare `RATE_LIMITER` binding (prod) + in-memory sliding window (dev)
-- **Payment abstraction** — `src/server/payments/` provider registry, Stripe implemented
-- **Email** — provider switch via `EMAIL_PROVIDER`: Resend (default) or Cloudflare `send_email` binding; welcome, receipt, password-reset templates
+- **Payment abstraction** — `src/server/payments/` provider registry with Stripe (default) and Creem MoR adapters
+- **Email** — provider switch via `EMAIL_PROVIDER`: Resend (default) or Cloudflare `send_email` binding; shared image-free Alabaster Ceramic HTML layout covering welcome, verification, magic link, password reset, receipt, and alert templates
 - **Admin** — bounded search, role/status filters, pagination, account details and guarded role/ban/session actions
 - **Legal pages** — privacy, terms, cookies (both apps)
-- **AI playground** — Workers AI: summarize, translate, chat, image generation (1 credit per call)
-- **Blog** — markdown posts in `src/content/blog/`, rendered at `/blog` and `/blog/[slug]`
+- **AI playground** — real-time multi-turn SSE streaming chat (`POST /api/ai/chat/stream`) plus durable Workers AI jobs (summarize, translate, taglines, speech, image caption/edit, web search)
+- **Blog** — markdown posts in `src/content/blog/` with optional `<slug>.<locale>.md` localized overrides, rendered at `/blog` and `/blog/[slug]`
 - **Docs** — `/docs` with quickstart/env vars/structure/troubleshooting plus subpages for authentication, billing, database, storage, and deployment
 - **Changelog** — `/changelog` timeline with explicitly labeled example releases
 - **Showcase** — `/showcase` grid of sample projects (replace with real ones)
-- **Free tools** — `/tools` hub plus two client-side utilities (`/tools/og-image`, `/tools/logo-icon`: SVG composed in the browser, rasterized to PNG via canvas; no server) and a `/tools/video-intro` coming-soon page that collects interest via `/api/waitlist`
+- **Free tools** — `/tools` hub plus three client-side browser utilities (`/tools/og-image`, `/tools/logo-icon`, and `/tools/video-intro` 1280×720 60fps HTML5 Canvas + MediaRecorder WebM generator; zero credits, no server)
 - **Commits** — `/commits` lists the latest repo commits, baked into the bundle as `src/data/commits.json` by `scripts/generate-commits.mjs` (runs on `predev`/`prebuild`; a Worker cannot shell out to `git`)
 - **FAQ sections** — native `<details>` accordions on the homepage and `/pricing`
-- **Theme toggle** — light/dark mode, `.dark` class on `<html>`, persisted to `localStorage["sextant-theme"]`
-- **i18n** — English-only; typed `t()` + `useLocale()` + `<LocaleProvider>` in `src/lib/i18n.ts` backed by `src/locales/en.ts`, keeping UI copy centralized
-- **Crisp Chat** — optional support widget injected when `CRISP_WEBSITE_ID` is set (see `src/components/crisp-chat.tsx`)
+- **Theme toggle** — light/dark mode (`Alabaster Ceramic` / `Pure Obsidian`), `.dark` class on `<html>`, persisted to `localStorage["sextant-theme"]`
+- **i18n** — multi-locale Latin dictionaries (`en`, `es`, `fr` in `src/locales/*`), cookie-persisted `<LocaleProvider>` (`sextant_locale`, defaulting to `"en"`), `<LocaleSwitcher />` widget, and localized blog resolution; configurable via `siteConfig.i18n`
+- **Support chat** — optional support widget selected via `CHAT_PROVIDER` (`none`, `crisp`, or `chatwoot`; empty preserves legacy `CRISP_WEBSITE_ID` compatibility)
 - **User profile** — settings tab: update name, change password, delete account
 - **Waitlist** — `POST /api/waitlist` public endpoint, homepage and `/waitlist` forms; saved interest does not send mail
 - **Roadmap** — `/roadmap` renders editable, explicitly labeled sample stages; see [Public pages](PUBLIC-PAGES.md)
