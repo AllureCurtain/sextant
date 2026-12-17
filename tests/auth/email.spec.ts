@@ -27,9 +27,10 @@ test("signup verification and password recovery work through the rendered forms"
     response.url().endsWith("/api/auth/send-verification-email"),
   );
   await page.getByRole("button", { name: "Resend verification email", exact: true }).click();
-  expect((await resent).status()).toBe(200);
+  const resendStatus = (await resent).status();
+  expect(resendStatus).toBe(200);
   await expect(page.getByRole("button", { name: /Resend in/ })).toBeDisabled();
-  await page.goto(link(await mailbox(email, "Verify your email address")));
+  await page.goto(link(await mailbox(email, "Verify your email address", resendStatus)));
   // Verification does not create a session; the protected dashboard redirects to login.
   await page.waitForURL(/\/login/);
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -40,9 +41,13 @@ test("signup verification and password recovery work through the rendered forms"
   await page.getByRole("menuitem", { name: "Log out", exact: true }).click();
   await page.goto("/forgot-password");
   await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByRole("button", { name: "Send reset link", exact: true }).click();
+  const [reset] = await Promise.all([
+    page.waitForResponse("**/api/auth/request-password-reset"),
+    page.getByRole("button", { name: "Send reset link", exact: true }).click(),
+  ]);
+  expect(reset.status()).toBe(200);
   await expect(page.getByText(/If an account exists/)).toBeVisible();
-  await page.goto(link(await mailbox(email, "Reset your password")));
+  await page.goto(link(await mailbox(email, "Reset your password", reset.status())));
   await page.getByLabel("New password", { exact: true }).fill(replacement);
   await page.getByLabel("Confirm password", { exact: true }).fill("Different-password-12!");
   await page.getByRole("button", { name: "Set password", exact: true }).click();

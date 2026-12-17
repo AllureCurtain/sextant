@@ -350,7 +350,10 @@ sets the Resend sender when that provider is configured.
 
 CI runs unit tests, both builds, Worker integration tests, and all Playwright
 regressions on every PR. Browser binaries are installed explicitly. On failure,
-CI uploads only the per-run `result.json` summaries for seven days. Databases,
+CI uploads only the per-run `result.json` summaries for seven days. Authentication
+email summaries retain fixed delivery-event counts, numeric auth route statuses
+and bounded mailbox-timeout evidence. Timeout records contain the mail kind,
+request status and matching outbox status, attempt count and age. Databases,
 mailboxes, dotenv files, traces and raw logs are not part of the artifact.
 Application request logs record the registered route pattern, not the URL,
 because even a path segment can contain a password-reset token.

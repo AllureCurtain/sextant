@@ -37,3 +37,23 @@ The normal mailbox polling duration is unchanged. Expiry, replay, old password,
 session revocation, callback origin and generic enumeration assertions remain.
 
 Later green runs are not a substitute for the missing original delivery evidence.
+
+## December 13 current baseline
+
+On December 13, `pnpm test:postgres:email --repeat-email` and
+`pnpm test:auth:email --repeat-email` each passed with 32 API cases and two browser
+cases. Their sanitized summaries each recorded 84 `job_delivered` events. The
+PostgreSQL result is retained at
+`.sextant.local/test-runs/1797170385222-postgres-auth-email-76f6ac/result.json`.
+The final PostgreSQL rerun is at
+`.sextant.local/test-runs/1797176511726-postgres-auth-email-9cdc17/result.json`,
+and the D1 run is at
+`.sextant.local/test-runs/1797176654931-d1-auth-email-bb01d5/result.json`.
+
+Mailbox timeout evidence is now included in the per-run summary. It is limited to
+mail kind, request status, and matching outbox status, attempts and age. A focused
+unit test simulates a matched job becoming payload-free after delivery and checks
+that unrelated jobs, private mailbox values and malformed trailing records do not
+enter the summary. These local fixture runs do not test Resend or external inbox
+delivery. The original failure did not retain delivery evidence, so its cause
+remains unproven.

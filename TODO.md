@@ -221,7 +221,7 @@ not meet the configured 15-minute target; see `docs/MONITORING-ACCEPTANCE.md`.
 
 | 127 | Wait for confirmed analytics consent in click acceptance (#249) | done |
 
-| 128 | Diagnose intermittent PostgreSQL reset-mail acceptance (#251) | callback isolation repaired; original delivery cause unproven |
+| 128 | Diagnose intermittent PostgreSQL reset-mail acceptance (#251) | callback isolation repaired; Dec 13 D1/PostgreSQL repeated acceptance passed with sanitized timeout evidence; original delivery cause unproven |
 
 Completion of #225 takes effect when the signup navigation repair merges. The
 controlled delayed-route regression and historical evidence boundary are in

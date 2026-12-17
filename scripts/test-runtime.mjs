@@ -1,4 +1,4 @@
-import { mailTestEvidence } from "./mail-test-evidence.mjs";
+import { mailRunEvidence } from "./mail-test-evidence.mjs";
 import { startGrowthDouble } from "./growth-double.mjs";
 import { capabilities } from "./capabilities.mjs";
 import { assertPortsAvailable, waitForTestServer } from "./test-server.mjs";
@@ -425,9 +425,7 @@ try {
     revision: revision(),
     passed,
     completedAt: new Date().toISOString(),
-    ...(authMode === "email"
-      ? { mail: mailTestEvidence(readFileSync(resolve(runDirectory, "worker.log"), "utf8")) }
-      : {}),
+    ...(authMode === "email" ? { mail: mailRunEvidence(runDirectory) } : {}),
   });
   console.log(`Test evidence: ${runDirectory}`);
 }
