@@ -7,7 +7,7 @@ export const commerceProductSchema = z.strictObject({
   description: z.string().max(300),
   amountCents: units.positive(),
   // These currencies use two decimal minor units, matching the template's cents contract.
-  currency: z.enum(["usd", "eur", "gbp", "cad", "aud", "nzd", "chf", "sgd", "hkd"]),
+  currency: z.enum(["usd", "eur", "gbp", "cad", "aud", "nzd", "chf", "sgd", "hkd", "cny"]),
   mode: z.enum(["subscription", "payment"]),
   credits: units,
   planId: id.nullable(),

@@ -102,7 +102,7 @@ export const checkoutConflictSchema = z.object({
 export type CheckoutConflictResponse = z.infer<typeof checkoutConflictSchema>;
 
 export const checkoutResponseSchema = z.object({
-  url: z.string().url(),
+  url: z.string().min(1),
   orderId: z.string(),
 });
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
@@ -274,7 +274,7 @@ export const appConfigSchema = z.object({
   googleOAuth: z.boolean(),
   githubOAuth: z.boolean(),
   stripe: z.boolean(),
-  paymentProvider: z.enum(["stripe", "creem"]).nullable().optional(),
+  paymentProvider: z.enum(["stripe", "creem", "alipay", "wechat"]).nullable().optional(),
   paymentMode: z.enum(["test", "live"]).nullable().default(null),
   resend: z.boolean(),
   crisp: z.string().nullable(),
@@ -522,6 +522,8 @@ export const API_ROUTES = {
   adminUserAction: { method: "POST", path: "/api/admin/users/:id/actions" },
   stripeWebhook: { method: "POST", path: "/api/webhooks/stripe" },
   creemWebhook: { method: "POST", path: "/api/webhooks/creem" },
+  alipayWebhook: { method: "POST", path: "/api/webhooks/alipay" },
+  wechatWebhook: { method: "POST", path: "/api/webhooks/wechat" },
   newsletterSyncList: { method: "GET", path: "/api/admin/newsletter" },
   newsletterSyncRetry: { method: "POST", path: "/api/admin/newsletter/:id/retry" },
   newsletterSubscribe: { method: "POST", path: "/api/newsletter/subscribe" },
@@ -583,7 +585,7 @@ export const publicConfigSchema = z.object({
   googleOAuth: z.boolean(),
   githubOAuth: z.boolean(),
   stripe: z.boolean(),
-  paymentProvider: z.enum(["stripe", "creem"]).nullable().optional(),
+  paymentProvider: z.enum(["stripe", "creem", "alipay", "wechat"]).nullable().optional(),
   paymentMode: z.enum(["test", "live"]).nullable().default(null),
   resend: z.boolean(),
   requireEmailVerification: z.boolean(),

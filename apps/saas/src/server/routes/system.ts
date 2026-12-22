@@ -47,10 +47,12 @@ export function registerSystemRoutes(app: ApiApp) {
     const billingReady = capabilities.billing && billingConfigured(env);
     const activePaymentProvider =
       billingReady &&
-      (env.PAYMENT_PROVIDER === "creem" ||
-        !env.PAYMENT_PROVIDER ||
-        env.PAYMENT_PROVIDER === "stripe")
-        ? ((env.PAYMENT_PROVIDER || "stripe") as "stripe" | "creem")
+      (!env.PAYMENT_PROVIDER ||
+        env.PAYMENT_PROVIDER === "stripe" ||
+        env.PAYMENT_PROVIDER === "creem" ||
+        env.PAYMENT_PROVIDER === "alipay" ||
+        env.PAYMENT_PROVIDER === "wechat")
+        ? ((env.PAYMENT_PROVIDER || "stripe") as "stripe" | "creem" | "alipay" | "wechat")
         : null;
     const prices = capabilities.billing ? catalogPrices(env) : {};
     const config = {

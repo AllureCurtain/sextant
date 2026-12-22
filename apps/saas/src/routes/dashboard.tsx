@@ -156,6 +156,8 @@ function Dashboard() {
   const credits = entitlement?.credits ?? 0;
   const events = (usageData?.events ?? []).slice(0, 8);
   const totalUsed = events.reduce((s, e) => s + e.creditsUsed, 0);
+  const hasBillingPortal =
+    appConfig?.paymentProvider !== "alipay" && appConfig?.paymentProvider !== "wechat";
   const portalDescription =
     appConfig?.paymentProvider === "creem"
       ? t("dashboard.portalCreem")
@@ -216,7 +218,7 @@ function Dashboard() {
           </Card>
         )}
 
-        {capabilities.billing && (
+        {capabilities.billing && hasBillingPortal && (
           <Card id="billing" className="glass-surface scroll-mt-20">
             <CardHeader>
               <CardTitle>{t("dashboard.billingTitle")}</CardTitle>

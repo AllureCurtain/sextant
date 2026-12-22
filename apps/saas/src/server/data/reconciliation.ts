@@ -31,19 +31,24 @@ export interface ReconciliationStore {
   finish(event: NormalizedPaymentEvent): Promise<boolean>;
 }
 
+const PENDING_CUSTOMER_PREFIXES = ["creem_pending_", "alipay_pending_", "wechat_pending_"] as const;
+
+export function isPendingCustomerPlaceholder(customerId: string | null | undefined): boolean {
+  if (!customerId) return false;
+  return PENDING_CUSTOMER_PREFIXES.some((prefix) => customerId.startsWith(prefix));
+}
+
 /**
- * Merchant-of-Record providers such as Creem create the canonical customer ID
- * during hosted checkout rather than before redirect. Allow a deterministic
- * `creem_pending_<userId>` order placeholder to promote once to the provider's
- * verified customer ID when userId and priceId match the order snapshot.
+ * Providers that establish the buyer's canonical platform identifier during payment
+ * (`creem_pending_<userId>`, `alipay_pending_<userId>`, `wechat_pending_<userId>`)
+ * promote their deployment-scoped placeholder once when userId and priceId match
+ * the order snapshot.
  */
 export function isPendingCustomerPromotion(row: OrderRecord, incomingCustomerId: string): boolean {
-  return Boolean(
-    row.userId &&
-    row.customerId === `creem_pending_${row.userId}` &&
-    incomingCustomerId &&
-    !incomingCustomerId.startsWith("creem_pending_"),
-  );
+  if (!row.userId || !incomingCustomerId || isPendingCustomerPlaceholder(incomingCustomerId)) {
+    return false;
+  }
+  return PENDING_CUSTOMER_PREFIXES.some((prefix) => row.customerId === `${prefix}${row.userId}`);
 }
 
 function verifyOrder(
@@ -164,16 +169,13 @@ export async function applyReconciliation(
   } else if (event.action === "refund") {
     const payment = await store.findPayment(event.paymentIntentId);
     if (!payment) {
-      if (await store.hasCustomer(event.customerId))
+      if (event.customerId && (await store.hasCustomer(event.customerId)))
         throw new Error("Refund arrived before settlement; retry event");
     } else {
       order = await store.findOrder(payment.orderId);
-      if (
-        !order ||
-        order.customerId !== event.customerId ||
-        order.currency !== event.currency ||
-        payment.amountCents !== event.amountCents
-      )
+      const customerMatches = !event.customerId || order?.customerId === event.customerId;
+      const amountMatches = event.amountCents === 0 || payment.amountCents === event.amountCents;
+      if (!order || !customerMatches || order.currency !== event.currency || !amountMatches)
         throw new Error("Refund ownership or amount mismatch");
       if (order.userId)
         await store.refund(payment.id, payment.amountCents, payment.credits, event.refundedCents);

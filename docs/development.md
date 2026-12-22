@@ -105,10 +105,12 @@ SaaS app (see `apps/saas/.dev.vars.example` for names and comments):
 | `STRIPE_CREDIT_PACK_PRICE_ID`                                                           | One-time price id for the credit pack — must be a non-recurring Stripe price                      |
 | `STRIPE_ALLOW_PROMOTION_CODES`                                                          | Set to `"true"` to allow Stripe Checkout promotion codes (optional)                               |
 | `STRIPE_INVOICE_CREATION`                                                               | Set to `"true"` to generate Stripe PDF invoices on one-time credit packs (optional)               |
-| `PAYMENT_PROVIDER`                                                                      | Payment provider key (optional, `"stripe"` default; `"creem"` for Creem Merchant of Record)       |
+| `PAYMENT_PROVIDER`                                                                      | Payment provider key (optional, `"stripe"` default; `"creem"`, `"alipay"`, or `"wechat"`)         |
 | `CREEM_MODE`                                                                            | `test` (default) or explicit `live` when `PAYMENT_PROVIDER=creem`                                 |
-| `CREEM_API_KEY` / `CREEM_WEBHOOK_SECRET`                                                | Creem API key (`creem_test_*` / `creem_live_*`) and HMAC-SHA256 webhook signing secret            |
+| `CREEM_API_KEY` / `CREEM_WEBHOOK_SECRET`                                                | Creem API key (`creem_test_*` / `creem_live_*`) and HMAC-SHA256 webhook secret(s)                 |
 | `CREEM_PRO_PRODUCT_ID` / `CREEM_PRO_YEARLY_PRODUCT_ID` / `CREEM_CREDIT_PACK_PRODUCT_ID` | Creem product IDs for Pro monthly, optional Pro yearly, and credit pack                           |
+| `ALIPAY_MODE` / `ALIPAY_APP_ID` / `ALIPAY_PRIVATE_KEY` / `ALIPAY_PUBLIC_KEY`            | Alipay OpenAPI V3 mode (`test` sandbox or `live`) and RSA2 keys for direct CNY credit packs       |
+| `WECHAT_MODE` / `WECHAT_APP_ID` / `WECHAT_MCH_ID` / `WECHAT_API_V3_KEY`                 | WeChat Pay API V3 mode, merchant RSA credentials, and 32-byte AEAD key for CNY credit packs       |
 | `EMAIL_PROVIDER`                                                                        | Transactional email provider (optional, "resend"; also "cloudflare" via the `send_email` binding) |
 | `RESEND_API_KEY`                                                                        | Transactional email (provider "resend")                                                           |
 | `NEWSLETTER_PROVIDER`                                                                   | Newsletter provider (optional, "local")                                                           |
@@ -141,7 +143,7 @@ The SaaS app ships with:
 - **Newsletter** — subscribe/unsubscribe endpoints, selected database table, `src/server/newsletter/` provider registry (`local` default, durable Resend Contacts and Beehiiv synchronization)
 - **KV cache** — `KV` binding, user-scoped `GET`/`PUT /api/cache/:key` demo, 60s internal cache on `/api/config`
 - **Rate limiting** — Cloudflare `RATE_LIMITER` binding (prod) + in-memory sliding window (dev)
-- **Payment abstraction** — `src/server/payments/` provider registry with Stripe (default) and Creem MoR adapters
+- **Payment abstraction** — `src/server/payments/` provider registry with Stripe (default) and `paykeel`-backed Creem MoR, Alipay OpenAPI V3, and WeChat Pay API V3 adapters
 - **Email** — provider switch via `EMAIL_PROVIDER`: Resend (default) or Cloudflare `send_email` binding; shared image-free Alabaster Ceramic HTML layout covering welcome, verification, magic link, password reset, receipt, and alert templates
 - **Admin** — bounded search, role/status filters, pagination, account details and guarded role/ban/session actions
 - **Legal pages** — privacy, terms, cookies (both apps)

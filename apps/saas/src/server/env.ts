@@ -91,10 +91,34 @@ export interface Env {
   /** Loopback-only Creem double; rejected unless APP_ENV=test. */
   CREEM_API_BASE_URL?: string;
 
+  /** Alipay OpenAPI V3 direct payment configuration when PAYMENT_PROVIDER=alipay (CNY one-time packs). */
+  ALIPAY_MODE?: string;
+  ALIPAY_APP_ID?: string;
+  ALIPAY_PRIVATE_KEY?: string;
+  ALIPAY_PUBLIC_KEY?: string;
+  ALIPAY_SELLER_ID?: string;
+  ALIPAY_CHECKOUT_MODE?: string;
+  ALIPAY_REDIRECT_TARGET?: string;
+  /** Loopback-only Alipay double; rejected unless APP_ENV=test. */
+  ALIPAY_API_BASE_URL?: string;
+
+  /** WeChat Pay API V3 direct payment configuration when PAYMENT_PROVIDER=wechat (CNY one-time packs). */
+  WECHAT_MODE?: string;
+  WECHAT_APP_ID?: string;
+  WECHAT_MCH_ID?: string;
+  WECHAT_MCH_SERIAL_NO?: string;
+  WECHAT_PRIVATE_KEY?: string;
+  WECHAT_API_V3_KEY?: string;
+  WECHAT_PUBLIC_KEY?: string;
+  WECHAT_PUBLIC_KEY_ID?: string;
+  WECHAT_CHECKOUT_MODE?: string;
+  /** Loopback-only WeChat Pay double; rejected unless APP_ENV=test. */
+  WECHAT_API_BASE_URL?: string;
+
   RESEND_API_KEY: string;
   PUBLIC_SITE_URL: string;
 
-  /** Active payment provider for the payments abstraction ("stripe" default or "creem"). */
+  /** Active payment provider for the payments abstraction ("stripe" default, "creem", "alipay", or "wechat"). */
   PAYMENT_PROVIDER?: string;
 
   /** Operator payment alerts are disabled unless a provider is explicitly selected. */

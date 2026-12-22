@@ -100,6 +100,8 @@ export const en = {
     subtitlePlans: "Choose the plan that fits your work.",
     stripeTestBanner: "Stripe test mode active — no real charges are made.",
     creemTestBanner: "Creem sandbox mode active — no real charges are made.",
+    alipayTestBanner: "Alipay sandbox mode active — no real charges are made.",
+    wechatTestBanner: "WeChat Pay sandbox mode active — no real charges are made.",
     unavailable: "Paid plans are currently unavailable. You can still create a free account.",
     oneTimeCredits: "One-time credits",
     mostPopular: "Most popular",

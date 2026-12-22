@@ -99,6 +99,43 @@ test("creem webhook normalizes one-time checkout completion and refund reconcili
   });
 });
 
+test("creem webhook accepts comma-separated rotated secrets and subscription checkout events", async () => {
+  env.CREEM_WEBHOOK_SECRET = "creem_whsec_current_secret,creem_whsec_previous_secret";
+  const rotatedEvent = await creemProvider.handleWebhook(
+    signPayload(
+      {
+        id: "evt_creem_rotated",
+        eventType: "checkout.completed",
+        created_at: 1765000000000,
+        object: {
+          id: "ch_creem_sub_1",
+          mode: "test",
+          request_id: "ord_sub_1",
+          customer: { id: "cust_creem_sub" },
+          product: { id: "prod_pro_monthly" },
+          subscription: { id: "sub_creem_1" },
+          order: { id: "ord_remote_sub", type: "recurring", amount: 1900, currency: "USD" },
+          metadata: {
+            orderId: "ord_sub_1",
+            userId: "user_1",
+            application: "sextant",
+            origin: "https://app.example.test",
+          },
+        },
+      },
+      "creem_whsec_previous_secret",
+    ),
+  );
+  expect(rotatedEvent).toMatchObject({
+    id: "evt_creem_rotated",
+    action: "checkout",
+    orderId: "ord_sub_1",
+    mode: "subscription",
+    subscriptionId: "sub_creem_1",
+    status: "paid",
+  });
+});
+
 test("creem webhook rejects forged signatures and mismatched mode payloads", async () => {
   await expect(
     creemProvider.handleWebhook(

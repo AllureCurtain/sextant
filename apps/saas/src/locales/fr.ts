@@ -98,6 +98,8 @@ export const fr: Messages = {
     subtitlePlans: "Choisissez l'offre adaptee a votre activite.",
     stripeTestBanner: "Mode test Stripe actif — aucun debit reel n'est effectue.",
     creemTestBanner: "Mode sandbox Creem actif — aucun debit reel n'est effectue.",
+    alipayTestBanner: "Mode sandbox Alipay actif — aucun debit reel n'est effectue.",
+    wechatTestBanner: "Mode sandbox WeChat Pay actif — aucun debit reel n'est effectue.",
     unavailable:
       "Les offres payantes sont temporairement indisponibles. Le compte gratuit reste ouvert.",
     oneTimeCredits: "Packs de credits ponctuels",

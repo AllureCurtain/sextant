@@ -1086,6 +1086,11 @@ Move the 21 dated `*-ACCEPTANCE.md` reports and five historical review/sample fi
 - **Pluggable Creem MoR & Stripe promotion/invoice flags:** Added `creemProvider` (`PAYMENT_PROVIDER=creem`, `/api/webhooks/creem` with constant-time HMAC-SHA256 verification and `refund.created` reconciliation) alongside `STRIPE_ALLOW_PROMOTION_CODES` and one-time `STRIPE_INVOICE_CREATION` flags on `stripeProvider`.
 - **Latin multi-locale `i18n` (`en`, `es`, `fr`) & localized blog suffixes:** Enabled cookie-persisted locale switching (`sextant_locale`, `<LocaleSwitcher />`) and `<slug>.<locale>.md` blog overrides while keeping `"en"` as the strict default when no cookie is present so canonical SEO metadata, English-only repository hygiene (`AGENTS.md`), and deterministic browser suites remain intact.
 
+## 2026-12-22 — Adopt Paykeel unified WebCrypto payment SDK for Creem MoR, Alipay V3, and WeChat Pay V3
+
+- **Unified edge-native payment adapters (`paykeel`):** Replaced hand-rolled Creem HTTP/HMAC plumbing in `apps/saas/src/server/payments/creem.ts` with `paykeel/creem` (gaining comma-separated zero-downtime webhook secret rotation) and added `alipayProvider` (`paykeel/alipay`) and `wechatProvider` (`paykeel/wechat`) for direct CNY one-time credit-pack checkouts (`currency: "cny"`).
+- **Capability-gated catalog & protocol-native webhook ACKs:** Recurring subscription cards and `/api/billing-portal` automatically disable when `PAYMENT_PROVIDER` is `"alipay"` or `"wechat"` (`subscription: false`, `customerPortal: false`). `/api/webhooks/alipay` and `/api/webhooks/wechat` verify raw wire bytes before parsing/decryption, deduplicate via `billing.eventSeen`, promote `*_pending_<userId>` customer placeholders atomically on first settlement, and return gateway-required plain-text `"success"` / JSON `{ "code": "SUCCESS", "message": "OK" }` acknowledgements.
+
 ## 2026-12-23 — Reconcile approved promotions per settlement (#281)
 
 Keep the original order terms immutable. Accept a reduced positive payment only
