@@ -232,6 +232,7 @@ try {
       'STRIPE_SECRET_KEY="sk_test_sextantlocalonly"',
       `STRIPE_WEBHOOK_SECRET="${checkoutConfigMode === "missing-webhook" ? "" : TEST_WEBHOOK_SECRET}"`,
       ...commerce.products.map((item) => `${item.priceEnv}="${testPriceId(item.code)}"`),
+      'STRIPE_ALLOW_PROMOTION_CODES="true"',
       'STRIPE_API_BASE_URL="http://127.0.0.1:3400"',
       ...(googleFixture || authMethodsMode === "none"
         ? [

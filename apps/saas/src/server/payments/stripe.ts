@@ -48,11 +48,68 @@ async function subscriptionSnapshot(id: string): Promise<SubscriptionSnapshot | 
   };
 }
 
+function checkoutDiscount(session: Stripe.Checkout.Session, price: Stripe.Price | null) {
+  const details = session.total_details;
+  const discount = details?.amount_discount ?? 0;
+  if (
+    !price ||
+    price.currency !== session.currency ||
+    price.unit_amount !== session.amount_subtotal ||
+    !details ||
+    details.amount_tax !== 0 ||
+    (details.amount_shipping ?? 0) !== 0 ||
+    session.amount_subtotal === null ||
+    session.amount_subtotal - discount !== session.amount_total ||
+    (discount !== 0 &&
+      (!session.allow_promotion_codes || !session.discounts?.some((d) => ref(d.promotion_code))))
+  )
+    throw new Error("Unsupported Stripe checkout totals");
+  return discount;
+}
+
+function invoiceDiscount(invoice: Stripe.Invoice, subscription: SubscriptionSnapshot) {
+  const line = invoice.lines.data[0];
+  const item = line?.parent?.subscription_item_details;
+  if (
+    invoice.lines.has_more ||
+    invoice.lines.data.length !== 1 ||
+    !item ||
+    item.proration ||
+    item.subscription !== subscription.id ||
+    line.quantity !== 1 ||
+    line.currency !== invoice.currency ||
+    ref(line.pricing?.price_details?.price) !== subscription.priceId ||
+    line.subtotal !== invoice.subtotal ||
+    invoice.amount_shipping !== 0 ||
+    invoice.total_taxes?.some((tax) => tax.amount !== 0) ||
+    invoice.starting_balance !== 0 ||
+    invoice.ending_balance !== 0 ||
+    invoice.total !== invoice.amount_paid ||
+    invoice.amount_due !== invoice.amount_paid
+  )
+    throw new Error("Unsupported Stripe invoice totals");
+  let discount = 0;
+  for (const entry of invoice.total_discount_amounts ?? []) {
+    if (
+      typeof entry.discount === "string" ||
+      !ref(entry.discount.promotion_code) ||
+      !Number.isSafeInteger(entry.amount) ||
+      entry.amount < 0
+    )
+      throw new Error("Unsupported Stripe invoice discount");
+    discount += entry.amount;
+  }
+  if (invoice.subtotal - discount !== invoice.total)
+    throw new Error("Unexplained invoice adjustment");
+  return discount;
+}
+
 async function settlement(
   id: string,
   paymentIntentId: string,
   amountCents: number,
   currency: string,
+  discountCents: number,
   invoiceId?: string,
 ): Promise<Settlement> {
   if (!paymentIntentId)
@@ -72,6 +129,8 @@ async function settlement(
   return {
     id,
     invoiceId,
+    customerId: ref(intent.customer),
+    discountCents,
     paymentIntentId,
     amountCents,
     currency,
@@ -213,6 +272,7 @@ export const stripeProvider: PaymentProvider = {
       const items = await stripe.checkout.sessions.listLineItems(session.id, { limit: 2 });
       if (items.data.length !== 1 || items.has_more) throw new Error("Unexpected checkout items");
       if (items.data[0].price) configuredObject(items.data[0].price);
+      const discountCents = checkoutDiscount(session, items.data[0].price);
       const paid = session.status === "complete" && session.payment_status === "paid";
       const paymentIntentId = ref(session.payment_intent);
       return {
@@ -225,6 +285,7 @@ export const stripeProvider: PaymentProvider = {
         priceId: items.data[0].price?.id ?? "",
         quantity: items.data[0].quantity ?? 0,
         mode: session.mode,
+        discountCents,
         amountCents: session.amount_total ?? 0,
         currency: session.currency ?? "",
         status: paid
@@ -242,6 +303,7 @@ export const stripeProvider: PaymentProvider = {
                 paymentIntentId,
                 session.amount_total ?? 0,
                 session.currency ?? "",
+                discountCents,
               ),
             }
           : {}),
@@ -255,7 +317,9 @@ export const stripeProvider: PaymentProvider = {
     if (
       ["invoice.paid", "invoice.payment_succeeded", "invoice.payment_failed"].includes(event.type)
     ) {
-      const invoice = await stripe.invoices.retrieve(objectId);
+      const invoice = await stripe.invoices.retrieve(objectId, {
+        expand: ["total_discount_amounts.discount"],
+      });
       configuredObject(invoice);
       const subscriptionId = ref(invoice.parent?.subscription_details?.subscription);
       if (!subscriptionId) return { ...base, action: "ignore" };
@@ -267,6 +331,11 @@ export const stripeProvider: PaymentProvider = {
         ? await stripe.invoicePayments.list({ invoice: invoice.id, limit: 2 })
         : null;
       for (const payment of payments?.data ?? []) configuredObject(payment);
+      if (
+        payments &&
+        (payments.has_more || payments.data.filter((p) => p.status === "paid").length !== 1)
+      )
+        throw new Error("Expected a single invoice payment");
       const paymentIntentId = ref(
         payments?.data.find((payment) => payment.status === "paid")?.payment.payment_intent,
       );
@@ -276,6 +345,9 @@ export const stripeProvider: PaymentProvider = {
             paymentIntentId,
             invoice.amount_paid,
             invoice.currency,
+            ["subscription_create", "subscription_cycle"].includes(invoice.billing_reason ?? "")
+              ? invoiceDiscount(invoice, subscription)
+              : 0,
             invoice.id,
           )
         : {

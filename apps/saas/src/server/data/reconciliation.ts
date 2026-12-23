@@ -59,6 +59,16 @@ function verifyOrder(
     throw new Error("Payment ownership or product mismatch");
 }
 
+function matchesAmount(order: OrderRecord, amount: number, discount = 0) {
+  return (
+    Number.isSafeInteger(amount) &&
+    amount > 0 &&
+    Number.isSafeInteger(discount) &&
+    discount >= 0 &&
+    order.amountCents - discount === amount
+  );
+}
+
 /** Provider-independent settlement policy shared by every database implementation. */
 export async function applyReconciliation(
   event: NormalizedPaymentEvent,
@@ -74,7 +84,11 @@ export async function applyReconciliation(
     return row;
   }
   async function grant(row: OrderRecord, payment: Settlement, kind: string) {
-    if (payment.amountCents !== row.amountCents || payment.currency !== row.currency)
+    if (
+      (payment.customerId !== undefined && payment.customerId !== row.customerId) ||
+      !matchesAmount(row, payment.amountCents, payment.discountCents) ||
+      payment.currency !== row.currency
+    )
       throw new Error("Settled amount does not match order snapshot");
     await store.grant(row, payment, kind);
     if (payment.refundedCents > 0)
@@ -115,7 +129,11 @@ export async function applyReconciliation(
           order = await maybePromoteCustomer(order, event.customerId);
           if (
             order.mode !== event.mode ||
-            order.amountCents !== event.amountCents ||
+            !matchesAmount(order, event.amountCents, event.discountCents) ||
+            (event.settlement &&
+              (event.status !== "paid" ||
+                event.mode !== "payment" ||
+                event.settlement.amountCents !== event.amountCents)) ||
             order.currency !== event.currency ||
             (order.checkoutSessionId && order.checkoutSessionId !== event.sessionId)
           )

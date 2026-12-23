@@ -31,12 +31,17 @@ async function processProviderWebhook(c: AppContext, expectedProvider: "stripe" 
     const seen = await getStore().billing.eventSeen(event.id);
     if (seen) return c.json({ received: true, deduplicated: true });
     const applied = await reconcilePaymentEvent(event, c.res.headers.get("X-Request-Id")!);
-    if (applied.grantApplied && applied.order?.userId) {
+    if (
+      applied.grantApplied &&
+      applied.order?.userId &&
+      (event.action === "checkout" || event.action === "invoice") &&
+      event.settlement
+    ) {
       const owner = await getStore().users.find(applied.order.userId);
       if (owner)
         await sendReceiptEmail(owner.email, {
           name: owner.name,
-          amountCents: applied.order.amountCents,
+          amountCents: event.settlement.amountCents,
           currency: applied.order.currency,
           planName: applied.order.productName,
         });

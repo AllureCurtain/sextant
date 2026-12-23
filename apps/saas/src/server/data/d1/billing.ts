@@ -46,7 +46,7 @@ export async function reconcilePaymentEvent(
       paymentId,
     );
     exec(
-      `UPDATE billing_order SET status=CASE WHEN (SELECT refunded_cents FROM settled_payment WHERE id=?)=amount_cents THEN 'refunded' ELSE 'partially_refunded' END,updated_at=?
+      `UPDATE billing_order SET status=CASE WHEN (SELECT refunded_cents=amount_cents FROM settled_payment WHERE id=?) THEN 'refunded' ELSE 'partially_refunded' END,updated_at=?
       WHERE initial_settlement_key=? AND (SELECT refunded_cents FROM settled_payment WHERE id=?)>0`,
       paymentId,
       now,

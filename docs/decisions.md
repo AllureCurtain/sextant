@@ -1085,3 +1085,12 @@ Move the 21 dated `*-ACCEPTANCE.md` reports and five historical review/sample fi
 - **SSE streaming multi-turn chat (`POST /api/ai/chat/stream`):** Uses the existing `generation_task` reservation and settlement database triggers (`tasks.reserve` -> in-process `tasks.claim` -> SSE token stream -> `tasks.settle`) so real-time multi-turn conversations maintain the exact 1-credit hold, idempotent replay, 24-hour budget enforcement, and automatic refund-on-failure guarantees as queued background tasks.
 - **Pluggable Creem MoR & Stripe promotion/invoice flags:** Added `creemProvider` (`PAYMENT_PROVIDER=creem`, `/api/webhooks/creem` with constant-time HMAC-SHA256 verification and `refund.created` reconciliation) alongside `STRIPE_ALLOW_PROMOTION_CODES` and one-time `STRIPE_INVOICE_CREATION` flags on `stripeProvider`.
 - **Latin multi-locale `i18n` (`en`, `es`, `fr`) & localized blog suffixes:** Enabled cookie-persisted locale switching (`sextant_locale`, `<LocaleSwitcher />`) and `<slug>.<locale>.md` blog overrides while keeping `"en"` as the strict default when no cookie is present so canonical SEO metadata, English-only repository hygiene (`AGENTS.md`), and deterministic browser suites remain intact.
+
+## 2026-12-23 — Reconcile approved promotions per settlement (#281)
+
+Keep the original order terms immutable. Accept a reduced positive payment only
+when the canonical Stripe item, promotion and totals explain the full difference.
+Use the original checkout's promotion permission and the invoice's expanded
+discounts so later configuration changes cannot break renewals or delivery
+retries. Calculate refunds from the individual settlement and preserve the
+original credit grant. Other providers retain the exact amount requirement.

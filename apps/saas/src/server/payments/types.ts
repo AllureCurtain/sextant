@@ -28,6 +28,9 @@ export interface Settlement {
   id: string;
   paymentIntentId: string;
   invoiceId?: string;
+  /** Only set after the provider verifies the promotion and full price. */
+  discountCents?: number;
+  customerId?: string;
   amountCents: number;
   currency: string;
   refundedCents: number;
@@ -49,6 +52,7 @@ export type NormalizedPaymentEvent = EventBase &
         priceId: string;
         quantity: number;
         mode: string;
+        discountCents?: number;
         amountCents: number;
         currency: string;
         status: "pending" | "failed" | "expired" | "paid";

@@ -73,6 +73,51 @@ test("server-owned products, idempotent order, signed settlement, duplicate deli
   expect((await api(account, "admin/users")).status).toBe(403);
 });
 
+test("Stripe promotions preserve list terms, settle once and reverse on actual receipts", async () => {
+  const account = await register();
+  const pack = await checkout(account);
+  const discounts = [{ promotion_code: "promo_fixture" }];
+  const total_details = { amount_discount: 180, amount_tax: 0, amount_shipping: 0 };
+  await provider(`patch-session/${pack.sessionId}`, { amount_total: 720 });
+  const payment = await provider(`complete/${pack.sessionId}`, { deliver: false });
+  const settle = () => emit("checkout.session.completed", pack.sessionId);
+  expect((await settle()).status).toBe(500);
+  await provider(`patch-session/${pack.sessionId}`, { total_details });
+  expect((await settle()).status).toBe(500);
+  await provider(`patch-session/${pack.sessionId}`, {
+    discounts,
+    total_details: { ...total_details, amount_tax: 25 },
+  });
+  expect((await settle()).status).toBe(500);
+  expect((await balance(account)).credits).toBe(10);
+  await provider(`patch-session/${pack.sessionId}`, { total_details });
+  expect((await settle()).status).toBe(200);
+  expect((await settle()).status).toBe(200);
+  expect((await balance(account)).credits).toBe(110);
+  const order = async () =>
+    (await api(account, `orders/${pack.orderId}`).then((r) => r.json())).order;
+  expect(await order()).toMatchObject({ amountCents: 900, status: "paid" });
+  await provider(`refund/${payment.chargeId}`, { amount: 360 });
+  expect((await balance(account)).credits).toBe(60);
+  expect((await order()).status).toBe("partially_refunded");
+  await provider(`refund/${payment.chargeId}`, { amount: 720 });
+  expect((await balance(account)).credits).toBe(10);
+  expect((await order()).status).toBe("refunded");
+  const pro = await checkout(account, "pro");
+  await provider(`patch-session/${pro.sessionId}`, {
+    amount_total: 1720,
+    total_details,
+    discounts,
+  });
+  const subscription = await provider(`complete/${pro.sessionId}`, {});
+  expect(subscription.receipts.status).toBe(200);
+  expect((await balance(account)).credits).toBe(1010);
+  const renewal = await provider(`renew/${subscription.subscriptionId}`, {});
+  expect(renewal.receipt.status).toBe(200);
+  await emit("invoice.payment_succeeded", renewal.invoiceId);
+  expect((await balance(account)).credits).toBe(2010);
+});
+
 test("first paid invoice and renewal grant 1000 once; failure/cancellation/late events reconcile current subscription", async () => {
   const account = await register(),
     order = await checkout(account, "pro");
