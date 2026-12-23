@@ -249,12 +249,72 @@ export function inspectWorkspace(rootDir) {
         );
       }
     }
+  } else if (paymentProvider === "alipay") {
+    const mode = merged.ALIPAY_MODE || "test";
+    const appId = merged.ALIPAY_APP_ID || "";
+    const priv = merged.ALIPAY_PRIVATE_KEY || "";
+    const pub = merged.ALIPAY_PUBLIC_KEY || "";
+    if (!appId && !priv && !pub) {
+      push(
+        "info",
+        "billing",
+        "Alipay OpenAPI V3 selected (`PAYMENT_PROVIDER=alipay`), awaiting sandbox/merchant RSA2 keys.",
+        "Add ALIPAY_APP_ID, ALIPAY_PRIVATE_KEY, and ALIPAY_PUBLIC_KEY in apps/saas/.dev.vars, and price credit packs in CNY.",
+      );
+    } else if (!appId || !priv || pub.length < 32) {
+      push(
+        "error",
+        "billing",
+        "Alipay configuration requires ALIPAY_APP_ID, ALIPAY_PRIVATE_KEY, and ALIPAY_PUBLIC_KEY.",
+        "Configure all three Alipay V3 credentials and point notifications to /api/webhooks/alipay.",
+      );
+    } else {
+      push("ok", "billing", `Alipay OpenAPI V3 (${mode} mode) app ID and RSA2 keys configured.`);
+    }
+  } else if (paymentProvider === "wechat") {
+    const mode = merged.WECHAT_MODE || "test";
+    const appId = merged.WECHAT_APP_ID || "";
+    const mchId = merged.WECHAT_MCH_ID || "";
+    const serial = merged.WECHAT_MCH_SERIAL_NO || "";
+    const priv = merged.WECHAT_PRIVATE_KEY || "";
+    const v3Key = merged.WECHAT_API_V3_KEY || "";
+    const pub = merged.WECHAT_PUBLIC_KEY || "";
+    const pubId = merged.WECHAT_PUBLIC_KEY_ID || "";
+    if (!appId && !mchId && !priv) {
+      push(
+        "info",
+        "billing",
+        "WeChat Pay API V3 selected (`PAYMENT_PROVIDER=wechat`), awaiting merchant credentials.",
+        "Add WECHAT_APP_ID, WECHAT_MCH_ID, WECHAT_MCH_SERIAL_NO, WECHAT_PRIVATE_KEY, WECHAT_API_V3_KEY, WECHAT_PUBLIC_KEY, and WECHAT_PUBLIC_KEY_ID.",
+      );
+    } else if (
+      !appId ||
+      !mchId ||
+      !serial ||
+      !priv ||
+      Buffer.byteLength(v3Key) !== 32 ||
+      !pub ||
+      !pubId
+    ) {
+      push(
+        "error",
+        "billing",
+        "WeChat Pay API V3 requires complete merchant credentials, a 32-byte WECHAT_API_V3_KEY, and WECHAT_PUBLIC_KEY + WECHAT_PUBLIC_KEY_ID.",
+        "Verify all WECHAT_* fields in apps/saas/.dev.vars and point notifications to /api/webhooks/wechat.",
+      );
+    } else {
+      push(
+        "ok",
+        "billing",
+        `WeChat Pay API V3 (${mode} mode) merchant credentials and AEAD key configured.`,
+      );
+    }
   } else {
     push(
       "error",
       "billing",
       `Unknown PAYMENT_PROVIDER="${paymentProvider}".`,
-      "Set PAYMENT_PROVIDER to stripe, creem, or none.",
+      "Set PAYMENT_PROVIDER to stripe, creem, alipay, wechat, or none.",
     );
   }
 

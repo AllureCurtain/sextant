@@ -21,6 +21,8 @@ import { registerWorkspaceRoutes } from "./routes/workspace";
  *   - `/api/auth/*`            → Better Auth handler (sign-up, sign-in, OAuth, Magic Link)
  *   - `/api/webhooks/stripe`   → Stripe webhook (raw body, signature verified)
  *   - `/api/webhooks/creem`    → Creem MoR webhook (raw body, HMAC-SHA256 verified)
+ *   - `/api/webhooks/alipay`   → Alipay OpenAPI V3 webhook (raw body, RSA2 verified)
+ *   - `/api/webhooks/wechat`   → WeChat Pay API V3 webhook (raw body, RSA + AES-256-GCM verified)
  *   - `/api/*`                 → the app's own JSON & SSE API (see api.ts routes table)
  *
  * Domain endpoints live under `src/server/routes/*` and share the deterministic

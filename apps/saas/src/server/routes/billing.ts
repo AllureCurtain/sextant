@@ -2,6 +2,7 @@ import { planLimits } from "../../config/entitlements";
 import { recordGrowth } from "../analytics/growth";
 import { checkoutRequestSchema, idempotencyKeySchema } from "../api";
 import { getStore } from "../data";
+import { isPendingCustomerPlaceholder } from "../data/reconciliation";
 import { deferDataWork } from "../data/context";
 import { sendReceiptEmail } from "../emails";
 import { consumeCredits, getOrCreateEntitlement } from "../entitlements";
@@ -21,15 +22,47 @@ import {
 } from "../payments/orders";
 import { reconcilePaymentEvent } from "../payments/reconcile";
 
-async function processProviderWebhook(c: AppContext, expectedProvider: "stripe" | "creem") {
+type SupportedWebhookProvider = "stripe" | "creem" | "alipay" | "wechat";
+
+function webhookAck(c: AppContext, provider: SupportedWebhookProvider, deduplicated = false) {
+  if (provider === "alipay") {
+    return c.text("success", 200);
+  }
+  if (provider === "wechat") {
+    return c.json({ code: "SUCCESS", message: "OK" }, 200);
+  }
+  return c.json(deduplicated ? { received: true, deduplicated: true } : { received: true });
+}
+
+function webhookNack(
+  c: AppContext,
+  provider: SupportedWebhookProvider,
+  status: 400 | 404 | 500,
+  message: string,
+) {
+  if (provider === "alipay") {
+    return c.text("failure", status);
+  }
+  if (provider === "wechat") {
+    return c.json({ code: "FAIL", message }, status);
+  }
+  return c.json({ error: message }, status);
+}
+
+async function processProviderWebhook(c: AppContext, expectedProvider: SupportedWebhookProvider) {
   const active = getEnv().PAYMENT_PROVIDER || "stripe";
   if (active !== expectedProvider) {
-    return c.json({ error: `${expectedProvider} is not the active payment provider` }, 404);
+    return webhookNack(
+      c,
+      expectedProvider,
+      404,
+      `${expectedProvider} is not the active payment provider`,
+    );
   }
   try {
     const event = await getProvider(expectedProvider).handleWebhook(c.req.raw);
     const seen = await getStore().billing.eventSeen(event.id);
-    if (seen) return c.json({ received: true, deduplicated: true });
+    if (seen) return webhookAck(c, expectedProvider, true);
     const applied = await reconcilePaymentEvent(event, c.res.headers.get("X-Request-Id")!);
     if (
       applied.grantApplied &&
@@ -46,15 +79,15 @@ async function processProviderWebhook(c: AppContext, expectedProvider: "stripe" 
           planName: applied.order.productName,
         });
     }
-    return c.json({ received: true });
+    return webhookAck(c, expectedProvider);
   } catch (error) {
     if (error instanceof WebhookVerificationError)
-      return c.json({ error: "invalid signature" }, 400);
+      return webhookNack(c, expectedProvider, 400, "invalid signature");
     console.error("Payment event processing failed; provider should retry", {
       provider: expectedProvider,
       requestId: c.res.headers.get("X-Request-Id"),
     });
-    return c.json({ error: "handler failed" }, 500);
+    return webhookNack(c, expectedProvider, 500, "handler failed");
   }
 }
 
@@ -168,9 +201,13 @@ export function registerBillingRoutes(app: ApiApp) {
     if (!session) return c.json({ error: "unauthorized" }, 401);
 
     const env = getEnv();
+    const activeProvider = env.PAYMENT_PROVIDER || "stripe";
+    if (activeProvider === "alipay" || activeProvider === "wechat") {
+      return c.json({ error: "billing portal unavailable for direct credit-pack provider" }, 400);
+    }
     const payments = getProvider();
     const row = await getOrCreateEntitlement(session.user.id);
-    if (!row.stripeCustomerId || row.stripeCustomerId.startsWith("creem_pending_"))
+    if (!row.stripeCustomerId || isPendingCustomerPlaceholder(row.stripeCustomerId))
       return c.json({ error: "no billing account" }, 400);
 
     const portal = await payments.createPortal({
@@ -215,4 +252,6 @@ export function registerBillingRoutes(app: ApiApp) {
   // any JSON parse, normalizes the event, and deduplicates by provider event id.
   app.post("/api/webhooks/stripe", (c) => processProviderWebhook(c, "stripe"));
   app.post("/api/webhooks/creem", (c) => processProviderWebhook(c, "creem"));
+  app.post("/api/webhooks/alipay", (c) => processProviderWebhook(c, "alipay"));
+  app.post("/api/webhooks/wechat", (c) => processProviderWebhook(c, "wechat"));
 }

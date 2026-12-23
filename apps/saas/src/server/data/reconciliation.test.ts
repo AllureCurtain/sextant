@@ -110,3 +110,108 @@ test("applyReconciliation promotes creem_pending customer ID on first webhook an
   );
   expect(refunds).toEqual([450]);
 });
+
+test("applyReconciliation promotes alipay_pending customer ID and reconciles refunds without customerId field", async () => {
+  let storedOrder: OrderRecord = {
+    id: "ord_ali_1",
+    userId: "user_ali_1",
+    requestKey: "req_ali_1",
+    productCode: "credit-pack",
+    productName: "100 Credit Pack",
+    planId: null,
+    interval: null,
+    amountCents: 2900,
+    currency: "cny",
+    mode: "payment",
+    credits: 100,
+    stripePriceId: "alipay_direct_credit-pack",
+    status: "pending",
+    customerId: "alipay_pending_user_ali_1",
+    checkoutSessionId: "ord_ali_1",
+    checkoutUrl: "https://openapi-sandbox.dl.alipaydev.com/gateway.do?...",
+    subscriptionId: null,
+    initialSettlementKey: null,
+    checkoutExpiresAt: null,
+    createdAt: 1000,
+    updatedAt: 1000,
+  };
+
+  const promotions: string[] = [];
+  const refunds: number[] = [];
+
+  const store = {
+    findOrder: vi.fn(async () => storedOrder),
+    findPayment: vi.fn(async () => ({
+      id: "alipay_tx:trade_1",
+      orderId: "ord_ali_1",
+      amountCents: 2900,
+      credits: 100,
+      refundedCents: 0,
+      reversedCredits: 0,
+    })),
+    hasCustomer: vi.fn(async () => true),
+    ensureCredits: vi.fn(async () => undefined),
+    promoteCustomer: vi.fn(async (_order, nextCustomerId: string) => {
+      promotions.push(nextCustomerId);
+      storedOrder = { ...storedOrder, customerId: nextCustomerId };
+    }),
+    checkout: vi.fn(async () => undefined),
+    grant: vi.fn(async () => undefined),
+    refund: vi.fn(async (_pid, _amt, _cr, refundedCents: number) => {
+      refunds.push(refundedCents);
+    }),
+    subscription: vi.fn(async () => undefined),
+    failOrder: vi.fn(async () => undefined),
+    finish: vi.fn(async () => true),
+  };
+
+  await applyReconciliation(
+    {
+      id: "notify_1",
+      type: "payment.succeeded",
+      created: 2000,
+      action: "checkout",
+      orderId: "ord_ali_1",
+      userId: "user_ali_1",
+      customerId: "buyer_open_id_88",
+      sessionId: "ord_ali_1",
+      priceId: "alipay_direct_credit-pack",
+      quantity: 1,
+      mode: "payment",
+      amountCents: 2900,
+      currency: "cny",
+      status: "paid",
+      subscriptionId: null,
+      settlement: {
+        id: "alipay_tx:trade_1",
+        paymentIntentId: "trade_1",
+        amountCents: 2900,
+        currency: "cny",
+        refundedCents: 0,
+      },
+    },
+    "req_ali_1",
+    store,
+  );
+
+  expect(promotions).toEqual(["buyer_open_id_88"]);
+
+  // WeChat Pay / Alipay refund webhooks may omit customerId; paymentIntentId ownership resolves the order.
+  await applyReconciliation(
+    {
+      id: "notify_refund_1",
+      type: "refund.succeeded",
+      created: 3000,
+      action: "refund",
+      paymentIntentId: "trade_1",
+      customerId: "",
+      amountCents: 2900,
+      currency: "cny",
+      refundedCents: 1450,
+    },
+    "req_ali_2",
+    store,
+  );
+
+  expect(refunds).toEqual([1450]);
+});

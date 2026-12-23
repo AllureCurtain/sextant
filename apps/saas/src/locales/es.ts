@@ -97,6 +97,8 @@ export const es: Messages = {
     subtitlePlans: "Elige el plan que mejor se adapte a tu trabajo.",
     stripeTestBanner: "Modo de prueba de Stripe activo — no se realizan cargos reales.",
     creemTestBanner: "Modo sandbox de Creem activo — no se realizan cargos reales.",
+    alipayTestBanner: "Modo sandbox de Alipay activo — no se realizan cargos reales.",
+    wechatTestBanner: "Modo sandbox de WeChat Pay activo — no se realizan cargos reales.",
     unavailable:
       "Los planes de pago no estan disponibles ahora. Aun puedes crear una cuenta gratuita.",
     oneTimeCredits: "Paquetes unicos de creditos",

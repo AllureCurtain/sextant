@@ -57,17 +57,43 @@ STRIPE_CREDIT_PACK_PRICE_ID=
 STRIPE_ALLOW_PROMOTION_CODES=
 STRIPE_INVOICE_CREATION=
 
-# Payment provider for the billing API (optional, defaults to "stripe"; also "creem" for Merchant-of-Record)
+# Payment provider for the billing API (optional, defaults to "stripe"; also "creem", "alipay", or "wechat")
 PAYMENT_PROVIDER=
 
-# Creem Merchant-of-Record (only when PAYMENT_PROVIDER=creem)
+# Creem Merchant-of-Record (only when PAYMENT_PROVIDER=creem; powered by paykeel/creem)
 CREEM_MODE=test
 CREEM_API_KEY=
+# Supports comma-separated secrets (current,previous) for zero-downtime key rotation.
 CREEM_WEBHOOK_SECRET=
 CREEM_PRO_PRODUCT_ID=
 CREEM_PRO_YEARLY_PRODUCT_ID=
 CREEM_CREDIT_PACK_PRODUCT_ID=
 CREEM_API_BASE_URL=
+
+# Alipay OpenAPI V3 direct CNY credit packs (only when PAYMENT_PROVIDER=alipay; powered by paykeel/alipay)
+ALIPAY_MODE=test
+ALIPAY_APP_ID=
+ALIPAY_PRIVATE_KEY=
+# Supports ||-separated RSA2 public keys (current||previous) for zero-downtime key rotation.
+ALIPAY_PUBLIC_KEY=
+ALIPAY_SELLER_ID=
+# "redirect" (default PC/WAP) or "qrcode" (face-to-face precreate)
+ALIPAY_CHECKOUT_MODE=redirect
+ALIPAY_REDIRECT_TARGET=page
+ALIPAY_API_BASE_URL=
+
+# WeChat Pay API V3 direct CNY credit packs (only when PAYMENT_PROVIDER=wechat; powered by paykeel/wechat)
+WECHAT_MODE=test
+WECHAT_APP_ID=
+WECHAT_MCH_ID=
+WECHAT_MCH_SERIAL_NO=
+WECHAT_PRIVATE_KEY=
+WECHAT_API_V3_KEY=
+WECHAT_PUBLIC_KEY=
+WECHAT_PUBLIC_KEY_ID=
+# "qrcode" (default Native code_url) or "h5" (mobile web mweb_url)
+WECHAT_CHECKOUT_MODE=qrcode
+WECHAT_API_BASE_URL=
 
 # Email
 # Provider for transactional email (optional, defaults to "resend"; also "cloudflare"

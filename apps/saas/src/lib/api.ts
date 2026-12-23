@@ -89,7 +89,7 @@ export interface AppConfig {
   googleOAuth: boolean;
   githubOAuth: boolean;
   stripe: boolean;
-  paymentProvider?: "stripe" | "creem" | null;
+  paymentProvider?: "stripe" | "creem" | "alipay" | "wechat" | null;
   paymentMode: "test" | "live" | null;
   resend: boolean;
   crisp: string | null;

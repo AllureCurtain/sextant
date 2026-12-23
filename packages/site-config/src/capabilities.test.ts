@@ -29,6 +29,9 @@ test("presets make modules explicit while retaining core account-mail infrastruc
   for (const [path, module] of [
     ["/api/checkout", "billing"],
     ["/api/webhooks/stripe", "billing"],
+    ["/api/webhooks/creem", "billing"],
+    ["/api/webhooks/alipay", "billing"],
+    ["/api/webhooks/wechat", "billing"],
     ["/api/account/avatar/image", "files"],
     ["/api/admin/newsletter/x/retry", "newsletter"],
     ["/api/ai/tasks", "ai"],

@@ -1,4 +1,6 @@
 import { capabilities } from "@sextant/site-config";
+import { ALIPAY_CAPABILITIES } from "paykeel/alipay";
+import { WECHATPAY_CAPABILITIES } from "paykeel/wechat";
 import { PRODUCTS } from "../../config/products";
 import { getEnv } from "../env";
 
@@ -11,7 +13,29 @@ const CREEM_PRODUCT_ENV_MAP: Record<string, string> = {
 export function catalogPrices(env: object): Record<string, string | null> {
   const values = env as Record<string, unknown>,
     result: Record<string, string | null> = {};
-  const isCreem = values.PAYMENT_PROVIDER === "creem";
+  const activeProvider =
+    typeof values.PAYMENT_PROVIDER === "string" && values.PAYMENT_PROVIDER
+      ? values.PAYMENT_PROVIDER
+      : "stripe";
+
+  // Direct domestic gateways price orders directly in CNY minor units (fen) and do not support subscriptions.
+  if (activeProvider === "alipay" || activeProvider === "wechat") {
+    const providerCaps = activeProvider === "alipay" ? ALIPAY_CAPABILITIES : WECHATPAY_CAPABILITIES;
+    for (const item of Object.values(PRODUCTS).filter((item) => item.active)) {
+      if (item.mode === "subscription" && !providerCaps.subscription) {
+        result[item.code] = null;
+        continue;
+      }
+      if (item.mode === "payment" && providerCaps.oneTimePayment && item.currency === "cny") {
+        result[item.code] = `${activeProvider}_direct_${item.code}`;
+      } else {
+        result[item.code] = null;
+      }
+    }
+    return result;
+  }
+
+  const isCreem = activeProvider === "creem";
   const pattern = isCreem ? /^prod_[a-zA-Z0-9_]+$/ : /^price_[a-zA-Z0-9_]+$/;
   const label = isCreem ? "Creem product" : "Stripe price";
   const used = new Set<string>();

@@ -12,6 +12,12 @@ test("price mapping validates configured names, unique IDs and unavailable produ
   ).toThrow();
   const products = await getCatalog();
   expect(products.every((p) => p.stripePriceId === null)).toBe(true);
+
+  // Direct domestic providers (Alipay / WeChat Pay) disable subscription slots and only activate CNY credit packs.
+  const alipayPrices = catalogPrices({ PAYMENT_PROVIDER: "alipay" });
+  expect(alipayPrices.pro).toBeNull();
+  expect(alipayPrices["pro-yearly"]).toBeNull();
+  expect(alipayPrices["credit-pack"]).toBeNull(); // default fixture uses USD/EUR, not CNY
 });
 
 vi.mock("../../config/commerce", async () => ({

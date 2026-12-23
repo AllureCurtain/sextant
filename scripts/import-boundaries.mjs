@@ -332,7 +332,9 @@ export function checkBoundaries(root) {
         const specifier = item.specifier;
         const orm = /^(?:drizzle-orm|pg)(?:\/|$)/.test(specifier);
         const privateService =
-          (/^(?:stripe|resend|better-auth|drizzle-kit)(?:\/|$)/.test(specifier) ||
+          (/^(?:stripe|paykeel|@paykeel\/|resend|better-auth|drizzle-kit)(?:\/|$)/.test(
+            specifier,
+          ) ||
             /^@tanstack\/react-start\/server(?:$|[-/])/.test(specifier)) &&
           !(
             from === "browser" &&

@@ -27,7 +27,9 @@ export const Route = createFileRoute("/pricing")({
   component: Pricing,
 });
 
-function buildPricingFaq(paymentProvider: "stripe" | "creem" | null | undefined) {
+function buildPricingFaq(
+  paymentProvider: "stripe" | "creem" | "alipay" | "wechat" | null | undefined,
+) {
   return [
     {
       q: "Is this a subscription?",
@@ -46,7 +48,11 @@ function buildPricingFaq(paymentProvider: "stripe" | "creem" | null | undefined)
       a:
         paymentProvider === "creem"
           ? "Creem acts as Merchant of Record, handling major cards, local payment methods, and global VAT/sales tax compliance automatically. In sandbox mode, no real charges are made."
-          : "Whatever Stripe Checkout supports for your account: cards, Apple Pay, Google Pay, local payment methods, and optional promotion codes or tax invoices. In test mode, use Stripe's 4242 test card — no real money moves.",
+          : paymentProvider === "alipay"
+            ? "Alipay OpenAPI V3 processes direct CNY one-time credit-pack purchases via PC/WAP redirect or QR code, settled asynchronously against the credit ledger."
+            : paymentProvider === "wechat"
+              ? "WeChat Pay API V3 processes direct CNY one-time credit-pack purchases via Native QR code or H5 mobile checkout, settled asynchronously against the credit ledger."
+              : "Whatever Stripe Checkout supports for your account: cards, Apple Pay, Google Pay, local payment methods, and optional promotion codes or tax invoices. In test mode, use Stripe's 4242 test card — no real money moves.",
     },
     ...(isTemplateSite
       ? [
@@ -149,7 +155,11 @@ function Pricing() {
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-coral-500" />
                 {config.paymentProvider === "creem"
                   ? t("pricing.creemTestBanner")
-                  : t("pricing.stripeTestBanner")}
+                  : config.paymentProvider === "alipay"
+                    ? t("pricing.alipayTestBanner")
+                    : config.paymentProvider === "wechat"
+                      ? t("pricing.wechatTestBanner")
+                      : t("pricing.stripeTestBanner")}
               </p>
             )}
             {isTemplateSite && (
