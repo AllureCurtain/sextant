@@ -11,7 +11,15 @@ import { fileStore } from "./files";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import * as s from "../../../db/postgres-schema";
 import { getDb } from "./client";
-import { consumeCredits, getOrCreateEntitlement, grantCredits } from "./credits";
+import {
+  consumeCredits,
+  expireCredits,
+  getOrCreateEntitlement,
+  grantCredits,
+  listCreditAllocations,
+  listCreditLots,
+} from "./credits";
+import { redemptionStore } from "./redemptions";
 import { reconcilePaymentEvent } from "./billing";
 import type { AppStore } from "../contracts";
 
@@ -105,8 +113,12 @@ export function createPostgresStore(): AppStore {
           .where(eq(s.creditLedger.userId, userId))
           .orderBy(desc(s.creditLedger.createdAt))
           .limit(100),
+      lots: listCreditLots,
+      allocations: listCreditAllocations,
+      expire: expireCredits,
       accounts: () => db.select().from(s.entitlement),
     },
+    redemptions: redemptionStore(),
     keys: {
       async create(input) {
         return db.transaction(async (tx) => {

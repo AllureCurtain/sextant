@@ -126,10 +126,63 @@ export interface LedgerRecord {
   kind: string;
   sourceKey: string;
   orderId: string | null;
+  paymentId?: string | null;
+  expiresAt?: number | null;
   action: string | null;
   balanceAfter: number;
   debtAfter: number;
   createdAt: number;
+}
+export interface CreditGrantRecord {
+  id: string;
+  userId: string | null;
+  sourceLedgerId: string | null;
+  sourceKind: string;
+  orderId: string | null;
+  paymentId: string | null;
+  initialAmount: number;
+  remainingAmount: number;
+  expiredAmount: number;
+  expiresAt: number | null;
+  createdAt: number;
+}
+export interface CreditAllocationRecord {
+  id: string;
+  ledgerId: string;
+  grantId: string;
+  userId: string | null;
+  amount: number;
+  createdAt: number;
+}
+export interface RedemptionCodeRecord {
+  id: string;
+  name: string;
+  credits: number;
+  maxTotalClaims: number;
+  maxPerUser: number;
+  claimedCount: number;
+  lotTtlDays: number | null;
+  expiresAt: number | null;
+  revokedAt: number | null;
+  createdBy: string | null;
+  createdAt: number;
+}
+export interface CreditRedemptionRecord {
+  id: string;
+  codeId: string;
+  codeName: string;
+  userId: string | null;
+  requestKey: string;
+  ledgerId: string;
+  grantId: string;
+  credits: number;
+  lotExpiresAt: number | null;
+  createdAt: number;
+}
+export interface CreditGrantOptions {
+  expiresAt?: number | null;
+  orderId?: string | null;
+  paymentId?: string | null;
 }
 export interface DebitResult {
   ok: boolean;
@@ -229,9 +282,43 @@ export interface AppStore {
       action: string,
       requestKey: string,
     ): Promise<DebitResult>;
-    grant(userId: string, amount: number, sourceKey: string, kind: string): Promise<void>;
+    grant(
+      userId: string,
+      amount: number,
+      sourceKey: string,
+      kind: string,
+      options?: CreditGrantOptions,
+    ): Promise<void>;
     list(userId: string): Promise<LedgerRecord[]>;
+    lots(userId: string, now?: number): Promise<CreditGrantRecord[]>;
+    allocations(userId: string): Promise<CreditAllocationRecord[]>;
+    expire(userId: string, now?: number): Promise<number>;
     accounts(): Promise<EntitlementRecord[]>;
+  };
+  redemptions: {
+    createCode(input: {
+      id: string;
+      name: string;
+      codeHash: string;
+      credits: number;
+      maxTotalClaims: number;
+      maxPerUser: number;
+      lotTtlDays: number | null;
+      expiresAt: number | null;
+      createdBy: string;
+    }): Promise<RedemptionCodeRecord>;
+    listCodes(offset: number): Promise<{ codes: RedemptionCodeRecord[]; next: string | null }>;
+    revokeCode(id: string): Promise<boolean>;
+    redeem(input: {
+      userId: string;
+      codeHash: string;
+      requestKey: string;
+      now: number;
+    }): Promise<
+      | { ok: true; replayed: boolean; receipt: CreditRedemptionRecord; credits: number }
+      | { ok: false; reason: "invalid" }
+    >;
+    listUserRedemptions(userId: string): Promise<CreditRedemptionRecord[]>;
   };
   keys: {
     // Undefined means the current plan has no remaining active-key slots.

@@ -13,8 +13,16 @@ import { fileStore } from "./files";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import * as s from "../../../db/schema";
 import { getDb } from "./client";
-import { consumeCredits, getOrCreateEntitlement, grantCredits } from "./credits";
+import {
+  consumeCredits,
+  expireCredits,
+  getOrCreateEntitlement,
+  grantCredits,
+  listCreditAllocations,
+  listCreditLots,
+} from "./credits";
 import { reconcilePaymentEvent } from "./billing";
+import { redemptionStore } from "./redemptions";
 import type { AppStore } from "../contracts";
 
 export function createD1Store(): AppStore {
@@ -111,8 +119,12 @@ export function createD1Store(): AppStore {
           .where(eq(s.creditLedger.userId, userId))
           .orderBy(desc(s.creditLedger.createdAt))
           .limit(100),
+      lots: listCreditLots,
+      allocations: listCreditAllocations,
+      expire: expireCredits,
       accounts: () => db.select().from(s.entitlement),
     },
+    redemptions: redemptionStore(),
     keys: {
       async create(input) {
         const result = await db.run(sql`INSERT INTO api_key (id,user_id,name,key_hash,prefix)

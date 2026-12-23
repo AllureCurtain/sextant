@@ -25,9 +25,15 @@ const suiteIndex = process.argv.indexOf("--suite");
 const suite = suiteIndex >= 0 ? process.argv[suiteIndex + 1] : undefined;
 if (
   suiteIndex >= 0 &&
-  !["catalog", "payments", "entitlements", "capabilities", "growth", "investigations"].includes(
-    suite ?? "",
-  )
+  ![
+    "catalog",
+    "payments",
+    "entitlements",
+    "capabilities",
+    "growth",
+    "investigations",
+    "credit-lots",
+  ].includes(suite ?? "")
 )
   throw new Error("Unknown focused suite");
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";

@@ -34,6 +34,8 @@ test("presets make modules explicit while retaining core account-mail infrastruc
     ["/api/webhooks/wechat", "billing"],
     ["/api/account/avatar/image", "files"],
     ["/api/admin/newsletter/x/retry", "newsletter"],
+    ["/api/admin/redemption-codes", "credits"],
+    ["/api/admin/redemption-codes/revoke", "credits"],
     ["/api/ai/tasks", "ai"],
   ])
     expect(apiCapability(path)).toBe(module);

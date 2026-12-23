@@ -39,6 +39,27 @@ The CLI uses `GET /api/admin/reports` and `GET /api/admin/reports/:name?q=ID&cur
 
 For a Streamable HTTP MCP client, configure `https://your-app.example/api/admin/mcp` and set the `Authorization` header to `Bearer <admin key>` using the client's secret storage. Native clients may omit Origin. Browser requests must supply the exact app origin. A client that requires OAuth discovery needs separate integration. The stateless endpoint accepts JSON-RPC POSTs. Run `tools/list` and call `admin_orders` with `{"q":"ORDER_ID"}`. The result includes `structuredContent.rows` and `structuredContent.next`. Tools reflect the current key scopes. The transport returns JSON by default and SSE for an explicit `Accept: text/event-stream`.
 
+## Redemption codes
+
+When the `credits` capability is enabled, full administrators can manage
+bounded credit redemption codes from a human browser session only:
+
+- `GET /api/admin/redemption-codes` lists code metadata (name, credit grant,
+  claim caps, claimed count, lot TTL, expiry, revocation status, creator, and
+  timestamps) using `?cursor=<offset>` pagination.
+- `POST /api/admin/redemption-codes` mints a new high-entropy code
+  (`SXT-XXXX-XXXX-XXXX`), stores only its normalized SHA-256 digest, records an
+  `admin_audit_log` entry (`operation: "redemption_code.create"`), and returns
+  the raw code once in the `201` response.
+- `POST /api/admin/redemption-codes/revoke` revokes an active code by UUID and
+  records an `admin_audit_log` entry (`operation: "redemption_code.revoke"`).
+
+All three endpoints reject `Authorization` headers (agent keys and MCP tokens
+cannot access them) and require a full `admin` human session; mutating endpoints
+also enforce `Origin === PUBLIC_SITE_URL` CSRF validation. Raw redemption codes
+and their SHA-256 hashes are strictly excluded from list responses, user
+receipts, operator reports, MCP tools, audit logs, and server logs.
+
 ## Verification
 
 Run `pnpm test:integration --suite investigations` and `pnpm test:postgres --suite investigations` against the disposable databases. Run `pnpm test:e2e --suite investigations` for the browser flows. Hosted acceptance requires a separately configured staging Worker, a temporary key and a client that can supply the header. Compare the same order in the console and client, then revoke the key and confirm the next discovery fails.

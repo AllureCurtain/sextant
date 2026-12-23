@@ -28,13 +28,14 @@ export async function reconcilePaymentEvent(
   function refund(paymentId: string, amountCents: number, credits: number, refundedCents: number) {
     const reversed = refundCredits(credits, refundedCents, amountCents);
     exec(
-      `INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,order_id,created_at)
-      SELECT ?,o.user_id,-(?-p.reversed_credits),'refund',?,p.order_id,?
+      `INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,order_id,payment_id,created_at)
+      SELECT ?,o.user_id,-(?-p.reversed_credits),'refund',?,p.order_id,?,?
       FROM settled_payment p JOIN billing_order o ON o.id=p.order_id
       WHERE p.id=? AND o.user_id IS NOT NULL AND ?>p.refunded_cents`,
       crypto.randomUUID(),
       reversed,
       `refund:${paymentId}:${refundedCents}`,
+      paymentId,
       now,
       paymentId,
       refundedCents,
@@ -79,14 +80,15 @@ export async function reconcilePaymentEvent(
         now,
       );
     exec(
-      `INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,order_id,created_at)
-      SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM credit_ledger WHERE source_key=?)`,
+      `INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,order_id,payment_id,created_at)
+      SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM credit_ledger WHERE source_key=?)`,
       crypto.randomUUID(),
       row.userId,
       row.credits,
       kind,
       `grant:${payment.id}`,
       row.id,
+      payment.id,
       now,
       `grant:${payment.id}`,
     );
