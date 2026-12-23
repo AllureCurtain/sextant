@@ -238,3 +238,4 @@ manual checks and the initial failed deployment are retained separately.
 | 133 | Synchronize the cloud Round 8 audit baseline through focused PRs (#267-#274) | done |
 | 134 | Align documentation, TODO index, and README preview screenshots with Round 8 updates (#276) | done |
 | 135 | Release v0.2.0 and bump create-sextant to 0.2.0 pinned to v0.2.0 (#278) | done |
+| 136 | Reconcile verified Stripe discounts and actual receipts (#281) | done |

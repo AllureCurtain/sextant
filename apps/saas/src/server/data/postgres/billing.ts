@@ -115,7 +115,7 @@ export async function reconcilePaymentEvent(
         await tx.execute(
           sql`UPDATE settled_payment SET refunded_cents=greatest(refunded_cents,${refunded}::bigint),reversed_credits=greatest(reversed_credits,${reversed}::bigint) WHERE id=${id}`,
         );
-        await tx.execute(sql`UPDATE billing_order SET status=CASE WHEN (SELECT refunded_cents FROM settled_payment WHERE id=${id})=amount_cents THEN 'refunded' ELSE 'partially_refunded' END,updated_at=${now}
+        await tx.execute(sql`UPDATE billing_order SET status=CASE WHEN (SELECT refunded_cents=amount_cents FROM settled_payment WHERE id=${id}) THEN 'refunded' ELSE 'partially_refunded' END,updated_at=${now}
           WHERE initial_settlement_key=${id} AND (SELECT refunded_cents FROM settled_payment WHERE id=${id})>0`);
       },
       async subscription(row, snapshot) {

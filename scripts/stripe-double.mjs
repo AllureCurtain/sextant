@@ -86,14 +86,15 @@ export async function startStripeDouble(webhookUrl, directory) {
       status: "succeeded",
       livemode: false,
       currency: price.currency,
-      amount_received: price.unit_amount,
+      amount_received: session.amount_total,
+      customer: session.customer,
       metadata: session.metadata,
     };
     const charge = {
       id: identifier("ch"),
       object: "charge",
       livemode: false,
-      amount: price.unit_amount,
+      amount: session.amount_total,
       amount_refunded: 0,
       currency: price.currency,
       payment_intent: intent.id,
@@ -109,8 +110,32 @@ export async function startStripeDouble(webhookUrl, directory) {
         status: "paid",
         livemode: false,
         currency: price.currency,
-        amount_paid: price.unit_amount,
-        amount_due: price.unit_amount,
+        amount_paid: session.amount_total,
+        amount_due: session.amount_total,
+        total: session.amount_total,
+        subtotal: price.unit_amount,
+        amount_shipping: 0,
+        starting_balance: 0,
+        ending_balance: 0,
+        total_taxes: [],
+        lines: {
+          has_more: false,
+          data: [
+            {
+              subtotal: price.unit_amount,
+              quantity: session.quantity,
+              currency: price.currency,
+              pricing: { price_details: { price: price.id } },
+              parent: {
+                subscription_item_details: { subscription: session.subscription, proration: false },
+              },
+            },
+          ],
+        },
+        total_discount_amounts: session.discounts.map((discount) => ({
+          discount,
+          amount: session.total_details.amount_discount,
+        })),
         amount_remaining: 0,
         billing_reason: "subscription_cycle",
         customer: session.customer,
@@ -208,7 +233,11 @@ export async function startStripeDouble(webhookUrl, directory) {
           expires_at: Number(data.expires_at) || Math.floor(Date.now() / 1000) + 86400,
         };
         item.url = `http://localhost:3400/checkout/${item.id}`;
-        item.amount_total = prices[item.priceId].unit_amount;
+        item.amount_subtotal = prices[item.priceId].unit_amount;
+        item.amount_total = item.amount_subtotal;
+        item.allow_promotion_codes = data.allow_promotion_codes === "true";
+        item.discounts = [];
+        item.total_details = { amount_shipping: 0, amount_discount: 0, amount_tax: 0 };
         sessions.set(item.id, item);
         snapshot();
         return answer(item);

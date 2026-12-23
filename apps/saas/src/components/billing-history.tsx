@@ -85,7 +85,7 @@ export function BillingHistory({
                 </p>
                 {order.data && (
                   <p className="text-ink-2 tabular-nums">
-                    {order.data.order.productName} · {money(order.data.order)}
+                    {order.data.order.productName} · List price {money(order.data.order)}
                     {capabilities.credits
                       ? ` · ${order.data.order.credits.toLocaleString("en-US")} credits`
                       : ""}
@@ -137,7 +137,7 @@ export function BillingHistory({
                   <thead>
                     <tr className="border-y border-border bg-panel-2/65 text-xs font-semibold tracking-wide text-ink-3 uppercase">
                       <th className="px-6 py-2.5">Product</th>
-                      <th className="px-4 py-2.5">Amount</th>
+                      <th className="px-4 py-2.5">List price</th>
                       <th className="px-6 py-2.5">Status</th>
                     </tr>
                   </thead>

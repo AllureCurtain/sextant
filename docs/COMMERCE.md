@@ -24,6 +24,16 @@ retained as a compatibility alias.
 
 ## Stripe checkout flags and Creem Merchant of Record
 
+A verified promotion on a single Stripe price grants the full advertised credits
+when the customer pays a positive amount. Order history shows the list price.
+Each receipt and alert uses the amount actually paid. For a USD 9.00 pack of
+100 credits discounted to USD 7.20, a cumulative USD 3.60 refund reverses 50
+credits and a full USD 7.20 refund reverses all 100. Initial and recurring
+invoices settle separately. Use promotion codes that leave a payable balance.
+Free checkouts, added tax or shipping, prorations, account balance adjustments
+and split payments are outside this settlement policy. Review unexpected totals
+before retrying the provider event.
+
 - **Stripe Checkout options:** Set `STRIPE_ALLOW_PROMOTION_CODES=true` to allow
   Stripe promotion codes in Checkout, and `STRIPE_INVOICE_CREATION=true` to enable
   PDF invoice creation on one-time credit-pack checkouts. Run `pnpm stripe:catalog`
