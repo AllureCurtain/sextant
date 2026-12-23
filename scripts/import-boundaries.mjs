@@ -32,6 +32,7 @@ function domain(path) {
   const [, kind, name, local] = match;
   if (kind === "packages") {
     if (["deploy", "deploy-cli"].includes(name)) return "tooling";
+    if (name === "admin-cli") return "admin-cli";
     return publicPackages.has(name)
       ? "public-package"
       : ["email", "content-trigger", "monitor", "guides-search"].includes(name)
@@ -47,6 +48,7 @@ function domain(path) {
   return "browser";
 }
 const allowed = {
+  "admin-cli": ["admin-cli"],
   monitor: ["monitor", "monitor-shared"],
   "guides-search": ["guides-search"],
   "monitor-shared": ["monitor-shared"],

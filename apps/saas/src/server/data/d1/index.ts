@@ -1,9 +1,11 @@
+import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 import { planLimitSql } from "../plan-limits";
 import { requireD1 } from "./binding";
 import { paymentAlertStore } from "./payment-alerts";
 
 import { AVATAR_PREFIX } from "../../avatar";
 import { newsletterStore } from "./newsletter";
+import { investigationStore } from "../investigations";
 import { adminStore } from "./admin";
 import { taskStore } from "./tasks";
 import { accountDeletionStore } from "./account-deletion";
@@ -54,6 +56,24 @@ export function createD1Store(): AppStore {
       },
     },
     admin: adminStore(),
+    investigations: investigationStore({
+      postgres: false,
+      rows: (statement) => db.all(statement),
+      async write(statement, audit) {
+        if (!audit) {
+          await db.run(statement);
+          return;
+        }
+        const dialect = new SQLiteAsyncDialect();
+        const binding = requireD1();
+        await binding.batch(
+          [statement, audit].map((query) => {
+            const { sql, params } = dialect.sqlToQuery(query);
+            return binding.prepare(sql).bind(...params);
+          }),
+        );
+      },
+    }),
     paymentAlerts: paymentAlertStore(),
     tasks: taskStore(),
     async health() {

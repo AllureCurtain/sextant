@@ -1,3 +1,4 @@
+import { adminProfile } from "../lib/admin-contract";
 import { capabilities } from "@sextant/site-config";
 import type { Context, Hono } from "hono";
 import { getAnalytics } from "./analytics";
@@ -38,7 +39,7 @@ export async function requireUser(request: Request) {
 export function isAdmin(session: Awaited<ReturnType<typeof requireUser>>): boolean {
   if (!session) return false;
   const role = (session.user as { role?: string | null }).role ?? "";
-  return role.split(",").includes("admin");
+  return adminProfile(role) === "admin";
 }
 
 /**
@@ -96,10 +97,10 @@ export async function hashApiKey(raw: string): Promise<string> {
     .join("");
 }
 
-export function generateApiKey(): string {
+export function generateApiKey(prefix: "sk_live_" | "sk_admin_" = API_KEY_PREFIX): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
-  return API_KEY_PREFIX + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return prefix + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /**

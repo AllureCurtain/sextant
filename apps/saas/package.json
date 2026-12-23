@@ -26,7 +26,9 @@
   },
   "dependencies": {
     "@fontsource/space-grotesk": "^5.3.0",
+    "@hono/mcp": "0.4.1",
     "@hookform/resolvers": "^5.2.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@radix-ui/react-dropdown-menu": "2.2.1",
     "@sextant/analytics": "workspace:*",
     "@sextant/email": "workspace:*",

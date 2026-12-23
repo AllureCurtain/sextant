@@ -240,3 +240,4 @@ manual checks and the initial failed deployment are retained separately.
 | 135 | Release v0.2.0 and bump create-sextant to 0.2.0 pinned to v0.2.0 (#278) | done |
 | 136 | Reconcile verified Stripe discounts and actual receipts (#281) | done |
 | 137 | Integrate Paykeel WebCrypto SDK for Creem MoR, Alipay V3, and WeChat Pay V3 credit packs (#280) | done |
+| 138 | Shared admin investigations, scoped keys, CLI and MCP (#282) | done |

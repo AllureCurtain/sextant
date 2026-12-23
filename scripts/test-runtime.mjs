@@ -25,7 +25,9 @@ const suiteIndex = process.argv.indexOf("--suite");
 const suite = suiteIndex >= 0 ? process.argv[suiteIndex + 1] : undefined;
 if (
   suiteIndex >= 0 &&
-  !["catalog", "payments", "entitlements", "capabilities", "growth"].includes(suite ?? "")
+  !["catalog", "payments", "entitlements", "capabilities", "growth", "investigations"].includes(
+    suite ?? "",
+  )
 )
   throw new Error("Unknown focused suite");
 const databaseProvider = process.argv.includes("--postgres") ? "postgres" : "d1";
@@ -342,6 +344,7 @@ try {
             "exec",
             "playwright",
             "test",
+            ...(suite === "investigations" ? ["tests/e2e/admin.spec.ts", "--workers", "1"] : []),
             ...(process.argv.includes("--signup-navigation")
               ? ["tests/e2e/signup-navigation.spec.ts", "--workers", "1"]
               : []),

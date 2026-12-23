@@ -1,3 +1,4 @@
+import { adminRoles } from "../lib/admin-contract";
 import { chatConfigSchema } from "../lib/chat-config";
 export {
   fileFolderSchema,
@@ -61,6 +62,7 @@ export const publicUserSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
+  role: z.string().nullable().optional(),
   image: z.string().nullable().optional(),
 });
 export type PublicUser = z.infer<typeof publicUserSchema>;
@@ -218,7 +220,7 @@ export type AdminUsersPage = z.infer<typeof adminUsersPageSchema>;
 export const adminUserActionSchema = z.discriminatedUnion("action", [
   z.strictObject({
     action: z.literal("set-role"),
-    role: z.enum(["user", "admin"]),
+    role: z.enum(adminRoles),
     confirmation: z.literal("CONFIRM"),
   }),
   z.strictObject({
@@ -517,6 +519,12 @@ export const API_ROUTES = {
   avatar: { method: "GET", path: "/api/account/avatar" },
   updateAvatar: { method: "POST", path: "/api/account/avatar" },
   avatarImage: { method: "GET", path: "/api/account/avatar/image?fileId=<uuid>" },
+  adminReports: { method: "GET", path: "/api/admin/reports" },
+  adminReport: { method: "GET", path: "/api/admin/reports/:name" },
+  adminKeys: { method: "GET", path: "/api/admin/keys" },
+  adminKeyCreate: { method: "POST", path: "/api/admin/keys" },
+  adminKeyRevoke: { method: "POST", path: "/api/admin/keys/revoke" },
+  adminMcp: { method: "POST", path: "/api/admin/mcp" },
   adminUsers: { method: "GET", path: "/api/admin/users" },
   adminUser: { method: "GET", path: "/api/admin/users/:id" },
   adminUserAction: { method: "POST", path: "/api/admin/users/:id/actions" },

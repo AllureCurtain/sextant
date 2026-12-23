@@ -3,6 +3,7 @@ import { paymentAlertStore } from "./payment-alerts";
 
 import { AVATAR_PREFIX } from "../../avatar";
 import { newsletterStore } from "./newsletter";
+import { investigationStore } from "../investigations";
 import { adminStore } from "./admin";
 import { taskStore } from "./tasks";
 import { accountDeletionStore } from "./account-deletion";
@@ -53,6 +54,20 @@ export function createPostgresStore(): AppStore {
       },
     },
     admin: adminStore(),
+    investigations: investigationStore({
+      postgres: true,
+      rows: async (statement) => (await db.execute(statement)).rows,
+      async write(statement, audit) {
+        if (!audit) {
+          await db.execute(statement);
+          return;
+        }
+        await db.transaction(async (tx) => {
+          await tx.execute(statement);
+          await tx.execute(audit);
+        });
+      },
+    }),
     paymentAlerts: paymentAlertStore(),
     tasks: taskStore(),
     async health() {

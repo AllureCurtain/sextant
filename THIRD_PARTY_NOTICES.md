@@ -38,6 +38,8 @@ BlueOak or other nonlisted licenses are separately listed in the inventory.
 | drizzle-kit                   | ^0.31.11 | MIT        | Database migration generation                          |
 | pg                            | 8.23.1   | MIT        | PostgreSQL connections                                 |
 | @types/pg                     | 8.23.1   | MIT        | PostgreSQL driver types                                |
+| @hono/mcp                     | 0.4.1    | MIT        | Stateless Streamable HTTP transport                    |
+| @modelcontextprotocol/sdk     | 1.32.3   | MIT        | MCP tool discovery and invocation                      |
 | stripe                        | ^23.1.0  | MIT        | Payments (Stripe Checkout & subscriptions)             |
 | paykeel                       | 0.1.0    | MIT        | Edge-native unified payments (Creem, Alipay, WeChat)   |
 | resend                        | ^6.38.0  | MIT        | Transactional email                                    |

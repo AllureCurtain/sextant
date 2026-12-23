@@ -65,6 +65,9 @@ export function adminStore(): AppStore["admin"] {
         WHERE actor.id=? AND auth.id=? AND auth.expires_at>?
           AND actor.deletion_started_at IS NULL
           AND (','||coalesce(actor.role,'')||',') LIKE '%,admin,%'
+          AND (','||actor.role||',') NOT LIKE '%,support,%'
+          AND (','||actor.role||',') NOT LIKE '%,billing_ops,%'
+          AND (','||actor.role||',') NOT LIKE '%,readonly_admin,%'
           AND (coalesce(actor.banned,0)=0 OR actor.ban_expires<=?)
       )`;
       const args = [targetId, actorId, actorId, sessionId, now, now];
@@ -89,6 +92,15 @@ export function adminStore(): AppStore["admin"] {
         binding
           .prepare(`UPDATE "user" SET ${update} WHERE ${guard} RETURNING id`)
           .bind(...values, ...args),
+        ...((action.action === "set-role" && action.role !== "admin") || action.action === "ban"
+          ? [
+              binding
+                .prepare(
+                  "UPDATE admin_api_key SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL AND changes()=1",
+                )
+                .bind(now, targetId),
+            ]
+          : []),
       ]);
       return results[1].results.length === 1;
     },

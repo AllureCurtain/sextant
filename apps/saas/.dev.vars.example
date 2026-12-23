@@ -2,6 +2,10 @@
 # Empty optional provider selectors use their documented defaults, just like
 # omitted selectors. Credentials and bindings are still required by the provider.
 
+# CLI shell only. Supply the read key through the operator environment.
+# SEXTANT_ADMIN_URL=http://localhost:3000
+# SEXTANT_ADMIN_KEY=
+
 # Database (one backend per deployment; D1 remains the default)
 DATABASE_PROVIDER=d1
 # PostgreSQL local development only, e.g. postgresql://user:password@127.0.0.1:5432/app

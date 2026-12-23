@@ -403,7 +403,7 @@ export const generationTask = pgTable(
     uniqueIndex("generation_task_user_request").on(t.userId, t.requestKey),
     index("generation_task_pending").on(t.status, t.createdAt),
   ],
-);
+).enableRLS();
 
 /** One durable operator alert per newly settled payment; webhook secrets stay in env. */
 export const paymentAlert = pgTable(
@@ -461,3 +461,35 @@ export const analyticsEvent = pgTable("analytics_event", {
     .references(() => user.id, { onDelete: "cascade" }),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
 }).enableRLS();
+
+export const adminApiKey = pgTable(
+  "admin_api_key",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    keyHash: text("key_hash").notNull().unique(),
+    scopes: text("scopes").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    revokedAt: bigint("revoked_at", { mode: "number" }),
+  },
+  (t) => [index("admin_key_owner_idx").on(t.userId, t.createdAt)],
+).enableRLS();
+
+export const adminAuditLog = pgTable(
+  "admin_audit_log",
+  {
+    id: text("id").primaryKey(),
+    actorId: text("actor_id").notNull(),
+    keyId: text("key_id"),
+    channel: text("channel").notNull(),
+    operation: text("operation").notNull(),
+    outcome: text("outcome").notNull(),
+    requestId: text("request_id").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("admin_audit_time_idx").on(t.createdAt, t.id)],
+).enableRLS();

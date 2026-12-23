@@ -1,3 +1,4 @@
+import type { InvestigationStore } from "./investigations";
 import type { FilePosition } from "../../lib/file-contract";
 import type { AdminUserRow, AdminUsersQuery, AdminUsersPage, AdminUserAction } from "../api";
 import type { NormalizedPaymentEvent } from "../payments/types";
@@ -197,6 +198,7 @@ export interface AppStore {
     setPreference(userId: string, granted: boolean, campaign: string | null): Promise<void>;
     activate(userId: string, now: number): Promise<boolean>;
   };
+  investigations: InvestigationStore;
   admin: {
     list(query: AdminUsersQuery): Promise<AdminUsersPage>;
     detail(id: string): Promise<AdminUserRow | undefined>;
