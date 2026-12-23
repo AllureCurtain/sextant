@@ -446,3 +446,35 @@ export const analyticsEvent = sqliteTable("analytics_event", {
     .references(() => user.id, { onDelete: "cascade" }),
   createdAt: integer("created_at").notNull(),
 });
+
+export const adminApiKey = sqliteTable(
+  "admin_api_key",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    keyHash: text("key_hash").notNull().unique(),
+    scopes: text("scopes").notNull(),
+    createdAt: integer("created_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+    revokedAt: integer("revoked_at"),
+  },
+  (t) => [index("admin_key_owner_idx").on(t.userId, t.createdAt)],
+);
+
+export const adminAuditLog = sqliteTable(
+  "admin_audit_log",
+  {
+    id: text("id").primaryKey(),
+    actorId: text("actor_id").notNull(),
+    keyId: text("key_id"),
+    channel: text("channel").notNull(),
+    operation: text("operation").notNull(),
+    outcome: text("outcome").notNull(),
+    requestId: text("request_id").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("admin_audit_time_idx").on(t.createdAt, t.id)],
+);

@@ -1698,3 +1698,7 @@ PostgreSQL guide. Both served Markdown with links to the published articles.
 The empty query returned 400, POST returned 405 and the sibling SaaS host
 returned 404 for the search path. The pilot indexed nine items with 28 vectors
 and zero indexing errors.
+
+## Administrator investigation tools
+
+See [Admin investigations](ADMIN.md) for profile assignment, report definitions and MCP setup. Run `pnpm admin list` or `pnpm admin orders --id ORDER_ID` with the CLI-only `SEXTANT_ADMIN_URL` and `SEXTANT_ADMIN_KEY` environment variables. Use `pnpm test:integration --suite investigations`, `pnpm test:postgres --suite investigations` and `pnpm test:e2e --suite investigations` to verify both stores and browser access. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome.

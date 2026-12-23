@@ -56,7 +56,8 @@ registrars under `apps/saas/src/server/routes/`:
 - `routes/auth-account.ts` — `/api/auth/*`, `/api/session`, `/api/account/delete`, `/api/account/avatar*`, `/api/analytics/*`, and `/api/notifications*`
 - `routes/billing.ts` — `/api/entitlement`, `/api/products`, `/api/orders*`, `/api/credits/*`, `/api/checkout`, `/api/billing-portal`, and `/api/webhooks/stripe`
 - `routes/workspace.ts` — `/api/keys*`, `/api/usage`, `/api/files*`, `/api/ai/tasks*`, and legacy 410 `/api/ai/*` guards
-- `routes/public-admin.ts` — `/api/waitlist`, `/api/newsletter/*`, and `/api/admin/*`
+- `routes/public-admin.ts` — `/api/waitlist`, `/api/newsletter/*`, account administration and human recovery actions
+- `routes/investigations.ts` — `/api/admin/reports*`, `/api/admin/keys*` and `/api/admin/mcp`
 
 Shared session, admin-role, API-key verification, rate-limit reply and fire-and-forget
 notification/analytics helpers live in [`server/http-context.ts`](../apps/saas/src/server/http-context.ts).
@@ -138,6 +139,7 @@ so a public barrel cannot conceal a private import in another shared module.
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Content source                           | Its own source and public shared packages                                                              |
 | Public `site-config`, `seo`, `analytics` | Public shared packages only                                                                            |
+| `admin-cli`                              | Its own source only. The CLI discovers reports through the authenticated Worker API.                   |
 | `email`                                  | Its own source and public shared packages                                                              |
 | `content-trigger`                        | Its own source and public shared packages                                                              |
 | SaaS browser/shared source               | Its own public source, public packages, `server/api.ts` and the three reviewed server-function bridges |

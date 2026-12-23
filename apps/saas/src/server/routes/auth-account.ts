@@ -17,7 +17,8 @@ import { getStore } from "../data";
 import { getEnv, getRevision } from "../env";
 import { ownedImage } from "../generation-image-input";
 import type { ApiApp } from "../http-context";
-import { isAdmin, limitOrReply, requireUser } from "../http-context";
+import { adminProfile } from "../../lib/admin-contract";
+import { limitOrReply, requireUser } from "../http-context";
 
 export function registerAuthAccountRoutes(app: ApiApp) {
   // Better Auth owns every method under /api/auth/*. We mount it with `on` so
@@ -144,7 +145,7 @@ export function registerAuthAccountRoutes(app: ApiApp) {
   app.get("/api/session", async (c) => {
     const session = await requireUser(c.req.raw);
     if (!session) return c.json({ error: "unauthorized" }, 401);
-    return c.json({ user: session.user, isAdmin: isAdmin(session) });
+    return c.json({ user: session.user, isAdmin: adminProfile(session.user.role) !== null });
   });
 
   // Private profile images never expose a public R2 URL or fetch a remote image.

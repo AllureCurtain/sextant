@@ -1099,3 +1099,14 @@ Use the original checkout's promotion permission and the invoice's expanded
 discounts so later configuration changes cannot break renewals or delivery
 retries. Calculate refunds from the individual settlement and preserve the
 original credit grant. Other providers retain the exact amount requirement.
+
+## 2026-12-23 — Shared operator reports and read-only machine access (#282)
+
+Use one capability-filtered report registry and per-report field schemas for the
+browser, CLI and stateless MCP endpoint. Both data adapters bind the same SQL
+projections. Retain the admin token and add restrictive profile tokens for human
+readers. Account changes, recovery and key administration require the full role.
+Agent keys have a separate digest, expiry and revocation record. The orders
+projection includes credit detail only with ledger access. Audit events exclude
+filters, results and secrets. The MCP tool callback rechecks authority and owns
+its database context so streaming responses can finish after the handler returns.

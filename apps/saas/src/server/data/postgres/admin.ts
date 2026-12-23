@@ -1,3 +1,4 @@
+import { adminProfile } from "../../../lib/admin-contract";
 import { and, desc, eq, sql } from "drizzle-orm";
 import * as s from "../../../db/postgres-schema";
 import { getDb } from "./client";
@@ -75,7 +76,7 @@ export function adminStore(): AppStore["admin"] {
           !auth ||
           !actor ||
           actor.deletionStartedAt !== null ||
-          !actor.role?.split(",").includes("admin") ||
+          adminProfile(actor.role) !== "admin" ||
           (actor.banned && (!actor.banExpires || actor.banExpires.getTime() > Date.now())) ||
           !target ||
           target.deletionStartedAt !== null
@@ -94,6 +95,10 @@ export function adminStore(): AppStore["admin"] {
           });
         if (action.action === "unban")
           Object.assign(changes, { banned: false, banReason: null, banExpires: null });
+        if ((action.action === "set-role" && action.role !== "admin") || action.action === "ban")
+          await tx.execute(
+            sql`UPDATE admin_api_key SET revoked_at=${Date.now()} WHERE user_id=${targetId} AND revoked_at IS NULL`,
+          );
         await tx.delete(s.session).where(eq(s.session.userId, targetId));
         await tx.update(s.user).set(changes).where(eq(s.user.id, targetId));
         return true;

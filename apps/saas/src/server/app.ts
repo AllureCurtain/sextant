@@ -10,6 +10,7 @@ import { requestLogEntry } from "./request-log";
 import { registerAuthAccountRoutes } from "./routes/auth-account";
 import { registerBillingRoutes } from "./routes/billing";
 import { registerCustomRoutes } from "./routes/custom";
+import { registerInvestigations } from "./routes/investigations";
 import { registerPublicAdminRoutes } from "./routes/public-admin";
 import { registerHealthRoutes, registerSystemRoutes } from "./routes/system";
 import { registerWorkspaceRoutes } from "./routes/workspace";
@@ -147,6 +148,7 @@ registerAuthAccountRoutes(app);
 registerSystemRoutes(app);
 registerBillingRoutes(app);
 registerWorkspaceRoutes(app);
+registerInvestigations(app);
 registerPublicAdminRoutes(app);
 registerCustomRoutes(app);
 

@@ -9,6 +9,7 @@
   },
   "packageManager": "pnpm@12.16.1",
   "scripts": {
+    "admin": "node packages/admin-cli/src/index.mjs",
     "dev:content": "pnpm --filter @sextant/content dev",
     "dev:saas": "pnpm --filter @sextant/saas dev",
     "build": "pnpm -r --filter './apps/*' --filter @sextant/monitor build",

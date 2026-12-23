@@ -175,3 +175,71 @@ test("an administrator reconciles an alert before explicitly replaying it", asyn
     fullPage: true,
   });
 });
+
+test("keyboard navigation, settlement drill-down and read-only keys in both themes", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const origin = process.env.SAAS_SITE_URL ?? "http://localhost:3100";
+  const email = `investigate-${crypto.randomUUID()}@example.test`;
+  const headers = {
+    Origin: origin,
+    "Content-Type": "application/json",
+    "CF-Connecting-IP": crypto.randomUUID(),
+  };
+  const signup = await page.request.post("/api/auth/sign-up/email", {
+    headers,
+    data: { name: "Support operator", email, password: "Browser-acceptance-7381!" },
+  });
+  expect(signup.ok()).toBe(true);
+  const account = {
+    userId: (await signup.json()).user.id,
+    headers: {
+      ...headers,
+      Cookie: (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; "),
+    },
+  };
+  await sql(`UPDATE "user" SET role='admin' WHERE id='${account.userId}'`);
+  const order = await checkout(account);
+  await provider(`complete/${order.sessionId}`, {});
+  await page.goto("/admin");
+  await page.getByLabel("Search accounts").fill(email);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page
+    .getByRole("row")
+    .filter({ hasText: email })
+    .getByRole("link", { name: "Orders" })
+    .click();
+  await expect(page.getByRole("table", { name: "Orders" })).toContainText("granted");
+  await page.getByRole("button", { name: "Inspect" }).click();
+  await expect(page.getByRole("dialog")).toContainText(order.orderId);
+  await page.getByRole("link", { name: "View order ledger" }).click();
+  await expect(page.getByRole("table", { name: "Credit ledger" })).toContainText("purchase");
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("Find a section").fill("Agent keys");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Key name").fill("Test reader");
+  await page.getByRole("checkbox", { name: "Orders" }).check();
+  await page.getByRole("button", { name: "Create key" }).click();
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Revoke" }).click();
+  await expect(page.getByText("Revoked", { exact: true })).toBeVisible();
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((mode) => localStorage.setItem("sextant-theme", mode), theme);
+    await page.setViewportSize(
+      theme === "dark" ? { width: 390, height: 844 } : { width: 1366, height: 840 },
+    );
+    await page.goto(`/admin?view=orders&q=${order.orderId}`);
+    await expect(page.getByRole("table", { name: "Orders" })).toContainText("granted");
+    expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
+      theme === "dark",
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({ path: `${process.env.SEXTANT_TEST_RUN}/orders-${theme}.png` });
+  }
+});

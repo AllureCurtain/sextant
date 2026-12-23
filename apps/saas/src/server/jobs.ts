@@ -230,3 +230,20 @@ export async function retryJob(id: string) {
   }
   return "queued" as const;
 }
+
+/** Never return mail payloads, addresses, object keys or delivery leases. */
+export async function listJobMetadata(cursor?: string, query?: string) {
+  const page = query ? null : await getEnv().BUCKET.list({ prefix: PREFIX, limit: 20, cursor });
+  const ids = query
+    ? [query]
+    : (page?.objects ?? []).map((object) => object.key.slice(PREFIX.length, -5));
+  const rows = [];
+  for (const id of ids) {
+    if (!z.uuid().safeParse(id).success) continue;
+    const item = await read(id);
+    if (!item) continue;
+    const { provider, status, attempts, createdAt, expiresAt } = item.job;
+    rows.push({ id, provider, status, attempts, createdAt, expiresAt });
+  }
+  return { rows, next: page?.truncated ? page.cursor : null };
+}

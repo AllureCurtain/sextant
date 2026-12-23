@@ -17,6 +17,7 @@ Start here to create a project, customize branding and capabilities, and deploy 
 | Area                             | Guides                                                                                          |
 | -------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Capability presets and modules   | [Capabilities and presets](CAPABILITIES.md), [Deployment profiles](DEPLOYMENT-PROFILES.md)      |
+| Admin reports and agent access   | [Admin console, CLI and MCP](ADMIN.md)                                                          |
 | Plans, Stripe billing and alerts | [Commerce](COMMERCE.md), [Payment modes](PAYMENT-MODES.md), [Payment alerts](PAYMENT-ALERTS.md) |
 | Private R2 files and avatars     | [Storage](STORAGE.md), [Profile avatars](PROFILE-AVATARS.md)                                    |
 | Public product pages and blog    | [Public pages](PUBLIC-PAGES.md), [Blog](BLOG.md), [SaaS public discovery](PUBLIC-SEO.md)        |
