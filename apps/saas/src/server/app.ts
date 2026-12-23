@@ -12,6 +12,7 @@ import { registerBillingRoutes } from "./routes/billing";
 import { registerCustomRoutes } from "./routes/custom";
 import { registerInvestigations } from "./routes/investigations";
 import { registerPublicAdminRoutes } from "./routes/public-admin";
+import { registerRedemptionRoutes } from "./routes/redemptions";
 import { registerHealthRoutes, registerSystemRoutes } from "./routes/system";
 import { registerWorkspaceRoutes } from "./routes/workspace";
 
@@ -89,7 +90,12 @@ const RATE_LIMIT_RULES = [
     limit: 20,
     user: true,
   },
-  { match: (p: string) => p === "/api/credits/consume", key: "credits", limit: 10, user: true },
+  {
+    match: (p: string) => p === "/api/credits/consume" || p === "/api/credits/redeem",
+    key: "credits",
+    limit: 10,
+    user: true,
+  },
   { match: (p: string) => p.startsWith("/api/ai/tasks"), key: "ai-poll", limit: 120, user: true },
   { match: (p: string) => p.startsWith("/api/ai/"), key: "ai", limit: 20, user: true },
   {
@@ -149,6 +155,7 @@ registerSystemRoutes(app);
 registerBillingRoutes(app);
 registerWorkspaceRoutes(app);
 registerInvestigations(app);
+registerRedemptionRoutes(app);
 registerPublicAdminRoutes(app);
 registerCustomRoutes(app);
 

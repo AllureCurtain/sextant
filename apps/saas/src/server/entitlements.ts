@@ -1,4 +1,5 @@
 import { getStore } from "./data";
+import type { CreditGrantOptions } from "./data/contracts";
 export { SIGNUP_CREDITS } from "./data/policy";
 export const getOrCreateEntitlement = (userId: string) => getStore().credits.ensure(userId);
 export const consumeCredits = (
@@ -12,4 +13,5 @@ export const grantCredits = (
   amount: number,
   sourceKey: string,
   kind = "compensation",
-) => getStore().credits.grant(userId, amount, sourceKey, kind);
+  options?: CreditGrantOptions,
+) => getStore().credits.grant(userId, amount, sourceKey, kind, options);

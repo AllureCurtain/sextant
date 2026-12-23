@@ -1110,3 +1110,17 @@ Agent keys have a separate digest, expiry and revocation record. The orders
 projection includes credit detail only with ledger access. Audit events exclude
 filters, results and secrets. The MCP tool callback rechecks authority and owns
 its database context so streaming responses can finish after the handler returns.
+
+## 2026-12-23 — Credit grant lots, FIFO expiry, and bounded redemption codes (#283)
+
+Track credit grants as individual lots with optional `expires_at` while keeping
+the entitlement balance/debt summary and immutable ledger as the canonical
+accounting view. Debits allocate FIFO by earliest `expires_at`, then
+`created_at`, then `id`, leaving perpetual lots last; expired lots materialize
+before reads/debits and AI task release never resurrects expired lots. Refund
+reversals claw back payment-origin lots first and record `credit_debt` when
+spent. Bounded redemption codes store only normalized SHA-256 digests, require
+human browser sessions and UUID idempotency keys on user redemption, restrict
+admin create/list/revoke endpoints to full human admin sessions under the
+`credits` capability gate, and exclude raw codes and hashes from logs, receipts,
+and read-only operator tools.

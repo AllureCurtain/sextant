@@ -153,6 +153,90 @@ export const ledgerEntrySchema = z.object({
 });
 export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
 
+export const creditLotSchema = z.object({
+  id: z.string(),
+  sourceKind: z.string(),
+  orderId: z.string().nullable(),
+  paymentId: z.string().nullable(),
+  initialAmount: z.number().int(),
+  remainingAmount: z.number().int(),
+  expiredAmount: z.number().int(),
+  expiresAt: z.number().int().nullable(),
+  createdAt: z.number().int(),
+});
+export type CreditLot = z.infer<typeof creditLotSchema>;
+
+export const creditLotsResponseSchema = z.object({
+  credits: z.number().int(),
+  creditDebt: z.number().int().nonnegative(),
+  lots: z.array(creditLotSchema),
+});
+export type CreditLotsResponse = z.infer<typeof creditLotsResponseSchema>;
+
+export const redeemCodeRequestSchema = z.strictObject({
+  code: z.string().trim().min(6).max(64),
+});
+export type RedeemCodeRequest = z.infer<typeof redeemCodeRequestSchema>;
+
+export const creditRedemptionReceiptSchema = z.object({
+  id: z.string(),
+  codeId: z.string(),
+  codeName: z.string(),
+  ledgerId: z.string(),
+  grantId: z.string(),
+  credits: z.number().int().positive(),
+  lotExpiresAt: z.number().int().nullable(),
+  createdAt: z.number().int(),
+});
+export type CreditRedemptionReceipt = z.infer<typeof creditRedemptionReceiptSchema>;
+
+export const redeemCodeResponseSchema = z.object({
+  ok: z.literal(true),
+  replayed: z.boolean(),
+  credits: z.number().int(),
+  receipt: creditRedemptionReceiptSchema,
+});
+export type RedeemCodeResponse = z.infer<typeof redeemCodeResponseSchema>;
+
+export const creditRedemptionsResponseSchema = z.object({
+  redemptions: z.array(creditRedemptionReceiptSchema),
+});
+export type CreditRedemptionsResponse = z.infer<typeof creditRedemptionsResponseSchema>;
+
+export const adminCreateRedemptionCodeSchema = z
+  .strictObject({
+    name: z.string().trim().min(1).max(64),
+    credits: z.number().int().min(1).max(1_000_000),
+    maxTotalClaims: z.number().int().min(1).max(100_000),
+    maxPerUser: z.number().int().min(1).max(100),
+    lotTtlDays: z.number().int().min(1).max(3650).nullable().optional(),
+    expiresInDays: z.number().int().min(1).max(365).nullable().optional(),
+  })
+  .refine((v) => v.maxPerUser <= v.maxTotalClaims, {
+    message: "maxPerUser cannot exceed maxTotalClaims",
+  });
+export type AdminCreateRedemptionCode = z.infer<typeof adminCreateRedemptionCodeSchema>;
+
+export const adminRevokeRedemptionCodeSchema = z.strictObject({
+  id: z.uuid(),
+});
+export type AdminRevokeRedemptionCode = z.infer<typeof adminRevokeRedemptionCodeSchema>;
+
+export const adminRedemptionCodeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  credits: z.number().int().positive(),
+  maxTotalClaims: z.number().int().positive(),
+  maxPerUser: z.number().int().positive(),
+  claimedCount: z.number().int().nonnegative(),
+  lotTtlDays: z.number().int().positive().nullable(),
+  expiresAt: z.number().int().nullable(),
+  revokedAt: z.number().int().nullable(),
+  createdBy: z.string().nullable(),
+  createdAt: z.number().int(),
+});
+export type AdminRedemptionCode = z.infer<typeof adminRedemptionCodeSchema>;
+
 // Creation returns 409 when the current plan has no remaining active-key slots.
 export const createKeyRequestSchema = z.object({
   name: z.string().min(1).max(64),
@@ -495,6 +579,12 @@ export const API_ROUTES = {
   orders: { method: "GET", path: "/api/orders" },
   order: { method: "GET", path: "/api/orders/:id" },
   ledger: { method: "GET", path: "/api/credits/ledger" },
+  creditLots: { method: "GET", path: "/api/credits/lots" },
+  creditRedeem: { method: "POST", path: "/api/credits/redeem" },
+  creditRedemptions: { method: "GET", path: "/api/credits/redemptions" },
+  adminRedemptionCodes: { method: "GET", path: "/api/admin/redemption-codes" },
+  adminRedemptionCodeCreate: { method: "POST", path: "/api/admin/redemption-codes" },
+  adminRedemptionCodeRevoke: { method: "POST", path: "/api/admin/redemption-codes/revoke" },
   readiness: { method: "GET", path: "/api/ready" },
   health: { method: "GET", path: "/api/health" },
   analyticsPreferences: { method: "GET", path: "/api/analytics/preferences" },

@@ -367,12 +367,109 @@ export const creditLedger = pgTable(
     kind: text("kind").notNull(),
     sourceKey: text("source_key").notNull().unique(),
     orderId: text("order_id").references(() => billingOrder.id),
+    paymentId: text("payment_id"),
+    expiresAt: bigint("expires_at", { mode: "number" }),
     action: text("action"),
     balanceAfter: bigint("balance_after", { mode: "number" }).default(0).notNull(),
     debtAfter: bigint("debt_after", { mode: "number" }).default(0).notNull(),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (table) => [index("credit_ledger_user_idx").on(table.userId, table.createdAt)],
+).enableRLS();
+
+/** Individual credit lots with independent expiration and FIFO debit tracking. */
+export const creditGrant = pgTable(
+  "credit_grant",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    sourceLedgerId: text("source_ledger_id")
+      .unique()
+      .references(() => creditLedger.id, { onDelete: "no action" }),
+    sourceKind: text("source_kind").notNull(),
+    orderId: text("order_id").references(() => billingOrder.id, { onDelete: "no action" }),
+    paymentId: text("payment_id").references(() => settledPayment.id, { onDelete: "no action" }),
+    initialAmount: bigint("initial_amount", { mode: "number" }).notNull(),
+    remainingAmount: bigint("remaining_amount", { mode: "number" }).notNull(),
+    expiredAmount: bigint("expired_amount", { mode: "number" }).default(0).notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("credit_grant_fifo_idx").on(table.userId, table.expiresAt, table.createdAt, table.id),
+    index("credit_grant_payment_idx").on(table.paymentId),
+  ],
+).enableRLS();
+
+/** Signed per-lot allocations linking ledger entries to affected credit grants. */
+export const creditAllocation = pgTable(
+  "credit_allocation",
+  {
+    id: text("id").primaryKey(),
+    ledgerId: text("ledger_id")
+      .notNull()
+      .references(() => creditLedger.id, { onDelete: "no action" }),
+    grantId: text("grant_id")
+      .notNull()
+      .references(() => creditGrant.id, { onDelete: "no action" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("credit_allocation_ledger_grant_unique").on(table.ledgerId, table.grantId),
+    index("credit_allocation_user_idx").on(table.userId, table.createdAt),
+    index("credit_allocation_grant_idx").on(table.grantId),
+  ],
+).enableRLS();
+
+/** Hashed redemption codes granting promotional or voucher credit lots. */
+export const creditRedemptionCode = pgTable(
+  "credit_redemption_code",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    codeHash: text("code_hash").notNull().unique(),
+    credits: bigint("credits", { mode: "number" }).notNull(),
+    maxTotalClaims: bigint("max_total_claims", { mode: "number" }).notNull(),
+    maxPerUser: bigint("max_per_user", { mode: "number" }).notNull(),
+    claimedCount: bigint("claimed_count", { mode: "number" }).default(0).notNull(),
+    lotTtlDays: bigint("lot_ttl_days", { mode: "number" }),
+    expiresAt: bigint("expires_at", { mode: "number" }),
+    revokedAt: bigint("revoked_at", { mode: "number" }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("credit_redemption_code_created_idx").on(table.createdAt, table.id)],
+).enableRLS();
+
+/** Per-user redemption receipts bound to their ledger entry and granted lot. */
+export const creditRedemption = pgTable(
+  "credit_redemption",
+  {
+    id: text("id").primaryKey(),
+    codeId: text("code_id")
+      .notNull()
+      .references(() => creditRedemptionCode.id, { onDelete: "no action" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    requestKey: text("request_key").notNull(),
+    ledgerId: text("ledger_id")
+      .notNull()
+      .unique()
+      .references(() => creditLedger.id, { onDelete: "no action" }),
+    grantId: text("grant_id")
+      .notNull()
+      .unique()
+      .references(() => creditGrant.id, { onDelete: "no action" }),
+    credits: bigint("credits", { mode: "number" }).notNull(),
+    lotExpiresAt: bigint("lot_expires_at", { mode: "number" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("credit_redemption_user_request_unique").on(table.userId, table.requestKey),
+    index("credit_redemption_code_user_idx").on(table.codeId, table.userId),
+    index("credit_redemption_user_created_idx").on(table.userId, table.createdAt),
+  ],
 ).enableRLS();
 
 /** Durable work and its credit hold share one database transaction. */

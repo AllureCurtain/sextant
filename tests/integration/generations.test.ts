@@ -65,7 +65,10 @@ test.each(["FAIL_FIXTURE", "EMPTY_FIXTURE"])(
 test("reservation races cannot overspend the final credit", async () => {
   const account = await register();
   await balance(account);
-  await sql(`UPDATE entitlement SET credits=1 WHERE user_id='${account.userId}'`);
+  await sql(
+    `INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,created_at)
+    VALUES ('fixture-last-${account.userId}','${account.userId}',-9,'fixture','fixture-last-${account.userId}',${Date.now()})`,
+  );
   const responses = await Promise.all(
     Array.from({ length: 4 }, () => start(account, "SLOW_FIXTURE last credit")),
   );

@@ -352,12 +352,109 @@ export const creditLedger = sqliteTable(
     kind: text("kind").notNull(),
     sourceKey: text("source_key").notNull().unique(),
     orderId: text("order_id").references(() => billingOrder.id),
+    paymentId: text("payment_id"),
+    expiresAt: integer("expires_at"),
     action: text("action"),
     balanceAfter: integer("balance_after").default(0).notNull(),
     debtAfter: integer("debt_after").default(0).notNull(),
     createdAt: integer("created_at").notNull(),
   },
   (table) => [index("credit_ledger_user_idx").on(table.userId, table.createdAt)],
+);
+
+/** Individual credit lots with independent expiration and FIFO debit tracking. */
+export const creditGrant = sqliteTable(
+  "credit_grant",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    sourceLedgerId: text("source_ledger_id")
+      .unique()
+      .references(() => creditLedger.id, { onDelete: "no action" }),
+    sourceKind: text("source_kind").notNull(),
+    orderId: text("order_id").references(() => billingOrder.id, { onDelete: "no action" }),
+    paymentId: text("payment_id").references(() => settledPayment.id, { onDelete: "no action" }),
+    initialAmount: integer("initial_amount").notNull(),
+    remainingAmount: integer("remaining_amount").notNull(),
+    expiredAmount: integer("expired_amount").default(0).notNull(),
+    expiresAt: integer("expires_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("credit_grant_fifo_idx").on(table.userId, table.expiresAt, table.createdAt, table.id),
+    index("credit_grant_payment_idx").on(table.paymentId),
+  ],
+);
+
+/** Signed per-lot allocations linking ledger entries to affected credit grants. */
+export const creditAllocation = sqliteTable(
+  "credit_allocation",
+  {
+    id: text("id").primaryKey(),
+    ledgerId: text("ledger_id")
+      .notNull()
+      .references(() => creditLedger.id, { onDelete: "no action" }),
+    grantId: text("grant_id")
+      .notNull()
+      .references(() => creditGrant.id, { onDelete: "no action" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    amount: integer("amount").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("credit_allocation_ledger_grant_unique").on(table.ledgerId, table.grantId),
+    index("credit_allocation_user_idx").on(table.userId, table.createdAt),
+    index("credit_allocation_grant_idx").on(table.grantId),
+  ],
+);
+
+/** Hashed redemption codes granting promotional or voucher credit lots. */
+export const creditRedemptionCode = sqliteTable(
+  "credit_redemption_code",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    codeHash: text("code_hash").notNull().unique(),
+    credits: integer("credits").notNull(),
+    maxTotalClaims: integer("max_total_claims").notNull(),
+    maxPerUser: integer("max_per_user").notNull(),
+    claimedCount: integer("claimed_count").default(0).notNull(),
+    lotTtlDays: integer("lot_ttl_days"),
+    expiresAt: integer("expires_at"),
+    revokedAt: integer("revoked_at"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("credit_redemption_code_created_idx").on(table.createdAt, table.id)],
+);
+
+/** Per-user redemption receipts bound to their ledger entry and granted lot. */
+export const creditRedemption = sqliteTable(
+  "credit_redemption",
+  {
+    id: text("id").primaryKey(),
+    codeId: text("code_id")
+      .notNull()
+      .references(() => creditRedemptionCode.id, { onDelete: "no action" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    requestKey: text("request_key").notNull(),
+    ledgerId: text("ledger_id")
+      .notNull()
+      .unique()
+      .references(() => creditLedger.id, { onDelete: "no action" }),
+    grantId: text("grant_id")
+      .notNull()
+      .unique()
+      .references(() => creditGrant.id, { onDelete: "no action" }),
+    credits: integer("credits").notNull(),
+    lotExpiresAt: integer("lot_expires_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("credit_redemption_user_request_unique").on(table.userId, table.requestKey),
+    index("credit_redemption_code_user_idx").on(table.codeId, table.userId),
+    index("credit_redemption_user_created_idx").on(table.userId, table.createdAt),
+  ],
 );
 
 /** Durable work and its credit hold share one database transaction. */

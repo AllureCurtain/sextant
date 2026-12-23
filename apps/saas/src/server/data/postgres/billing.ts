@@ -100,6 +100,7 @@ export async function reconcilePaymentEvent(
             kind,
             sourceKey: `grant:${payment.id}`,
             orderId: row.id,
+            paymentId: payment.id,
             createdAt: now,
           })
           .onConflictDoNothing();
@@ -108,8 +109,8 @@ export async function reconcilePaymentEvent(
       },
       async refund(id, amount, credits, refunded) {
         const reversed = refundCredits(credits, refunded, amount);
-        await tx.execute(sql`INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,order_id,created_at)
-          SELECT ${crypto.randomUUID()},o.user_id,-(${reversed}::bigint-p.reversed_credits),'refund',${`refund:${id}:${refunded}`},p.order_id,${now}::bigint
+        await tx.execute(sql`INSERT INTO credit_ledger (id,user_id,amount,kind,source_key,order_id,payment_id,created_at)
+          SELECT ${crypto.randomUUID()},o.user_id,-(${reversed}::bigint-p.reversed_credits),'refund',${`refund:${id}:${refunded}`},p.order_id,${id},${now}::bigint
           FROM settled_payment p JOIN billing_order o ON o.id=p.order_id
           WHERE p.id=${id} AND o.user_id IS NOT NULL AND ${refunded}::bigint>p.refunded_cents`);
         await tx.execute(

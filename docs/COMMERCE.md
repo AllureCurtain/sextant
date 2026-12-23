@@ -93,3 +93,38 @@ The final stable-source D1 run passed all 95 cases (8 optional-mode skips).
 The full browser regression passed 47 cases (4 optional-mode skips), including
 monthly, yearly and pack checkout. Format, lint, typecheck and the SaaS build
 passed after the currency rendering correction.
+
+## Credit lots, expiration, and redemption codes (#283)
+
+Credits are tracked as individual grant lots alongside the immutable credit
+ledger and entitlement balance/debt summary (`GET /api/credits/lots`).
+
+- **FIFO consumption order:** Debits allocate across active lots in strict
+  deterministic order: earliest non-null `expires_at` first, then earliest
+  `created_at`, then lexicographical `id`, with perpetual lots (`expires_at IS
+NULL`) consumed last.
+- **Expiration materialization:** Lots past `expires_at` are materialized lazily
+  on balance/lot reads and before debits, moving remaining credits into
+  `expired_amount` and appending corresponding expiration ledger entries so the
+  cached `credits` balance always matches the sum of unexpired lot remainders.
+- **Non-resurrecting AI task release:** When a failed or timed-out AI task
+  releases reserved credits, credits return only to allocations whose originating
+  lot is still unexpired at settlement time. Allocations drawn from lots that
+  have since expired are not resurrected.
+- **Payment-origin refund clawback and debt invariants:** Refund and chargeback
+  reversals claw back remaining credits from lots originating from the refunded
+  payment first, then spill into other active lots or increment `credit_debt`
+  when the user has already spent the refunded credits. Subsequent positive
+  grants settle outstanding `credit_debt` before creating spendable lot
+  remainder.
+- **Bounded credit redemption codes:** Administrators can mint bounded
+  promotional or support redemption codes (`POST /api/admin/redemption-codes`)
+  with per-code credit amount, total claim cap, per-user claim cap, optional
+  code expiration, and optional granted-lot TTL. Only the normalized SHA-256
+  digest is stored; raw codes are returned once at creation and excluded from
+  databases, audit logs, receipts, and application logs. Account holders redeem
+  codes via `POST /api/credits/redeem` with a UUID `Idempotency-Key` (replaying
+  the same key returns `200` with the original receipt rather than double
+  granting) and inspect their non-secret receipt history via
+  `GET /api/credits/redemptions`. Invalid, expired, exhausted, or revoked codes
+  return a single generic `400` error to prevent code enumeration.
