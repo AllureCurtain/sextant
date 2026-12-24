@@ -143,7 +143,9 @@ test("an administrator reconciles an alert before explicitly replaying it", asyn
     });
   }
   await page.goto("/admin");
-  await expect(page.getByRole("link", { name: /Payment alerts/ })).toBeVisible();
+  await expect(
+    page.getByLabel("Operational attention").getByRole("link", { name: /Payment alerts/ }),
+  ).toBeVisible();
   await page.goto("/admin/billing/alerts");
   const retry = page.getByRole("button", { name: "Retry alert", exact: true });
   await expect(retry).toBeDisabled();
@@ -237,7 +239,7 @@ test("keyboard navigation, settlement drill-down and read-only keys in both them
     );
     await page.goto("/admin");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Operations");
-    await expect(page.getByText("Contracted List MRR")).toBeVisible();
+    await expect(page.getByText("Contracted List MRR", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Operational attention")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
       theme === "dark",
