@@ -129,8 +129,9 @@ export function createD1Store(): AppStore {
     redemptions: redemptionStore(),
     keys: {
       async create(input) {
-        const result = await db.run(sql`INSERT INTO api_key (id,user_id,name,key_hash,prefix)
-          SELECT ${input.id},${input.userId},${input.name},${input.keyHash},${input.prefix}
+        const scopes = input.scopes ?? null;
+        const result = await db.run(sql`INSERT INTO api_key (id,user_id,name,key_hash,prefix,scopes)
+          SELECT ${input.id},${input.userId},${input.name},${input.keyHash},${input.prefix},${scopes}
           WHERE (SELECT count(*) FROM api_key WHERE user_id=${input.userId} AND revoked_at IS NULL)
           < ${planLimitSql(input.userId, "apiKeys")} RETURNING id`);
         if (!result.results.length) return undefined;
@@ -145,6 +146,7 @@ export function createD1Store(): AppStore {
             id: s.apiKey.id,
             name: s.apiKey.name,
             prefix: s.apiKey.prefix,
+            scopes: s.apiKey.scopes,
             lastUsedAt: s.apiKey.lastUsedAt,
             createdAt: s.apiKey.createdAt,
             revokedAt: s.apiKey.revokedAt,

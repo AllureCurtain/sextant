@@ -9,7 +9,7 @@ import { consumeCredits, getOrCreateEntitlement } from "../entitlements";
 import { getEnv } from "../env";
 import { fileQuota } from "../files";
 import type { ApiApp, AppContext } from "../http-context";
-import { notifyLater, requireActor, requireUser, track } from "../http-context";
+import { actorHasScope, notifyLater, requireActor, requireUser, track } from "../http-context";
 import { getProvider, WebhookVerificationError } from "../payments";
 import { getCatalog } from "../payments/catalog";
 import { billingConfigured } from "../payments/config";
@@ -95,6 +95,8 @@ export function registerBillingRoutes(app: ApiApp) {
   app.get("/api/entitlement", async (c) => {
     const actor = await requireActor(c.req.raw, { allowApiKey: true });
     if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, ["read", "credits", "ai", "files"]))
+      return c.json({ error: "API key lacks required scope" }, 403);
     const row = await getOrCreateEntitlement(actor.userId);
     return c.json({
       limits: {
@@ -127,24 +129,30 @@ export function registerBillingRoutes(app: ApiApp) {
   });
 
   app.get("/api/orders", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
-    return c.json({ orders: (await listOrders(session.user.id)).map(publicOrder) });
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "read"))
+      return c.json({ error: "API key lacks required scope" }, 403);
+    return c.json({ orders: (await listOrders(actor.userId)).map(publicOrder) });
   });
 
   app.get("/api/orders/:id", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
-    const order = await ownedOrder(c.req.param("id"), session.user.id);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "read"))
+      return c.json({ error: "API key lacks required scope" }, 403);
+    const order = await ownedOrder(c.req.param("id"), actor.userId);
     if (!order) return c.json({ error: "not found" }, 404);
     return c.json({ order: publicOrder(order) });
   });
 
   app.get("/api/credits/ledger", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
-    await getOrCreateEntitlement(session.user.id);
-    const entries = await getStore().credits.list(session.user.id);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, ["read", "credits"]))
+      return c.json({ error: "API key lacks required scope" }, 403);
+    await getOrCreateEntitlement(actor.userId);
+    const entries = await getStore().credits.list(actor.userId);
     return c.json({
       entries: entries.map(
         ({ id, amount, kind, orderId, action, balanceAfter, debtAfter, createdAt }) => ({
@@ -221,8 +229,10 @@ export function registerBillingRoutes(app: ApiApp) {
   // cookie (dashboard button) or `Authorization: Bearer sk_live_…` (API key).
   app.post("/api/credits/consume", async (c) => {
     const actor = await requireActor(c.req.raw, { allowApiKey: true });
-    const userId = actor?.userId ?? null;
-    if (!userId) return c.json({ error: "unauthorized" }, 401);
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "credits"))
+      return c.json({ error: "API key lacks required scope" }, 403);
+    const userId = actor.userId;
 
     const key = c.req.header("Idempotency-Key");
     if (key && !idempotencyKeySchema.safeParse(key).success)

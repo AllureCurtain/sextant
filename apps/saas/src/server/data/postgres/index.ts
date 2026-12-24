@@ -139,7 +139,12 @@ export function createPostgresStore(): AppStore {
             .from(s.apiKey)
             .where(and(eq(s.apiKey.userId, input.userId), isNull(s.apiKey.revokedAt)));
           if (Number(usage.count) >= planLimits(account).apiKeys) return undefined;
-          return (await tx.insert(s.apiKey).values(input).returning())[0];
+          return (
+            await tx
+              .insert(s.apiKey)
+              .values({ ...input, scopes: input.scopes ?? null })
+              .returning()
+          )[0];
         });
       },
       findByHash: (hash) => db.query.apiKey.findFirst({ where: eq(s.apiKey.keyHash, hash) }),
@@ -151,6 +156,7 @@ export function createPostgresStore(): AppStore {
             id: s.apiKey.id,
             name: s.apiKey.name,
             prefix: s.apiKey.prefix,
+            scopes: s.apiKey.scopes,
             lastUsedAt: s.apiKey.lastUsedAt,
             createdAt: s.apiKey.createdAt,
             revokedAt: s.apiKey.revokedAt,

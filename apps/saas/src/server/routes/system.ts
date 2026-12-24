@@ -8,7 +8,7 @@ import { getEnv, getRevision } from "../env";
 import { searchAvailable } from "../generation-search";
 import { generationAvailable } from "../generations";
 import type { ApiApp } from "../http-context";
-import { requireUser } from "../http-context";
+import { actorHasScope, requireActor } from "../http-context";
 import { catalogPrices } from "../payments/catalog";
 import { billingConfigured, billingMode } from "../payments/config";
 import { authorizedMonitor, readiness } from "../readiness";
@@ -82,24 +82,28 @@ export function registerSystemRoutes(app: ApiApp) {
     return c.json(cached);
   });
 
-  // Session-required demo endpoints over the KV binding. Returns 503 when the
-  // namespace isn't bound (e.g. a fresh clone before wrangler.jsonc applies).
+  // Per-user KV endpoints (accepts session cookie or Bearer sk_live_… key with "read" scope).
+  // Returns 503 when the namespace isn't bound (e.g. a fresh clone before wrangler.jsonc applies).
   app.get("/api/cache/:key", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "read"))
+      return c.json({ error: "API key lacks required scope" }, 403);
     const key = cacheKeySchema.safeParse(c.req.param("key"));
     if (!key.success) return c.json({ error: "invalid cache key" }, 400);
 
     const kv = getEnv().KV;
     if (!kv) return c.json({ error: "KV binding not configured" }, 503);
 
-    const value = await kv.get(userCacheKey(session.user.id, key.data));
+    const value = await kv.get(userCacheKey(actor.userId, key.data));
     return c.json({ value });
   });
 
   app.put("/api/cache/:key", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "read"))
+      return c.json({ error: "API key lacks required scope" }, 403);
     const key = cacheKeySchema.safeParse(c.req.param("key"));
     const body = cachePutRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!key.success || !body.success) return c.json({ error: "invalid cache request" }, 400);
@@ -107,9 +111,9 @@ export function registerSystemRoutes(app: ApiApp) {
     const kv = getEnv().KV;
     if (!kv) return c.json({ error: "KV binding not configured" }, 503);
 
-    const cacheKey = userCacheKey(session.user.id, key.data);
+    const cacheKey = userCacheKey(actor.userId, key.data);
     await kv.put(cacheKey, body.data.value, { expirationTtl: 3600 });
-    const current = await getStore().users.find(session.user.id);
+    const current = await getStore().users.find(actor.userId);
     if (!current || current.deletionStartedAt !== null) {
       await kv.delete(cacheKey);
       return c.json({ error: "account unavailable" }, 401);

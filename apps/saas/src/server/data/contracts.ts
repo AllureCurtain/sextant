@@ -487,7 +487,9 @@ export interface AppStore {
   keys: {
     // Undefined means the current plan has no remaining active-key slots.
     create(
-      input: Pick<ApiKeyRecord, "id" | "userId" | "name" | "keyHash" | "prefix">,
+      input: Pick<ApiKeyRecord, "id" | "userId" | "name" | "keyHash" | "prefix"> & {
+        scopes?: string | null;
+      },
     ): Promise<ApiKeyRecord | undefined>;
     findByHash(hash: string): Promise<ApiKeyRecord | undefined>;
     findOwned(id: string, userId: string): Promise<ApiKeyRecord | undefined>;

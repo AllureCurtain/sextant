@@ -1,6 +1,8 @@
 import { adminProfile } from "../lib/admin-contract";
 import { capabilities } from "@sextant/site-config";
 import type { Context, Hono } from "hono";
+import { z } from "zod";
+import { userApiScopeSchema, type UserApiScope } from "./api";
 import { getAnalytics } from "./analytics";
 import { getAuth } from "./auth";
 import { getStore } from "./data";
@@ -103,12 +105,28 @@ export function generateApiKey(prefix: "sk_live_" | "sk_admin_" = API_KEY_PREFIX
   return prefix + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+export function parseStoredUserApiScopes(raw: string | null | undefined): UserApiScope[] | null {
+  if (raw === null || raw === undefined) return null;
+  try {
+    const parsed = z.array(userApiScopeSchema).safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface VerifiedApiKey {
+  userId: string;
+  keyId: string;
+  scopes: UserApiScope[] | null;
+}
+
 /**
- * Verify `Authorization: Bearer sk_live_…`. Returns the owning user id, or null
- * when the header is missing/malformed, the key is unknown, or it was revoked.
+ * Verify `Authorization: Bearer sk_live_…`. Returns key ownership + optional
+ * scopes (`null` = legacy full user-API access), or null when missing/revoked.
  * A valid lookup also bumps `lastUsedAt`.
  */
-export async function verifyApiKey(request: Request): Promise<string | null> {
+export async function verifyApiKeyDetails(request: Request): Promise<VerifiedApiKey | null> {
   if (!capabilities.apiKeys) return null;
   const header = request.headers.get("authorization");
   if (!header?.startsWith("Bearer ")) return null;
@@ -127,22 +145,51 @@ export async function verifyApiKey(request: Request): Promise<string | null> {
     return null;
 
   await store.keys.touch(row.id);
-  return row.userId;
+  return {
+    userId: row.userId,
+    keyId: row.id,
+    scopes: parseStoredUserApiScopes(row.scopes),
+  };
+}
+
+/**
+ * Legacy helper returning only the owning user id for callers that do not need
+ * scope metadata.
+ */
+export async function verifyApiKey(request: Request): Promise<string | null> {
+  const verified = await verifyApiKeyDetails(request);
+  return verified ? verified.userId : null;
 }
 
 export type AuthenticatedActor = {
   userId: string;
   authType: "session" | "api_key";
+  keyId?: string;
+  scopes: UserApiScope[] | null;
 };
+
+/**
+ * Check whether an authenticated actor carries at least one of the required
+ * `sk_live_*` scopes. Browser sessions and legacy unscoped keys (`scopes === null`)
+ * are authorized for all product scopes.
+ */
+export function actorHasScope(
+  actor: AuthenticatedActor,
+  required: UserApiScope | readonly UserApiScope[],
+): boolean {
+  if (actor.authType === "session" || actor.scopes === null) return true;
+  const list = Array.isArray(required) ? required : [required];
+  return list.some((scope) => actor.scopes!.includes(scope));
+}
 
 /**
  * Unified caller authenticator for product & custom business APIs.
  *
  * - Pass `{ allowApiKey: true }` on programmatic workload endpoints (AI tasks,
- *   streaming chat, entitlement checks, custom domain APIs) so callers can use
- *   either browser session cookies or `Authorization: Bearer sk_live_…`.
- * - Keep sensitive account, billing-portal, API-key minting, and admin routes
- *   on `requireUser()` (session-only) so a leaked API key cannot mint new keys
+ *   streaming chat, entitlement checks, files, orders, ledger, custom domain APIs)
+ *   so callers can use either browser session cookies or `Authorization: Bearer sk_live_…`.
+ * - Keep sensitive account, billing-portal, API-key minting, redemption, and admin
+ *   routes on `requireUser()` (session-only) so a leaked API key cannot mint new keys
  *   or alter account ownership.
  */
 export async function requireActor(
@@ -150,9 +197,16 @@ export async function requireActor(
   options: { allowApiKey?: boolean } = {},
 ): Promise<AuthenticatedActor | null> {
   if (options.allowApiKey && request.headers.get("authorization")?.startsWith("Bearer ")) {
-    const keyOwnerId = await verifyApiKey(request);
-    return keyOwnerId ? { userId: keyOwnerId, authType: "api_key" } : null;
+    const verified = await verifyApiKeyDetails(request);
+    return verified
+      ? {
+          userId: verified.userId,
+          authType: "api_key",
+          keyId: verified.keyId,
+          scopes: verified.scopes,
+        }
+      : null;
   }
   const session = await requireUser(request);
-  return session ? { userId: session.user.id, authType: "session" } : null;
+  return session ? { userId: session.user.id, authType: "session", scopes: null } : null;
 }

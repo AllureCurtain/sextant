@@ -11,6 +11,7 @@ import { registerAuthAccountRoutes } from "./routes/auth-account";
 import { registerBillingRoutes } from "./routes/billing";
 import { registerCustomRoutes } from "./routes/custom";
 import { registerInvestigations } from "./routes/investigations";
+import { registerOpenApiRoutes } from "./routes/openapi";
 import { registerPublicAdminRoutes } from "./routes/public-admin";
 import { registerRedemptionRoutes } from "./routes/redemptions";
 import { registerHealthRoutes, registerSystemRoutes } from "./routes/system";
@@ -149,7 +150,14 @@ app.use("/api/*", async (c, next) => {
         const response = await limitOrReply(c, `admin-key:${rule.key}:${keyBucket}`, rule.limit);
         if (response) return response;
       } else {
-        const allowApiKey = ["credits", "ai", "ai-poll"].includes(rule.key);
+        const allowApiKey = [
+          "credits",
+          "ai",
+          "ai-poll",
+          "files",
+          "notifications",
+          "cache",
+        ].includes(rule.key);
         const actor = await requireActor(c.req.raw, { allowApiKey });
         if (actor) {
           const response = await limitOrReply(c, `user:${rule.key}:${actor.userId}`, rule.limit);
@@ -163,6 +171,7 @@ app.use("/api/*", async (c, next) => {
 
 registerAuthAccountRoutes(app);
 registerSystemRoutes(app);
+registerOpenApiRoutes(app);
 registerBillingRoutes(app);
 registerWorkspaceRoutes(app);
 registerInvestigations(app);

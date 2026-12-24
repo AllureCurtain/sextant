@@ -40,6 +40,59 @@ const entry = createServerEntry({
       if (url.pathname.startsWith("/api/")) {
         return apiApp.fetch(request);
       }
+      if (url.pathname === "/agent.md") {
+        const env = getEnv();
+        const origin = configuredOrigin(env.PUBLIC_SITE_URL) ?? url.origin;
+        const enabledModules = (Object.entries(capabilities) as [string, boolean][])
+          .filter(([, enabled]) => enabled)
+          .map(([key]) => `- \`${key}\`: enabled`)
+          .join("\n");
+        const disabledModules = (Object.entries(capabilities) as [string, boolean][])
+          .filter(([, enabled]) => !enabled)
+          .map(([key]) => `- \`${key}\`: disabled`)
+          .join("\n");
+        const agentMarkdown = [
+          `# ${siteConfig.brand.name} — Agent & API Entrypoint`,
+          "",
+          `- **Canonical Origin**: ${origin}`,
+          `- **OpenAPI 3.1.0 Spec (Product API)**: ${origin}/api/openapi.json`,
+          `- **Interactive API Explorer**: ${origin}/docs/api`,
+          "",
+          "## Generate TypeScript SDK",
+          "",
+          "```bash",
+          `npx openapi-typescript ${origin}/api/openapi.json -o api.d.ts`,
+          "```",
+          "",
+          "## Authentication",
+          "",
+          "- **Product APIs**: Pass `Authorization: Bearer sk_live_<hex>` (scoped API keys support `read`, `ai`, `files`, and `credits`) or an authenticated browser session cookie.",
+          "- **Admin Control Plane**: Pass `Authorization: Bearer sk_admin_<hex>` with explicit least-privilege scopes; mutating calls require an `Idempotency-Key` header, and high-risk (L3) writes queue for human admin approval.",
+          "",
+          "## Admin Control Plane",
+          "",
+          `- **Admin OpenAPI 3.1.0 Spec**: ${origin}/api/admin/openapi.json`,
+          `- **Admin MCP (Streamable HTTP)**: ${origin}/api/admin/mcp`,
+          "",
+          "## Enabled Capability Modules",
+          "",
+          enabledModules || "- Core authentication and account management only",
+          ...(disabledModules ? ["", "### Disabled Modules", "", disabledModules] : []),
+          "",
+          "## Discovery Endpoints",
+          "",
+          `- ${origin}/llms.txt`,
+          `- ${origin}/llms-full.txt`,
+          `- ${origin}/sitemap.xml`,
+          "",
+        ].join("\n");
+        const headers: Record<string, string> = {
+          "Content-Type": "text/markdown; charset=utf-8",
+          "Cache-Control": "no-store",
+        };
+        if (env.NO_INDEX === "true") headers["X-Robots-Tag"] = "noindex, nofollow";
+        return new Response(agentMarkdown, { headers });
+      }
       if (
         url.pathname === "/sitemap.xml" ||
         url.pathname === "/robots.txt" ||
