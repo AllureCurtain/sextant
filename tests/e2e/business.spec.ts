@@ -202,10 +202,12 @@ test("database-seeded admin role opens the actual account and balance view", asy
   const session = await page.request.get("/api/session").then((response) => response.json());
   await sql(`UPDATE "user" SET role='admin' WHERE id='${session.user.id}'`);
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Users", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Operations");
+  await page.goto("/admin/users");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Users");
   const row = page.getByRole("row").filter({ hasText: email });
   await expect(row.getByRole("cell", { name: "admin", exact: true })).toBeVisible();
-  await expect(row.getByRole("cell", { name: "10", exact: true })).toBeVisible();
+  await expect(row).toContainText("10 cr");
   expect((await page.request.get("/api/admin/users")).status()).toBe(200);
 });
 
