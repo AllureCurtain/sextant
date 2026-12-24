@@ -1124,3 +1124,37 @@ human browser sessions and UUID idempotency keys on user redemption, restrict
 admin create/list/revoke endpoints to full human admin sessions under the
 `credits` capability gate, and exclude raw codes and hashes from logs, receipts,
 and read-only operator tools.
+
+## 2026-12-24 — Unified admin control plane, L3 approvals, and RLS parity gate (#287)
+
+Extend both database backends to 31 tables (`0016_admin-control-plane.sql` on D1
+and `0013_admin-control-plane.sql` on PostgreSQL) with `admin_idempotency`,
+`admin_approval`, `app_setting`, expanded `admin_audit_log` diff/reason columns,
+`admin_api_key.last_used_at`, nullable `api_key.scopes`, and 12 operational/KPI
+indexes. Harden `pnpm check:schema` to verify that every PostgreSQL `pgTable`
+chains `.enableRLS()`.
+
+Route admin mutations through one shared operation registry and execution engine
+supporting scoped `sk_admin_*` keys, `dryRun` previews, `Idempotency-Key`
+payload-hash collision detection (`409`), and a `redactForCache` hook so
+one-time secrets such as newly minted redemption codes never persist into
+idempotency caches or audit logs. High-risk agent writes (`credits.adjust`,
+`users.ban`/`unban`/`revoke-sessions`, high-risk `app_setting` updates, and
+large redemption code mints) queue `admin_approval` rows deduplicated by
+`Idempotency-Key`. Role changes (`users.set-role`), admin key management, and
+approval decisions remain strictly `HUMAN_ONLY` behind live human admin browser
+sessions and exact `Origin` checks.
+
+Use a channel-aware separation-of-duties constraint on `admin_approval`
+(`reviewer_id IS NULL OR requester_channel IN ('api','mcp') OR reviewer_id <> requester_id`)
+so a solo founder can approve L3 requests initiated by their own agent key in a
+human browser session without deadlocking, while preserving four-eyes review for
+human-initiated approvals and retaining `admin.act()`'s live-session and
+self-protection guards. Single-lease atomic claiming prevents duplicate L3
+execution.
+
+Compute Overview KPIs in one D1 `batch` or parallel PostgreSQL queries with
+direct `Date` bounds on `timestamptz` columns, explicitly separating Contracted
+List MRR from cash receipts by currency and counting AI `reserve`/`release` net
+consumption alongside direct `consume` entries. Apply per-key rate limiting to
+`sk_admin_*` credentials so machine traffic cannot bypass admin ceilings.

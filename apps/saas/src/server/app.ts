@@ -4,7 +4,7 @@ import { cors } from "hono/cors";
 import type { Env } from "./env";
 import { getEnv, getRevision } from "./env";
 import type { AppBindings } from "./http-context";
-import { limitOrReply, requireActor } from "./http-context";
+import { hashApiKey, limitOrReply, requireActor } from "./http-context";
 import { clientIp } from "./rate-limit";
 import { requestLogEntry } from "./request-log";
 import { registerAuthAccountRoutes } from "./routes/auth-account";
@@ -82,6 +82,7 @@ const RATE_LIMIT_RULES = [
     limit: 10,
     user: false,
   },
+  { match: (p: string) => p === "/api/admin/mcp", key: "admin-mcp", limit: 30, user: true },
   { match: (p: string) => p.startsWith("/api/admin/"), key: "admin", limit: 10, user: true },
   { match: (p: string) => p.startsWith("/api/auth/"), key: "auth", limit: 30, user: false },
   {
@@ -139,11 +140,21 @@ app.use("/api/*", async (c, next) => {
     );
     if (response) return response;
     if (rule.user) {
-      const allowApiKey = ["credits", "ai", "ai-poll"].includes(rule.key);
-      const actor = await requireActor(c.req.raw, { allowApiKey });
-      if (actor) {
-        const response = await limitOrReply(c, `user:${rule.key}:${actor.userId}`, rule.limit);
+      const authHeader = c.req.header("authorization");
+      const isAdminRule =
+        rule.key === "admin" || rule.key === "admin-read" || rule.key === "admin-mcp";
+      if (isAdminRule && authHeader && /^Bearer sk_admin_[a-f0-9]{32}$/.test(authHeader)) {
+        const raw = authHeader.slice(7);
+        const keyBucket = (await hashApiKey(raw)).slice(0, 24);
+        const response = await limitOrReply(c, `admin-key:${rule.key}:${keyBucket}`, rule.limit);
         if (response) return response;
+      } else {
+        const allowApiKey = ["credits", "ai", "ai-poll"].includes(rule.key);
+        const actor = await requireActor(c.req.raw, { allowApiKey });
+        if (actor) {
+          const response = await limitOrReply(c, `user:${rule.key}:${actor.userId}`, rule.limit);
+          if (response) return response;
+        }
       }
     }
   }

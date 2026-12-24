@@ -60,6 +60,50 @@ also enforce `Origin === PUBLIC_SITE_URL` CSRF validation. Raw redemption codes
 and their SHA-256 hashes are strictly excluded from list responses, user
 receipts, operator reports, MCP tools, audit logs, and server logs.
 
+## Control plane operations, idempotency, and L3 approvals
+
+The admin control plane extends scoped `sk_admin_*` credentials beyond read-only
+reports while keeping privileged governance actions strictly `HUMAN_ONLY`:
+
+- **Read & overview endpoints**: `GET /api/admin/overview?days=7|30|90` returns
+  windowed user growth, Contracted List MRR vs. cash receipts by currency,
+  credit flow (combining direct `consume` and net AI `reserve`/`release`
+  consumption) and liability, AI task health, and attention counts.
+  `GET /api/admin/reports/:name` supports multi-dimensional filters (`q`,
+  `status`, `kind`, `currency`, `from`, `to`, `limit` 1–100, numeric or keyset
+  `cursor`, and `projection=redacted|full`). `GET /api/admin/reports/:name/export`
+  streams up to 5,000 rows as formula-neutralized CSV or JSON (`export` scope).
+  Default projections exclude PII unless a full human admin session or an agent
+  key with explicit `pii:read` requests `projection=full`.
+- **Safe writes (L1/L2)** (`ops:retry`, `notifications:write`, bounded
+  `redemptions:write`, and low-risk `settings:write` such as
+  `announcement_banner`): executable directly by full human admins or scoped
+  agent keys. Agent writes require an `Idempotency-Key` header; replaying the
+  same key with the same payload returns the cached redacted response
+  (`Idempotency-Replayed: true`), while reusing a key with a different payload
+  returns `409`. All writes support `dryRun: true` for non-mutating previews.
+  One-time secrets (such as newly minted redemption codes) are redacted before
+  writing to `admin_idempotency` and `admin_audit_log`.
+- **High-risk writes (L3)** (`credits.adjust`, `users.ban`/`unban`/`revoke-sessions`,
+  high-risk allowlisted settings `maintenance_mode`, `registration_open`,
+  `welcome_credits_*`, and high-value redemption mints): agent calls return
+  `202` with `{ status: "pending_approval", approvalId }` (deduplicated by
+  `Idempotency-Key`). An active full human admin reviews and executes them via
+  `POST /api/admin/approvals/:id/approve` or rejects via `/reject` under a
+  single-worker execution lease. Solo founders may approve requests submitted
+  through `api`/`mcp` channels from their human browser session; human-submitted
+  approvals require a distinct reviewer.
+- **Human-only red lines**: `users.set-role`, `/api/admin/keys*`, and
+  `/api/admin/approvals/:id/{approve,reject}` reject `Authorization` headers
+  with `403` and require a live full-admin browser session with exact `Origin`
+  matching `PUBLIC_SITE_URL`.
+
 ## Verification
 
-Run `pnpm test:integration --suite investigations` and `pnpm test:postgres --suite investigations` against the disposable databases. Run `pnpm test:e2e --suite investigations` for the browser flows. Hosted acceptance requires a separately configured staging Worker, a temporary key and a client that can supply the header. Compare the same order in the console and client, then revoke the key and confirm the next discovery fails.
+Run `pnpm test:integration --suite investigations`,
+`pnpm test:integration --suite admin-control-plane`, and their PostgreSQL
+equivalents (`pnpm test:postgres --suite ...`) against the disposable databases.
+Run `pnpm test:e2e --suite investigations` for the browser flows. Hosted
+acceptance requires a separately configured staging Worker, a temporary key and
+a client that can supply the header. Compare the same order in the console and
+client, then revoke the key and confirm the next discovery fails.

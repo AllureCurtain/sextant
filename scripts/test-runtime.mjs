@@ -33,6 +33,7 @@ if (
     "growth",
     "investigations",
     "credit-lots",
+    "admin-control-plane",
   ].includes(suite ?? "")
 )
   throw new Error("Unknown focused suite");
