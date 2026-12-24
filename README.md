@@ -8,7 +8,7 @@ Ship accounts, Stripe billing, integer credits, R2 storage, Workers AI, and D1 o
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![npm create-sextant](https://img.shields.io/npm/v/create-sextant?label=create-sextant)](https://www.npmjs.com/package/create-sextant)
 
-[Quickstart](#quickstart) · [Live SaaS Demo](https://sextant.785777.xyz) · [Live Guides Demo](https://guides.sextant.785777.xyz) · [Comparison](#how-sextant-compares) · [Documentation](docs/README.md)
+[Quickstart](#quickstart) · [Start Guide](START.md) · [Live SaaS Demo](https://sextant.785777.xyz) · [Live Guides Demo](https://guides.sextant.785777.xyz) · [Comparison](#how-sextant-compares) · [Documentation](docs/README.md)
 
 | SaaS App (`apps/saas`)                                                                                                      | Content Site (`apps/content`)                                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +44,8 @@ See [Project Creation](docs/PROJECT-CREATION.md) for `--dry-run`, `--resume`, an
 - **Open source & MIT-licensed:** Full source code for auth, Stripe billing, credit ledgers, R2 storage, Workers AI, and deployment tooling — free under the MIT license, with zero vendor lock-in.
 - **Product and content evolve independently:** `apps/saas` (TanStack Start + Hono) owns accounts, billing, and private data. `apps/content` (Astro) owns guides, sitemaps, `llms.txt`, RSS, and Pagefind search. Deploy either Worker without risking the other.
 - **D1 or PostgreSQL (Hyperdrive):** Choose Cloudflare D1 (SQLite) for zero-ops edge simplicity or PostgreSQL via Hyperdrive behind one typed `AppStore` contract.
-- **Built for real Cloudflare Workers operations:** Signature-verified & deduplicated Stripe webhooks, integer minor-unit credit ledgers, atomic R2 quota enforcement, durable Queues for email/AI tasks, and reviewed upstream template updates (`pnpm project:update`).
+- **Built for real Cloudflare Workers operations:** Signature-verified & deduplicated Stripe webhooks, FIFO expiring credit lots & bounded redemption codes, atomic R2 quota enforcement, durable Queues for email/AI tasks, and reviewed upstream template updates (`pnpm project:update`).
+- **Agent-native control plane & self-hosted API docs:** Modular `/admin/*` Governance Console with L3 human-in-the-loop approvals, Commander-based `sextant-admin` CLI, decoupled Product (`/api/mcp`) and Admin (`/api/admin/mcp`) Remote MCP servers, Zod v4 native OpenAPI 3.1.0, and a zero-CDN `/docs/api` explorer.
 - **Optional growth stack:** Local content and zero tracking by default. Enable Ghost CMS import, consent-gated PostHog conversion tracking, Chatwoot/Crisp chat, or Cloudflare/GA4/Plausible/Umami analytics via config.
 
 ## How Sextant compares
@@ -61,17 +62,18 @@ Read the sourced breakdown in [the starter selection guide](https://guides.sexta
 
 ## What's included
 
-| Area                       | Capabilities                                                                                                                                             | Guide                                    |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| **Authentication & Admin** | Better Auth (email/password, **Magic Link**, Google & GitHub OAuth), verification, recovery, private avatars, admin outbox & storage panels              | [Development](docs/development.md)       |
-| **Billing & Credits**      | **Stripe** (discounts, invoices) plus `paykeel`-backed **Creem MoR**, **Alipay V3**, & **WeChat Pay V3**, credit packs, refund-reconciled integer ledger | [Commerce](docs/COMMERCE.md)             |
-| **Admin reports**          | Investigate orders, refunds, credit grants and jobs in the console or with scoped read-only CLI and MCP access                                           | [Operator guide](docs/ADMIN.md)          |
-| **Databases & Storage**    | Drizzle ORM on D1 or PostgreSQL (Hyperdrive), private R2 uploads with per-plan atomic quotas, cursor pagination, and admin cleanup sweeps                | [Storage](docs/STORAGE.md)               |
-| **AI & Free Tools**        | **Multi-turn SSE streaming chat** + durable Workers AI jobs (summary, translate, speech, image, search) + 3 browser tools incl. 720p60 Video             | [Capabilities](docs/CAPABILITIES.md)     |
-| **Internationalization**   | Cookie-persisted `LocaleProvider` (`en`, `es`, `fr`), `<LocaleSwitcher />` widget, and `<slug>.<locale>.md` localized blog post resolution               | [Development](docs/development.md)       |
-| **SEO / GEO Content Site** | Static Astro pages, validated publishing lifecycle, automatic 301 aliases, RSS, `sitemap.xml`, `robots.txt`, `llms.txt`, and Pagefind search             | [SEO and GEO](docs/SEO-GEO.md)           |
-| **Operations & CLI**       | Durable email/job queues, Cron recovery, `pnpm deploy:setup`, `pnpm project:launch`, and 3-way reviewed `pnpm project:update`                            | [Operations](docs/OPERATIONS.md)         |
-| **Optional Growth**        | Consent-controlled PostHog conversion handoff, build-time Ghost CMS import, Chatwoot/Crisp chat, IndexNow proofs                                         | [Growth Roadmap](docs/GROWTH-ROADMAP.md) |
+| Area                       | Capabilities                                                                                                                                                                                                        | Guide                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| **Authentication & Admin** | Better Auth (email/password, **Magic Link**, Google & GitHub OAuth), verification, recovery, private avatars, admin outbox & storage panels                                                                         | [Development](docs/development.md)       |
+| **Billing & Credits**      | **Stripe** (discounts, invoices) plus `paykeel`-backed **Creem MoR**, **Alipay V3**, & **WeChat Pay V3**, FIFO expiring **credit lots**, bounded `SXT-*` **redemption codes**, and refund-reconciled integer ledger | [Commerce](docs/COMMERCE.md)             |
+| **Admin Console**          | Modular `/admin/*` operations & governance console: live KPI charts, **L3 approval queue**, side-by-side audit diffs, scoped `sk_admin_*` keys, dynamic settings, and redemption campaigns                          | [Operator guide](docs/ADMIN.md)          |
+| **API, CLI & Dual MCP**    | Zod v4 **OpenAPI 3.1.0** (`/api/openapi.json`, `/api/admin/openapi.json`), self-hosted **`/docs/api`**, `/agent.md`, **`sextant-admin` CLI**, and decoupled Product (`/api/mcp`) + Admin (`/api/admin/mcp`) MCP     | [CLI & MCP](docs/MCP-CLI.md)             |
+| **Databases & Storage**    | Drizzle ORM on D1 or PostgreSQL (Hyperdrive), private R2 uploads with per-plan atomic quotas, cursor pagination, and admin cleanup sweeps                                                                           | [Storage](docs/STORAGE.md)               |
+| **AI & Free Tools**        | **Multi-turn SSE streaming chat** + durable Workers AI jobs (summary, translate, speech, image, search) + 3 browser tools incl. 720p60 Video                                                                        | [Capabilities](docs/CAPABILITIES.md)     |
+| **Internationalization**   | Cookie-persisted `LocaleProvider` (`en`, `es`, `fr`), `<LocaleSwitcher />` widget, and `<slug>.<locale>.md` localized blog post resolution                                                                          | [Development](docs/development.md)       |
+| **SEO / GEO Content Site** | Static Astro pages, validated publishing lifecycle, automatic 301 aliases, RSS, `sitemap.xml`, `robots.txt`, `llms.txt`, and Pagefind search                                                                        | [SEO and GEO](docs/SEO-GEO.md)           |
+| **Operations & CLI**       | Durable email/job queues, Cron recovery, `pnpm deploy:setup`, `pnpm project:launch`, and 3-way reviewed `pnpm project:update`                                                                                       | [Operations](docs/OPERATIONS.md)         |
+| **Optional Growth**        | Consent-controlled PostHog conversion handoff, build-time Ghost CMS import, Chatwoot/Crisp chat, IndexNow proofs                                                                                                    | [Growth Roadmap](docs/GROWTH-ROADMAP.md) |
 
 ## Architecture
 
@@ -93,6 +95,7 @@ apps/
   saas/                TanStack Start UI, Hono API, Better Auth, Stripe, R2 & Workers AI
 packages/
   site-config/         Shared brand identity, navigation, SEO defaults & capability flags
+  admin-cli/           Commander-based `sextant-admin` CLI for reports, mutations & L3 approvals
   seo/                 Sitemap, robots, JSON-LD & llms.txt generators
   analytics/           Browser analytics & consent-gated cross-origin handoff
   email/               Resend / Cloudflare Email wrapper & escaped templates
@@ -120,7 +123,7 @@ CI runs formatting, ESLint, license verification, workspace import-boundary chec
 pnpm format:check && pnpm lint && pnpm check:boundaries && pnpm typecheck && pnpm test && pnpm build
 ```
 
-See [Documentation Index](docs/README.md) for all guides and [docs/archive/](docs/archive/) for historical verification records.
+See [Start Guide](START.md), [Documentation Index](docs/README.md), [Operator Guide](docs/ADMIN.md), [CLI & MCP Guide](docs/MCP-CLI.md), and [docs/archive/](docs/archive/) for historical verification records.
 
 ## Contributing & License
 

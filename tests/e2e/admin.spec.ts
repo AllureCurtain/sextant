@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { sql, checkout, provider } from "../integration/helpers";
+import { sql, checkout, provider, register } from "../integration/helpers";
 import { waitForSignupForm } from "./helpers/signup-navigation";
 
 test("administrator search, pagination, details, confirmation and recoverable errors", async ({
@@ -225,12 +225,26 @@ test("keyboard navigation, settlement drill-down and read-only keys in both them
   await page.keyboard.press("Control+k");
   await page.getByLabel("Find a section").fill("Agent keys");
   await page.keyboard.press("Enter");
-  await page.getByLabel("Key name").fill("Test reader");
-  await page.getByRole("checkbox", { name: "Orders" }).check();
-  await page.getByRole("button", { name: "Create key" }).click();
-  await page.getByRole("button", { name: "Dismiss" }).click();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Revoke" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Agent keys");
+  await page.getByRole("button", { name: "Create key", exact: true }).click();
+  const keyDialog = page.getByRole("dialog");
+  await expect(keyDialog).toBeVisible();
+  await keyDialog.getByLabel("Key name").fill("Test reader");
+  await keyDialog.getByRole("checkbox", { name: "Orders" }).check();
+  await keyDialog.getByRole("button", { name: "Issue key", exact: true }).click();
+  const keyReveal = page.getByTestId("admin-key-reveal");
+  await expect(keyReveal).toBeVisible();
+  await expect(keyReveal.locator("code").first()).toContainText("sk_admin_");
+  await keyReveal.getByRole("button", { name: "Dismiss", exact: true }).click();
+  await expect(keyReveal).toBeHidden();
+  await page
+    .getByRole("table", { name: "Admin keys" })
+    .locator("tbody tr", { hasText: "Test reader" })
+    .getByRole("button", { name: "Revoke", exact: true })
+    .click();
+  const revokeDialog = page.getByRole("alertdialog");
+  await expect(revokeDialog).toBeVisible();
+  await revokeDialog.getByRole("button", { name: "Revoke key", exact: true }).click();
   await expect(page.getByText("Revoked", { exact: true })).toBeVisible();
   for (const theme of ["light", "dark"]) {
     await page.evaluate((mode) => localStorage.setItem("sextant-theme", mode), theme);
@@ -257,5 +271,174 @@ test("keyboard navigation, settlement drill-down and read-only keys in both them
       true,
     );
     await page.screenshot({ path: `${process.env.SEXTANT_TEST_RUN}/orders-${theme}.png` });
+  }
+});
+
+test("L3 agent approval workflow, audit diff inspection, and dynamic settings persistence", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(60_000);
+  const origin = process.env.SAAS_SITE_URL ?? "http://localhost:3100";
+  const artifactDir = process.env.SEXTANT_TEST_RUN ?? "test-results";
+  await page.context().setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
+
+  // 1. Register an admin operator and a separate target member (10 initial credits).
+  const adminEmail = `governance-admin-${crypto.randomUUID()}@example.test`;
+  const adminSignup = await page.request.post("/api/auth/sign-up/email", {
+    headers: {
+      Origin: origin,
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": crypto.randomUUID(),
+    },
+    data: { name: "Governance Admin", email: adminEmail, password: "Browser-acceptance-7381!" },
+  });
+  expect(adminSignup.ok()).toBe(true);
+  const adminId = (await adminSignup.json()).user.id as string;
+  await sql(`UPDATE "user" SET role='admin' WHERE id='${adminId}'`);
+
+  const target = await register();
+  const initialEntitlement = await sql(
+    `SELECT credits FROM entitlement WHERE user_id='${target.userId}'`,
+  );
+  expect(Number(initialEntitlement[0]?.credits)).toBe(10);
+
+  // 2. Issue an L3-scoped agent key via /admin/security/keys.
+  await page.goto("/admin/security/keys");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Agent keys");
+  await page.getByRole("button", { name: "Create key", exact: true }).click();
+  const createKeyDialog = page.getByRole("dialog");
+  await expect(createKeyDialog).toBeVisible();
+  await createKeyDialog.getByLabel("Key name").fill("Credit Ops Agent");
+  await createKeyDialog.getByRole("checkbox", { name: "Adjust credits (L3)" }).check();
+  await createKeyDialog.getByRole("button", { name: "Issue key", exact: true }).click();
+
+  const keyReveal = page.getByTestId("admin-key-reveal");
+  await expect(keyReveal).toBeVisible();
+  const secret = (await keyReveal.locator("code").first().innerText()).trim();
+  expect(secret).toMatch(/^sk_admin_/);
+  await keyReveal.getByRole("button", { name: "Dismiss", exact: true }).click();
+  await expect(keyReveal).toBeHidden();
+
+  // 3. Submit an L3 credit adjustment using the agent key -> 202 pending_approval.
+  const adjustRes = await request.post("/api/admin/credits/adjust", {
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      "Idempotency-Key": crypto.randomUUID(),
+      "CF-Connecting-IP": crypto.randomUUID(),
+    },
+    data: {
+      userId: target.userId,
+      delta: 40,
+      reason: "E2E L3 credit grant",
+    },
+  });
+  expect(adjustRes.status()).toBe(202);
+  const adjustBody = (await adjustRes.json()) as { status: string; approvalId: string };
+  expect(adjustBody.status).toBe("pending_approval");
+  expect(adjustBody.approvalId).toBeTruthy();
+
+  // 4. Follow the Overview "Pending approvals" badge to /admin/security/approvals and approve it.
+  await page.goto("/admin");
+  const pendingLink = page
+    .getByLabel("Operational attention")
+    .getByRole("link", { name: /Pending approvals/ });
+  await expect(pendingLink).toBeVisible();
+  await expect(pendingLink).toContainText(/[1-9]\d*/);
+  await pendingLink.click();
+  await page.waitForURL(/\/admin\/security\/approvals/);
+
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Approvals");
+  await expect(page.getByRole("group", { name: "Filter by status" })).toBeVisible();
+  const approvalRow = page
+    .getByRole("table", { name: "Approval requests" })
+    .locator("tbody tr")
+    .filter({ hasText: /credits\.adjust|E2E L3 credit grant/ })
+    .first();
+  await expect(approvalRow).toBeVisible();
+  await approvalRow.getByRole("button", { name: "Inspect", exact: true }).click();
+
+  const approvalSheet = page.getByLabel("Approval details");
+  await expect(approvalSheet).toBeVisible();
+  const payloadWell = approvalSheet.getByTestId("approval-payload");
+  await expect(payloadWell).toContainText(target.userId);
+  await expect(payloadWell).toContainText("40");
+  await approvalSheet.getByLabel("Review note").fill("Verified in E2E");
+  await approvalSheet.getByRole("button", { name: "Approve & execute", exact: true }).click();
+
+  await expect
+    .poll(
+      async () =>
+        Number(
+          (await sql(`SELECT credits FROM entitlement WHERE user_id='${target.userId}'`))[0]
+            ?.credits,
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(50);
+
+  // 5. Inspect the credits.adjust audit log entry and verify Before/After state diff well.
+  await page.goto("/admin/security/audit");
+  const auditTable = page.getByRole("table", { name: "Audit log" });
+  const auditRow = auditTable.locator("tbody tr", { hasText: "credits.adjust" }).first();
+  await expect(auditRow).toBeVisible();
+  await auditRow.getByRole("button", { name: "Inspect", exact: true }).click();
+
+  const auditSheet = page.getByLabel("Record details");
+  await expect(auditSheet).toBeVisible();
+  const diffWell = auditSheet.getByTestId("audit-diff-well");
+  await expect(diffWell).toBeVisible();
+  await expect(diffWell).toContainText("Before state");
+  await expect(diffWell).toContainText("After state");
+
+  // 6. Update allowlisted dynamic settings and verify persistence + version increment.
+  await page.goto("/admin/settings");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("System settings");
+  await expect(page.getByText(/Deployment capabilities/i).first()).toBeVisible();
+  await page.getByLabel("Enable announcement banner").check();
+  await page.getByLabel("Banner text").fill("Scheduled maintenance window Sunday 02:00 UTC");
+  await page.getByLabel("Change reason").fill("E2E settings persistence check");
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+
+  await expect(page.getByText("v1", { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Banner text")).toHaveValue(
+    "Scheduled maintenance window Sunday 02:00 UTC",
+  );
+  await expect(page.getByText("v1", { exact: true }).first()).toBeVisible();
+
+  // 7. Responsive zero-overflow checks in light (1366px) and dark (390px) themes.
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate((mode) => localStorage.setItem("sextant-theme", mode), theme);
+    await page.setViewportSize(
+      theme === "dark" ? { width: 390, height: 844 } : { width: 1366, height: 840 },
+    );
+
+    await page.goto("/admin/security/approvals");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Approvals");
+    await expect(
+      page.getByRole("table", { name: "Approval requests" }).getByText("credits.adjust").first(),
+    ).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
+      theme === "dark",
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    if (theme === "light") {
+      await page.screenshot({ path: `${artifactDir}/approvals-light.png` });
+    }
+
+    await page.goto("/admin/settings");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("System settings");
+    expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
+      theme === "dark",
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    if (theme === "dark") {
+      await page.screenshot({ path: `${artifactDir}/settings-dark.png` });
+    }
   }
 });

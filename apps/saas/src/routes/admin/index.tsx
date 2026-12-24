@@ -549,7 +549,10 @@ function AdminOverviewPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1">
+              <Link
+                to={"/admin/security/approvals" as never}
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors hover:border-border-strong hover:bg-panel-2"
+              >
                 <ShieldAlert className="h-3.5 w-3.5 text-coral-500" aria-hidden="true" />
                 <span>Pending approvals</span>
                 <Badge
@@ -558,7 +561,7 @@ function AdminOverviewPage() {
                 >
                   {overview.attention.pendingApprovals}
                 </Badge>
-              </div>
+              </Link>
 
               {capabilities.billing && (
                 <Link

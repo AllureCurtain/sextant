@@ -42,7 +42,7 @@ import { useSessionQuery } from "#/lib/api";
 import { privateQueryKey, useAccountId } from "#/lib/private-query";
 import { cn } from "#/lib/utils";
 
-type ReportRow = ReportPage["rows"][number];
+export type ReportRow = ReportPage["rows"][number];
 
 export interface AdminReportViewProps {
   name: Report;
@@ -52,6 +52,8 @@ export interface AdminReportViewProps {
   description?: string;
   headerActions?: ReactNode;
   topSlot?: ReactNode;
+  renderDetailExtras?: (row: ReportRow, close: () => void) => ReactNode;
+  hiddenDetailFields?: readonly string[];
 }
 
 interface ReportFacetConfig {
@@ -616,6 +618,8 @@ export function AdminReportView({
   description,
   headerActions,
   topSlot,
+  renderDetailExtras,
+  hiddenDetailFields,
 }: AdminReportViewProps) {
   const ownerId = useAccountId();
   const { data: session, isPending: sessionPending } = useSessionQuery();
@@ -776,6 +780,11 @@ export function AdminReportView({
 
     return dataColumns;
   }, [fieldNames, name]);
+
+  const hiddenDetailFieldSet = useMemo(
+    () => new Set(hiddenDetailFields ?? []),
+    [hiddenDetailFields],
+  );
 
   const table = useReactTable({
     data: rows,
@@ -1157,21 +1166,25 @@ export function AdminReportView({
           {detail && (
             <div className="flex flex-1 flex-col gap-5">
               <dl className="divide-y divide-border rounded-2xl border border-border bg-panel-2/40 px-4 text-sm">
-                {Object.keys(detail).map((field) => (
-                  <div key={field} className="grid gap-1 py-3 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                    <dt className="text-xs font-medium text-ink-3">{formatFieldTitle(field)}</dt>
-                    <dd className="font-mono text-xs break-all text-ink-1 tabular-nums">
-                      {BADGE_FIELDS.has(field) && typeof detail[field] === "string" ? (
-                        <Badge variant={statusBadgeVariant(String(detail[field]))}>
-                          {String(detail[field]).replaceAll("_", " ")}
-                        </Badge>
-                      ) : (
-                        formatPlainValue(detail, field)
-                      )}
-                    </dd>
-                  </div>
-                ))}
+                {Object.keys(detail)
+                  .filter((field) => !hiddenDetailFieldSet.has(field))
+                  .map((field) => (
+                    <div key={field} className="grid gap-1 py-3 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
+                      <dt className="text-xs font-medium text-ink-3">{formatFieldTitle(field)}</dt>
+                      <dd className="font-mono text-xs break-all text-ink-1 tabular-nums">
+                        {BADGE_FIELDS.has(field) && typeof detail[field] === "string" ? (
+                          <Badge variant={statusBadgeVariant(String(detail[field]))}>
+                            {String(detail[field]).replaceAll("_", " ")}
+                          </Badge>
+                        ) : (
+                          formatPlainValue(detail, field)
+                        )}
+                      </dd>
+                    </div>
+                  ))}
               </dl>
+
+              {renderDetailExtras?.(detail, () => setDetail(null))}
 
               {name === "orders" && capabilities.credits && detail.orderId && (
                 <div>

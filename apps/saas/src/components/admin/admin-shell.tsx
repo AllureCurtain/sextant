@@ -20,7 +20,10 @@ import {
   ScrollText,
   Search,
   Send,
+  ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
+  Ticket,
   TriangleAlert,
   Users,
   type LucideIcon,
@@ -59,14 +62,17 @@ const NAV_ICONS: Record<AdminNavItem["icon"], LucideIcon> = {
   alerts: TriangleAlert,
   ledger: BookOpen,
   usage: Activity,
+  redemptions: Ticket,
   tasks: Sparkles,
   storage: HardDrive,
   newsletter: Mail,
   jobs: Send,
   waitlist: ListChecks,
   keys: KeyRound,
+  approvals: ShieldCheck,
   audit: ScrollText,
   "admin-keys": KeySquare,
+  settings: SlidersHorizontal,
 };
 
 function isNavItemActive(pathname: string, itemTo: string): boolean {

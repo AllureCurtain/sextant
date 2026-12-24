@@ -246,3 +246,4 @@ manual checks and the initial failed deployment are retained separately.
 | 141 | Expose scoped User API, Zod v4 OpenAPI 3.1 specs, self-hosted /docs/api explorer, and START.md (#289) | done |
 | 142 | Build complete Admin CLI and dual-plane Remote MCP (#291) | done |
 | 143 | Build modular Admin Console UI, Sextant UI primitives, zero-dependency SVG charts, and upgraded reports (#293) | done |
+| 144 | Complete Admin Governance UI (approvals, audit diff, agent keys, settings, redemptions), user credit lots UI, E2E coverage, and docs alignment (#295) | done |

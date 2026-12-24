@@ -1225,3 +1225,35 @@ zero-dependency custom React SVG primitives (`AreaSparkline`,
 charting libraries (`recharts`, `@unovis/*`, `@visx/*`). Mount `sonner`'s
 `<Toaster />` exclusively inside `AdminShell` so public and `/dashboard` routes
 keep their strict live-region contracts.
+
+## 2026-12-24 — Governance UI, L3 approvals, audit diff inspection, dynamic settings, and user credit lots UI (#295)
+
+Complete the `/admin/*` governance console and member-facing credit surfaces on
+top of the unified admin control plane:
+
+- **Human-in-the-loop L3 approval queue (`/admin/security/approvals`)**:
+  Surface pending, executed, rejected, failed, and expired `admin_approval`
+  records with status filtering, read-only payload inspection, and mandatory
+  review context. Approve and reject actions stay strictly `HUMAN_ONLY` behind
+  live full-admin browser sessions, preserving single-lease execution and
+  channel-aware separation of duties.
+- **Audit diff inspection (`/admin/security/audit`)**: Extend the audit record
+  detail sheet with a non-inverting `#0c0c0e` side-by-side `Before state` /
+  `After state` JSON diff well alongside actor, key, channel, request,
+  idempotency, approval, and reason metadata.
+- **Grouped scoped Admin Keys (`/admin/security/keys`)**: Replace inline key
+  forms and native browser dialogs with a structured creation dialog grouping
+  read, L1/L2 safe write, and L3 approval-queued scopes, explicit risk callouts
+  for PII (`pii:read`) and audit (`audit:read`) scopes, a one-time `sk_admin_*`
+  secret reveal banner, and a Radix `AlertDialog` revocation gate.
+- **Allowlisted dynamic settings (`/admin/settings`)**: Manage typed, non-secret
+  business settings (`announcement_banner`, `maintenance_mode`,
+  `registration_open`, and welcome-credit controls) with optimistic version
+  locking (`version`), required change reasons, and read-only visibility into
+  deployment capabilities.
+- **Redemption campaign administration and FIFO credit lots UI**: Pair
+  `/admin/credits/redemptions` (minting `SXT-*` codes with one-time reveal and
+  Radix `AlertDialog` revocation while excluding raw codes from table listings)
+  with member-facing `CreditLotsCard` (FIFO expiration order across `/dashboard`
+  and `/settings?tab=usage`) and `RedeemCodeCard` (UUID idempotency keys,
+  generic failure alerts, and recent campaign receipts).

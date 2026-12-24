@@ -1,7 +1,7 @@
 ---
 name: Sextant Design System
 slug: sextant-alabaster-obsidian
-version: 1.2.0
+version: 1.3.0
 theme_modes:
   - light
   - dark
@@ -195,3 +195,11 @@ All spatial and looping animations are strictly opt-in under `@media (prefers-re
 - **Multi-Turn SSE Chat Choreography (`StreamingChatPanel`)**: Pairs conversational user/assistant message bubbles (`rounded-2xl`, `bg-ink-1 text-page` for user turns, `bg-panel border-border` for assistant turns) with a live pulsing `Maritime Brass` cursor (`bg-coral-500`) during SSE token arrival, `AbortController` stop controls, and instant credit-pill synchronization on settlement.
 - **Locale Switcher & Self-Hosted Latin Coverage (`LocaleSwitcher`)**: Compact frosted glass pill (`Globe` icon in `Maritime Brass` + `EN` / `ES` / `FR` monospace code) placed adjacent to `ThemeToggle` in `SiteHeader` and `AppShell`. All built-in locales (`English`, `Espanol`, `Francais`) render natively using the self-hosted Latin WOFF2 font subsets with zero external network requests.
 - **Composable Marketing Proof & Preset Blocks (`marketing-blocks.tsx`)**: Ships `IntegrationEcosystemStrip`, `PresetLaunchMatrix` (copyable dark `#0c0c0e` CLI command wells for `free-tool`, `subscription-saas`, and `ai-credit`), and `EngineeringProofGrid` (verifiable production audit cards ready for customer testimonials).
+
+## 10. Admin Console, Governance Surfaces & Credit Lots Visualization
+
+- **Non-Inverting Obsidian Admin Rail (`#09090b` / `#050506`)**: `AdminShell` anchors its desktop navigation rail in deep `#09090b` obsidian with `#050506` recessed footer surfaces, `border-white/10` hairline dividers, translucent active pills (`bg-white/10`), and `6px` `Maritime Brass` active indicators across both light and dark modes while preserving WCAG AA (`>= 4.5:1`) contrast. A sticky frosted topbar hosts the `cmdk` section finder (`Ctrl/Cmd+K`), theme toggle, and `AdminShell`-scoped `sonner` toast region so public and member live-region contracts stay isolated.
+- **Structured `DataTable` & Faceted Filters**: Built on headless `@tanstack/react-table` inside concentric `22px` outer cards and `16px` recessed header wells (`bg-panel-2`), using `tabular-nums` alignment for identifiers, amounts, credit counts, and timestamps, pill-shaped status/kind facet filters (`rounded-full`), horizontal-scroll-safe wrappers (`min-w-0` / `overflow-x-auto` guaranteeing zero document horizontal overflow down to `390px`), slide-over Radix `Sheet` inspectors, and Radix `AlertDialog` confirmation gates for destructive revocations.
+- **Zero-Dependency Custom SVG Telemetry Charts**: Overview charts (`AreaSparkline`, `GroupedBarChart`, and `HorizontalSegmentedBar`) render directly as semantic, responsive React `<svg>` instruments mapped to `Maritime Brass` (`#c26d1f` / `#e8a855`) and semantic status tokens (`up`, `down`, `warn`, muted ink) with `tabular-nums` legends and accessible labels — requiring zero third-party charting bundles.
+- **Fixed `#0c0c0e` `TriModeCodeWell`, Approval Payload & Audit Diff Wells**: Operator parity snippets (`REST` / `CLI` / `MCP` tabs in `TriModeCodeWell`), L3 approval payload inspectors (`approval-payload`), one-time secret reveals (`sk_admin_*`, `SXT-*`), and side-by-side `Before state` / `After state` audit diff panels (`audit-diff-well`) remain permanently set on `#0c0c0e` obsidian wells (`#e4e4e7` ink, `border-white/10`) in both light and dark themes.
+- **FIFO Credit Lots & Redemption Surfaces**: Member-facing `CreditLotsCard` (on `/dashboard` and `/settings?tab=usage`) displays active credit lots in exact FIFO deduction order (earliest expiration first, perpetual lots last) with proportional remaining-capacity bars (`Maritime Brass` for active grants, `warn` for expiring lots), `tabular-nums` `remaining / initial` readouts, and source badges, paired with `RedeemCodeCard`'s uppercase code entry, `redeem-success` confirmation callout, and recent campaign receipts.

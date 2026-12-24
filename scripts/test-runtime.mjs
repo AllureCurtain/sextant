@@ -377,6 +377,9 @@ try {
             ...(localChat ? ["tests/e2e/chatwoot-local.spec.ts"] : []),
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
             ...(process.argv.includes("--api-docs") ? ["tests/e2e/api-docs.spec.ts"] : []),
+            ...(process.argv.includes("--redemptions")
+              ? ["tests/e2e/redemptions.spec.ts", "--workers", "1"]
+              : []),
             ...(analyticsMode
               ? [
                   analyticsMode === "posthog"

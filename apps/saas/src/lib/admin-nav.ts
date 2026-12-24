@@ -14,14 +14,17 @@ export interface AdminNavItem {
     | "alerts"
     | "ledger"
     | "usage"
+    | "redemptions"
     | "tasks"
     | "storage"
     | "newsletter"
     | "jobs"
     | "waitlist"
     | "keys"
+    | "approvals"
     | "audit"
-    | "admin-keys";
+    | "admin-keys"
+    | "settings";
   capability: Capability | null;
   report?: Report;
   fullAdminOnly?: boolean;
@@ -52,6 +55,9 @@ export const REPORT_TO_ROUTE: Record<Report, string> = {
 export const LEGACY_VIEW_ROUTES: Record<string, string> = {
   accounts: "/admin/users",
   access: "/admin/security/keys",
+  redemptions: "/admin/credits/redemptions",
+  approvals: "/admin/security/approvals",
+  settings: "/admin/settings",
   ...REPORT_TO_ROUTE,
 };
 
@@ -141,6 +147,14 @@ const ALL_ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         capability: "credits",
         report: "usage",
       },
+      {
+        id: "redemptions",
+        label: "Redemption codes",
+        to: "/admin/credits/redemptions",
+        icon: "redemptions",
+        capability: "credits",
+        fullAdminOnly: true,
+      },
     ],
   },
   {
@@ -202,6 +216,14 @@ const ALL_ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "Governance",
     items: [
       {
+        id: "approvals",
+        label: "Approvals queue",
+        to: "/admin/security/approvals",
+        icon: "approvals",
+        capability: null,
+        fullAdminOnly: true,
+      },
+      {
         id: "audit",
         label: "Audit log",
         to: "/admin/security/audit",
@@ -215,6 +237,14 @@ const ALL_ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         label: "Agent keys",
         to: "/admin/security/keys",
         icon: "admin-keys",
+        capability: null,
+        fullAdminOnly: true,
+      },
+      {
+        id: "settings",
+        label: "System settings",
+        to: "/admin/settings",
+        icon: "settings",
         capability: null,
         fullAdminOnly: true,
       },
