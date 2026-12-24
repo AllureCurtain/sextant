@@ -87,6 +87,11 @@ test.skipIf(process.env.SEXTANT_TEST_DATABASE !== "postgres")(
       expect((await pool.query('SELECT * FROM "user"')).rows).toHaveLength(0);
       expect((await pool.query("SELECT * FROM entitlement")).rows).toHaveLength(0);
       expect((await pool.query("SELECT * FROM checkout_request")).rows).toHaveLength(0);
+      expect((await pool.query("SELECT * FROM admin_idempotency")).rows).toHaveLength(0);
+      expect((await pool.query("SELECT * FROM admin_approval")).rows).toHaveLength(0);
+      expect((await pool.query("SELECT * FROM app_setting")).rows).toHaveLength(0);
+      expect((await pool.query("SELECT * FROM admin_api_key")).rows).toHaveLength(0);
+      expect((await pool.query("SELECT * FROM admin_audit_log")).rows).toHaveLength(0);
       await pool.query("ROLLBACK");
       await pool.query(`DELETE FROM "user" WHERE id='legacy'`);
       expect((await pool.query("SELECT * FROM checkout_request")).rows).toHaveLength(0);

@@ -7,6 +7,7 @@ import { AVATAR_PREFIX } from "../../avatar";
 import { newsletterStore } from "./newsletter";
 import { investigationStore } from "../investigations";
 import { adminStore } from "./admin";
+import { adminControlStore } from "./admin-control";
 import { taskStore } from "./tasks";
 import { accountDeletionStore } from "./account-deletion";
 import { fileStore } from "./files";
@@ -64,6 +65,7 @@ export function createD1Store(): AppStore {
       },
     },
     admin: adminStore(),
+    adminControl: adminControlStore(),
     investigations: investigationStore({
       postgres: false,
       rows: (statement) => db.all(statement),

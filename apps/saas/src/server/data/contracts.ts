@@ -1,5 +1,12 @@
 import type { InvestigationStore } from "./investigations";
 import type { FilePosition } from "../../lib/file-contract";
+import type {
+  AdminApprovalRecord,
+  AdminApprovalStatus,
+  AdminOverviewResponse,
+  AppSettingKey,
+  AppSettingRecord,
+} from "../../lib/admin-contract";
 import type { AdminUserRow, AdminUsersQuery, AdminUsersPage, AdminUserAction } from "../api";
 import type { NormalizedPaymentEvent } from "../payments/types";
 
@@ -31,6 +38,7 @@ export interface ApiKeyRecord {
   name: string;
   keyHash: string;
   prefix: string;
+  scopes?: string | null;
   lastUsedAt: Date | null;
   revokedAt: Date | null;
   createdAt: Date;
@@ -38,7 +46,7 @@ export interface ApiKeyRecord {
 }
 export type PublicApiKey = Pick<
   ApiKeyRecord,
-  "id" | "name" | "prefix" | "lastUsedAt" | "revokedAt" | "createdAt"
+  "id" | "name" | "prefix" | "scopes" | "lastUsedAt" | "revokedAt" | "createdAt"
 >;
 export interface UsageRecord {
   id: string;
@@ -244,6 +252,161 @@ export interface AnalyticsPreference {
   updatedAt: number;
   activatedAt: number | null;
 }
+export interface AdminAuditInput {
+  actorId: string;
+  keyId: string | null;
+  channel: "session" | "api" | "mcp";
+  operation: string;
+  outcome: "ok" | "denied" | "failed";
+  requestId: string;
+  targetType?: string | null;
+  targetId?: string | null;
+  reason?: string | null;
+  beforeJson?: string | null;
+  afterJson?: string | null;
+  idempotencyKey?: string | null;
+  approvalId?: string | null;
+}
+
+export interface AdminIdempotencyRecord {
+  id: string;
+  actorId: string;
+  operation: string;
+  idempotencyKey: string;
+  payloadHash: string;
+  status: "in_progress" | "completed" | "failed";
+  responseStatus: number | null;
+  responseJson: string | null;
+  createdAt: number;
+  updatedAt: number;
+  expiresAt: number;
+}
+
+export type AdminIdempotencyClaimResult =
+  { claimed: true; id: string } | { claimed: false; existing: AdminIdempotencyRecord };
+
+export interface AdminCreditAdjustStoreInput {
+  targetUserId: string;
+  delta: number;
+  sourceKey: string;
+  expiresAt: number | null;
+  allowDebt: boolean;
+  now: number;
+  audit: Omit<AdminAuditInput, "beforeJson" | "afterJson">;
+}
+
+export type AdminCreditAdjustStoreResult =
+  | {
+      ok: true;
+      replayed: boolean;
+      ledgerId: string;
+      balanceAfter: number;
+      debtAfter: number;
+      before: { credits: number; creditDebt: number };
+    }
+  | { ok: false; reason: "user_not_found" | "insufficient_credits" };
+
+export interface AdminControlStore {
+  idempotency: {
+    claim(input: {
+      id: string;
+      actorId: string;
+      operation: string;
+      idempotencyKey: string;
+      payloadHash: string;
+      now: number;
+      expiresAt: number;
+    }): Promise<AdminIdempotencyClaimResult>;
+    complete(input: {
+      id: string;
+      status: "completed" | "failed";
+      responseStatus: number;
+      responseJson: string;
+      now: number;
+    }): Promise<void>;
+    release(id: string): Promise<void>;
+  };
+  approvals: {
+    create(
+      input: {
+        id: string;
+        operation: string;
+        riskTier: "L2" | "L3";
+        targetType: string;
+        targetId: string;
+        payloadJson: string;
+        payloadHash: string;
+        reason: string;
+        requesterId: string;
+        requesterKeyId: string | null;
+        requesterChannel: "session" | "api" | "mcp";
+        idempotencyKey: string | null;
+        expiresAt: number;
+        now: number;
+      },
+      audit: AdminAuditInput,
+    ): Promise<AdminApprovalRecord>;
+    find(id: string): Promise<AdminApprovalRecord | undefined>;
+    list(input: {
+      status?: AdminApprovalStatus;
+      requesterId?: string;
+      limit: number;
+      offset: number;
+    }): Promise<{ approvals: AdminApprovalRecord[]; next: string | null }>;
+    review(input: {
+      id: string;
+      decision: "approved" | "rejected";
+      reviewerId: string;
+      reviewerSessionId: string;
+      note: string | null;
+      now: number;
+      audit: AdminAuditInput;
+    }): Promise<AdminApprovalRecord | undefined>;
+    claimExecution(input: {
+      id: string;
+      lease: string;
+      leaseUntil: number;
+      now: number;
+    }): Promise<AdminApprovalRecord | undefined>;
+    settleExecution(input: {
+      id: string;
+      lease: string;
+      status: "executed" | "failed";
+      resultJson: string | null;
+      errorText: string | null;
+      now: number;
+      audit: AdminAuditInput;
+    }): Promise<boolean>;
+  };
+  settings: {
+    list(): Promise<AppSettingRecord[]>;
+    get(key: AppSettingKey): Promise<AppSettingRecord | undefined>;
+    upsert(input: {
+      key: AppSettingKey;
+      valueJson: string;
+      description: string | null;
+      expectedVersion?: number;
+      updatedBy: string;
+      now: number;
+      audit: AdminAuditInput;
+    }): Promise<{ ok: true; record: AppSettingRecord } | { ok: false; reason: "version_conflict" }>;
+  };
+  adjustCredits(input: AdminCreditAdjustStoreInput): Promise<AdminCreditAdjustStoreResult>;
+  overview(input: {
+    days: number;
+    fromMs: number;
+    toMs: number;
+    nowMs: number;
+    includeBilling: boolean;
+    includeCredits: boolean;
+    includeAi: boolean;
+  }): Promise<
+    Omit<AdminOverviewResponse, "attention"> & {
+      attention: Omit<AdminOverviewResponse["attention"], "failedMailJobs">;
+    }
+  >;
+}
+
 export interface AppStore {
   analytics: {
     claimEvent(userId: string, id: string): Promise<boolean>;
@@ -252,6 +415,7 @@ export interface AppStore {
     activate(userId: string, now: number): Promise<boolean>;
   };
   investigations: InvestigationStore;
+  adminControl: AdminControlStore;
   admin: {
     list(query: AdminUsersQuery): Promise<AdminUsersPage>;
     detail(id: string): Promise<AdminUserRow | undefined>;

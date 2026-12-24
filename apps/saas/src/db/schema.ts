@@ -10,25 +10,29 @@ import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqli
  * is app-specific: it deduplicates incoming Stripe webhooks by event id.
  */
 
-export const user = sqliteTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
-  image: text("image"),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .$onUpdate(() => new Date())
-    .notNull(),
-  role: text("role"),
-  deletionStartedAt: integer("deletion_started_at"),
-  banned: integer("banned", { mode: "boolean" }).default(false),
-  banReason: text("ban_reason"),
-  banExpires: integer("ban_expires", { mode: "timestamp_ms" }),
-});
+export const user = sqliteTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
+    image: text("image"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .$onUpdate(() => new Date())
+      .notNull(),
+    role: text("role"),
+    deletionStartedAt: integer("deletion_started_at"),
+    banned: integer("banned", { mode: "boolean" }).default(false),
+    banReason: text("ban_reason"),
+    banExpires: integer("ban_expires", { mode: "timestamp_ms" }),
+  },
+  (table) => [index("user_created_idx").on(table.createdAt, table.id)],
+);
 
 export const session = sqliteTable(
   "session",
@@ -152,6 +156,7 @@ export const apiKey = sqliteTable(
     keyHash: text("key_hash").notNull().unique(),
     /** First 8 characters of the raw key (e.g. `sk_live_`), display only. */
     prefix: text("prefix").notNull(),
+    scopes: text("scopes"),
     lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
     revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -312,36 +317,53 @@ export const billingOrder = sqliteTable(
   (table) => [
     index("billing_order_user_idx").on(table.userId),
     uniqueIndex("billing_order_user_request_unique").on(table.userId, table.requestKey),
+    index("billing_order_status_created_idx").on(table.status, table.createdAt, table.id),
+    index("billing_order_created_idx").on(table.createdAt, table.id),
   ],
 );
 
-export const billingSubscription = sqliteTable("billing_subscription", {
-  id: text("id").primaryKey(),
-  orderId: text("order_id")
-    .notNull()
-    .references(() => billingOrder.id),
-  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
-  customerId: text("customer_id").notNull(),
-  status: text("status").notNull(),
-  /** Existing SQL name; covers both boolean and timestamp-based scheduled cancellation. */
-  cancelScheduled: integer("cancel_at_period_end", { mode: "boolean" }).default(false).notNull(),
-  eventCreated: integer("event_created").notNull(),
-});
+export const billingSubscription = sqliteTable(
+  "billing_subscription",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => billingOrder.id),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    customerId: text("customer_id").notNull(),
+    status: text("status").notNull(),
+    /** Existing SQL name; covers both boolean and timestamp-based scheduled cancellation. */
+    cancelScheduled: integer("cancel_at_period_end", { mode: "boolean" }).default(false).notNull(),
+    eventCreated: integer("event_created").notNull(),
+  },
+  (table) => [
+    index("billing_subscription_status_event_idx").on(table.status, table.eventCreated, table.id),
+    index("billing_subscription_user_idx").on(table.userId, table.eventCreated),
+    index("billing_subscription_order_idx").on(table.orderId),
+  ],
+);
 
 /** One settled payment per intent or subscription invoice, independent of event ids. */
-export const settledPayment = sqliteTable("settled_payment", {
-  id: text("id").primaryKey(),
-  orderId: text("order_id")
-    .notNull()
-    .references(() => billingOrder.id),
-  paymentIntentId: text("payment_intent_id").unique(),
-  invoiceId: text("invoice_id").unique(),
-  amountCents: integer("amount_cents").notNull(),
-  credits: integer("credits").notNull(),
-  refundedCents: integer("refunded_cents").default(0).notNull(),
-  reversedCredits: integer("reversed_credits").default(0).notNull(),
-  createdAt: integer("created_at").notNull(),
-});
+export const settledPayment = sqliteTable(
+  "settled_payment",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => billingOrder.id),
+    paymentIntentId: text("payment_intent_id").unique(),
+    invoiceId: text("invoice_id").unique(),
+    amountCents: integer("amount_cents").notNull(),
+    credits: integer("credits").notNull(),
+    refundedCents: integer("refunded_cents").default(0).notNull(),
+    reversedCredits: integer("reversed_credits").default(0).notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("settled_payment_order_idx").on(table.orderId),
+    index("settled_payment_created_idx").on(table.createdAt, table.id),
+  ],
+);
 
 export const creditLedger = sqliteTable(
   "credit_ledger",
@@ -359,7 +381,11 @@ export const creditLedger = sqliteTable(
     debtAfter: integer("debt_after").default(0).notNull(),
     createdAt: integer("created_at").notNull(),
   },
-  (table) => [index("credit_ledger_user_idx").on(table.userId, table.createdAt)],
+  (table) => [
+    index("credit_ledger_user_idx").on(table.userId, table.createdAt),
+    index("credit_ledger_kind_created_idx").on(table.kind, table.createdAt, table.id),
+    index("credit_ledger_created_idx").on(table.createdAt, table.id),
+  ],
 );
 
 /** Individual credit lots with independent expiration and FIFO debit tracking. */
@@ -383,6 +409,7 @@ export const creditGrant = sqliteTable(
   (table) => [
     index("credit_grant_fifo_idx").on(table.userId, table.expiresAt, table.createdAt, table.id),
     index("credit_grant_payment_idx").on(table.paymentId),
+    index("credit_grant_active_exp_idx").on(table.expiresAt, table.remainingAmount),
   ],
 );
 
@@ -484,6 +511,7 @@ export const generationTask = sqliteTable(
   (t) => [
     uniqueIndex("generation_task_user_request").on(t.userId, t.requestKey),
     index("generation_task_pending").on(t.status, t.createdAt),
+    index("generation_task_created_idx").on(t.createdAt, t.status),
   ],
 );
 
@@ -557,6 +585,7 @@ export const adminApiKey = sqliteTable(
     createdAt: integer("created_at").notNull(),
     expiresAt: integer("expires_at").notNull(),
     revokedAt: integer("revoked_at"),
+    lastUsedAt: integer("last_used_at"),
   },
   (t) => [index("admin_key_owner_idx").on(t.userId, t.createdAt)],
 );
@@ -571,7 +600,90 @@ export const adminAuditLog = sqliteTable(
     operation: text("operation").notNull(),
     outcome: text("outcome").notNull(),
     requestId: text("request_id").notNull(),
+    targetType: text("target_type"),
+    targetId: text("target_id"),
+    reason: text("reason"),
+    beforeJson: text("before_json"),
+    afterJson: text("after_json"),
+    idempotencyKey: text("idempotency_key"),
+    approvalId: text("approval_id"),
     createdAt: integer("created_at").notNull(),
   },
-  (t) => [index("admin_audit_time_idx").on(t.createdAt, t.id)],
+  (t) => [
+    index("admin_audit_time_idx").on(t.createdAt, t.id),
+    index("admin_audit_actor_time_idx").on(t.actorId, t.createdAt, t.id),
+    index("admin_audit_target_time_idx").on(t.targetType, t.targetId, t.createdAt),
+    index("admin_audit_op_time_idx").on(t.operation, t.createdAt),
+  ],
+);
+
+export const adminIdempotency = sqliteTable(
+  "admin_idempotency",
+  {
+    id: text("id").primaryKey(),
+    actorId: text("actor_id").notNull(),
+    operation: text("operation").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    payloadHash: text("payload_hash").notNull(),
+    status: text("status").notNull(),
+    responseStatus: integer("response_status"),
+    responseJson: text("response_json"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("admin_idempotency_scope_unique").on(t.actorId, t.operation, t.idempotencyKey),
+    index("admin_idempotency_expires_idx").on(t.expiresAt),
+  ],
+);
+
+export const adminApproval = sqliteTable(
+  "admin_approval",
+  {
+    id: text("id").primaryKey(),
+    operation: text("operation").notNull(),
+    riskTier: text("risk_tier").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    payloadJson: text("payload_json").notNull(),
+    payloadHash: text("payload_hash").notNull(),
+    reason: text("reason").notNull(),
+    status: text("status").default("pending").notNull(),
+    requesterId: text("requester_id").notNull(),
+    requesterKeyId: text("requester_key_id"),
+    requesterChannel: text("requester_channel").notNull(),
+    idempotencyKey: text("idempotency_key"),
+    reviewerId: text("reviewer_id"),
+    reviewNote: text("review_note"),
+    reviewedAt: integer("reviewed_at"),
+    executionLease: text("execution_lease"),
+    executionLeaseUntil: integer("execution_lease_until"),
+    executedAt: integer("executed_at"),
+    resultJson: text("result_json"),
+    errorText: text("error_text"),
+    expiresAt: integer("expires_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    index("admin_approval_status_created_idx").on(t.status, t.createdAt, t.id),
+    index("admin_approval_requester_idx").on(t.requesterId, t.createdAt),
+    index("admin_approval_target_idx").on(t.targetType, t.targetId, t.status),
+    index("admin_approval_expires_idx").on(t.status, t.expiresAt),
+    index("admin_approval_idem_idx").on(t.requesterId, t.operation, t.idempotencyKey),
+  ],
+);
+
+export const appSetting = sqliteTable(
+  "app_setting",
+  {
+    key: text("key").primaryKey(),
+    valueJson: text("value_json").notNull(),
+    version: integer("version").default(1).notNull(),
+    description: text("description"),
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("app_setting_updated_idx").on(t.updatedAt)],
 );

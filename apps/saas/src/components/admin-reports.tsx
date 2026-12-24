@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Search, RotateCw, X } from "lucide-react";
 import { capabilities } from "@sextant/site-config";
 import {
+  adminScopeLabel,
   keyCreated,
   keyList,
   reportPage,
@@ -19,8 +20,8 @@ import { Input } from "./ui/input";
 
 type Section = Report | "accounts" | "access";
 const enabled = visibleReports(capabilities);
-const label = (name: Section) =>
-  name === "accounts" ? "Users" : name === "access" ? "Agent keys" : reports[name].title;
+const label = (name: Section | string) =>
+  name === "accounts" ? "Users" : name === "access" ? "Agent keys" : adminScopeLabel(name);
 export function AdminNavigation({
   section,
   full,

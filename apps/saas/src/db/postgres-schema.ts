@@ -19,25 +19,29 @@ import {
  * is app-specific: it deduplicates incoming Stripe webhooks by event id.
  */
 
-export const user = pgTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").default(false).notNull(),
-  image: text("image"),
-  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
-    .default(sql`now()`)
-    .notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
-    .default(sql`now()`)
-    .$onUpdate(() => new Date())
-    .notNull(),
-  role: text("role"),
-  deletionStartedAt: bigint("deletion_started_at", { mode: "number" }),
-  banned: boolean("banned").default(false),
-  banReason: text("ban_reason"),
-  banExpires: timestamp("ban_expires", { withTimezone: true, mode: "date" }),
-}).enableRLS();
+export const user = pgTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").default(false).notNull(),
+    image: text("image"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .default(sql`now()`)
+      .$onUpdate(() => new Date())
+      .notNull(),
+    role: text("role"),
+    deletionStartedAt: bigint("deletion_started_at", { mode: "number" }),
+    banned: boolean("banned").default(false),
+    banReason: text("ban_reason"),
+    banExpires: timestamp("ban_expires", { withTimezone: true, mode: "date" }),
+  },
+  (table) => [index("user_created_idx").on(table.createdAt, table.id)],
+).enableRLS();
 
 export const session = pgTable(
   "session",
@@ -167,6 +171,7 @@ export const apiKey = pgTable(
     keyHash: text("key_hash").notNull().unique(),
     /** First 8 characters of the raw key (e.g. `sk_live_`), display only. */
     prefix: text("prefix").notNull(),
+    scopes: text("scopes"),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true, mode: "date" }),
     revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
@@ -327,36 +332,53 @@ export const billingOrder = pgTable(
   (table) => [
     index("billing_order_user_idx").on(table.userId),
     uniqueIndex("billing_order_user_request_unique").on(table.userId, table.requestKey),
+    index("billing_order_status_created_idx").on(table.status, table.createdAt, table.id),
+    index("billing_order_created_idx").on(table.createdAt, table.id),
   ],
 ).enableRLS();
 
-export const billingSubscription = pgTable("billing_subscription", {
-  id: text("id").primaryKey(),
-  orderId: text("order_id")
-    .notNull()
-    .references(() => billingOrder.id),
-  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
-  customerId: text("customer_id").notNull(),
-  status: text("status").notNull(),
-  /** Existing SQL name; covers both boolean and timestamp-based scheduled cancellation. */
-  cancelScheduled: boolean("cancel_at_period_end").default(false).notNull(),
-  eventCreated: bigint("event_created", { mode: "number" }).notNull(),
-}).enableRLS();
+export const billingSubscription = pgTable(
+  "billing_subscription",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => billingOrder.id),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    customerId: text("customer_id").notNull(),
+    status: text("status").notNull(),
+    /** Existing SQL name; covers both boolean and timestamp-based scheduled cancellation. */
+    cancelScheduled: boolean("cancel_at_period_end").default(false).notNull(),
+    eventCreated: bigint("event_created", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("billing_subscription_status_event_idx").on(table.status, table.eventCreated, table.id),
+    index("billing_subscription_user_idx").on(table.userId, table.eventCreated),
+    index("billing_subscription_order_idx").on(table.orderId),
+  ],
+).enableRLS();
 
 /** One settled payment per intent or subscription invoice, independent of event ids. */
-export const settledPayment = pgTable("settled_payment", {
-  id: text("id").primaryKey(),
-  orderId: text("order_id")
-    .notNull()
-    .references(() => billingOrder.id),
-  paymentIntentId: text("payment_intent_id").unique(),
-  invoiceId: text("invoice_id").unique(),
-  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
-  credits: bigint("credits", { mode: "number" }).notNull(),
-  refundedCents: bigint("refunded_cents", { mode: "number" }).default(0).notNull(),
-  reversedCredits: bigint("reversed_credits", { mode: "number" }).default(0).notNull(),
-  createdAt: bigint("created_at", { mode: "number" }).notNull(),
-}).enableRLS();
+export const settledPayment = pgTable(
+  "settled_payment",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => billingOrder.id),
+    paymentIntentId: text("payment_intent_id").unique(),
+    invoiceId: text("invoice_id").unique(),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    credits: bigint("credits", { mode: "number" }).notNull(),
+    refundedCents: bigint("refunded_cents", { mode: "number" }).default(0).notNull(),
+    reversedCredits: bigint("reversed_credits", { mode: "number" }).default(0).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("settled_payment_order_idx").on(table.orderId),
+    index("settled_payment_created_idx").on(table.createdAt, table.id),
+  ],
+).enableRLS();
 
 export const creditLedger = pgTable(
   "credit_ledger",
@@ -374,7 +396,11 @@ export const creditLedger = pgTable(
     debtAfter: bigint("debt_after", { mode: "number" }).default(0).notNull(),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
-  (table) => [index("credit_ledger_user_idx").on(table.userId, table.createdAt)],
+  (table) => [
+    index("credit_ledger_user_idx").on(table.userId, table.createdAt),
+    index("credit_ledger_kind_created_idx").on(table.kind, table.createdAt, table.id),
+    index("credit_ledger_created_idx").on(table.createdAt, table.id),
+  ],
 ).enableRLS();
 
 /** Individual credit lots with independent expiration and FIFO debit tracking. */
@@ -398,6 +424,7 @@ export const creditGrant = pgTable(
   (table) => [
     index("credit_grant_fifo_idx").on(table.userId, table.expiresAt, table.createdAt, table.id),
     index("credit_grant_payment_idx").on(table.paymentId),
+    index("credit_grant_active_exp_idx").on(table.expiresAt, table.remainingAmount),
   ],
 ).enableRLS();
 
@@ -499,6 +526,7 @@ export const generationTask = pgTable(
   (t) => [
     uniqueIndex("generation_task_user_request").on(t.userId, t.requestKey),
     index("generation_task_pending").on(t.status, t.createdAt),
+    index("generation_task_created_idx").on(t.createdAt, t.status),
   ],
 ).enableRLS();
 
@@ -572,6 +600,7 @@ export const adminApiKey = pgTable(
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
     revokedAt: bigint("revoked_at", { mode: "number" }),
+    lastUsedAt: bigint("last_used_at", { mode: "number" }),
   },
   (t) => [index("admin_key_owner_idx").on(t.userId, t.createdAt)],
 ).enableRLS();
@@ -586,7 +615,90 @@ export const adminAuditLog = pgTable(
     operation: text("operation").notNull(),
     outcome: text("outcome").notNull(),
     requestId: text("request_id").notNull(),
+    targetType: text("target_type"),
+    targetId: text("target_id"),
+    reason: text("reason"),
+    beforeJson: text("before_json"),
+    afterJson: text("after_json"),
+    idempotencyKey: text("idempotency_key"),
+    approvalId: text("approval_id"),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
-  (t) => [index("admin_audit_time_idx").on(t.createdAt, t.id)],
+  (t) => [
+    index("admin_audit_time_idx").on(t.createdAt, t.id),
+    index("admin_audit_actor_time_idx").on(t.actorId, t.createdAt, t.id),
+    index("admin_audit_target_time_idx").on(t.targetType, t.targetId, t.createdAt),
+    index("admin_audit_op_time_idx").on(t.operation, t.createdAt),
+  ],
+).enableRLS();
+
+export const adminIdempotency = pgTable(
+  "admin_idempotency",
+  {
+    id: text("id").primaryKey(),
+    actorId: text("actor_id").notNull(),
+    operation: text("operation").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    payloadHash: text("payload_hash").notNull(),
+    status: text("status").notNull(),
+    responseStatus: integer("response_status"),
+    responseJson: text("response_json"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("admin_idempotency_scope_unique").on(t.actorId, t.operation, t.idempotencyKey),
+    index("admin_idempotency_expires_idx").on(t.expiresAt),
+  ],
+).enableRLS();
+
+export const adminApproval = pgTable(
+  "admin_approval",
+  {
+    id: text("id").primaryKey(),
+    operation: text("operation").notNull(),
+    riskTier: text("risk_tier").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    payloadJson: text("payload_json").notNull(),
+    payloadHash: text("payload_hash").notNull(),
+    reason: text("reason").notNull(),
+    status: text("status").default("pending").notNull(),
+    requesterId: text("requester_id").notNull(),
+    requesterKeyId: text("requester_key_id"),
+    requesterChannel: text("requester_channel").notNull(),
+    idempotencyKey: text("idempotency_key"),
+    reviewerId: text("reviewer_id"),
+    reviewNote: text("review_note"),
+    reviewedAt: bigint("reviewed_at", { mode: "number" }),
+    executionLease: text("execution_lease"),
+    executionLeaseUntil: bigint("execution_lease_until", { mode: "number" }),
+    executedAt: bigint("executed_at", { mode: "number" }),
+    resultJson: text("result_json"),
+    errorText: text("error_text"),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [
+    index("admin_approval_status_created_idx").on(t.status, t.createdAt, t.id),
+    index("admin_approval_requester_idx").on(t.requesterId, t.createdAt),
+    index("admin_approval_target_idx").on(t.targetType, t.targetId, t.status),
+    index("admin_approval_expires_idx").on(t.status, t.expiresAt),
+    index("admin_approval_idem_idx").on(t.requesterId, t.operation, t.idempotencyKey),
+  ],
+).enableRLS();
+
+export const appSetting = pgTable(
+  "app_setting",
+  {
+    key: text("key").primaryKey(),
+    valueJson: text("value_json").notNull(),
+    version: integer("version").default(1).notNull(),
+    description: text("description"),
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("app_setting_updated_idx").on(t.updatedAt)],
 ).enableRLS();

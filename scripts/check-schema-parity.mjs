@@ -125,9 +125,34 @@ export function extractSchemaTables(rawSource, builderName) {
       cursor += 1;
     }
     const body = source.slice(openBraceIdx + 1, cursor - 1);
+
+    const openParenIdx = source.indexOf("(", match.index);
+    let parenDepth = 1;
+    let callInStr = null;
+    let callEsc = false;
+    let callCursor = openParenIdx + 1;
+    while (callCursor < source.length && parenDepth > 0) {
+      const ch = source[callCursor];
+      if (callInStr) {
+        if (callEsc) callEsc = false;
+        else if (ch === "\\") callEsc = true;
+        else if (ch === callInStr) callInStr = null;
+      } else if (ch === '"' || ch === "'" || ch === "`") {
+        callInStr = ch;
+      } else if (ch === "(") {
+        parenDepth += 1;
+      } else if (ch === ")") {
+        parenDepth -= 1;
+      }
+      callCursor += 1;
+    }
+    const enableRls =
+      parenDepth === 0 && /^\s*\.enableRLS\s*\(\s*\)/.test(source.slice(callCursor));
+
     tables.set(varName, {
       sqlName,
       columns: extractTopLevelKeys(body),
+      enableRls,
     });
   }
   return tables;
@@ -172,6 +197,11 @@ export function compareSchemas(sqliteSource, pgSource) {
     if (!d1.has(varName)) {
       issues.push(
         `Table export "${varName}" ("${pgMeta.sqlName}") exists in src/db/postgres-schema.ts but is missing from src/db/schema.ts (D1).`,
+      );
+    }
+    if (!pgMeta.enableRls) {
+      issues.push(
+        `Table "${varName}" ("${pgMeta.sqlName}") in postgres-schema.ts is missing .enableRLS().`,
       );
     }
   }
