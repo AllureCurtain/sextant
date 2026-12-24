@@ -266,9 +266,14 @@ export const adminRedemptionCodeSchema = z.object({
 });
 export type AdminRedemptionCode = z.infer<typeof adminRedemptionCodeSchema>;
 
+export const userApiScopes = ["read", "ai", "files", "credits"] as const;
+export type UserApiScope = (typeof userApiScopes)[number];
+export const userApiScopeSchema = z.enum(userApiScopes);
+
 // Creation returns 409 when the current plan has no remaining active-key slots.
 export const createKeyRequestSchema = z.object({
   name: z.string().min(1).max(64),
+  scopes: z.array(userApiScopeSchema).min(1).max(userApiScopes.length).nullable().optional(),
 });
 export type CreateKeyRequest = z.infer<typeof createKeyRequestSchema>;
 
@@ -278,6 +283,7 @@ export const createKeyResponseSchema = z.object({
   name: z.string(),
   key: z.string(),
   prefix: z.string(),
+  scopes: z.array(userApiScopeSchema).nullable().optional(),
   createdAt: z.number(),
 });
 export type CreateKeyResponse = z.infer<typeof createKeyResponseSchema>;
@@ -286,6 +292,7 @@ export const apiKeyRowSchema = z.object({
   id: z.string(),
   name: z.string(),
   prefix: z.string(),
+  scopes: z.array(userApiScopeSchema).nullable().optional(),
   lastUsedAt: z.number().nullable(),
   createdAt: z.number(),
   revokedAt: z.number().nullable(),
@@ -616,6 +623,8 @@ export const API_ROUTES = {
   adminRedemptionCodeRevoke: { method: "POST", path: "/api/admin/redemption-codes/revoke" },
   readiness: { method: "GET", path: "/api/ready" },
   health: { method: "GET", path: "/api/health" },
+  openapiPublic: { method: "GET", path: "/api/openapi.json" },
+  openapiAdmin: { method: "GET", path: "/api/admin/openapi.json" },
   analyticsPreferences: { method: "GET", path: "/api/analytics/preferences" },
   analyticsPreferenceUpdate: { method: "POST", path: "/api/analytics/preferences" },
   analyticsHandoff: { method: "POST", path: "/api/analytics/handoff" },

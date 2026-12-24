@@ -18,7 +18,7 @@ import { getEnv, getRevision } from "../env";
 import { ownedImage } from "../generation-image-input";
 import type { ApiApp } from "../http-context";
 import { adminProfile } from "../../lib/admin-contract";
-import { limitOrReply, requireUser } from "../http-context";
+import { actorHasScope, limitOrReply, requireActor, requireUser } from "../http-context";
 
 export function registerAuthAccountRoutes(app: ApiApp) {
   // Better Auth owns every method under /api/auth/*. We mount it with `on` so
@@ -205,12 +205,14 @@ export function registerAuthAccountRoutes(app: ApiApp) {
     }
   });
 
-  // In-app notifications shown in the topbar bell. Session-only.
+  // In-app notifications (accepts session cookie or Bearer sk_live_… key with "read" scope).
   app.get("/api/notifications", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "read"))
+      return c.json({ error: "API key lacks required scope" }, 403);
 
-    const rows = await getStore().notifications.list(session.user.id);
+    const rows = await getStore().notifications.list(actor.userId);
 
     const notifications = rows.map((n) => ({
       id: n.id,
@@ -228,22 +230,26 @@ export function registerAuthAccountRoutes(app: ApiApp) {
   });
 
   app.post("/api/notifications/:id/read", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "read"))
+      return c.json({ error: "API key lacks required scope" }, 403);
 
-    const row = await getStore().notifications.findOwned(c.req.param("id"), session.user.id);
+    const row = await getStore().notifications.findOwned(c.req.param("id"), actor.userId);
     if (!row) return c.json({ error: "not found" }, 404);
     if (row.readAt) return c.json({ ok: true }); // already read — idempotent
 
-    await getStore().notifications.read(row.id, session.user.id);
+    await getStore().notifications.read(row.id, actor.userId);
     return c.json({ ok: true });
   });
 
   app.post("/api/notifications/read-all", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "read"))
+      return c.json({ error: "API key lacks required scope" }, 403);
 
-    await getStore().notifications.readAll(session.user.id);
+    await getStore().notifications.readAll(actor.userId);
     return c.json({ ok: true });
   });
 }

@@ -21,9 +21,11 @@ import { searchAvailable } from "../generation-search";
 import { generationAvailable, publicTask, submitGeneration } from "../generations";
 import type { ApiApp } from "../http-context";
 import {
+  actorHasScope,
   generateApiKey,
   hashApiKey,
   notifyLater,
+  parseStoredUserApiScopes,
   requireActor,
   requireUser,
   track,
@@ -40,6 +42,7 @@ export function registerWorkspaceRoutes(app: ApiApp) {
     const parsed = createKeyRequestSchema.safeParse(body);
     if (!parsed.success) return c.json({ error: "invalid request" }, 400);
 
+    const uniqueScopes = parsed.data.scopes ? Array.from(new Set(parsed.data.scopes)) : null;
     const raw = generateApiKey();
     const id = crypto.randomUUID();
     const row = await getStore().keys.create({
@@ -48,6 +51,7 @@ export function registerWorkspaceRoutes(app: ApiApp) {
       name: parsed.data.name,
       keyHash: await hashApiKey(raw),
       prefix: raw.slice(0, 8),
+      scopes: uniqueScopes ? JSON.stringify(uniqueScopes) : null,
     });
 
     if (!row)
@@ -70,6 +74,7 @@ export function registerWorkspaceRoutes(app: ApiApp) {
         name: parsed.data.name,
         key: raw, // shown once — never stored, never returned again
         prefix: raw.slice(0, 8),
+        scopes: uniqueScopes,
         createdAt: row?.createdAt instanceof Date ? row.createdAt.getTime() : Date.now(),
       },
       201,
@@ -85,6 +90,7 @@ export function registerWorkspaceRoutes(app: ApiApp) {
     return c.json({
       keys: rows.map((k) => ({
         ...k,
+        scopes: parseStoredUserApiScopes(k.scopes),
         lastUsedAt: k.lastUsedAt instanceof Date ? k.lastUsedAt.getTime() : null,
         createdAt: k.createdAt instanceof Date ? k.createdAt.getTime() : Number(k.createdAt),
         revokedAt: k.revokedAt instanceof Date ? k.revokedAt.getTime() : null,
@@ -108,6 +114,8 @@ export function registerWorkspaceRoutes(app: ApiApp) {
   app.get("/api/usage", async (c) => {
     const actor = await requireActor(c.req.raw, { allowApiKey: true });
     if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, ["read", "credits"]))
+      return c.json({ error: "API key lacks required scope" }, 403);
 
     const rows = await getStore().usage.list(actor.userId);
 
@@ -119,22 +127,24 @@ export function registerWorkspaceRoutes(app: ApiApp) {
     });
   });
 
-  // Private R2 file storage.
+  // Private R2 file storage (accepts session cookie or Bearer sk_live_… key).
   app.post("/api/files/upload", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "files"))
+      return c.json({ error: "API key lacks required scope" }, 403);
 
     try {
       const { file, folder } = await readUpload(c.req.raw, uploadPolicy(getEnv()));
       const result = await uploadFile(
         getStore().files,
         getEnv().BUCKET,
-        session.user.id,
+        actor.userId,
         file,
         fileQuota(getEnv()),
         folder,
       );
-      track("file.upload", { userId: session.user.id, props: { contentType: file.type } });
+      track("file.upload", { userId: actor.userId, props: { contentType: file.type } });
       return c.json(result, 201);
     } catch (error) {
       if (error instanceof FileError) return c.json({ error: error.message }, error.status);
@@ -143,17 +153,14 @@ export function registerWorkspaceRoutes(app: ApiApp) {
   });
 
   app.get("/api/files", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, ["files", "read"]))
+      return c.json({ error: "API key lacks required scope" }, 403);
 
     try {
       return c.json(
-        await listFilePage(
-          getStore().files,
-          session.user.id,
-          c.req.query(),
-          uploadPolicy(getEnv()),
-        ),
+        await listFilePage(getStore().files, actor.userId, c.req.query(), uploadPolicy(getEnv())),
       );
     } catch (error) {
       if (error instanceof FileError) return c.json({ error: error.message }, error.status);
@@ -162,10 +169,12 @@ export function registerWorkspaceRoutes(app: ApiApp) {
   });
 
   app.get("/api/files/:id/download", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, ["files", "read"]))
+      return c.json({ error: "API key lacks required scope" }, 403);
 
-    const row = await getStore().files.findOwned(c.req.param("id"), session.user.id);
+    const row = await getStore().files.findOwned(c.req.param("id"), actor.userId);
     if (!row || row.status !== "ready") return c.json({ error: "not found" }, 404);
 
     const env = getEnv();
@@ -180,13 +189,13 @@ export function registerWorkspaceRoutes(app: ApiApp) {
   });
 
   app.delete("/api/files/:id", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "files"))
+      return c.json({ error: "API key lacks required scope" }, 403);
 
     try {
-      if (
-        !(await deleteFile(getStore().files, getEnv().BUCKET, c.req.param("id"), session.user.id))
-      )
+      if (!(await deleteFile(getStore().files, getEnv().BUCKET, c.req.param("id"), actor.userId)))
         return c.json({ error: "not found" }, 404);
       return c.json({ ok: true });
     } catch (error) {
@@ -205,6 +214,8 @@ export function registerWorkspaceRoutes(app: ApiApp) {
     async (c) => {
       const actor = await requireActor(c.req.raw, { allowApiKey: true });
       if (!actor) return c.json({ error: "unauthorized" }, 401);
+      if (!actorHasScope(actor, "ai"))
+        return c.json({ error: "API key lacks required scope" }, 403);
       const key = idempotencyKeySchema.safeParse(c.req.header("Idempotency-Key"));
       const input = chatStreamRequestSchema.safeParse(await c.req.json().catch(() => null));
       if (!key.success || !input.success) return c.json({ error: "invalid request" }, 400);
@@ -241,6 +252,8 @@ export function registerWorkspaceRoutes(app: ApiApp) {
     async (c) => {
       const actor = await requireActor(c.req.raw, { allowApiKey: true });
       if (!actor) return c.json({ error: "unauthorized" }, 401);
+      if (!actorHasScope(actor, "ai"))
+        return c.json({ error: "API key lacks required scope" }, 403);
       const key = idempotencyKeySchema.safeParse(c.req.header("Idempotency-Key"));
       const input = generationRequestSchema.safeParse(await c.req.json().catch(() => null));
       if (!key.success || !input.success) return c.json({ error: "invalid request" }, 400);
@@ -272,6 +285,8 @@ export function registerWorkspaceRoutes(app: ApiApp) {
   app.get("/api/ai/tasks", async (c) => {
     const actor = await requireActor(c.req.raw, { allowApiKey: true });
     if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, ["ai", "read"]))
+      return c.json({ error: "API key lacks required scope" }, 403);
     c.header("Cache-Control", "no-store");
     try {
       return c.json((await getStore().tasks.list(actor.userId)).map(publicTask));
@@ -284,6 +299,8 @@ export function registerWorkspaceRoutes(app: ApiApp) {
   app.get("/api/ai/tasks/:id", async (c) => {
     const actor = await requireActor(c.req.raw, { allowApiKey: true });
     if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, ["ai", "read"]))
+      return c.json({ error: "API key lacks required scope" }, 403);
     const id = idempotencyKeySchema.safeParse(c.req.param("id"));
     if (!id.success) return c.json({ error: "not found" }, 404);
     c.header("Cache-Control", "no-store");
@@ -299,6 +316,7 @@ export function registerWorkspaceRoutes(app: ApiApp) {
   app.delete("/api/ai/tasks/:id", async (c) => {
     const actor = await requireActor(c.req.raw, { allowApiKey: true });
     if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, "ai")) return c.json({ error: "API key lacks required scope" }, 403);
     const id = idempotencyKeySchema.safeParse(c.req.param("id"));
     if (!id.success) return c.json({ error: "not found" }, 404);
     c.header("Cache-Control", "no-store");
@@ -319,6 +337,8 @@ export function registerWorkspaceRoutes(app: ApiApp) {
     app.post(`/api/ai/${path}`, async (c) => {
       const actor = await requireActor(c.req.raw, { allowApiKey: true });
       if (!actor) return c.json({ error: "unauthorized" }, 401);
+      if (!actorHasScope(actor, "ai"))
+        return c.json({ error: "API key lacks required scope" }, 403);
       return c.json(
         { error: "Use /api/ai/tasks with an Idempotency-Key. Image editing is not supported." },
         410,

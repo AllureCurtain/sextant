@@ -34,6 +34,7 @@ if (
     "investigations",
     "credit-lots",
     "admin-control-plane",
+    "user-api",
   ].includes(suite ?? "")
 )
   throw new Error("Unknown focused suite");
@@ -374,6 +375,7 @@ try {
             ...(process.argv.includes("--chat-suite") ? ["tests/e2e/chat.spec.ts"] : []),
             ...(localChat ? ["tests/e2e/chatwoot-local.spec.ts"] : []),
             ...(siteConfigMode ? ["tests/e2e/site-config.spec.ts"] : []),
+            ...(process.argv.includes("--api-docs") ? ["tests/e2e/api-docs.spec.ts"] : []),
             ...(analyticsMode
               ? [
                   analyticsMode === "posthog"

@@ -13,7 +13,7 @@ import {
 } from "../api";
 import { getStore } from "../data";
 import { getEnv } from "../env";
-import { hashApiKey, requireActor, requireUser, type ApiApp } from "../http-context";
+import { actorHasScope, hashApiKey, requireActor, requireUser, type ApiApp } from "../http-context";
 import { generateRedemptionCode, normalizeRedemptionCode } from "../redemption-code";
 
 export { generateRedemptionCode, normalizeRedemptionCode };
@@ -45,6 +45,8 @@ export function registerRedemptionRoutes(app: ApiApp) {
   app.get("/api/credits/lots", async (c) => {
     const actor = await requireActor(c.req.raw, { allowApiKey: true });
     if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, ["read", "credits"]))
+      return c.json({ error: "API key lacks required scope" }, 403);
     const store = getStore();
     const entitlement = await store.credits.ensure(actor.userId);
     const lots = await store.credits.lots(actor.userId);
@@ -103,9 +105,11 @@ export function registerRedemptionRoutes(app: ApiApp) {
   );
 
   app.get("/api/credits/redemptions", async (c) => {
-    const session = await requireUser(c.req.raw);
-    if (!session) return c.json({ error: "unauthorized" }, 401);
-    const redemptions = await getStore().redemptions.listUserRedemptions(session.user.id);
+    const actor = await requireActor(c.req.raw, { allowApiKey: true });
+    if (!actor) return c.json({ error: "unauthorized" }, 401);
+    if (!actorHasScope(actor, ["read", "credits"]))
+      return c.json({ error: "API key lacks required scope" }, 403);
+    const redemptions = await getStore().redemptions.listUserRedemptions(actor.userId);
     return c.json(creditRedemptionsResponseSchema.parse({ redemptions }));
   });
 

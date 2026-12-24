@@ -33,6 +33,7 @@ import { Route as WaitlistRouteImport } from './routes/waitlist'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
+import { Route as DocsApiRouteImport } from './routes/docs/api'
 import { Route as DocsAuthenticationRouteImport } from './routes/docs/authentication'
 import { Route as DocsBillingRouteImport } from './routes/docs/billing'
 import { Route as DocsDatabaseRouteImport } from './routes/docs/database'
@@ -163,6 +164,11 @@ const DocsIndexRoute = DocsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DocsRoute,
 } as any)
+const DocsApiRoute = DocsApiRouteImport.update({
+  id: '/api',
+  path: '/api',
+  getParentRoute: () => DocsRoute,
+} as any)
 const DocsAuthenticationRoute = DocsAuthenticationRouteImport.update({
   id: '/authentication',
   path: '/authentication',
@@ -232,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/waitlist': typeof WaitlistRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/docs/api': typeof DocsApiRoute
   '/docs/authentication': typeof DocsAuthenticationRoute
   '/docs/billing': typeof DocsBillingRoute
   '/docs/database': typeof DocsDatabaseRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/waitlist': typeof WaitlistRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/docs/api': typeof DocsApiRoute
   '/docs/authentication': typeof DocsAuthenticationRoute
   '/docs/billing': typeof DocsBillingRoute
   '/docs/database': typeof DocsDatabaseRoute
@@ -302,6 +310,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/waitlist': typeof WaitlistRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/docs/api': typeof DocsApiRoute
   '/docs/authentication': typeof DocsAuthenticationRoute
   '/docs/billing': typeof DocsBillingRoute
   '/docs/database': typeof DocsDatabaseRoute
@@ -339,6 +348,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/waitlist'
     | '/blog/$slug'
+    | '/docs/api'
     | '/docs/authentication'
     | '/docs/billing'
     | '/docs/database'
@@ -373,6 +383,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/waitlist'
     | '/blog/$slug'
+    | '/docs/api'
     | '/docs/authentication'
     | '/docs/billing'
     | '/docs/database'
@@ -408,6 +419,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/waitlist'
     | '/blog/$slug'
+    | '/docs/api'
     | '/docs/authentication'
     | '/docs/billing'
     | '/docs/database'
@@ -621,6 +633,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsIndexRouteImport
       parentRoute: typeof DocsRoute
     }
+    '/docs/api': {
+      id: '/docs/api'
+      path: '/api'
+      fullPath: '/docs/api'
+      preLoaderRoute: typeof DocsApiRouteImport
+      parentRoute: typeof DocsRoute
+    }
     '/docs/authentication': {
       id: '/docs/authentication'
       path: '/authentication'
@@ -688,6 +707,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface DocsRouteChildren {
+  DocsApiRoute: typeof DocsApiRoute
   DocsAuthenticationRoute: typeof DocsAuthenticationRoute
   DocsBillingRoute: typeof DocsBillingRoute
   DocsDatabaseRoute: typeof DocsDatabaseRoute
@@ -697,6 +717,7 @@ interface DocsRouteChildren {
 }
 
 const DocsRouteChildren: DocsRouteChildren = {
+  DocsApiRoute: DocsApiRoute,
   DocsAuthenticationRoute: DocsAuthenticationRoute,
   DocsBillingRoute: DocsBillingRoute,
   DocsDatabaseRoute: DocsDatabaseRoute,

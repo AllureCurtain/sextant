@@ -50,6 +50,11 @@ export const publicPages = [
     "Storage documentation",
     "Configure private file storage and related services.",
   ],
+  [
+    "/docs/api",
+    "API Reference",
+    "Interactive OpenAPI 3.1.0 reference for programmatic User APIs and agent discovery.",
+  ],
   ["/privacy", "Privacy", "Review the template privacy notice and replace it for your product."],
   ["/terms", "Terms", "Review the template terms and replace them for your product."],
   ["/cookies", "Cookies", "Review how the template uses cookies and optional services."],

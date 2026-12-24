@@ -1,0 +1,149 @@
+import { defineCapabilities, presetCapabilities, type Capabilities } from "@sextant/site-config";
+import { describe, expect, it } from "vitest";
+import { reportNames, visibleAdminKeyScopes } from "../lib/admin-contract";
+import { buildAdminOpenApi, buildPublicOpenApi, toOpenApiSchema } from "./openapi";
+import { adminCreditAdjustSchema } from "./api";
+
+const ALL_CAPABILITIES: Capabilities = presetCapabilities("full");
+
+function hasNestedDollarSchema(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasNestedDollarSchema);
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    if ("$schema" in record) return true;
+    return Object.values(record).some(hasNestedDollarSchema);
+  }
+  return false;
+}
+
+describe("OpenAPI 3.1.0 generator", () => {
+  it("builds a valid public OpenAPI 3.1.0 document with zero /api/admin/ paths and no nested $schema keys", () => {
+    const doc = buildPublicOpenApi({
+      origin: "https://example.com",
+      capabilities: ALL_CAPABILITIES,
+    });
+
+    expect(doc.openapi).toBe("3.1.0");
+    expect(doc.servers).toEqual([{ url: "https://example.com" }]);
+    expect(doc.components.securitySchemes).toHaveProperty("cookieAuth");
+    expect(doc.components.securitySchemes).toHaveProperty("bearerUserKey");
+    expect(doc.components.securitySchemes).toHaveProperty("opsToken");
+
+    const paths = Object.keys(doc.paths);
+    expect(paths.length).toBeGreaterThan(20);
+    expect(paths.some((p) => p.startsWith("/api/admin/"))).toBe(false);
+
+    // Path parameters use OpenAPI {param} syntax instead of Hono :param syntax.
+    expect(paths.some((p) => p.includes(":"))).toBe(false);
+    expect(paths.some((p) => p.includes("?"))).toBe(false);
+    expect(doc.paths["/api/orders/{id}"]?.get).toBeDefined();
+    expect(doc.paths["/api/account/avatar/image"]?.get).toBeDefined();
+
+    // Verify no $schema noise anywhere inside generated request/response schemas.
+    expect(hasNestedDollarSchema(doc.paths)).toBe(false);
+
+    // Spot-check Zod v4 native JSON schema conversion.
+    const creditAdjustJson = toOpenApiSchema(adminCreditAdjustSchema);
+    expect(creditAdjustJson.type).toBe("object");
+    expect(creditAdjustJson.$schema).toBeUndefined();
+    expect(creditAdjustJson.properties).toHaveProperty("delta");
+  });
+
+  it("filters out disabled capabilities from public paths", () => {
+    const minimalCaps = defineCapabilities({
+      billing: false,
+      credits: false,
+      apiKeys: false,
+      files: false,
+      ai: false,
+      cache: false,
+      newsletter: false,
+    });
+
+    const doc = buildPublicOpenApi({
+      origin: "https://example.com",
+      capabilities: minimalCaps,
+    });
+
+    const paths = Object.keys(doc.paths);
+    // Disabled capability paths must be completely absent.
+    expect(
+      paths.some(
+        (p) =>
+          p.startsWith("/api/checkout") ||
+          p.startsWith("/api/products") ||
+          p.startsWith("/api/orders") ||
+          p.startsWith("/api/webhooks/"),
+      ),
+    ).toBe(false);
+    expect(paths.some((p) => p.startsWith("/api/credits") || p.startsWith("/api/usage"))).toBe(
+      false,
+    );
+    expect(paths.some((p) => p.startsWith("/api/keys"))).toBe(false);
+    expect(
+      paths.some((p) => p.startsWith("/api/files") || p.startsWith("/api/account/avatar")),
+    ).toBe(false);
+    expect(paths.some((p) => p.startsWith("/api/ai"))).toBe(false);
+    expect(paths.some((p) => p.startsWith("/api/cache"))).toBe(false);
+    expect(paths.some((p) => p.startsWith("/api/newsletter"))).toBe(false);
+
+    // Core non-capability endpoints remain present.
+    expect(doc.paths["/api/health"]?.get).toBeDefined();
+    expect(doc.paths["/api/ready"]?.get).toBeDefined();
+    expect(doc.paths["/api/openapi.json"]?.get).toBeDefined();
+    expect(doc.paths["/api/session"]?.get).toBeDefined();
+  });
+
+  it("includes HUMAN_ONLY endpoints for full human admin sessions", () => {
+    const doc = buildAdminOpenApi({
+      origin: "https://example.com",
+      capabilities: ALL_CAPABILITIES,
+      isFullSession: true,
+      allowedReports: [...reportNames],
+      allowedScopes: visibleAdminKeyScopes(ALL_CAPABILITIES),
+    });
+
+    expect(doc.openapi).toBe("3.1.0");
+    expect(doc.components.securitySchemes).toHaveProperty("cookieAuth");
+    expect(doc.components.securitySchemes).toHaveProperty("bearerAdminKey");
+
+    const paths = Object.keys(doc.paths);
+    expect(paths.every((p) => p.startsWith("/api/admin/"))).toBe(true);
+    expect(doc.paths["/api/admin/keys"]?.get).toBeDefined();
+    expect(doc.paths["/api/admin/keys"]?.post).toBeDefined();
+    expect(doc.paths["/api/admin/approvals/{id}/approve"]?.post).toBeDefined();
+    expect(doc.paths["/api/admin/approvals/{id}/reject"]?.post).toBeDefined();
+    expect(doc.paths["/api/admin/credits/adjust"]?.post).toBeDefined();
+    expect(hasNestedDollarSchema(doc.paths)).toBe(false);
+  });
+
+  it("strictly scopes admin OpenAPI output for machine keys with limited scopes", () => {
+    const doc = buildAdminOpenApi({
+      origin: "https://example.com",
+      capabilities: ALL_CAPABILITIES,
+      isFullSession: false,
+      allowedReports: ["orders"],
+      allowedScopes: ["orders", "overview"],
+    });
+
+    const paths = Object.keys(doc.paths).sort();
+    expect(paths).toEqual([
+      "/api/admin/openapi.json",
+      "/api/admin/overview",
+      "/api/admin/reports",
+      "/api/admin/reports/{name}",
+    ]);
+
+    // Human-only and ungranted scope endpoints must not appear.
+    expect(doc.paths["/api/admin/keys"]).toBeUndefined();
+    expect(doc.paths["/api/admin/credits/adjust"]).toBeUndefined();
+    expect(doc.paths["/api/admin/approvals/{id}/approve"]).toBeUndefined();
+
+    // Report path parameter enum must be narrowed strictly to ["orders"].
+    const reportOp = doc.paths["/api/admin/reports/{name}"]?.get as {
+      parameters?: Array<{ name: string; in: string; schema?: { enum?: string[] } }>;
+    };
+    const nameParam = reportOp.parameters?.find((p) => p.name === "name" && p.in === "path");
+    expect(nameParam?.schema?.enum).toEqual(["orders"]);
+  });
+});

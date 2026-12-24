@@ -1158,3 +1158,23 @@ direct `Date` bounds on `timestamptz` columns, explicitly separating Contracted
 List MRR from cash receipts by currency and counting AI `reserve`/`release` net
 consumption alongside direct `consume` entries. Apply per-key rate limiting to
 `sk_admin_*` credentials so machine traffic cannot bypass admin ceilings.
+
+## 2026-12-24 — Scoped User API, Zod v4 native OpenAPI 3.1.0, and self-hosted `/docs/api` (#289)
+
+Expand `Authorization: Bearer sk_live_*` support across programmatic user
+workloads (files, AI tasks and SSE chat, entitlement, orders, credit ledger,
+lots, redemptions, usage, notifications, and per-user KV cache) while enforcing
+optional least-privilege scopes (`read`, `ai`, `files`, `credits`) stored on
+`api_key.scopes` (`null` preserves legacy full user-API access). Session-only
+boundaries remain strictly enforced on `/api/auth/*`, `/api/keys*`,
+`/api/account/*`, `/api/checkout`, `/api/billing-portal`, `/api/credits/redeem`,
+and `/api/admin/*`.
+
+Generate live OpenAPI 3.1.0 specifications directly from Zod v4's built-in
+`z.toJSONSchema()` (`GET /api/openapi.json` filtered by enabled capabilities and
+`GET /api/admin/openapi.json` filtered by caller role/scopes without exposing
+`HUMAN_ONLY` routes to machine keys), guarded by `api-parity.test.ts` so every
+`API_ROUTES` entry stays documented. Build a zero-CDN, self-hosted interactive
+API explorer at `/docs/api` (avoiding third-party CDN bundles such as Scalar),
+add capability-aware `GET /agent.md` for agent discovery, and publish `START.md`
+for rapid engineer and coding-agent onboarding.

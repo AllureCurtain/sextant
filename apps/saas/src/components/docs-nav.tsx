@@ -7,6 +7,7 @@ export const DOCS_LINKS = [
   { to: "/docs/database", label: "Database", exact: false },
   { to: "/docs/storage", label: "Storage", exact: false },
   { to: "/docs/deployment", label: "Deployment", exact: false },
+  { to: "/docs/api", label: "API Reference", exact: false },
 ] as const;
 
 export function DocsNav({ mobile = false }: { mobile?: boolean }) {
