@@ -70,7 +70,7 @@ export function apiCapability(path: string): Capability | null {
     return "billing";
   if (/^\/api\/(credits|usage|admin\/redemption-codes|admin\/credits)(?:\/|$)/.test(path))
     return "credits";
-  if (/^\/api\/keys(?:\/|$)/.test(path)) return "apiKeys";
+  if (/^\/api\/(keys|mcp)(?:\/|$)/.test(path)) return "apiKeys";
   if (/^\/api\/(files|account\/avatar|admin\/storage)(?:\/|$)/.test(path)) return "files";
   if (/^\/api\/ai(?:\/|$)/.test(path)) return "ai";
   if (/^\/api\/cache(?:\/|$)/.test(path)) return "cache";

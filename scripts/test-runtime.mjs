@@ -35,6 +35,7 @@ if (
     "credit-lots",
     "admin-control-plane",
     "user-api",
+    "dual-mcp",
   ].includes(suite ?? "")
 )
   throw new Error("Unknown focused suite");

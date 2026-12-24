@@ -1178,3 +1178,28 @@ Generate live OpenAPI 3.1.0 specifications directly from Zod v4's built-in
 API explorer at `/docs/api` (avoiding third-party CDN bundles such as Scalar),
 add capability-aware `GET /agent.md` for agent discovery, and publish `START.md`
 for rapid engineer and coding-agent onboarding.
+
+## 2026-12-24 — Commander-based Admin CLI and dual-plane Remote MCP (#291)
+
+Upgrade `packages/admin-cli` (`sextant-admin`) on `commander@15.1.0` (single MIT
+dependency with zero transitive dependencies) paired with a native aligned table
+renderer rather than adopting heavy CLI frameworks, keeping install footprints
+small while adding structured command trees, local profiles
+(`~/.config/sextant/admin.json`), auto-JSON output on non-TTY pipes, and
+semantic exit codes (`0`–`5`, including `4` for L3 `pending_approval`).
+
+Extract a framework-independent `runAdminMutation()` helper so REST route
+handlers and Streamable HTTP MCP tool callbacks execute identical risk-tiering,
+`Idempotency-Key` enforcement, redacted response caching, and L3 approval
+queuing without coupling to Hono `Context` lifetimes during SSE responses.
+
+Expose `GET /api/admin/schema` alongside read-only Admin MCP resources
+(`sextant://admin/capabilities`, `sextant://admin/schema`, and
+`sextant://admin/overview`) so coding agents can discover enabled modules,
+authorized scopes, and live KPI snapshots without guesswork.
+
+Decouple Product User Remote MCP (`POST /api/mcp`, authenticated with
+`Authorization: Bearer sk_live_*`, gated by `capabilities.apiKeys`, and filtered
+by `capabilities ∩ api_key.scopes`) from Admin Remote MCP (`POST /api/admin/mcp`,
+`sk_admin_*`), preserving strict separation from session-only user routes and
+`HUMAN_ONLY` administrative governance actions.

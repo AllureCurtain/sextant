@@ -57,6 +57,9 @@ const entry = createServerEntry({
           `- **Canonical Origin**: ${origin}`,
           `- **OpenAPI 3.1.0 Spec (Product API)**: ${origin}/api/openapi.json`,
           `- **Interactive API Explorer**: ${origin}/docs/api`,
+          ...(capabilities.apiKeys
+            ? [`- **Product User MCP (Streamable HTTP)**: ${origin}/api/mcp`]
+            : []),
           "",
           "## Generate TypeScript SDK",
           "",

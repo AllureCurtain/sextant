@@ -387,7 +387,11 @@ importers:
         specifier: ^4.162.0
         version: 4.162.0(@cloudflare/workers-types@5.20261114.1)(@types/node@22.20.5)
 
-  packages/admin-cli: {}
+  packages/admin-cli:
+    dependencies:
+      commander:
+        specifier: 15.1.0
+        version: 15.1.0
 
   packages/analytics: {}
 
@@ -3015,6 +3019,10 @@ packages:
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
+
+  commander@15.1.0:
+    resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
+    engines: {node: '>=22.12.0'}
 
   common-ancestor-path@2.0.0:
     resolution: {integrity: sha512-dnN3ibLeoRf2HNC+OlCiNc5d2zxbLJXOtiZUudNFSXZrNSydxcCsSpRzXwfu7BBWCIfHPw+xTayeBvJCP/D8Ng==}
@@ -7411,6 +7419,8 @@ snapshots:
   color-name@1.1.4: {}
 
   comma-separated-tokens@2.0.3: {}
+
+  commander@15.1.0: {}
 
   common-ancestor-path@2.0.0: {}
 

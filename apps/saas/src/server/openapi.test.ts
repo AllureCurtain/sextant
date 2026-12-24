@@ -132,6 +132,7 @@ describe("OpenAPI 3.1.0 generator", () => {
       "/api/admin/overview",
       "/api/admin/reports",
       "/api/admin/reports/{name}",
+      "/api/admin/schema",
     ]);
 
     // Human-only and ungranted scope endpoints must not appear.

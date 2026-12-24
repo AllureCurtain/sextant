@@ -35,7 +35,16 @@ export interface InvestigationStore {
     filter: ReportReadFilter,
     credits: boolean,
   ): Promise<Record<string, string | number | null>[]>;
-  key(hash: string): Promise<{ id: string; userId: string; scopes: AdminKeyScope[] } | undefined>;
+  key(hash: string): Promise<
+    | {
+        id: string;
+        name: string;
+        userId: string;
+        scopes: AdminKeyScope[];
+        expiresAt: number;
+      }
+    | undefined
+  >;
   touchKey(id: string): Promise<void>;
   listKeys(
     userId: string,
@@ -471,7 +480,13 @@ interface ReportDatabase {
 const scopesSchema = z
   .string()
   .transform((value) => z.array(adminKeyScope).parse(JSON.parse(value)));
-const lookup = z.object({ id: z.uuid(), userId: z.string(), scopes: scopesSchema });
+const lookup = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  userId: z.string(),
+  scopes: scopesSchema,
+  expiresAt: z.coerce.number().int(),
+});
 const keyRow = keyDetails.extend({ scopes: scopesSchema });
 const nextOffset = (count: number, offset: number) => (count > 20 ? String(offset + 20) : null);
 
@@ -518,7 +533,8 @@ export function investigationStore(db: ReportDatabase): InvestigationStore {
       });
     },
     async key(hash) {
-      const [row] = await db.rows(sql`SELECT id,user_id AS "userId",scopes FROM admin_api_key
+      const [row] =
+        await db.rows(sql`SELECT id,name,user_id AS "userId",scopes,expires_at AS "expiresAt" FROM admin_api_key
         WHERE key_hash=${hash} AND revoked_at IS NULL AND expires_at>${Date.now()}`);
       return row ? lookup.parse(row) : undefined;
     },

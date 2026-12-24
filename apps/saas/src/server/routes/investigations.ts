@@ -9,7 +9,6 @@ import {
   adminCreditAdjustSchema,
   adminNotificationSendSchema,
   adminOverviewQuerySchema,
-  adminOverviewResponseSchema,
   adminSettingUpdateSchema,
   appSettingDefaults,
   appSettingHighRiskKeys,
@@ -26,7 +25,6 @@ import {
   reportName,
   reportPage,
   reportQuery,
-  reports,
   revokeKey,
   visibleAdminKeyScopes,
   visibleReports,
@@ -42,11 +40,11 @@ import {
   resolveAdminActor,
   type AdminActor,
 } from "../admin-engine";
+import { buildAdminSchemaPayload, handleAdminMcp, readAdminOverview } from "../admin-mcp";
 import { getStore } from "../data";
-import { withDataContext } from "../data/context";
 import { parseReportCursor, type ReportReadFilter } from "../data/investigations";
 import { getEnv } from "../env";
-import { generateApiKey, hashApiKey, type ApiApp, type AppContext } from "../http-context";
+import { generateApiKey, hashApiKey, type ApiApp } from "../http-context";
 import { listJobMetadata } from "../jobs";
 
 const pageOffset = z
@@ -60,7 +58,7 @@ const sizeLimit = bodyLimit({
   onError: (c) => c.json({ error: "request too large" }, 413),
 });
 
-function allowedReportsFor(who: AdminActor): Report[] {
+export function allowedReportsFor(who: AdminActor): Report[] {
   if (who.channel === "session") {
     return operatorReports(who.role, capabilities);
   }
@@ -112,7 +110,7 @@ function requiresSessionOrigin(path: string): boolean {
   );
 }
 
-async function readReport(who: AdminActor, name: Report, query: ReportQuery) {
+export async function readReport(who: AdminActor, name: Report, query: ReportQuery) {
   const store = getStore().investigations;
   const allowed = allowedReportsFor(who);
   const entry = {
@@ -144,48 +142,6 @@ async function readReport(who: AdminActor, name: Report, query: ReportQuery) {
   }
 }
 
-async function handleMcp(c: AppContext, who: AdminActor) {
-  const { McpServer } = await import("@modelcontextprotocol/sdk/server/mcp.js");
-  const { StreamableHTTPTransport } = await import("@hono/mcp");
-  const server = new McpServer({ name: "sextant-admin", version: "1.0.0" });
-  const allowed = allowedReportsFor(who);
-  for (const name of allowed) {
-    server.registerTool(
-      `admin_${name}`,
-      {
-        description: `Read ${reports[name].title}. Amounts use minor units. Timestamps use epoch milliseconds.`,
-        inputSchema: reportQuery,
-        outputSchema: reportPage,
-        annotations: { readOnlyHint: true },
-      },
-      async (query) => {
-        // An SSE response can outlive the HTTP handler and its PostgreSQL pool.
-        try {
-          const page = await withDataContext(async () => {
-            const current = await resolveAdminActor(c);
-            if (!current || current.keyId !== who.keyId) return null;
-            return readReport(current, name, query);
-          });
-          if (page && page !== "pii_denied")
-            return {
-              content: [{ type: "text", text: JSON.stringify(page) }],
-              structuredContent: page,
-            };
-        } catch {
-          // The SDK forwards thrown messages to the caller. Keep driver diagnostics private.
-        }
-        return { isError: true, content: [{ type: "text", text: "Report unavailable" }] };
-      },
-    );
-  }
-  const transport = new StreamableHTTPTransport({
-    enableJsonResponse: c.req.header("accept") !== "text/event-stream",
-  });
-  await server.connect(transport);
-  const response = await transport.handleRequest(c);
-  return response ?? c.body(null, 202);
-}
-
 export function registerInvestigations(app: ApiApp) {
   app.use("/api/admin/*", async (c, next) => {
     const path = c.req.path;
@@ -210,36 +166,18 @@ export function registerInvestigations(app: ApiApp) {
     await next();
   });
 
+  app.get("/api/admin/schema", async (c) => {
+    const who = await resolveAdminActor(c);
+    if (!who) return c.json({ error: "Forbidden" }, 403);
+    return c.json(buildAdminSchemaPayload(who));
+  });
+
   app.get("/api/admin/overview", async (c) => {
     const who = await resolveAdminActor(c);
     if (!who || !hasAdminScope(who, "overview")) return c.json({ error: "Forbidden" }, 403);
     const parsed = adminOverviewQuerySchema.safeParse(c.req.query());
     if (!parsed.success) return c.json({ error: "Invalid overview parameters" }, 400);
-    const toMs = Date.now();
-    const fromMs = toMs - parsed.data.days * 86_400_000;
-    const store = getStore();
-    const overview = await store.adminControl.overview({
-      days: parsed.data.days,
-      fromMs,
-      toMs,
-      nowMs: toMs,
-      includeBilling: capabilities.billing,
-      includeCredits: capabilities.credits,
-      includeAi: capabilities.ai,
-    });
-    let failedMailJobs = 0;
-    try {
-      const jobs = await listJobMetadata();
-      failedMailJobs = jobs.rows.filter((row) => row.status === "failed").length;
-    } catch {
-      failedMailJobs = 0;
-    }
-    return c.json(
-      adminOverviewResponseSchema.parse({
-        ...overview,
-        attention: { ...overview.attention, failedMailJobs },
-      }),
-    );
+    return c.json(await readAdminOverview(parsed.data.days));
   });
 
   app.get("/api/admin/reports", async (c) => {
@@ -651,7 +589,7 @@ export function registerInvestigations(app: ApiApp) {
   app.post("/api/admin/mcp", sizeLimit, async (c) => {
     const who = await resolveAdminActor(c);
     if (!who || who.channel !== "mcp") return c.json({ error: "Admin key required" }, 401);
-    return handleMcp(c, who);
+    return handleAdminMcp(c, who);
   });
 
   app.get("/api/admin/keys", async (c) => {

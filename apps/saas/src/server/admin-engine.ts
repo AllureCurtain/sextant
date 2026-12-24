@@ -28,6 +28,8 @@ export interface AdminActor {
   actorId: string;
   sessionId: string | null;
   keyId: string | null;
+  keyName: string | null;
+  keyExpiresAt: number | null;
   channel: "session" | "api" | "mcp";
   role: string | null;
   profile: "admin" | "support" | "billing_ops" | "readonly_admin";
@@ -56,6 +58,8 @@ export async function resolveAdminActor(c: AppContext): Promise<AdminActor | nul
       actorId: session.user.id,
       sessionId: session.session.id,
       keyId: null,
+      keyName: null,
+      keyExpiresAt: null,
       channel: "session",
       role: session.user.role ?? null,
       profile,
@@ -85,6 +89,8 @@ export async function resolveAdminActor(c: AppContext): Promise<AdminActor | nul
     actorId: user.id,
     sessionId: null,
     keyId: key.id,
+    keyName: key.name,
+    keyExpiresAt: key.expiresAt,
     channel: mcp ? "mcp" : "api",
     role: user.role ?? null,
     profile: "admin",
@@ -172,15 +178,25 @@ function parseJsonSafe(raw: string | null): unknown {
   }
 }
 
-export async function executeAdminMutation(
-  c: AppContext,
+export interface AdminMutationOutcome {
+  status: ContentfulStatusCode;
+  body: unknown;
+  headers?: Record<string, string>;
+}
+
+/**
+ * Pure framework-independent mutation executor shared by REST routes and
+ * Streamable HTTP MCP callbacks (safe when SSE streams outlive Hono Context).
+ */
+export async function runAdminMutation(
   actor: AdminActor,
   spec: AdminMutationSpec,
-): Promise<Response> {
+  headerIdempotencyKey?: string | null,
+): Promise<AdminMutationOutcome> {
   const store = getStore();
   const cap = spec.capability ?? ADMIN_OPERATIONS[spec.operation]?.capability ?? null;
   if (cap && !capabilities[cap]) {
-    return c.json({ error: "feature unavailable" }, 404);
+    return { status: 404, body: { error: "feature unavailable" } };
   }
 
   const risk = resolveOperationRisk(spec.operation, spec.riskContext);
@@ -198,7 +214,7 @@ export async function executeAdminMutation(
         reason: spec.reason,
       })
       .catch(() => {});
-    return c.json({ error: "Human session required" }, 403);
+    return { status: 403, body: { error: "Human session required" } };
   }
 
   const authorized =
@@ -219,7 +235,7 @@ export async function executeAdminMutation(
         reason: spec.reason,
       })
       .catch(() => {});
-    return c.json({ error: "Forbidden" }, 403);
+    return { status: 403, body: { error: "Forbidden" } };
   }
 
   const riskTier = risk === "high_risk_write" ? "L3" : "L2";
@@ -242,31 +258,29 @@ export async function executeAdminMutation(
         reason: spec.reason,
       })
       .catch(() => {});
-    return c.json(
-      {
+    return {
+      status: 200,
+      body: {
         dryRun: true,
         operation: spec.operation,
         riskTier,
         willRequireApproval,
         preview,
       },
-      200,
-    );
+    };
   }
 
   const rawIdemKey =
-    spec.idempotencyKeyOverride !== undefined
-      ? spec.idempotencyKeyOverride
-      : c.req.header("idempotency-key");
+    spec.idempotencyKeyOverride !== undefined ? spec.idempotencyKeyOverride : headerIdempotencyKey;
   let idempotencyKey: string | null = null;
   if (actor.channel !== "session") {
     if (!rawIdemKey || !IDEMPOTENCY_KEY_RE.test(rawIdemKey)) {
-      return c.json({ error: "Valid Idempotency-Key header is required" }, 400);
+      return { status: 400, body: { error: "Valid Idempotency-Key header is required" } };
     }
     idempotencyKey = rawIdemKey;
   } else if (rawIdemKey !== undefined && rawIdemKey !== null && rawIdemKey !== "") {
     if (!IDEMPOTENCY_KEY_RE.test(rawIdemKey)) {
-      return c.json({ error: "Invalid Idempotency-Key header" }, 400);
+      return { status: 400, body: { error: "Invalid Idempotency-Key header" } };
     }
     idempotencyKey = rawIdemKey;
   }
@@ -289,27 +303,27 @@ export async function executeAdminMutation(
     if (!claim.claimed) {
       const existing = claim.existing;
       if (existing.payloadHash !== payloadHash) {
-        return c.json(
-          {
+        return {
+          status: 409,
+          body: {
             error: "Idempotency-Key already used with different payload",
             code: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
           },
-          409,
-        );
+        };
       }
       if (existing.status === "in_progress") {
-        return c.json(
-          { error: "Request with this Idempotency-Key is currently in progress" },
-          409,
-          { "Retry-After": "1" },
-        );
+        return {
+          status: 409,
+          body: { error: "Request with this Idempotency-Key is currently in progress" },
+          headers: { "Retry-After": "1" },
+        };
       }
       const status = (existing.responseStatus ??
         (existing.status === "completed" ? 200 : 500)) as ContentfulStatusCode;
       const body = parseJsonSafe(existing.responseJson) ?? {
         error: existing.status === "failed" ? "Request failed" : "OK",
       };
-      return c.json(body, status, { "Idempotency-Replayed": "true" });
+      return { status, body, headers: { "Idempotency-Replayed": "true" } };
     }
     claimedIdemId = claim.id;
   }
@@ -367,12 +381,12 @@ export async function executeAdminMutation(
           now: Date.now(),
         });
       }
-      return c.json(pendingBody, 202);
+      return { status: 202, body: pendingBody };
     } catch {
       if (claimedIdemId) {
         await store.adminControl.idempotency.release(claimedIdemId).catch(() => {});
       }
-      return c.json({ error: "Failed to queue approval request" }, 500);
+      return { status: 500, body: { error: "Failed to queue approval request" } };
     }
   }
 
@@ -408,7 +422,7 @@ export async function executeAdminMutation(
         })
         .catch(() => {});
     }
-    return c.json(result.body, result.status);
+    return { status: result.status, body: result.body };
   } catch {
     if (claimedIdemId) {
       await store.adminControl.idempotency.release(claimedIdemId).catch(() => {});
@@ -428,8 +442,17 @@ export async function executeAdminMutation(
         approvalId: null,
       })
       .catch(() => {});
-    return c.json({ error: "Operation temporarily unavailable" }, 503);
+    return { status: 503, body: { error: "Operation temporarily unavailable" } };
   }
+}
+
+export async function executeAdminMutation(
+  c: AppContext,
+  actor: AdminActor,
+  spec: AdminMutationSpec,
+): Promise<Response> {
+  const outcome = await runAdminMutation(actor, spec, c.req.header("idempotency-key"));
+  return c.json(outcome.body, outcome.status, outcome.headers);
 }
 
 export async function approveAndExecute(

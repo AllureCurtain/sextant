@@ -62,7 +62,8 @@ Sextant generates a live **OpenAPI 3.1.0** contract directly from its Zod v4 sch
 
 - **Product OpenAPI spec**: `GET /api/openapi.json` (capability-filtered, zero external dependencies).
 - **Interactive Explorer**: `GET /docs/api` (self-hosted, zero CDN calls, includes schema viewer, `cURL`/`TypeScript`/`CLI`/`MCP` code wells, and an in-memory Try-It runner).
-- **Agent discovery entrypoint**: `GET /agent.md` (machine-readable Markdown listing canonical origin, OpenAPI URLs, auth conventions, enabled modules, and MCP endpoint).
+- **Product User Remote MCP**: `POST /api/mcp` (Streamable HTTP authenticated with `Authorization: Bearer sk_live_*`, dynamically filtered by `capabilities` and `api_key.scopes`).
+- **Agent discovery entrypoint**: `GET /agent.md` (machine-readable Markdown listing canonical origin, OpenAPI URLs, auth conventions, enabled modules, and MCP endpoints).
 
 Generate a fully typed TypeScript client in one command:
 
@@ -98,8 +99,8 @@ Operators and authorized automation agents access the Admin Control Plane via sc
 | **HUMAN_ONLY**         | `users.set-role`, `/api/admin/keys*`, `/api/admin/approvals/:id/(approve\|reject)`                                   | Always rejected with `403 Human session required`                                                                       | Executes with same-origin CSRF check                         |
 
 - **Admin OpenAPI spec**: `GET /api/admin/openapi.json` (requires admin session or `sk_admin_*` key).
-- **CLI**: `SEXTANT_ADMIN_URL=https://app.example.com SEXTANT_ADMIN_KEY=sk_admin_... node packages/admin-cli/src/index.mjs orders --limit 20`
-- **Streamable HTTP MCP**: `POST /api/admin/mcp` with `Authorization: Bearer sk_admin_...` and `Accept: application/json, text/event-stream`. Only tools permitted by the key's scopes and enabled capabilities are exposed.
+- **CLI**: `pnpm admin schema` and `pnpm admin overview --days 30` (configured via `SEXTANT_ADMIN_URL` / `SEXTANT_ADMIN_KEY` or `~/.config/sextant/admin.json`).
+- **Streamable HTTP MCP**: `POST /api/admin/mcp` with `Authorization: Bearer sk_admin_...` and `Accept: application/json, text/event-stream`. Exposes scoped read/write tools plus read-only MCP resources (`sextant://admin/capabilities`, `sextant://admin/schema`, `sextant://admin/overview`). See [`docs/MCP-CLI.md`](docs/MCP-CLI.md) for the complete CLI and dual-plane MCP guide.
 
 ## 6. Extending with Custom Product Endpoints
 

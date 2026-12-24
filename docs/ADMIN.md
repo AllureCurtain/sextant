@@ -26,18 +26,17 @@ An administrator can assign a profile under **Users → View → Change role**. 
 
 ## CLI and MCP
 
-Set `SEXTANT_ADMIN_URL` to the HTTPS app origin or a loopback development origin. Supply `SEXTANT_ADMIN_KEY` to the CLI process through a secret manager or shell environment. Run from the repository root.
+Set `SEXTANT_ADMIN_URL` to the HTTPS app origin or a loopback development origin and supply `SEXTANT_ADMIN_KEY` (or configure named profiles in `~/.config/sextant/admin.json`). The upgraded `sextant-admin` CLI (`packages/admin-cli`) supports machine schema discovery, windowed overview KPIs, filtered reports, L1/L2 safe writes, and L3 approval submission with semantic exit codes `0`–`5` (`4` indicates `202 pending_approval`), while retaining legacy investigation shorthands:
 
 ```sh
+pnpm admin schema
+pnpm admin overview --days 30
+pnpm admin orders list --q ORDER_ID
+pnpm admin credits adjust --user-id USER_ID --delta 50 --reason "Support goodwill" --dry-run
 pnpm admin list
-pnpm admin orders --id ORDER_ID
-pnpm admin ledger --id ORDER_ID
-pnpm admin jobs --cursor NEXT_CURSOR
 ```
 
-The CLI uses `GET /api/admin/reports` and `GET /api/admin/reports/:name?q=ID&cursor=CURSOR`. Read `next` from the previous response and repeat the same filter. Monetary amounts use integer minor units and timestamps use epoch milliseconds. The client refuses redirects.
-
-For a Streamable HTTP MCP client, configure `https://your-app.example/api/admin/mcp` and set the `Authorization` header to `Bearer <admin key>` using the client's secret storage. Native clients may omit Origin. Browser requests must supply the exact app origin. A client that requires OAuth discovery needs separate integration. The stateless endpoint accepts JSON-RPC POSTs. Run `tools/list` and call `admin_orders` with `{"q":"ORDER_ID"}`. The result includes `structuredContent.rows` and `structuredContent.next`. Tools reflect the current key scopes. The transport returns JSON by default and SSE for an explicit `Accept: text/event-stream`.
+The stateless Streamable HTTP MCP server at `POST /api/admin/mcp` exposes scoped read tools, L1/L2 safe write tools, L3 approval-queued write tools, and read-only MCP resources (`sextant://admin/capabilities`, `sextant://admin/schema`, `sextant://admin/overview`). `HUMAN_ONLY` operations are never exposed. Returns JSON by default and SSE for `Accept: text/event-stream`. See [MCP-CLI.md](MCP-CLI.md) for the full CLI reference, exit code table, MCP tool/resource catalog, client configuration snippets, and the separate Product User MCP plane (`/api/mcp`).
 
 ## Redemption codes
 
@@ -101,8 +100,11 @@ reports while keeping privileged governance actions strictly `HUMAN_ONLY`:
 ## Verification
 
 Run `pnpm test:integration --suite investigations`,
-`pnpm test:integration --suite admin-control-plane`, and their PostgreSQL
-equivalents (`pnpm test:postgres --suite ...`) against the disposable databases.
+`pnpm test:integration --suite admin-control-plane`,
+`pnpm test:integration --suite dual-mcp`, and their PostgreSQL equivalents
+(`pnpm test:postgres --suite investigations`,
+`pnpm test:postgres --suite admin-control-plane`,
+`pnpm test:postgres --suite dual-mcp`) against the disposable databases.
 Run `pnpm test:e2e --suite investigations` for the browser flows. Hosted
 acceptance requires a separately configured staging Worker, a temporary key and
 a client that can supply the header. Compare the same order in the console and

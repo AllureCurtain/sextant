@@ -15,6 +15,7 @@ import { registerOpenApiRoutes } from "./routes/openapi";
 import { registerPublicAdminRoutes } from "./routes/public-admin";
 import { registerRedemptionRoutes } from "./routes/redemptions";
 import { registerHealthRoutes, registerSystemRoutes } from "./routes/system";
+import { registerUserMcpRoutes } from "./routes/user-mcp";
 import { registerWorkspaceRoutes } from "./routes/workspace";
 
 /**
@@ -83,6 +84,7 @@ const RATE_LIMIT_RULES = [
     limit: 10,
     user: false,
   },
+  { match: (p: string) => p === "/api/mcp", key: "user-mcp", limit: 30, user: true },
   { match: (p: string) => p === "/api/admin/mcp", key: "admin-mcp", limit: 30, user: true },
   { match: (p: string) => p.startsWith("/api/admin/"), key: "admin", limit: 10, user: true },
   { match: (p: string) => p.startsWith("/api/auth/"), key: "auth", limit: 30, user: false },
@@ -151,6 +153,7 @@ app.use("/api/*", async (c, next) => {
         if (response) return response;
       } else {
         const allowApiKey = [
+          "user-mcp",
           "credits",
           "ai",
           "ai-poll",
@@ -174,6 +177,7 @@ registerSystemRoutes(app);
 registerOpenApiRoutes(app);
 registerBillingRoutes(app);
 registerWorkspaceRoutes(app);
+registerUserMcpRoutes(app);
 registerInvestigations(app);
 registerRedemptionRoutes(app);
 registerPublicAdminRoutes(app);
