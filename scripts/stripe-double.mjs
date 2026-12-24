@@ -343,7 +343,7 @@ export async function startStripeDouble(webhookUrl, directory) {
         const session = sessions.get(id);
         setTimeout(() => {
           void paidEvents(session);
-        }, 2000);
+        }, 4000);
         res.writeHead(303, { Location: session.success_url });
         return res.end();
       }

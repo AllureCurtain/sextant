@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { sql, checkout, provider } from "../integration/helpers";
+import { waitForSignupForm } from "./helpers/signup-navigation";
 
 test("administrator search, pagination, details, confirmation and recoverable errors", async ({
   page,
@@ -9,7 +10,7 @@ test("administrator search, pagination, details, confirmation and recoverable er
   await page.context().setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
   const email = `admin-browser-${crypto.randomUUID()}@example.test`;
   await page.goto("/signup");
-  await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeEnabled();
+  await waitForSignupForm(page);
   await page.getByLabel("Name", { exact: true }).fill("Admin Browser");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");
@@ -97,7 +98,7 @@ test("an administrator reconciles an alert before explicitly replaying it", asyn
   const origin = process.env.SAAS_SITE_URL ?? "http://localhost:3100";
   await page.context().setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
   await page.goto("/signup");
-  await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeEnabled();
+  await waitForSignupForm(page);
   await page.getByLabel("Name", { exact: true }).fill("Alert Operator");
   await page
     .getByLabel("Email", { exact: true })

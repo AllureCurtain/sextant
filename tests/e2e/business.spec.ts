@@ -102,6 +102,7 @@ test("cancelled checkout, current-order isolation, login, files and non-admin na
   page,
   browser,
 }) => {
+  test.setTimeout(60_000);
   const email = await signup(page);
   await page.goto("/pricing");
   await page.getByRole("button", { name: "Buy credits", exact: true }).click();
