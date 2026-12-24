@@ -3,12 +3,21 @@ import { filePageSchema, type FilePage } from "./file-contract";
 import { privateQueryKey, useAccountId } from "./private-query";
 import { useQuery } from "@tanstack/react-query";
 import type {
+  AdminApprovalRecord,
+  AdminApprovalStatus,
   AdminOverviewResponse,
+  AppSettingRecord,
+  KeyDetails,
+} from "./admin-contract";
+import type {
+  AdminRedemptionCode,
   AvatarResponse,
   AdminUserRow,
   AdminUsersQuery,
   AdminUsersPage,
   ApiKeyRow,
+  CreditLotsResponse,
+  CreditRedemptionsResponse,
   Entitlement,
   NotificationList,
   SessionPayload,
@@ -176,6 +185,94 @@ export function useAvatar() {
     meta: { private: true, ownerId },
     enabled: Boolean(ownerId) && capabilities.files,
     queryFn: ({ signal }) => getJson<AvatarResponse>("/api/account/avatar", signal),
+    retry: false,
+  });
+}
+
+export function useCreditLots() {
+  const ownerId = useAccountId();
+  return useQuery<CreditLotsResponse>({
+    queryKey: privateQueryKey("credit-lots", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId) && capabilities.credits,
+    queryFn: ({ signal }) => getJson<CreditLotsResponse>("/api/credits/lots", signal),
+    retry: false,
+  });
+}
+
+export function useCreditRedemptions() {
+  const ownerId = useAccountId();
+  return useQuery<CreditRedemptionsResponse>({
+    queryKey: privateQueryKey("credit-redemptions", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId) && capabilities.credits,
+    queryFn: ({ signal }) => getJson<CreditRedemptionsResponse>("/api/credits/redemptions", signal),
+    retry: false,
+  });
+}
+
+export function useAdminRedemptionCodes(cursor: string | undefined, enabled: boolean) {
+  const ownerId = useAccountId();
+  return useQuery<{ codes: AdminRedemptionCode[]; next: string | null }>({
+    queryKey: [...privateQueryKey("admin-redemption-codes", ownerId), cursor ?? ""],
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId) && enabled && capabilities.credits,
+    queryFn: ({ signal }) =>
+      getJson<{ codes: AdminRedemptionCode[]; next: string | null }>(
+        `/api/admin/redemption-codes${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+        signal,
+      ),
+    retry: false,
+  });
+}
+
+export function useAdminApprovals(
+  status: AdminApprovalStatus | "all",
+  cursor: string | undefined,
+  enabled: boolean,
+) {
+  const ownerId = useAccountId();
+  return useQuery<{ approvals: AdminApprovalRecord[]; next: string | null }>({
+    queryKey: [...privateQueryKey("admin-approvals", ownerId), status, cursor ?? ""],
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId) && enabled,
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams();
+      if (status !== "all") params.set("status", status);
+      if (cursor) params.set("cursor", cursor);
+      const qs = params.toString();
+      return getJson<{ approvals: AdminApprovalRecord[]; next: string | null }>(
+        `/api/admin/approvals${qs ? `?${qs}` : ""}`,
+        signal,
+      );
+    },
+    retry: false,
+  });
+}
+
+export function useAdminSettings(enabled: boolean) {
+  const ownerId = useAccountId();
+  return useQuery<{ settings: AppSettingRecord[] }>({
+    queryKey: privateQueryKey("admin-settings", ownerId),
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId) && enabled,
+    queryFn: ({ signal }) =>
+      getJson<{ settings: AppSettingRecord[] }>("/api/admin/settings", signal),
+    retry: false,
+  });
+}
+
+export function useAdminKeys(cursor: string | undefined, enabled: boolean) {
+  const ownerId = useAccountId();
+  return useQuery<{ keys: KeyDetails[]; next: string | null }>({
+    queryKey: [...privateQueryKey("admin-keys", ownerId), cursor ?? ""],
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId) && enabled,
+    queryFn: ({ signal }) =>
+      getJson<{ keys: KeyDetails[]; next: string | null }>(
+        `/api/admin/keys${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+        signal,
+      ),
     retry: false,
   });
 }

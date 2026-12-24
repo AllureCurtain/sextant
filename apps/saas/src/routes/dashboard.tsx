@@ -5,9 +5,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Sparkles, CreditCard, KeyRound, FileUp, Settings, ArrowRight } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
-import { useAppConfig, useEntitlement, useUsageEvents, useSessionQuery } from "#/lib/api";
+import {
+  useAppConfig,
+  useCreditLots,
+  useEntitlement,
+  useUsageEvents,
+  useSessionQuery,
+} from "#/lib/api";
 import { useT } from "#/lib/i18n";
 import { BillingHistory } from "#/components/billing-history";
+import { CreditLotsCard } from "#/components/credit-lots-card";
+import { RedeemCodeCard } from "#/components/redeem-code-card";
 import { AppShell } from "#/components/app-shell";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
@@ -82,6 +90,12 @@ function UsageSparkline({
   );
 }
 
+function formatShortDate(timestamp: number): string {
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(
+    new Date(timestamp),
+  );
+}
+
 function Dashboard() {
   const t = useT();
   const navigate = useNavigate();
@@ -91,6 +105,7 @@ function Dashboard() {
   const { data: session, isPending } = authClient.useSession();
   const { data: appConfig } = useAppConfig();
   const { data: entitlement, refetch } = useEntitlement();
+  const { data: creditLotsData } = useCreditLots();
   const { data: usageData, isLoading: usageLoading } = useUsageEvents();
   const { data: sessionInfo } = useSessionQuery();
   const isAdmin = sessionInfo?.isAdmin ?? false;
@@ -128,6 +143,7 @@ function Dashboard() {
         queryClient.invalidateQueries({ queryKey: ["entitlement"] });
         queryClient.invalidateQueries({ queryKey: ["usage-events"] });
         queryClient.invalidateQueries({ queryKey: ["credit-ledger"] });
+        queryClient.invalidateQueries({ queryKey: ["credit-lots"] });
       }
     } finally {
       setBusy(null);
@@ -154,6 +170,17 @@ function Dashboard() {
 
   const plan = entitlement?.plan ?? "free";
   const credits = entitlement?.credits ?? 0;
+  const earliestExpiringLot = (creditLotsData?.lots ?? [])
+    .filter((lot) => lot.remainingAmount > 0 && lot.expiresAt !== null)
+    .sort(
+      (a, b) =>
+        (a.expiresAt ?? Number.POSITIVE_INFINITY) - (b.expiresAt ?? Number.POSITIVE_INFINITY),
+    )[0];
+  const creditsHint = entitlement?.creditDebt
+    ? `${entitlement.creditDebt} credits of refund debt`
+    : earliestExpiringLot?.expiresAt !== null && earliestExpiringLot?.expiresAt !== undefined
+      ? `${earliestExpiringLot.remainingAmount.toLocaleString("en-US")} expiring ${formatShortDate(earliestExpiringLot.expiresAt)}`
+      : "Available credits";
   const events = (usageData?.events ?? []).slice(0, 8);
   const totalUsed = events.reduce((s, e) => s + e.creditsUsed, 0);
   const hasBillingPortal =
@@ -169,16 +196,7 @@ function Dashboard() {
     <AppShell active="dashboard" title="Dashboard" email={session.user.email} isAdmin={isAdmin}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {capabilities.credits && (
-          <KpiTile
-            label="Credits"
-            value={String(credits)}
-            accent
-            hint={
-              entitlement?.creditDebt
-                ? `${entitlement.creditDebt} credits of refund debt`
-                : "Available credits"
-            }
-          />
+          <KpiTile label="Credits" value={String(credits)} accent hint={creditsHint} />
         )}
         <KpiTile
           label="Plan"
@@ -233,6 +251,13 @@ function Dashboard() {
           </Card>
         )}
       </div>
+
+      {capabilities.credits && (
+        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+          <CreditLotsCard />
+          <RedeemCodeCard />
+        </div>
+      )}
 
       {(capabilities.billing || capabilities.credits) && (
         <BillingHistory currentOrder={search.order} cancelled={search.cancelled} />
