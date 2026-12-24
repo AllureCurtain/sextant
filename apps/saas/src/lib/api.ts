@@ -3,6 +3,7 @@ import { filePageSchema, type FilePage } from "./file-contract";
 import { privateQueryKey, useAccountId } from "./private-query";
 import { useQuery } from "@tanstack/react-query";
 import type {
+  AdminOverviewResponse,
   AvatarResponse,
   AdminUserRow,
   AdminUsersQuery,
@@ -152,6 +153,18 @@ export function useAdminUser(id: string | null, enabled: boolean) {
     enabled: Boolean(ownerId && id) && enabled,
     queryFn: ({ signal }) =>
       getJson<{ user: AdminUserRow }>(`/api/admin/users/${encodeURIComponent(id!)}`, signal),
+    retry: false,
+  });
+}
+
+export function useAdminOverview(days: 7 | 30 | 90, enabled: boolean) {
+  const ownerId = useAccountId();
+  return useQuery<AdminOverviewResponse>({
+    queryKey: [...privateQueryKey("admin-overview", ownerId), days],
+    meta: { private: true, ownerId },
+    enabled: Boolean(ownerId) && enabled,
+    queryFn: ({ signal }) =>
+      getJson<AdminOverviewResponse>(`/api/admin/overview?days=${days}`, signal),
     retry: false,
   });
 }

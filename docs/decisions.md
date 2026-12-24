@@ -1203,3 +1203,25 @@ Decouple Product User Remote MCP (`POST /api/mcp`, authenticated with
 by `capabilities ∩ api_key.scopes`) from Admin Remote MCP (`POST /api/admin/mcp`,
 `sk_admin_*`), preserving strict separation from session-only user routes and
 `HUMAN_ONLY` administrative governance actions.
+
+## 2026-12-24 — Modular `/admin/*` Console UI, locked MIT UI primitives, and zero-dependency SVG charts (#293)
+
+Refactor `apps/saas/src/routes/admin.tsx` into a nested TanStack Router layout
+with capability- and role-gated child routes across Overview (`/admin`), People
+(`/admin/users`), Billing (`/admin/billing/{orders,subscriptions,revenue,alerts}`),
+Credits (`/admin/credits/{ledger,usage}`), Operations
+(`/admin/operations/{tasks,storage,newsletter,jobs,waitlist,user-keys}`), and
+Governance (`/admin/security/{audit,keys}`), preserving legacy
+`/admin?view=...&q=...` deep-link redirection.
+
+Adopt headless UI primitives locked to verified MIT releases
+(`@tanstack/react-table@^8.21.3`, `cmdk@1.1.1`, `sonner`, and Radix UI
+primitives) styled strictly to Sextant's `DESIGN.md` tokens (Alabaster Ceramic /
+Pure Obsidian Glass, Maritime Brass accents, non-inverting `#09090b`/`#050506`
+rail with WCAG AA >= 4.5:1 contrast, Editorial Serif headers, and `#0c0c0e`
+Web/CLI/MCP `TriModeCodeWell` blocks). Implement overview telemetry charts as
+zero-dependency custom React SVG primitives (`AreaSparkline`,
+`GroupedBarChart`, `HorizontalSegmentedBar`) instead of heavy or license-gated
+charting libraries (`recharts`, `@unovis/*`, `@visx/*`). Mount `sonner`'s
+`<Toaster />` exclusively inside `AdminShell` so public and `/dashboard` routes
+keep their strict live-region contracts.

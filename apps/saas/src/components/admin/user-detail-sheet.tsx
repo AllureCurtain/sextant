@@ -1,0 +1,385 @@
+import { capabilities } from "@sextant/site-config";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { BookOpen, Coins, Receipt } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Badge } from "#/components/ui/badge";
+import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "#/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
+import { adminRoles, type AdminRole } from "#/lib/admin-contract";
+import { useAdminUser } from "#/lib/api";
+import type { AdminUserAction } from "#/server/api";
+
+const ROLE_LABELS: Record<AdminRole, string> = {
+  user: "User",
+  admin: "Administrator",
+  "admin,support": "Support reader",
+  "admin,billing_ops": "Billing reader",
+  "admin,readonly_admin": "All reports reader",
+};
+
+export interface UserDetailSheetProps {
+  userId: string | null;
+  selfId: string;
+  onClose: () => void;
+  onOpenCreditAdjust?: (userId: string, email: string) => void;
+}
+
+/**
+ * Right-anchored account inspector sheet with role/ban/session actions and
+ * direct credit/order drill-downs.
+ */
+export function UserDetailSheet({
+  userId,
+  selfId,
+  onClose,
+  onOpenCreditAdjust,
+}: UserDetailSheetProps) {
+  const client = useQueryClient();
+  const { data, error, isLoading, refetch } = useAdminUser(userId, Boolean(userId));
+  const [action, setAction] = useState<AdminUserAction["action"]>("revoke-sessions");
+  const [role, setRole] = useState<AdminRole>("user");
+  const [reason, setReason] = useState("");
+  const [days, setDays] = useState("7");
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
+  const user = data?.user;
+
+  useEffect(() => {
+    setAction("revoke-sessions");
+    setRole("user");
+    setReason("");
+    setDays("7");
+    setConfirmed(false);
+    setBusy(false);
+    setMessage("");
+    setFailed(false);
+  }, [userId]);
+
+  const changeAction = (value: AdminUserAction["action"]) => {
+    setAction(value);
+    setConfirmed(false);
+    setMessage("");
+    setFailed(false);
+  };
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!userId || !confirmed || busy) return;
+    setBusy(true);
+    setMessage("");
+    setFailed(false);
+    try {
+      const body: AdminUserAction =
+        action === "ban"
+          ? {
+              action,
+              confirmation: "CONFIRM",
+              reason,
+              expiresInDays: days === "" ? null : Number(days),
+            }
+          : action === "set-role"
+            ? { action, confirmation: "CONFIRM", role }
+            : { action, confirmation: "CONFIRM" };
+      const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/actions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Action failed. Refresh and try again.");
+      const predicate = (q: { queryKey: readonly unknown[] }) =>
+        ["admin-users", "admin-user", "admin-overview"].includes(String(q.queryKey[0]));
+      await client.cancelQueries({ predicate });
+      await client.invalidateQueries({ predicate });
+      setConfirmed(false);
+      setMessage("Account updated. Existing sessions were revoked.");
+    } catch (err) {
+      setFailed(true);
+      setMessage(err instanceof Error ? err.message : "Action failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet
+      open={Boolean(userId)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <SheetContent
+        hideClose
+        aria-label="Account details"
+        className="w-full max-w-xl overflow-y-auto"
+      >
+        <SheetHeader className="border-b border-border pr-0 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <SheetTitle>Account details</SheetTitle>
+              {user && (
+                <Badge variant={user.banned ? "down" : "up"}>
+                  {user.banned ? "Banned" : "Active"}
+                </Badge>
+              )}
+            </div>
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              Close details
+            </Button>
+          </div>
+          <SheetDescription className="truncate font-mono text-xs text-ink-2">
+            {user ? `${user.email} · ${user.id}` : (userId ?? "Loading account…")}
+          </SheetDescription>
+        </SheetHeader>
+
+        {isLoading && <p className="py-4 text-sm text-ink-3">Loading account…</p>}
+
+        {error && (
+          <div
+            role="alert"
+            className="space-y-3 rounded-2xl border border-down/30 bg-down/5 p-4 text-sm text-down"
+          >
+            <p>{error.message}</p>
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              Retry details
+            </Button>
+          </div>
+        )}
+
+        {user && (
+          <div className="space-y-5">
+            <dl className="grid gap-3.5 rounded-2xl border border-border bg-panel-2/50 p-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="label-caps text-ink-3">Email</dt>
+                <dd className="mt-1 font-medium break-all text-ink-1">{user.email}</dd>
+              </div>
+              <div>
+                <dt className="label-caps text-ink-3">Account ID</dt>
+                <dd className="mt-1 font-mono text-xs break-all text-ink-2">{user.id}</dd>
+              </div>
+              <div>
+                <dt className="label-caps text-ink-3">Role / status</dt>
+                <dd className="mt-1 font-medium text-ink-1">
+                  {user.role ?? "user"} / {user.banned ? "Banned" : "Active"}
+                  {user.deletionStartedAt ? " · Deletion pending" : ""}
+                </dd>
+              </div>
+              <div>
+                <dt className="label-caps text-ink-3">Email verification</dt>
+                <dd className="mt-1 text-ink-1">
+                  {user.emailVerified ? "Verified" : "Unverified"}
+                </dd>
+              </div>
+              <div>
+                <dt className="label-caps text-ink-3">Plan / credits</dt>
+                <dd className="mt-1 font-mono text-ink-1 tabular-nums">
+                  {user.plan ?? "free"} / {user.credits}
+                </dd>
+              </div>
+              <div>
+                <dt className="label-caps text-ink-3">Ban reason / expiry</dt>
+                <dd className="mt-1 text-ink-2">
+                  {user.banReason ?? "None"} /{" "}
+                  {user.banExpires ? new Date(user.banExpires).toLocaleString() : "No expiry"}
+                </dd>
+              </div>
+            </dl>
+
+            <Tabs defaultValue="actions">
+              <TabsList>
+                <TabsTrigger value="actions">Actions</TabsTrigger>
+                <TabsTrigger value="credits">Credits &amp; Links</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="actions">
+                {user.id === selfId ? (
+                  <p className="rounded-2xl border border-border bg-panel-2/40 p-4 text-sm text-ink-2">
+                    Your own administrator account is protected from these changes.
+                  </p>
+                ) : (
+                  <form className="space-y-4 pt-1" onSubmit={submit}>
+                    <p className="text-sm text-ink-3">
+                      Every action signs this account out of existing sessions. Review the selected
+                      account before confirming.
+                    </p>
+                    <label className="block text-sm font-medium text-ink-2">
+                      Account action
+                      <select
+                        className="select-control mt-1.5 block w-full"
+                        aria-label="Account action"
+                        value={action}
+                        onChange={(event) =>
+                          changeAction(event.target.value as AdminUserAction["action"])
+                        }
+                        disabled={busy}
+                      >
+                        <option value="revoke-sessions">Revoke all sessions</option>
+                        <option value="set-role">Change role</option>
+                        <option value="ban">Ban account</option>
+                        <option value="unban">Unban account</option>
+                      </select>
+                    </label>
+
+                    {action === "set-role" && (
+                      <label className="block text-sm font-medium text-ink-2">
+                        New role
+                        <select
+                          className="select-control mt-1.5 block w-full"
+                          aria-label="New role"
+                          value={role}
+                          onChange={(event) => {
+                            setRole(event.target.value as AdminRole);
+                            setConfirmed(false);
+                          }}
+                          disabled={busy}
+                        >
+                          {adminRoles.map((candidate) => (
+                            <option key={candidate} value={candidate}>
+                              {ROLE_LABELS[candidate]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+
+                    {action === "ban" && (
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="text-sm font-medium text-ink-2">
+                          Ban reason
+                          <Input
+                            className="mt-1.5"
+                            value={reason}
+                            onChange={(event) => {
+                              setReason(event.target.value);
+                              setConfirmed(false);
+                            }}
+                            maxLength={240}
+                            required
+                            disabled={busy}
+                          />
+                        </label>
+                        <label className="text-sm font-medium text-ink-2">
+                          Ban duration in days (blank for no expiry)
+                          <Input
+                            className="mt-1.5 font-mono tabular-nums"
+                            type="number"
+                            min={1}
+                            max={365}
+                            value={days}
+                            onChange={(event) => {
+                              setDays(event.target.value);
+                              setConfirmed(false);
+                            }}
+                            disabled={busy}
+                          />
+                        </label>
+                      </div>
+                    )}
+
+                    <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink-1">
+                      <input
+                        type="checkbox"
+                        className="mt-1 accent-coral-500"
+                        checked={confirmed}
+                        onChange={(event) => setConfirmed(event.target.checked)}
+                        required
+                        disabled={busy}
+                      />
+                      I confirm this action for {user.email}.
+                    </label>
+
+                    <Button
+                      disabled={!confirmed || busy || Boolean(user.deletionStartedAt)}
+                      type="submit"
+                    >
+                      {busy ? "Applying…" : "Apply action"}
+                    </Button>
+                  </form>
+                )}
+
+                {message && (
+                  <p
+                    className={`mt-4 text-sm ${failed ? "text-down" : "text-up"}`}
+                    role={failed ? "alert" : "status"}
+                  >
+                    {message}
+                  </p>
+                )}
+              </TabsContent>
+
+              <TabsContent value="credits">
+                <div className="space-y-4 pt-1">
+                  <div className="rounded-2xl border border-border bg-panel-2/50 p-4">
+                    <p className="label-caps text-ink-3">Current credit balance</p>
+                    <div className="mt-2 flex items-baseline justify-between gap-3">
+                      <p className="display-type font-mono text-2xl font-extrabold text-ink-1 tabular-nums">
+                        {user.credits.toLocaleString()} cr
+                      </p>
+                      <Badge variant="outline" className="font-mono">
+                        {user.plan ?? "free"}
+                      </Badge>
+                    </div>
+                    {capabilities.credits && onOpenCreditAdjust && (
+                      <div className="mt-4">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          onClick={() => onOpenCreditAdjust(user.id, user.email)}
+                        >
+                          <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+                          Adjust credits
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="label-caps text-ink-3">Investigations</p>
+                    <div className="flex flex-wrap gap-2">
+                      {capabilities.billing && (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link
+                            to={"/admin/billing/orders" as never}
+                            search={{ q: user.id } as never}
+                            onClick={onClose}
+                          >
+                            <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                            Orders
+                          </Link>
+                        </Button>
+                      )}
+                      {capabilities.credits && (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link
+                            to={"/admin/credits/ledger" as never}
+                            search={{ q: user.id } as never}
+                            onClick={onClose}
+                          >
+                            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                            Credit ledger
+                          </Link>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

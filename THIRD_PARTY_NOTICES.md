@@ -51,6 +51,22 @@ BlueOak or other nonlisted licenses are separately listed in the inventory.
 | @tailwindcss/vite             | ^4.3.5   | MIT        | Tailwind Vite integration                              |
 | lucide-react                  | ^0.562.0 | ISC        | Icons                                                  |
 | @radix-ui/react-dropdown-menu | 2.2.1    | MIT        | Accessible account menu, keyboard and focus management |
+| @radix-ui/react-dialog        | ^1.1.15  | MIT        | Accessible modal dialogs and right-anchored sheets     |
+| @radix-ui/react-alert-dialog  | ^1.1.15  | MIT        | Destructive action confirmation dialogs                |
+| @radix-ui/react-popover       | ^1.1.15  | MIT        | Faceted filter popovers and overlays                   |
+| @radix-ui/react-select        | ^2.2.6   | MIT        | Accessible select controls                             |
+| @radix-ui/react-tabs          | ^1.1.13  | MIT        | Tabbed drawers and settings sections                   |
+| @radix-ui/react-switch        | ^1.2.6   | MIT        | Accessible boolean toggle switches                     |
+| @radix-ui/react-checkbox      | ^1.3.3   | MIT        | Accessible selection and confirmation checkboxes       |
+| @radix-ui/react-tooltip       | ^1.2.8   | MIT        | Collapsed rail and metric tooltips                     |
+| @radix-ui/react-separator     | ^1.1.8   | MIT        | Structural hairline dividers                           |
+| @radix-ui/react-slot          | ^1.2.4   | MIT        | Polymorphic trigger composition (`asChild`)            |
+| @radix-ui/react-avatar        | ^1.1.11  | MIT        | User avatar primitives                                 |
+| @radix-ui/react-scroll-area   | ^1.2.10  | MIT        | Scrollable sidebar and drawer containers               |
+| @tanstack/react-table         | ^8.21.3  | MIT        | Headless sorting, filtering, and column visibility     |
+| cmdk                          | 1.1.1    | MIT        | Keyboard-first `⌘K` admin command palette              |
+| sonner                        | ^2.0.7   | MIT        | Scoped admin toast notifications                       |
+| commander                     | ^15.1.0  | MIT        | `sextant-admin` CLI argument parsing and subcommands   |
 | clsx                          | ^2.1.1   | MIT        | Class-name composition                                 |
 | tailwind-merge                | ^3.7.0   | MIT        | Tailwind class merging                                 |
 | class-variance-authority      | ^0.7.1   | Apache-2.0 | shadcn-style component variants                        |
@@ -87,7 +103,10 @@ BlueOak or other nonlisted licenses are separately listed in the inventory.
 
 - No third-party starter, boilerplate, or paid template code is vendored into
   this repo. The two apps were scaffolded from the official `create-astro` and
-  `@tanstack/cli` minimal starters; everything else is written by us.
+  `@tanstack/cli` minimal starters; everything else is written by us. Headless
+  admin console and data-table component composition patterns draw inspiration
+  from `satnaing/shadcn-admin` (MIT) and `sadmann7/tablecn` (MIT), authored from
+  scratch against Sextant's `DESIGN.md` token system.
 - Drizzle ORM is Apache-2.0; its NOTICE obligations are satisfied by retaining
   the LICENSE shipped in `node_modules/drizzle-orm`.
 - Stripe, Resend, and Cloudflare are service dependencies, not bundled code —

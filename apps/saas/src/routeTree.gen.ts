@@ -30,6 +30,8 @@ import { Route as ShowcaseRouteImport } from './routes/showcase'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WaitlistRouteImport } from './routes/waitlist'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
@@ -43,6 +45,20 @@ import { Route as ToolsIndexRouteImport } from './routes/tools/index'
 import { Route as ToolsLogoIconRouteImport } from './routes/tools/logo-icon'
 import { Route as ToolsOgImageRouteImport } from './routes/tools/og-image'
 import { Route as ToolsVideoIntroRouteImport } from './routes/tools/video-intro'
+import { Route as AdminBillingAlertsRouteImport } from './routes/admin/billing/alerts'
+import { Route as AdminBillingOrdersRouteImport } from './routes/admin/billing/orders'
+import { Route as AdminBillingRevenueRouteImport } from './routes/admin/billing/revenue'
+import { Route as AdminBillingSubscriptionsRouteImport } from './routes/admin/billing/subscriptions'
+import { Route as AdminCreditsLedgerRouteImport } from './routes/admin/credits/ledger'
+import { Route as AdminCreditsUsageRouteImport } from './routes/admin/credits/usage'
+import { Route as AdminOperationsJobsRouteImport } from './routes/admin/operations/jobs'
+import { Route as AdminOperationsNewsletterRouteImport } from './routes/admin/operations/newsletter'
+import { Route as AdminOperationsStorageRouteImport } from './routes/admin/operations/storage'
+import { Route as AdminOperationsTasksRouteImport } from './routes/admin/operations/tasks'
+import { Route as AdminOperationsUserKeysRouteImport } from './routes/admin/operations/user-keys'
+import { Route as AdminOperationsWaitlistRouteImport } from './routes/admin/operations/waitlist'
+import { Route as AdminSecurityAuditRouteImport } from './routes/admin/security/audit'
+import { Route as AdminSecurityKeysRouteImport } from './routes/admin/security/keys'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -149,6 +165,16 @@ const WaitlistRoute = WaitlistRouteImport.update({
   path: '/waitlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/blog/',
   path: '/blog/',
@@ -214,11 +240,83 @@ const ToolsVideoIntroRoute = ToolsVideoIntroRouteImport.update({
   path: '/tools/video-intro',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminBillingAlertsRoute = AdminBillingAlertsRouteImport.update({
+  id: '/billing/alerts',
+  path: '/billing/alerts',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBillingOrdersRoute = AdminBillingOrdersRouteImport.update({
+  id: '/billing/orders',
+  path: '/billing/orders',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBillingRevenueRoute = AdminBillingRevenueRouteImport.update({
+  id: '/billing/revenue',
+  path: '/billing/revenue',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBillingSubscriptionsRoute =
+  AdminBillingSubscriptionsRouteImport.update({
+    id: '/billing/subscriptions',
+    path: '/billing/subscriptions',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminCreditsLedgerRoute = AdminCreditsLedgerRouteImport.update({
+  id: '/credits/ledger',
+  path: '/credits/ledger',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCreditsUsageRoute = AdminCreditsUsageRouteImport.update({
+  id: '/credits/usage',
+  path: '/credits/usage',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOperationsJobsRoute = AdminOperationsJobsRouteImport.update({
+  id: '/operations/jobs',
+  path: '/operations/jobs',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOperationsNewsletterRoute =
+  AdminOperationsNewsletterRouteImport.update({
+    id: '/operations/newsletter',
+    path: '/operations/newsletter',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminOperationsStorageRoute = AdminOperationsStorageRouteImport.update({
+  id: '/operations/storage',
+  path: '/operations/storage',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOperationsTasksRoute = AdminOperationsTasksRouteImport.update({
+  id: '/operations/tasks',
+  path: '/operations/tasks',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOperationsUserKeysRoute = AdminOperationsUserKeysRouteImport.update({
+  id: '/operations/user-keys',
+  path: '/operations/user-keys',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOperationsWaitlistRoute = AdminOperationsWaitlistRouteImport.update({
+  id: '/operations/waitlist',
+  path: '/operations/waitlist',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSecurityAuditRoute = AdminSecurityAuditRouteImport.update({
+  id: '/security/audit',
+  path: '/security/audit',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSecurityKeysRoute = AdminSecurityKeysRouteImport.update({
+  id: '/security/keys',
+  path: '/security/keys',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/commits': typeof CommitsRoute
   '/contact': typeof ContactRoute
@@ -237,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
   '/waitlist': typeof WaitlistRoute
+  '/admin/users': typeof AdminUsersRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/docs/api': typeof DocsApiRoute
   '/docs/authentication': typeof DocsAuthenticationRoute
@@ -247,14 +346,28 @@ export interface FileRoutesByFullPath {
   '/tools/logo-icon': typeof ToolsLogoIconRoute
   '/tools/og-image': typeof ToolsOgImageRoute
   '/tools/video-intro': typeof ToolsVideoIntroRoute
+  '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/tools/': typeof ToolsIndexRoute
+  '/admin/billing/alerts': typeof AdminBillingAlertsRoute
+  '/admin/billing/orders': typeof AdminBillingOrdersRoute
+  '/admin/billing/revenue': typeof AdminBillingRevenueRoute
+  '/admin/billing/subscriptions': typeof AdminBillingSubscriptionsRoute
+  '/admin/credits/ledger': typeof AdminCreditsLedgerRoute
+  '/admin/credits/usage': typeof AdminCreditsUsageRoute
+  '/admin/operations/jobs': typeof AdminOperationsJobsRoute
+  '/admin/operations/newsletter': typeof AdminOperationsNewsletterRoute
+  '/admin/operations/storage': typeof AdminOperationsStorageRoute
+  '/admin/operations/tasks': typeof AdminOperationsTasksRoute
+  '/admin/operations/user-keys': typeof AdminOperationsUserKeysRoute
+  '/admin/operations/waitlist': typeof AdminOperationsWaitlistRoute
+  '/admin/security/audit': typeof AdminSecurityAuditRoute
+  '/admin/security/keys': typeof AdminSecurityKeysRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
   '/changelog': typeof ChangelogRoute
   '/commits': typeof CommitsRoute
   '/contact': typeof ContactRoute
@@ -272,6 +385,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
   '/waitlist': typeof WaitlistRoute
+  '/admin/users': typeof AdminUsersRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/docs/api': typeof DocsApiRoute
   '/docs/authentication': typeof DocsAuthenticationRoute
@@ -282,15 +396,30 @@ export interface FileRoutesByTo {
   '/tools/logo-icon': typeof ToolsLogoIconRoute
   '/tools/og-image': typeof ToolsOgImageRoute
   '/tools/video-intro': typeof ToolsVideoIntroRoute
+  '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
   '/docs': typeof DocsIndexRoute
   '/tools': typeof ToolsIndexRoute
+  '/admin/billing/alerts': typeof AdminBillingAlertsRoute
+  '/admin/billing/orders': typeof AdminBillingOrdersRoute
+  '/admin/billing/revenue': typeof AdminBillingRevenueRoute
+  '/admin/billing/subscriptions': typeof AdminBillingSubscriptionsRoute
+  '/admin/credits/ledger': typeof AdminCreditsLedgerRoute
+  '/admin/credits/usage': typeof AdminCreditsUsageRoute
+  '/admin/operations/jobs': typeof AdminOperationsJobsRoute
+  '/admin/operations/newsletter': typeof AdminOperationsNewsletterRoute
+  '/admin/operations/storage': typeof AdminOperationsStorageRoute
+  '/admin/operations/tasks': typeof AdminOperationsTasksRoute
+  '/admin/operations/user-keys': typeof AdminOperationsUserKeysRoute
+  '/admin/operations/waitlist': typeof AdminOperationsWaitlistRoute
+  '/admin/security/audit': typeof AdminSecurityAuditRoute
+  '/admin/security/keys': typeof AdminSecurityKeysRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/commits': typeof CommitsRoute
   '/contact': typeof ContactRoute
@@ -309,6 +438,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
   '/waitlist': typeof WaitlistRoute
+  '/admin/users': typeof AdminUsersRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/docs/api': typeof DocsApiRoute
   '/docs/authentication': typeof DocsAuthenticationRoute
@@ -319,9 +449,24 @@ export interface FileRoutesById {
   '/tools/logo-icon': typeof ToolsLogoIconRoute
   '/tools/og-image': typeof ToolsOgImageRoute
   '/tools/video-intro': typeof ToolsVideoIntroRoute
+  '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/tools/': typeof ToolsIndexRoute
+  '/admin/billing/alerts': typeof AdminBillingAlertsRoute
+  '/admin/billing/orders': typeof AdminBillingOrdersRoute
+  '/admin/billing/revenue': typeof AdminBillingRevenueRoute
+  '/admin/billing/subscriptions': typeof AdminBillingSubscriptionsRoute
+  '/admin/credits/ledger': typeof AdminCreditsLedgerRoute
+  '/admin/credits/usage': typeof AdminCreditsUsageRoute
+  '/admin/operations/jobs': typeof AdminOperationsJobsRoute
+  '/admin/operations/newsletter': typeof AdminOperationsNewsletterRoute
+  '/admin/operations/storage': typeof AdminOperationsStorageRoute
+  '/admin/operations/tasks': typeof AdminOperationsTasksRoute
+  '/admin/operations/user-keys': typeof AdminOperationsUserKeysRoute
+  '/admin/operations/waitlist': typeof AdminOperationsWaitlistRoute
+  '/admin/security/audit': typeof AdminSecurityAuditRoute
+  '/admin/security/keys': typeof AdminSecurityKeysRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -347,6 +492,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/waitlist'
+    | '/admin/users'
     | '/blog/$slug'
     | '/docs/api'
     | '/docs/authentication'
@@ -357,14 +503,28 @@ export interface FileRouteTypes {
     | '/tools/logo-icon'
     | '/tools/og-image'
     | '/tools/video-intro'
+    | '/admin/'
     | '/blog/'
     | '/docs/'
     | '/tools/'
+    | '/admin/billing/alerts'
+    | '/admin/billing/orders'
+    | '/admin/billing/revenue'
+    | '/admin/billing/subscriptions'
+    | '/admin/credits/ledger'
+    | '/admin/credits/usage'
+    | '/admin/operations/jobs'
+    | '/admin/operations/newsletter'
+    | '/admin/operations/storage'
+    | '/admin/operations/tasks'
+    | '/admin/operations/user-keys'
+    | '/admin/operations/waitlist'
+    | '/admin/security/audit'
+    | '/admin/security/keys'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
-    | '/admin'
     | '/changelog'
     | '/commits'
     | '/contact'
@@ -382,6 +542,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/waitlist'
+    | '/admin/users'
     | '/blog/$slug'
     | '/docs/api'
     | '/docs/authentication'
@@ -392,9 +553,24 @@ export interface FileRouteTypes {
     | '/tools/logo-icon'
     | '/tools/og-image'
     | '/tools/video-intro'
+    | '/admin'
     | '/blog'
     | '/docs'
     | '/tools'
+    | '/admin/billing/alerts'
+    | '/admin/billing/orders'
+    | '/admin/billing/revenue'
+    | '/admin/billing/subscriptions'
+    | '/admin/credits/ledger'
+    | '/admin/credits/usage'
+    | '/admin/operations/jobs'
+    | '/admin/operations/newsletter'
+    | '/admin/operations/storage'
+    | '/admin/operations/tasks'
+    | '/admin/operations/user-keys'
+    | '/admin/operations/waitlist'
+    | '/admin/security/audit'
+    | '/admin/security/keys'
   id:
     | '__root__'
     | '/'
@@ -418,6 +594,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/waitlist'
+    | '/admin/users'
     | '/blog/$slug'
     | '/docs/api'
     | '/docs/authentication'
@@ -428,15 +605,30 @@ export interface FileRouteTypes {
     | '/tools/logo-icon'
     | '/tools/og-image'
     | '/tools/video-intro'
+    | '/admin/'
     | '/blog/'
     | '/docs/'
     | '/tools/'
+    | '/admin/billing/alerts'
+    | '/admin/billing/orders'
+    | '/admin/billing/revenue'
+    | '/admin/billing/subscriptions'
+    | '/admin/credits/ledger'
+    | '/admin/credits/usage'
+    | '/admin/operations/jobs'
+    | '/admin/operations/newsletter'
+    | '/admin/operations/storage'
+    | '/admin/operations/tasks'
+    | '/admin/operations/user-keys'
+    | '/admin/operations/waitlist'
+    | '/admin/security/audit'
+    | '/admin/security/keys'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
-  AdminRoute: typeof AdminRoute
+  AdminRoute: typeof AdminRouteWithChildren
   ChangelogRoute: typeof ChangelogRoute
   CommitsRoute: typeof CommitsRoute
   ContactRoute: typeof ContactRoute
@@ -612,6 +804,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WaitlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/blog/': {
       id: '/blog/'
       path: '/blog'
@@ -703,8 +909,146 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsVideoIntroRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/billing/alerts': {
+      id: '/admin/billing/alerts'
+      path: '/billing/alerts'
+      fullPath: '/admin/billing/alerts'
+      preLoaderRoute: typeof AdminBillingAlertsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/billing/orders': {
+      id: '/admin/billing/orders'
+      path: '/billing/orders'
+      fullPath: '/admin/billing/orders'
+      preLoaderRoute: typeof AdminBillingOrdersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/billing/revenue': {
+      id: '/admin/billing/revenue'
+      path: '/billing/revenue'
+      fullPath: '/admin/billing/revenue'
+      preLoaderRoute: typeof AdminBillingRevenueRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/billing/subscriptions': {
+      id: '/admin/billing/subscriptions'
+      path: '/billing/subscriptions'
+      fullPath: '/admin/billing/subscriptions'
+      preLoaderRoute: typeof AdminBillingSubscriptionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/credits/ledger': {
+      id: '/admin/credits/ledger'
+      path: '/credits/ledger'
+      fullPath: '/admin/credits/ledger'
+      preLoaderRoute: typeof AdminCreditsLedgerRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/credits/usage': {
+      id: '/admin/credits/usage'
+      path: '/credits/usage'
+      fullPath: '/admin/credits/usage'
+      preLoaderRoute: typeof AdminCreditsUsageRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/operations/jobs': {
+      id: '/admin/operations/jobs'
+      path: '/operations/jobs'
+      fullPath: '/admin/operations/jobs'
+      preLoaderRoute: typeof AdminOperationsJobsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/operations/newsletter': {
+      id: '/admin/operations/newsletter'
+      path: '/operations/newsletter'
+      fullPath: '/admin/operations/newsletter'
+      preLoaderRoute: typeof AdminOperationsNewsletterRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/operations/storage': {
+      id: '/admin/operations/storage'
+      path: '/operations/storage'
+      fullPath: '/admin/operations/storage'
+      preLoaderRoute: typeof AdminOperationsStorageRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/operations/tasks': {
+      id: '/admin/operations/tasks'
+      path: '/operations/tasks'
+      fullPath: '/admin/operations/tasks'
+      preLoaderRoute: typeof AdminOperationsTasksRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/operations/user-keys': {
+      id: '/admin/operations/user-keys'
+      path: '/operations/user-keys'
+      fullPath: '/admin/operations/user-keys'
+      preLoaderRoute: typeof AdminOperationsUserKeysRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/operations/waitlist': {
+      id: '/admin/operations/waitlist'
+      path: '/operations/waitlist'
+      fullPath: '/admin/operations/waitlist'
+      preLoaderRoute: typeof AdminOperationsWaitlistRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/security/audit': {
+      id: '/admin/security/audit'
+      path: '/security/audit'
+      fullPath: '/admin/security/audit'
+      preLoaderRoute: typeof AdminSecurityAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/security/keys': {
+      id: '/admin/security/keys'
+      path: '/security/keys'
+      fullPath: '/admin/security/keys'
+      preLoaderRoute: typeof AdminSecurityKeysRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
+
+interface AdminRouteChildren {
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminBillingAlertsRoute: typeof AdminBillingAlertsRoute
+  AdminBillingOrdersRoute: typeof AdminBillingOrdersRoute
+  AdminBillingRevenueRoute: typeof AdminBillingRevenueRoute
+  AdminBillingSubscriptionsRoute: typeof AdminBillingSubscriptionsRoute
+  AdminCreditsLedgerRoute: typeof AdminCreditsLedgerRoute
+  AdminCreditsUsageRoute: typeof AdminCreditsUsageRoute
+  AdminOperationsJobsRoute: typeof AdminOperationsJobsRoute
+  AdminOperationsNewsletterRoute: typeof AdminOperationsNewsletterRoute
+  AdminOperationsStorageRoute: typeof AdminOperationsStorageRoute
+  AdminOperationsTasksRoute: typeof AdminOperationsTasksRoute
+  AdminOperationsUserKeysRoute: typeof AdminOperationsUserKeysRoute
+  AdminOperationsWaitlistRoute: typeof AdminOperationsWaitlistRoute
+  AdminSecurityAuditRoute: typeof AdminSecurityAuditRoute
+  AdminSecurityKeysRoute: typeof AdminSecurityKeysRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminUsersRoute: AdminUsersRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminBillingAlertsRoute: AdminBillingAlertsRoute,
+  AdminBillingOrdersRoute: AdminBillingOrdersRoute,
+  AdminBillingRevenueRoute: AdminBillingRevenueRoute,
+  AdminBillingSubscriptionsRoute: AdminBillingSubscriptionsRoute,
+  AdminCreditsLedgerRoute: AdminCreditsLedgerRoute,
+  AdminCreditsUsageRoute: AdminCreditsUsageRoute,
+  AdminOperationsJobsRoute: AdminOperationsJobsRoute,
+  AdminOperationsNewsletterRoute: AdminOperationsNewsletterRoute,
+  AdminOperationsStorageRoute: AdminOperationsStorageRoute,
+  AdminOperationsTasksRoute: AdminOperationsTasksRoute,
+  AdminOperationsUserKeysRoute: AdminOperationsUserKeysRoute,
+  AdminOperationsWaitlistRoute: AdminOperationsWaitlistRoute,
+  AdminSecurityAuditRoute: AdminSecurityAuditRoute,
+  AdminSecurityKeysRoute: AdminSecurityKeysRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface DocsRouteChildren {
   DocsApiRoute: typeof DocsApiRoute
@@ -731,7 +1075,7 @@ const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
-  AdminRoute: AdminRoute,
+  AdminRoute: AdminRouteWithChildren,
   ChangelogRoute: ChangelogRoute,
   CommitsRoute: CommitsRoute,
   ContactRoute: ContactRoute,
