@@ -139,8 +139,26 @@ export const API_ROUTE_SPECS: Record<keyof typeof API_ROUTES, RouteOpenApiMeta> 
     auth: "none",
     responseSchema: jsonRecordSchema,
   },
+  userMcp: {
+    summary: "Product User JSON-RPC MCP endpoint (Streamable HTTP) for scoped sk_live_* keys",
+    tag: "System",
+    plane: "public",
+    auth: "user_api_key",
+    requiredUserScopes: ["read", "ai", "files", "credits"],
+    capability: "apiKeys",
+    requestSchema: jsonRecordSchema,
+    responseSchema: jsonRecordSchema,
+  },
   openapiAdmin: {
     summary: "OpenAPI 3.1.0 specification scoped to the authenticated admin caller",
+    tag: "Admin Governance",
+    plane: "admin",
+    auth: "admin_key",
+    requiredAdminScope: null,
+    responseSchema: jsonRecordSchema,
+  },
+  adminSchema: {
+    summary: "Machine-discoverable admin capabilities, caller scopes, and operation JSON Schemas",
     tag: "Admin Governance",
     plane: "admin",
     auth: "admin_key",
@@ -1227,7 +1245,7 @@ export function buildAdminOpenApi(input: {
 
     if (!input.isFullSession) {
       if (spec.humanOnly) continue;
-      if (key === "openapiAdmin") {
+      if (key === "openapiAdmin" || key === "adminSchema") {
         // Always visible to any authenticated admin caller.
       } else if (key === "adminMcp") {
         if (!input.includeMcp) continue;
