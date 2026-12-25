@@ -74,26 +74,6 @@ closed. Portal plan switching/proration is deliberately unsupported; cancel and
 start a new subscription, or implement an explicit audited migration first.
 One unresolved subscription checkout per account remains enforced across plans.
 
-## Controlled acceptance (2026-11-26)
-
-The default catalog passed 316 unit tests and the complete PostgreSQL runtime
-suite (95 passed, 8 optional-mode cases skipped). The first D1 runtime run passed
-94 cases but failed while the external Wrangler fixture command was preparing
-spent-credit refund data; the focused D1 payments rerun passed all 18 cases.
-The failure was not a confirmed application refund regression and is retained
-here rather than describing that initial full run as green.
-
-A fresh local browser account selected Pro yearly, saw the controlled USD 190
-checkout, returned to a confirmed order, received the Pro plan and exactly
-12,000 purchased credits plus the 10-credit signup grant. The ledger showed
-one subscription-initial grant. This was a local signed-provider double, not a
-live charge. Alternate-project end-to-end acceptance is tracked in #145.
-
-The final stable-source D1 run passed all 95 cases (8 optional-mode skips).
-The full browser regression passed 47 cases (4 optional-mode skips), including
-monthly, yearly and pack checkout. Format, lint, typecheck and the SaaS build
-passed after the currency rendering correction.
-
 ## Credit lots, expiration, and redemption codes (#283)
 
 Credits are tracked as individual grant lots alongside the immutable credit

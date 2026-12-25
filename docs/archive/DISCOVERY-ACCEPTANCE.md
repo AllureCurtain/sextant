@@ -198,7 +198,7 @@ expands the search-discovery and optional-Ghost guides without changing their
 URLs. Search instructions were checked against Google's current Search, Sitemaps,
 URL Inspection and recrawl documentation. Ghost instructions were checked against
 its Content API documentation and Sextant's build adapter and lifecycle behavior.
-The [editorial record](../CONTENT-REVIEW.md#first-party-core-page-review-190) keeps
+The [editorial record](CONTENT-REVIEW.md#first-party-core-page-review-190) keeps
 per-page decisions and unresolved limits, including the separate license issue.
 
 Validation passed: formatting, lint (two existing SaaS warnings, no errors),

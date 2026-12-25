@@ -252,6 +252,13 @@ const ALL_ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
 ];
 
+export function validateReportSearch(search: Record<string, unknown>): { q?: string } {
+  const raw = search.q;
+  if (typeof raw !== "string") return {};
+  const q = raw.trim().slice(0, 180);
+  return q.length > 0 ? { q } : {};
+}
+
 export function buildAdminNavGroups(
   role: string | null | undefined,
   capabilities: Capabilities,

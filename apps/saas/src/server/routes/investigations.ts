@@ -1,19 +1,14 @@
 import { capabilities } from "@sextant/site-config";
 import { bodyLimit } from "hono/body-limit";
-import { z } from "zod";
 import {
   adminApprovalApproveSchema,
   adminApprovalListQuerySchema,
   adminApprovalRejectSchema,
-  adminCreditAdjustResultSchema,
   adminCreditAdjustSchema,
   adminNotificationSendSchema,
   adminOverviewQuerySchema,
   adminSettingUpdateSchema,
-  appSettingDefaults,
-  appSettingHighRiskKeys,
   appSettingKeySchema,
-  appSettingKeys,
   appSettingRecordSchema,
   appSettingSchemas,
   keyCreated,
@@ -40,18 +35,18 @@ import {
   resolveAdminActor,
   type AdminActor,
 } from "../admin-engine";
+import {
+  buildCreditAdjustSpec,
+  buildNotificationSendSpec,
+  buildSettingUpdateSpec,
+  pageOffset,
+} from "../admin-handlers";
 import { buildAdminSchemaPayload, handleAdminMcp, readAdminOverview } from "../admin-mcp";
 import { getStore } from "../data";
 import { parseReportCursor, type ReportReadFilter } from "../data/investigations";
 import { getEnv } from "../env";
 import { generateApiKey, hashApiKey, type ApiApp } from "../http-context";
 import { listJobMetadata } from "../jobs";
-
-const pageOffset = z
-  .string()
-  .regex(/^[0-9]{1,7}$/)
-  .default("0")
-  .transform(Number);
 
 const sizeLimit = bodyLimit({
   maxSize: 8192,
@@ -287,89 +282,11 @@ export function registerInvestigations(app: ApiApp) {
     if (!who) return c.json({ error: "Forbidden" }, 403);
     const parsed = adminCreditAdjustSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Invalid credit adjustment request" }, 400);
-    const input = parsed.data;
-    const store = getStore();
-    return executeAdminMutation(c, who, {
-      operation: "credits.adjust",
-      capability: "credits",
-      requiredScope: "credits:adjust",
-      targetType: "user",
-      targetId: input.userId,
-      reason: input.reason,
-      payload: {
-        userId: input.userId,
-        delta: input.delta,
-        reason: input.reason,
-        expiresInDays: input.expiresInDays ?? null,
-        allowDebt: input.allowDebt,
-      },
-      dryRun: input.dryRun,
-      preview: async () => {
-        const user = await store.users.find(input.userId);
-        const entitlement = user ? await store.credits.ensure(input.userId) : null;
-        return {
-          userFound: Boolean(user),
-          userId: input.userId,
-          delta: input.delta,
-          currentCredits: entitlement?.credits ?? null,
-          currentDebt: entitlement?.creditDebt ?? null,
-          allowDebt: input.allowDebt,
-          expiresInDays: input.expiresInDays ?? null,
-        };
-      },
-      execute: async ({ idempotencyKey, approvalId }) => {
-        const expiresAt =
-          input.expiresInDays != null ? Date.now() + input.expiresInDays * 86_400_000 : null;
-        const sourceKey = approvalId
-          ? `approval:${approvalId}`
-          : idempotencyKey
-            ? `admin_adjust:${who.actorId}:${idempotencyKey}`
-            : `admin_adjust:${crypto.randomUUID()}`;
-        const result = await store.adminControl.adjustCredits({
-          targetUserId: input.userId,
-          delta: input.delta,
-          sourceKey,
-          expiresAt,
-          allowDebt: input.allowDebt,
-          now: Date.now(),
-          audit: {
-            actorId: who.actorId,
-            keyId: who.keyId,
-            channel: who.channel,
-            operation: "credits.adjust",
-            outcome: "ok",
-            requestId: who.requestId,
-            targetType: "user",
-            targetId: input.userId,
-            reason: input.reason,
-            idempotencyKey,
-            approvalId,
-          },
-        });
-        if (!result.ok) {
-          if (result.reason === "user_not_found") {
-            return { status: 404, body: { error: "User not found" } };
-          }
-          return {
-            status: 409,
-            body: { error: "Insufficient credits (enable allowDebt to permit negative balance)" },
-          };
-        }
-        return {
-          status: 200,
-          body: adminCreditAdjustResultSchema.parse({
-            ok: true,
-            userId: input.userId,
-            delta: input.delta,
-            ledgerId: result.ledgerId,
-            balanceAfter: result.balanceAfter,
-            debtAfter: result.debtAfter,
-            expiresAt,
-          }),
-          skipAudit: true,
-        };
-      },
-    });
+    return executeAdminMutation(
+      c,
+      who,
+      buildCreditAdjustSpec({ actor: who, input: parsed.data, dryRun: parsed.data.dryRun }),
+    );
   });
 
   app.post("/api/admin/notifications", sizeLimit, async (c) => {
@@ -377,69 +294,19 @@ export function registerInvestigations(app: ApiApp) {
     if (!who) return c.json({ error: "Forbidden" }, 403);
     const parsed = adminNotificationSendSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Invalid notification payload" }, 400);
-    const input = parsed.data;
-    const store = getStore();
-    return executeAdminMutation(c, who, {
-      operation: "notifications.send",
-      requiredScope: "notifications:write",
-      targetType: "user",
-      targetId: input.userId,
-      reason: input.reason,
-      payload: {
-        userId: input.userId,
-        type: input.type,
-        title: input.title,
-        body: input.body ?? null,
-        reason: input.reason,
-      },
-      dryRun: input.dryRun,
-      preview: async () => {
-        const user = await store.users.find(input.userId);
-        return {
-          userFound: Boolean(user),
-          userId: input.userId,
-          type: input.type,
-          title: input.title,
-        };
-      },
-      execute: async () => {
-        const user = await store.users.find(input.userId);
-        if (!user) return { status: 404, body: { error: "User not found" } };
-        const id = crypto.randomUUID();
-        await store.notifications.create({
-          id,
-          userId: input.userId,
-          type: input.type,
-          title: input.title,
-          body: input.body ?? null,
-        });
-        return {
-          status: 201,
-          body: { ok: true, id, userId: input.userId, type: input.type, title: input.title },
-          afterJson: JSON.stringify({ id, type: input.type, title: input.title }),
-        };
-      },
-    });
+    return executeAdminMutation(
+      c,
+      who,
+      buildNotificationSendSpec({ input: parsed.data, dryRun: parsed.data.dryRun }),
+    );
   });
 
   app.get("/api/admin/settings", async (c) => {
     const who = await resolveAdminActor(c);
     if (!who || !hasAdminScope(who, "settings:read")) return c.json({ error: "Forbidden" }, 403);
-    const stored = await getStore().adminControl.settings.list();
-    const byKey = new Map(stored.map((item) => [item.key, item]));
-    const settings = appSettingKeys.map((key) => {
-      const existing = byKey.get(key);
-      if (existing) return appSettingRecordSchema.parse(existing);
-      return appSettingRecordSchema.parse({
-        key,
-        value: appSettingDefaults[key].value,
-        version: 0,
-        description: appSettingDefaults[key].description,
-        updatedBy: null,
-        updatedAt: null,
-        riskTier: appSettingHighRiskKeys.has(key) ? "L3" : "L2",
-      });
-    });
+    const settings = (await getStore().adminControl.settings.list()).map((item) =>
+      appSettingRecordSchema.parse(item),
+    );
     return c.json({ settings });
   });
 
@@ -454,61 +321,18 @@ export function registerInvestigations(app: ApiApp) {
     const valueParsed = appSettingSchemas[key].safeParse(bodyParsed.data.value);
     if (!valueParsed.success) return c.json({ error: "Invalid setting value" }, 400);
 
-    const store = getStore();
-    return executeAdminMutation(c, who, {
-      operation: "settings.update",
-      requiredScope: "settings:write",
-      riskContext: { key },
-      targetType: "setting",
-      targetId: key,
-      reason: bodyParsed.data.reason,
-      payload: {
+    return executeAdminMutation(
+      c,
+      who,
+      buildSettingUpdateSpec({
+        actor: who,
         key,
         value: valueParsed.data,
         expectedVersion: bodyParsed.data.expectedVersion,
-      },
-      dryRun: bodyParsed.data.dryRun,
-      preview: async () => {
-        const current = await store.adminControl.settings.get(key);
-        return {
-          key,
-          currentVersion: current?.version ?? 0,
-          currentValue: current?.value ?? appSettingDefaults[key].value,
-          nextValue: valueParsed.data,
-        };
-      },
-      execute: async ({ idempotencyKey, approvalId }) => {
-        const upserted = await store.adminControl.settings.upsert({
-          key,
-          valueJson: JSON.stringify(valueParsed.data),
-          description: appSettingDefaults[key].description,
-          expectedVersion: bodyParsed.data.expectedVersion,
-          updatedBy: who.actorId,
-          now: Date.now(),
-          audit: {
-            actorId: who.actorId,
-            keyId: who.keyId,
-            channel: who.channel,
-            operation: "settings.update",
-            outcome: "ok",
-            requestId: who.requestId,
-            targetType: "setting",
-            targetId: key,
-            reason: bodyParsed.data.reason,
-            idempotencyKey,
-            approvalId,
-          },
-        });
-        if (!upserted.ok) {
-          return { status: 409, body: { error: "Setting version conflict" } };
-        }
-        return {
-          status: 200,
-          body: { ok: true, setting: appSettingRecordSchema.parse(upserted.record) },
-          skipAudit: true,
-        };
-      },
-    });
+        reason: bodyParsed.data.reason,
+        dryRun: bodyParsed.data.dryRun,
+      }),
+    );
   });
 
   app.get("/api/admin/approvals", async (c) => {

@@ -6,15 +6,11 @@ import { AdminReportView } from "#/components/admin/admin-report-view";
 import { CreditAdjustDialog } from "#/components/admin/credit-adjust-dialog";
 import { Button } from "#/components/ui/button";
 import { adminProfile } from "#/lib/admin-contract";
+import { validateReportSearch } from "#/lib/admin-nav";
 import { useSessionQuery } from "#/lib/api";
 
 export const Route = createFileRoute("/admin/credits/ledger")({
-  validateSearch: (search: Record<string, unknown>): { q?: string } => {
-    const raw = search.q;
-    if (typeof raw !== "string") return {};
-    const q = raw.slice(0, 180);
-    return q.length > 0 ? { q } : {};
-  },
+  validateSearch: validateReportSearch,
   component: AdminCreditsLedgerRoute,
 });
 

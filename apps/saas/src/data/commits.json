@@ -1,5 +1,10 @@
 [
   {
+    "hash": "de30282",
+    "message": "fix: harden WeChat/Creem refunds, Admin CLI profiles, CSRF origins, redirects, and OpenAPI (#298)",
+    "date": "2026-12-25T10:33:51+08:00"
+  },
+  {
     "hash": "046002e",
     "message": "feat: build Admin Governance UI, user credit lots and redemption UI, and governance E2E (#296)",
     "date": "2026-12-25T03:14:16+08:00"
@@ -93,10 +98,5 @@
     "hash": "bb145ae",
     "message": "chore: add workspace doctor, schema parity check, monitor cadence, and agent discovery audit (#267)",
     "date": "2026-12-10T13:06:00+08:00"
-  },
-  {
-    "hash": "b04eff2",
-    "message": "chore: bump create-sextant to 0.1.1 pinned to v0.1.0 (#265) (#266)",
-    "date": "2026-12-03T11:40:51+08:00"
   }
 ]

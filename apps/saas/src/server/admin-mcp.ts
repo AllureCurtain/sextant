@@ -2,15 +2,11 @@ import { capabilities } from "@sextant/site-config";
 import { z } from "zod";
 import {
   adminApprovalListQuerySchema,
-  adminCreditAdjustResultSchema,
   adminCreditAdjustSchema,
   adminNotificationSendSchema,
   adminOverviewQuerySchema,
   adminOverviewResponseSchema,
-  appSettingDefaults,
-  appSettingHighRiskKeys,
   appSettingKeySchema,
-  appSettingKeys,
   appSettingRecordSchema,
   appSettingSchemas,
   reportPage,
@@ -28,6 +24,19 @@ import {
   type AdminMutationOutcome,
 } from "./admin-engine";
 import {
+  buildAlertRetrySpec,
+  buildCreditAdjustSpec,
+  buildJobRetrySpec,
+  buildNewsletterRetrySpec,
+  buildNotificationSendSpec,
+  buildRedemptionCreateSpec,
+  buildRedemptionRevokeSpec,
+  buildSettingUpdateSpec,
+  buildStorageCleanupSpec,
+  buildUserActionSpec,
+  pageOffset,
+} from "./admin-handlers";
+import {
   adminCreateRedemptionCodeSchema,
   adminRedemptionCodeSchema,
   adminUserActionSchema,
@@ -37,21 +46,11 @@ import {
 } from "./api";
 import { getStore } from "./data";
 import { withDataContext } from "./data/context";
-import { getEnv } from "./env";
-import { cleanupFiles } from "./files";
-import { hashApiKey, type AppContext } from "./http-context";
-import { listJobMetadata, retryJob } from "./jobs";
-import { retryNewsletter } from "./newsletter";
+import type { AppContext } from "./http-context";
+import { listJobMetadata } from "./jobs";
+import { toolError, toolOk } from "./mcp-shared";
 import { toOpenApiSchema } from "./openapi";
-import { retryPaymentAlert } from "./payment-alerts";
-import { generateRedemptionCode, normalizeRedemptionCode } from "./redemption-code";
 import { allowedReportsFor, readReport } from "./routes/investigations";
-
-const pageOffset = z
-  .string()
-  .regex(/^[0-9]{1,7}$/)
-  .default("0")
-  .transform(Number);
 
 const adminRedemptionCreateMcpInputSchema = z.strictObject({
   name: z.string().trim().min(1).max(64),
@@ -95,27 +94,6 @@ const adminUserTargetMcpInputSchema = z.strictObject({
   dryRun: z.boolean().optional().default(false),
   idempotencyKey: z.string().optional(),
 });
-
-function toStructuredObject(value: unknown): Record<string, unknown> {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-  return { result: value };
-}
-
-function toolOk(body: unknown) {
-  return {
-    content: [{ type: "text" as const, text: JSON.stringify(body) }],
-    structuredContent: toStructuredObject(body),
-  };
-}
-
-function toolError(message: string) {
-  return {
-    isError: true,
-    content: [{ type: "text" as const, text: message }],
-  };
-}
 
 function mutationOutcomeToToolResult(outcome: AdminMutationOutcome) {
   if (outcome.status >= 200 && outcome.status < 300) {
@@ -380,21 +358,9 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const result = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current || !hasAdminScope(current, "settings:read")) return null;
-            const stored = await getStore().adminControl.settings.list();
-            const byKey = new Map(stored.map((item) => [item.key, item]));
-            const settings = appSettingKeys.map((key) => {
-              const existing = byKey.get(key);
-              if (existing) return appSettingRecordSchema.parse(existing);
-              return appSettingRecordSchema.parse({
-                key,
-                value: appSettingDefaults[key].value,
-                version: 0,
-                description: appSettingDefaults[key].description,
-                updatedBy: null,
-                updatedAt: null,
-                riskTier: appSettingHighRiskKeys.has(key) ? "L3" : "L2",
-              });
-            });
+            const settings = (await getStore().adminControl.settings.list()).map((item) =>
+              appSettingRecordSchema.parse(item),
+            );
             return { settings };
           });
           return result ? toolOk(result) : toolError("Unauthorized");
@@ -482,29 +448,14 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            return runAdminMutation(current, {
-              operation: "jobs.retry",
-              requiredScope: "ops:retry",
-              targetType: "mail_job",
-              targetId: input.id,
-              reason: "retry_mail_job",
-              payload: { id: input.id },
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => ({ id: input.id }),
-              execute: async () => {
-                try {
-                  const status = await retryJob(input.id);
-                  if (status === "missing") return { status: 404, body: { error: "not found" } };
-                  if (status !== "queued") {
-                    return { status: 409, body: { error: "job is active or expired" } };
-                  }
-                  return { status: 200, body: { status } };
-                } catch {
-                  return { status: 503, body: { error: "retry temporarily unavailable" } };
-                }
-              },
-            });
+            return runAdminMutation(
+              current,
+              buildJobRetrySpec({
+                id: input.id,
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+              }),
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -532,50 +483,15 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            return runAdminMutation(current, {
-              operation: "alerts.retry",
-              capability: "billing",
-              requiredScope: "ops:retry",
-              targetType: "payment_alert",
-              targetId: input.id,
-              reason: "retry_payment_alert",
-              payload: {
+            return runAdminMutation(
+              current,
+              buildAlertRetrySpec({
                 id: input.id,
                 acknowledgeDuplicateRisk: input.acknowledgeDuplicateRisk,
-              },
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => {
-                const alert = await getStore().paymentAlerts.find(input.id);
-                return {
-                  found: Boolean(alert),
-                  id: input.id,
-                  status: alert?.status ?? null,
-                  attempts: alert?.attempts ?? null,
-                };
-              },
-              execute: async () => {
-                try {
-                  if (!(await retryPaymentAlert(input.id))) {
-                    return {
-                      status: 409,
-                      body: {
-                        error:
-                          "Alert is unavailable, still processing or targets another provider configuration",
-                      },
-                    };
-                  }
-                } catch {
-                  return {
-                    status: 409,
-                    body: {
-                      error: "Configure the original payment alert destination before retrying",
-                    },
-                  };
-                }
-                return { status: 200, body: { ok: true } };
-              },
-            });
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+              }),
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -602,41 +518,15 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            return runAdminMutation(current, {
-              operation: "newsletter.retry",
-              capability: "newsletter",
-              requiredScope: "ops:retry",
-              targetType: "newsletter",
-              targetId: input.id,
-              reason: "retry_newsletter_sync",
-              payload: { id: input.id, confirmation: input.confirmation },
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => {
-                const record = await getStore().newsletter.find(input.id);
-                return {
-                  found: Boolean(record),
-                  id: input.id,
-                  syncStatus: record?.syncStatus ?? null,
-                  attempts: record?.syncAttempts ?? null,
-                };
-              },
-              execute: async () => {
-                try {
-                  return (await retryNewsletter(input.id))
-                    ? { status: 202, body: { ok: true, status: "pending" } }
-                    : {
-                        status: 409,
-                        body: {
-                          error:
-                            "Sync is active, unavailable or belongs to a different provider configuration",
-                        },
-                      };
-                } catch {
-                  return { status: 503, body: { error: "Newsletter synchronization unavailable" } };
-                }
-              },
-            });
+            return runAdminMutation(
+              current,
+              buildNewsletterRetrySpec({
+                id: input.id,
+                confirmation: input.confirmation,
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+              }),
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -662,30 +552,14 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            return runAdminMutation(current, {
-              operation: "storage.cleanup",
-              capability: "files",
-              requiredScope: "ops:retry",
-              targetType: "storage",
-              targetId: input.cursor ?? "batch",
-              reason: "storage_cleanup",
-              payload: { cursor: input.cursor ?? null },
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => ({ cursor: input.cursor ?? null }),
-              execute: async () => {
-                try {
-                  const result = await cleanupFiles(
-                    getStore().files,
-                    getEnv().BUCKET,
-                    input.cursor,
-                  );
-                  return { status: 200, body: result };
-                } catch {
-                  return { status: 503, body: { error: "maintenance temporarily unavailable" } };
-                }
-              },
-            });
+            return runAdminMutation(
+              current,
+              buildStorageCleanupSpec({
+                cursor: input.cursor,
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+              }),
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -709,55 +583,14 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            const store = getStore();
-            return runAdminMutation(current, {
-              operation: "notifications.send",
-              requiredScope: "notifications:write",
-              targetType: "user",
-              targetId: input.userId,
-              reason: input.reason,
-              payload: {
-                userId: input.userId,
-                type: input.type,
-                title: input.title,
-                body: input.body ?? null,
-                reason: input.reason,
-              },
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => {
-                const user = await store.users.find(input.userId);
-                return {
-                  userFound: Boolean(user),
-                  userId: input.userId,
-                  type: input.type,
-                  title: input.title,
-                };
-              },
-              execute: async () => {
-                const user = await store.users.find(input.userId);
-                if (!user) return { status: 404, body: { error: "User not found" } };
-                const id = crypto.randomUUID();
-                await store.notifications.create({
-                  id,
-                  userId: input.userId,
-                  type: input.type,
-                  title: input.title,
-                  body: input.body ?? null,
-                });
-                return {
-                  status: 201,
-                  body: {
-                    ok: true,
-                    id,
-                    userId: input.userId,
-                    type: input.type,
-                    title: input.title,
-                  },
-                  afterJson: JSON.stringify({ id, type: input.type, title: input.title }),
-                };
-              },
-            });
+            return runAdminMutation(
+              current,
+              buildNotificationSendSpec({
+                input,
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+              }),
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -791,61 +624,16 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            const store = getStore();
-            return runAdminMutation(current, {
-              operation: "redemptions.create",
-              capability: "credits",
-              requiredScope: "redemptions:write",
-              riskContext: {
-                credits: parsed.data.credits,
-                maxTotalClaims: parsed.data.maxTotalClaims,
-              },
-              targetType: "redemption_code",
-              targetId: parsed.data.name,
-              reason: input.reason ?? `create_redemption_code:${parsed.data.name}`,
-              payload: parsed.data,
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => ({
-                name: parsed.data.name,
-                credits: parsed.data.credits,
-                maxTotalClaims: parsed.data.maxTotalClaims,
-                totalCreditsExposure: parsed.data.credits * parsed.data.maxTotalClaims,
-                maxPerUser: parsed.data.maxPerUser,
-                lotTtlDays: parsed.data.lotTtlDays ?? null,
-                expiresInDays: parsed.data.expiresInDays ?? null,
+            return runAdminMutation(
+              current,
+              buildRedemptionCreateSpec({
+                actor: current,
+                input: parsed.data,
+                reason: input.reason,
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
               }),
-              // Never persist the raw redemption code in admin_idempotency cache.
-              redactForCache: (res) => ({
-                record: (res as { record?: unknown }).record,
-                codeRedacted: true,
-              }),
-              execute: async () => {
-                const rawCode = generateRedemptionCode();
-                const codeHash = await hashApiKey(normalizeRedemptionCode(rawCode));
-                const expiresAt =
-                  parsed.data.expiresInDays != null
-                    ? Date.now() + parsed.data.expiresInDays * 86_400_000
-                    : null;
-                const record = await store.redemptions.createCode({
-                  id: crypto.randomUUID(),
-                  name: parsed.data.name,
-                  codeHash,
-                  credits: parsed.data.credits,
-                  maxTotalClaims: parsed.data.maxTotalClaims,
-                  maxPerUser: parsed.data.maxPerUser,
-                  lotTtlDays: parsed.data.lotTtlDays ?? null,
-                  expiresAt,
-                  createdBy: current.actorId,
-                });
-                const publicRecord = adminRedemptionCodeSchema.parse(record);
-                return {
-                  status: 201,
-                  body: { code: rawCode, record: publicRecord },
-                  afterJson: JSON.stringify({ record: publicRecord }),
-                };
-              },
-            });
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -865,27 +653,15 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            const store = getStore();
-            return runAdminMutation(current, {
-              operation: "redemptions.revoke",
-              capability: "credits",
-              requiredScope: "redemptions:write",
-              targetType: "redemption_code",
-              targetId: input.id,
-              reason: input.reason ?? "revoke_redemption_code",
-              payload: { id: input.id },
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => ({ id: input.id }),
-              execute: async () => {
-                const revoked = await store.redemptions.revokeCode(input.id);
-                return {
-                  status: 200,
-                  body: { ok: true, revoked },
-                  afterJson: JSON.stringify({ id: input.id, revoked }),
-                };
-              },
-            });
+            return runAdminMutation(
+              current,
+              buildRedemptionRevokeSpec({
+                id: input.id,
+                reason: input.reason,
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+              }),
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -912,62 +688,18 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            const store = getStore();
-            return runAdminMutation(current, {
-              operation: "settings.update",
-              requiredScope: "settings:write",
-              riskContext: { key: input.key },
-              targetType: "setting",
-              targetId: input.key,
-              reason: input.reason,
-              payload: {
+            return runAdminMutation(
+              current,
+              buildSettingUpdateSpec({
+                actor: current,
                 key: input.key,
                 value: valueParsed.data,
                 expectedVersion: input.expectedVersion,
-              },
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => {
-                const existing = await store.adminControl.settings.get(input.key);
-                return {
-                  key: input.key,
-                  currentVersion: existing?.version ?? 0,
-                  currentValue: existing?.value ?? appSettingDefaults[input.key].value,
-                  nextValue: valueParsed.data,
-                };
-              },
-              execute: async ({ idempotencyKey, approvalId }) => {
-                const upserted = await store.adminControl.settings.upsert({
-                  key: input.key,
-                  valueJson: JSON.stringify(valueParsed.data),
-                  description: appSettingDefaults[input.key].description,
-                  expectedVersion: input.expectedVersion,
-                  updatedBy: current.actorId,
-                  now: Date.now(),
-                  audit: {
-                    actorId: current.actorId,
-                    keyId: current.keyId,
-                    channel: current.channel,
-                    operation: "settings.update",
-                    outcome: "ok",
-                    requestId: current.requestId,
-                    targetType: "setting",
-                    targetId: input.key,
-                    reason: input.reason,
-                    idempotencyKey,
-                    approvalId,
-                  },
-                });
-                if (!upserted.ok) {
-                  return { status: 409, body: { error: "Setting version conflict" } };
-                }
-                return {
-                  status: 200,
-                  body: { ok: true, setting: appSettingRecordSchema.parse(upserted.record) },
-                  skipAudit: true,
-                };
-              },
-            });
+                reason: input.reason,
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+              }),
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -995,93 +727,16 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            const store = getStore();
-            return runAdminMutation(current, {
-              operation: "credits.adjust",
-              capability: "credits",
-              requiredScope: "credits:adjust",
-              targetType: "user",
-              targetId: input.userId,
-              reason: input.reason,
-              payload: {
-                userId: input.userId,
-                delta: input.delta,
-                reason: input.reason,
-                expiresInDays: input.expiresInDays ?? null,
-                allowDebt: input.allowDebt,
-              },
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => {
-                const user = await store.users.find(input.userId);
-                const entitlement = user ? await store.credits.ensure(input.userId) : null;
-                return {
-                  userFound: Boolean(user),
-                  userId: input.userId,
-                  delta: input.delta,
-                  currentCredits: entitlement?.credits ?? null,
-                  currentDebt: entitlement?.creditDebt ?? null,
-                  allowDebt: input.allowDebt,
-                  expiresInDays: input.expiresInDays ?? null,
-                };
-              },
-              execute: async ({ idempotencyKey, approvalId }) => {
-                const expiresAt =
-                  input.expiresInDays != null
-                    ? Date.now() + input.expiresInDays * 86_400_000
-                    : null;
-                const sourceKey = approvalId
-                  ? `approval:${approvalId}`
-                  : idempotencyKey
-                    ? `admin_adjust:${current.actorId}:${idempotencyKey}`
-                    : `admin_adjust:${crypto.randomUUID()}`;
-                const result = await store.adminControl.adjustCredits({
-                  targetUserId: input.userId,
-                  delta: input.delta,
-                  sourceKey,
-                  expiresAt,
-                  allowDebt: input.allowDebt,
-                  now: Date.now(),
-                  audit: {
-                    actorId: current.actorId,
-                    keyId: current.keyId,
-                    channel: current.channel,
-                    operation: "credits.adjust",
-                    outcome: "ok",
-                    requestId: current.requestId,
-                    targetType: "user",
-                    targetId: input.userId,
-                    reason: input.reason,
-                    idempotencyKey,
-                    approvalId,
-                  },
-                });
-                if (!result.ok) {
-                  if (result.reason === "user_not_found") {
-                    return { status: 404, body: { error: "User not found" } };
-                  }
-                  return {
-                    status: 409,
-                    body: {
-                      error: "Insufficient credits (enable allowDebt to permit negative balance)",
-                    },
-                  };
-                }
-                return {
-                  status: 200,
-                  body: adminCreditAdjustResultSchema.parse({
-                    ok: true,
-                    userId: input.userId,
-                    delta: input.delta,
-                    ledgerId: result.ledgerId,
-                    balanceAfter: result.balanceAfter,
-                    debtAfter: result.debtAfter,
-                    expiresAt,
-                  }),
-                  skipAudit: true,
-                };
-              },
-            });
+            return runAdminMutation(
+              current,
+              buildCreditAdjustSpec({
+                actor: current,
+                input,
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+                approvalOnly: true,
+              }),
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -1107,36 +762,26 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           expiresInDays: input.expiresInDays ?? null,
           confirmation: "CONFIRM",
         });
-        if (!parsedAction.success) {
+        if (!parsedAction.success || parsedAction.data.action !== "ban") {
           return toolError("Invalid ban parameters");
         }
+        const banAction = parsedAction.data;
         try {
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            return runAdminMutation(current, {
-              operation: "users.ban",
-              requiredScope: "users:write",
-              targetType: "user",
-              targetId: input.userId,
-              reason: input.reason,
-              payload: parsedAction.data,
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => {
-                const target = await getStore().admin.detail(input.userId);
-                return {
-                  userFound: Boolean(target),
-                  targetId: input.userId,
-                  action: "ban",
-                  currentlyBanned: target?.banned ?? null,
-                };
-              },
-              execute: async () => ({
-                status: 403,
-                body: { error: "Human approval required" },
+            return runAdminMutation(
+              current,
+              buildUserActionSpec({
+                actor: current,
+                targetId: input.userId,
+                action: banAction,
+                reason: input.reason,
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+                approvalOnly: true,
               }),
-            });
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -1158,33 +803,23 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           action: "unban",
           confirmation: "CONFIRM",
         });
+        if (parsedAction.action === "set-role") return toolError("Invalid action");
         try {
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            return runAdminMutation(current, {
-              operation: "users.unban",
-              requiredScope: "users:write",
-              targetType: "user",
-              targetId: input.userId,
-              reason: input.reason ?? "unban",
-              payload: parsedAction,
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => {
-                const target = await getStore().admin.detail(input.userId);
-                return {
-                  userFound: Boolean(target),
-                  targetId: input.userId,
-                  action: "unban",
-                  currentlyBanned: target?.banned ?? null,
-                };
-              },
-              execute: async () => ({
-                status: 403,
-                body: { error: "Human approval required" },
+            return runAdminMutation(
+              current,
+              buildUserActionSpec({
+                actor: current,
+                targetId: input.userId,
+                action: parsedAction,
+                reason: input.reason ?? "unban",
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+                approvalOnly: true,
               }),
-            });
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {
@@ -1206,33 +841,23 @@ export async function handleAdminMcp(c: AppContext, who: AdminActor): Promise<Re
           action: "revoke-sessions",
           confirmation: "CONFIRM",
         });
+        if (parsedAction.action === "set-role") return toolError("Invalid action");
         try {
           const outcome = await withDataContext(async () => {
             const current = await revalidateActor();
             if (!current) return null;
-            return runAdminMutation(current, {
-              operation: "users.revoke-sessions",
-              requiredScope: "users:write",
-              targetType: "user",
-              targetId: input.userId,
-              reason: input.reason ?? "revoke-sessions",
-              payload: parsedAction,
-              dryRun: input.dryRun,
-              idempotencyKeyOverride: input.idempotencyKey,
-              preview: async () => {
-                const target = await getStore().admin.detail(input.userId);
-                return {
-                  userFound: Boolean(target),
-                  targetId: input.userId,
-                  action: "revoke-sessions",
-                  currentlyBanned: target?.banned ?? null,
-                };
-              },
-              execute: async () => ({
-                status: 403,
-                body: { error: "Human approval required" },
+            return runAdminMutation(
+              current,
+              buildUserActionSpec({
+                actor: current,
+                targetId: input.userId,
+                action: parsedAction,
+                reason: input.reason ?? "revoke-sessions",
+                dryRun: input.dryRun,
+                idempotencyKeyOverride: input.idempotencyKey,
+                approvalOnly: true,
               }),
-            });
+            );
           });
           return outcome ? mutationOutcomeToToolResult(outcome) : toolError("Unauthorized");
         } catch {

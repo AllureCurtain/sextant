@@ -54,10 +54,14 @@ registrars under `apps/saas/src/server/routes/`:
 
 - `routes/system.ts` — `/api/health`, `/api/ready`, `/api/config`, and KV cache demo (`/api/cache/:key`)
 - `routes/auth-account.ts` — `/api/auth/*`, `/api/session`, `/api/account/delete`, `/api/account/avatar*`, `/api/analytics/*`, and `/api/notifications*`
-- `routes/billing.ts` — `/api/entitlement`, `/api/products`, `/api/orders*`, `/api/credits/*`, `/api/checkout`, `/api/billing-portal`, and `/api/webhooks/stripe`
+- `routes/billing.ts` — `/api/entitlement`, `/api/products`, `/api/orders*`, `/api/credits/*`, `/api/checkout`, `/api/billing-portal`, and signed payment webhooks (`/api/webhooks/stripe`, `/api/webhooks/creem`, `/api/webhooks/alipay`, `/api/webhooks/wechat`)
+- `routes/redemptions.ts` — `/api/credits/redeem`, `/api/credits/redemptions`, and `/api/admin/redemption-codes*`
 - `routes/workspace.ts` — `/api/keys*`, `/api/usage`, `/api/files*`, `/api/ai/tasks*`, and legacy 410 `/api/ai/*` guards
-- `routes/public-admin.ts` — `/api/waitlist`, `/api/newsletter/*`, account administration and human recovery actions
-- `routes/investigations.ts` — `/api/admin/reports*`, `/api/admin/keys*` and `/api/admin/mcp`
+- `routes/public-admin.ts` — `/api/waitlist`, `/api/newsletter/*`, account administration, L3 approvals, settings, and human recovery actions
+- `routes/investigations.ts` — `/api/admin/overview`, `/api/admin/schema`, `/api/admin/reports*`, `/api/admin/keys*`, and Admin MCP (`/api/admin/mcp`)
+- `routes/user-mcp.ts` — Product User MCP (`/api/mcp`, scoped to `sk_live_*` keys)
+- `routes/openapi.ts` — live Zod v4 OpenAPI 3.1.0 specification (`/api/openapi.json`)
+- `routes/custom.ts` — adopter-owned extension registrar for custom product endpoints
 
 Shared session, admin-role, API-key verification, rate-limit reply and fire-and-forget
 notification/analytics helpers live in [`server/http-context.ts`](../apps/saas/src/server/http-context.ts).
@@ -84,15 +88,21 @@ See [commerce](COMMERCE.md), [storage](STORAGE.md) and [capabilities](CAPABILITI
 
 ## Shared packages
 
-| Package           | Responsibility                                                  | Boundary                                                    |
-| ----------------- | --------------------------------------------------------------- | ----------------------------------------------------------- |
-| `site-config`     | Brand, public navigation, SEO defaults and capability selection | Browser-visible; never store secrets here                   |
-| `seo`             | Pure sitemap, llms, Article/FAQ/product JSON-LD helpers         | Receives public data; no auth or database imports           |
-| `analytics`       | Browser provider loading, consent and handoff                   | Separate from server business accounting                    |
-| `email`           | Resend wrapper and escaped email templates                      | Used by SaaS delivery; private outbox/queues belong to SaaS |
-| `deploy-cli`      | Create/setup/launch/update project commands                     | Node tooling, not a browser or Worker dependency            |
-| `deploy`          | Deployment verification helpers                                 | Tooling only                                                |
-| `content-trigger` | Optional independent webhook Worker                             | Separate secrets, state and deployment                      |
+| Package           | Responsibility                                                  | Boundary                                                               |
+| ----------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `site-config`     | Brand, public navigation, SEO defaults and capability selection | Browser-visible; never store secrets here                              |
+| `seo`             | Pure sitemap, llms, Article/FAQ/product JSON-LD helpers         | Receives public data; no auth or database imports                      |
+| `analytics`       | Browser provider loading, consent and handoff                   | Separate from server business accounting                               |
+| `email`           | Resend wrapper and escaped email templates                      | Used by SaaS delivery; private outbox/queues belong to SaaS            |
+| `admin-cli`       | Commander-based `sextant-admin` CLI for reports, writes & MCP   | Node CLI tooling; communicates only via authenticated Worker HTTP APIs |
+| `create-sextant`  | Standalone npm project creator (`npx create-sextant`)           | Node CLI tooling; not a runtime dependency                             |
+| `deploy-cli`      | Create/setup/launch/update project commands                     | Node tooling, not a browser or Worker dependency                       |
+| `deploy`          | Deployment verification helpers                                 | Tooling only                                                           |
+| `content-trigger` | Optional independent Ghost webhook Worker                       | Separate secrets, state and deployment                                 |
+| `guides-search`   | Optional hostname-scoped guide search Worker                    | Reads live public content manifest over HTTPS; no SaaS imports         |
+| `monitor`         | Independent Cloudflare operational monitor Worker               | Probes SaaS over HTTPS via Durable Object alarms; no app imports       |
+
+Edge-native multi-provider payments (Creem MoR, Alipay OpenAPI V3, and WeChat Pay API V3) are provided by the vendored WebCrypto SDK under `vendor/paykeel/` (consumed by `apps/saas` alongside the official Stripe SDK).
 
 Each app has its own Wrangler configuration: content uses `wrangler.toml`, SaaS
 uses `wrangler.jsonc`. Root pnpm scripts orchestrate the workspaces; they do not
@@ -182,7 +192,7 @@ an allowed direction.
 5. Run the relevant checks in [contributing](../CONTRIBUTING.md); preserve the
    distinction between local fixtures and real provider acceptance.
 
-[`docs/decisions.md`](decisions.md) records design changes. [`docs/PLAN.md`](PLAN.md)
+[`docs/decisions.md`](decisions.md) records design changes. [`docs/archive/PLAN.md`](archive/PLAN.md)
 is the original scaffold plan, not the current operating manual.
 
 `packages/monitor` is an independently deployed operational Worker. Its imports

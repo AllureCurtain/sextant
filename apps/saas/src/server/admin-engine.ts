@@ -1,11 +1,9 @@
 import { capabilities, type Capability } from "@sextant/site-config";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import {
-  adminCreditAdjustResultSchema,
   adminCreditAdjustSchema,
   adminPendingApprovalResponseSchema,
   adminProfile,
-  appSettingDefaults,
   appSettingKeySchema,
   appSettingSchemas,
   operatorReports,
@@ -14,15 +12,15 @@ import {
 } from "../lib/admin-contract";
 import { ADMIN_OPERATIONS, resolveOperationRisk } from "../lib/admin-operations";
 import {
-  adminCreateRedemptionCodeSchema,
-  adminRedemptionCodeSchema,
-  adminUserActionSchema,
-} from "./api";
+  executeCreditAdjustment,
+  executeRedemptionCreate,
+  executeSettingUpdate,
+} from "./admin-handlers";
+import { adminCreateRedemptionCodeSchema, adminUserActionSchema } from "./api";
 import { getStore } from "./data";
 import { deferDataWork } from "./data/context";
 import { getEnv } from "./env";
 import { hashApiKey, requireUser, type AppContext } from "./http-context";
-import { generateRedemptionCode, normalizeRedemptionCode } from "./redemption-code";
 
 export interface AdminActor {
   actorId: string;
@@ -556,46 +554,20 @@ export async function approveAndExecute(
         if (!capabilities.credits) return failExecution("Credits feature unavailable", 404);
         const parsed = adminCreditAdjustSchema.safeParse(payload);
         if (!parsed.success) return failExecution("Invalid credit adjustment payload", 400);
-        const expiresAt =
-          parsed.data.expiresInDays != null
-            ? Date.now() + parsed.data.expiresInDays * 86_400_000
-            : null;
-        const adjusted = await store.adminControl.adjustCredits({
-          targetUserId: parsed.data.userId,
-          delta: parsed.data.delta,
+        const outcome = await executeCreditAdjustment({
+          actor,
+          input: parsed.data,
           sourceKey: deterministicKey,
-          expiresAt,
-          allowDebt: parsed.data.allowDebt,
-          now: Date.now(),
-          audit: {
-            actorId: actor.actorId,
-            keyId: null,
-            channel: "session",
-            operation: "credits.adjust",
-            outcome: "ok",
-            requestId: actor.requestId,
-            targetType: "user",
-            targetId: parsed.data.userId,
-            reason: parsed.data.reason,
-            idempotencyKey: deterministicKey,
-            approvalId: claimed.id,
-          },
+          idempotencyKey: deterministicKey,
+          approvalId: claimed.id,
         });
-        if (!adjusted.ok) {
+        if (!outcome.ok) {
           return failExecution(
-            adjusted.reason === "user_not_found" ? "User not found" : "Insufficient credits",
-            adjusted.reason === "user_not_found" ? 404 : 409,
+            outcome.reason === "user_not_found" ? "User not found" : "Insufficient credits",
+            outcome.reason === "user_not_found" ? 404 : 409,
           );
         }
-        liveResult = adminCreditAdjustResultSchema.parse({
-          ok: true,
-          userId: parsed.data.userId,
-          delta: parsed.data.delta,
-          ledgerId: adjusted.ledgerId,
-          balanceAfter: adjusted.balanceAfter,
-          debtAfter: adjusted.debtAfter,
-          expiresAt,
-        });
+        liveResult = outcome.result;
         storedResult = liveResult;
         break;
       }
@@ -631,26 +603,14 @@ export async function approveAndExecute(
         if (!valueParsed.success) {
           return failExecution("Invalid setting value", 400);
         }
-        const upserted = await store.adminControl.settings.upsert({
+        const upserted = await executeSettingUpdate({
+          actor,
           key: keyParsed.data,
-          valueJson: JSON.stringify(valueParsed.data),
-          description: appSettingDefaults[keyParsed.data].description,
+          value: valueParsed.data,
           expectedVersion: raw.expectedVersion,
-          updatedBy: actor.actorId,
-          now: Date.now(),
-          audit: {
-            actorId: actor.actorId,
-            keyId: null,
-            channel: "session",
-            operation: "settings.update",
-            outcome: "ok",
-            requestId: actor.requestId,
-            targetType: "setting",
-            targetId: keyParsed.data,
-            reason: claimed.reason,
-            idempotencyKey: deterministicKey,
-            approvalId: claimed.id,
-          },
+          reason: claimed.reason,
+          idempotencyKey: deterministicKey,
+          approvalId: claimed.id,
         });
         if (!upserted.ok) {
           return failExecution("Setting version conflict", 409);
@@ -664,24 +624,10 @@ export async function approveAndExecute(
         if (!capabilities.credits) return failExecution("Credits feature unavailable", 404);
         const parsed = adminCreateRedemptionCodeSchema.safeParse(payload);
         if (!parsed.success) return failExecution("Invalid redemption code payload", 400);
-        const rawCode = generateRedemptionCode();
-        const codeHash = await hashApiKey(normalizeRedemptionCode(rawCode));
-        const expiresAt =
-          parsed.data.expiresInDays != null
-            ? Date.now() + parsed.data.expiresInDays * 86_400_000
-            : null;
-        const record = await store.redemptions.createCode({
-          id: crypto.randomUUID(),
-          name: parsed.data.name,
-          codeHash,
-          credits: parsed.data.credits,
-          maxTotalClaims: parsed.data.maxTotalClaims,
-          maxPerUser: parsed.data.maxPerUser,
-          lotTtlDays: parsed.data.lotTtlDays ?? null,
-          expiresAt,
-          createdBy: actor.actorId,
+        const { rawCode, publicRecord } = await executeRedemptionCreate({
+          actorId: actor.actorId,
+          input: parsed.data,
         });
-        const publicRecord = adminRedemptionCodeSchema.parse(record);
         liveResult = { code: rawCode, record: publicRecord };
         // Never persist the raw redemption code in approval result_json.
         storedResult = { record: publicRecord, codeRedacted: true };

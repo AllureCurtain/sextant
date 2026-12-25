@@ -6,6 +6,14 @@ import {
   resolveAdminActor,
 } from "../admin-engine";
 import {
+  buildAlertRetrySpec,
+  buildJobRetrySpec,
+  buildNewsletterRetrySpec,
+  buildStorageCleanupSpec,
+  buildUserActionSpec,
+  extractDryRun,
+} from "../admin-handlers";
+import {
   adminUserActionSchema,
   adminUsersQuerySchema,
   fileCleanupRequestSchema,
@@ -19,20 +27,9 @@ import {
 } from "../api";
 import { getStore } from "../data";
 import { getEnv } from "../env";
-import { cleanupFiles } from "../files";
 import type { ApiApp } from "../http-context";
 import { isAdmin, requireUser } from "../http-context";
-import { retryJob } from "../jobs";
-import { requestNewsletter, retryNewsletter } from "../newsletter";
-import { retryPaymentAlert } from "../payment-alerts";
-
-function extractDryRun(raw: unknown): { dryRun: boolean; rest: unknown } {
-  if (raw && typeof raw === "object" && !Array.isArray(raw) && "dryRun" in raw) {
-    const { dryRun, ...rest } = raw as Record<string, unknown>;
-    return { dryRun: dryRun === true, rest };
-  }
-  return { dryRun: false, rest: raw };
-}
+import { requestNewsletter } from "../newsletter";
 
 export function registerPublicAdminRoutes(app: ApiApp) {
   // Public opt-in endpoints accept no cookies and expose no account data. CORS is
@@ -150,46 +147,11 @@ export function registerPublicAdminRoutes(app: ApiApp) {
         return c.json({ ok: true });
       }
 
-      return executeAdminMutation(c, actor, {
-        operation: `users.${input.data.action}`,
-        requiredScope: "users:write",
-        targetType: "user",
-        targetId,
-        reason: input.data.action === "ban" ? input.data.reason : input.data.action,
-        payload: input.data,
-        dryRun,
-        preview: async () => {
-          const target = await getStore().admin.detail(targetId);
-          return {
-            userFound: Boolean(target),
-            targetId,
-            action: input.data.action,
-            currentlyBanned: target?.banned ?? null,
-          };
-        },
-        execute: async () => {
-          const changed = await getStore().admin.act(
-            actor.actorId,
-            actor.sessionId!,
-            targetId,
-            input.data,
-          );
-          if (!changed) {
-            return {
-              status: 409,
-              body: {
-                error:
-                  "Account unavailable or protected. Refresh the list; you cannot modify your own account.",
-              },
-            };
-          }
-          return {
-            status: 200,
-            body: { ok: true },
-            afterJson: JSON.stringify({ action: input.data.action }),
-          };
-        },
-      });
+      return executeAdminMutation(
+        c,
+        actor,
+        buildUserActionSpec({ actor, targetId, action: input.data, dryRun }),
+      );
     },
   );
 
@@ -221,40 +183,11 @@ export function registerPublicAdminRoutes(app: ApiApp) {
     if (!input.success || !id.success) {
       return c.json({ error: "Confirm retry with RETRY" }, 400);
     }
-    return executeAdminMutation(c, actor, {
-      operation: "newsletter.retry",
-      capability: "newsletter",
-      requiredScope: "ops:retry",
-      targetType: "newsletter",
-      targetId: id.data,
-      reason: "retry_newsletter_sync",
-      payload: { id: id.data, confirmation: input.data.confirmation },
-      dryRun,
-      preview: async () => {
-        const record = await getStore().newsletter.find(id.data);
-        return {
-          found: Boolean(record),
-          id: id.data,
-          syncStatus: record?.syncStatus ?? null,
-          attempts: record?.syncAttempts ?? null,
-        };
-      },
-      execute: async () => {
-        try {
-          return (await retryNewsletter(id.data))
-            ? { status: 202, body: { ok: true, status: "pending" } }
-            : {
-                status: 409,
-                body: {
-                  error:
-                    "Sync is active, unavailable or belongs to a different provider configuration",
-                },
-              };
-        } catch {
-          return { status: 503, body: { error: "Newsletter synchronization unavailable" } };
-        }
-      },
-    });
+    return executeAdminMutation(
+      c,
+      actor,
+      buildNewsletterRetrySpec({ id: id.data, confirmation: input.data.confirmation, dryRun }),
+    );
   });
 
   app.post("/api/admin/storage/cleanup", async (c) => {
@@ -267,27 +200,11 @@ export function registerPublicAdminRoutes(app: ApiApp) {
     const { dryRun, rest } = extractDryRun(rawBody);
     const body = fileCleanupRequestSchema.safeParse(rest);
     if (!body.success) return c.json({ error: "invalid request" }, 400);
-    return executeAdminMutation(c, actor, {
-      operation: "storage.cleanup",
-      capability: "files",
-      requiredScope: "ops:retry",
-      targetType: "storage",
-      targetId: body.data.cursor ?? "batch",
-      reason: "storage_cleanup",
-      payload: { cursor: body.data.cursor ?? null },
-      dryRun,
-      preview: async () => ({
-        cursor: body.data.cursor ?? null,
-      }),
-      execute: async () => {
-        try {
-          const result = await cleanupFiles(getStore().files, getEnv().BUCKET, body.data.cursor);
-          return { status: 200, body: result };
-        } catch {
-          return { status: 503, body: { error: "maintenance temporarily unavailable" } };
-        }
-      },
-    });
+    return executeAdminMutation(
+      c,
+      actor,
+      buildStorageCleanupSpec({ cursor: body.data.cursor, dryRun }),
+    );
   });
 
   app.post("/api/admin/jobs/:id/retry", async (c) => {
@@ -302,27 +219,7 @@ export function registerPublicAdminRoutes(app: ApiApp) {
     if (!id.success || !retryJobRequestSchema.safeParse(rest).success) {
       return c.json({ error: "invalid request" }, 400);
     }
-    return executeAdminMutation(c, actor, {
-      operation: "jobs.retry",
-      requiredScope: "ops:retry",
-      targetType: "mail_job",
-      targetId: id.data,
-      reason: "retry_mail_job",
-      payload: { id: id.data },
-      dryRun,
-      preview: async () => ({ id: id.data }),
-      execute: async () => {
-        try {
-          const status = await retryJob(id.data);
-          if (status === "missing") return { status: 404, body: { error: "not found" } };
-          if (status !== "queued")
-            return { status: 409, body: { error: "job is active or expired" } };
-          return { status: 200, body: { status } };
-        } catch {
-          return { status: 503, body: { error: "retry temporarily unavailable" } };
-        }
-      },
-    });
+    return executeAdminMutation(c, actor, buildJobRetrySpec({ id: id.data, dryRun }));
   });
 
   app.get("/api/admin/payment-alerts", async (c) => {
@@ -350,44 +247,15 @@ export function registerPublicAdminRoutes(app: ApiApp) {
       if (!input.success) {
         return c.json({ error: "Acknowledge possible duplicate delivery before retrying" }, 400);
       }
-      return executeAdminMutation(c, actor, {
-        operation: "alerts.retry",
-        capability: "billing",
-        requiredScope: "ops:retry",
-        targetType: "payment_alert",
-        targetId: input.data.id,
-        reason: "retry_payment_alert",
-        payload: input.data,
-        dryRun,
-        preview: async () => {
-          const alert = await getStore().paymentAlerts.find(input.data.id);
-          return {
-            found: Boolean(alert),
-            id: input.data.id,
-            status: alert?.status ?? null,
-            attempts: alert?.attempts ?? null,
-          };
-        },
-        execute: async () => {
-          try {
-            if (!(await retryPaymentAlert(input.data.id))) {
-              return {
-                status: 409,
-                body: {
-                  error:
-                    "Alert is unavailable, still processing or targets another provider configuration",
-                },
-              };
-            }
-          } catch {
-            return {
-              status: 409,
-              body: { error: "Configure the original payment alert destination before retrying" },
-            };
-          }
-          return { status: 200, body: { ok: true } };
-        },
-      });
+      return executeAdminMutation(
+        c,
+        actor,
+        buildAlertRetrySpec({
+          id: input.data.id,
+          acknowledgeDuplicateRisk: input.data.acknowledgeDuplicateRisk,
+          dryRun,
+        }),
+      );
     },
   );
 }

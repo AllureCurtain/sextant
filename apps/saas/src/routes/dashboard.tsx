@@ -264,64 +264,66 @@ function Dashboard() {
       )}
 
       {/* ── Quick actions ───────────────────────────────────────── */}
-      <Card className="glass-surface mt-6">
-        <CardHeader>
-          <CardTitle>{t("dashboard.quickActions")}</CardTitle>
-          <CardDescription>{t("dashboard.quickActionsHint")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-3.5 sm:grid-cols-3">
-            {capabilities.apiKeys && (
-              <Link
-                to="/settings"
-                search={{ tab: "api-keys" }}
-                className="group flex items-center gap-3.5 rounded-2xl border border-border bg-panel-2/65 px-4 py-3.5 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-sm"
-              >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-ink-1">
-                  <KeyRound className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink-1">API keys</p>
-                  <p className="text-xs text-ink-3">Create or revoke</p>
-                </div>
-                <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform duration-150 group-hover:translate-x-0.5" />
-              </Link>
-            )}
-            {capabilities.files && (
-              <Link
-                to="/settings"
-                search={{ tab: "files" }}
-                className="group flex items-center gap-3.5 rounded-2xl border border-border bg-panel-2/65 px-4 py-3.5 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-sm"
-              >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coral-100 text-coral-600 dark:text-coral-500">
-                  <FileUp className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink-1">Files</p>
-                  <p className="text-xs text-ink-3">Upload &amp; manage</p>
-                </div>
-                <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform duration-150 group-hover:translate-x-0.5" />
-              </Link>
-            )}
-            {capabilities.credits && (
-              <Link
-                to="/settings"
-                search={{ tab: "usage" }}
-                className="group flex items-center gap-3.5 rounded-2xl border border-border bg-panel-2/65 px-4 py-3.5 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-sm"
-              >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-panel text-ink-2 ring-1 ring-border">
-                  <Settings className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink-1">Usage</p>
-                  <p className="text-xs text-ink-3">Usage history</p>
-                </div>
-                <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform duration-150 group-hover:translate-x-0.5" />
-              </Link>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      {(capabilities.apiKeys || capabilities.files || capabilities.credits) && (
+        <Card className="glass-surface mt-6">
+          <CardHeader>
+            <CardTitle>{t("dashboard.quickActions")}</CardTitle>
+            <CardDescription>{t("dashboard.quickActionsHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3.5 sm:grid-cols-3">
+              {capabilities.apiKeys && (
+                <Link
+                  to="/settings"
+                  search={{ tab: "api-keys" }}
+                  className="group flex items-center gap-3.5 rounded-2xl border border-border bg-panel-2/65 px-4 py-3.5 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-sm"
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-ink-1">
+                    <KeyRound className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink-1">API keys</p>
+                    <p className="text-xs text-ink-3">Create or revoke</p>
+                  </div>
+                  <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+                </Link>
+              )}
+              {capabilities.files && (
+                <Link
+                  to="/settings"
+                  search={{ tab: "files" }}
+                  className="group flex items-center gap-3.5 rounded-2xl border border-border bg-panel-2/65 px-4 py-3.5 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-sm"
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coral-100 text-coral-600 dark:text-coral-500">
+                    <FileUp className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink-1">Files</p>
+                    <p className="text-xs text-ink-3">Upload &amp; manage</p>
+                  </div>
+                  <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+                </Link>
+              )}
+              {capabilities.credits && (
+                <Link
+                  to="/settings"
+                  search={{ tab: "usage" }}
+                  className="group flex items-center gap-3.5 rounded-2xl border border-border bg-panel-2/65 px-4 py-3.5 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-sm"
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-panel text-ink-2 ring-1 ring-border">
+                    <Settings className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink-1">Usage</p>
+                    <p className="text-xs text-ink-3">Usage history</p>
+                  </div>
+                  <ArrowRight className="ml-auto h-3.5 w-3.5 text-ink-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+                </Link>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Recent activity ─────────────────────────────────────── */}
       {capabilities.credits && (

@@ -221,4 +221,4 @@ Product presets also select portable CI suites; the full template keeps its demo
 
 ## Inspect local adoption progress
 
-Run `pnpm project:adoption --target ../northstar` from the template, or `pnpm project:adoption` inside a generated project. The command prints sanitized local milestone evidence without network access or writes. A successful `deploy:setup` records its verified completion for generated projects. See [adoption measurement](ADOPTION-MEASUREMENT.md) for limits, skipped/manual steps and sharing.
+Run `pnpm project:adoption --target ../northstar` from the template, or `pnpm project:adoption` inside a generated project. The command prints sanitized local milestone evidence without network access or writes. A successful `deploy:setup` records its verified completion for generated projects. See [adoption measurement](archive/ADOPTION-MEASUREMENT.md) for limits, skipped/manual steps and sharing.

@@ -87,16 +87,15 @@ export const analyticsHandoffSchema = z.discriminatedUnion("action", [
 
 // ── Schemas ───────────────────────────────────────────────────────────────
 
-export const publicUserSchema = z.object({
+const publicUserSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
   role: z.string().nullable().optional(),
   image: z.string().nullable().optional(),
 });
-export type PublicUser = z.infer<typeof publicUserSchema>;
 
-export const planLimitsSchema = z.object({
+const planLimitsSchema = z.object({
   apiKeys: z.number().int().nonnegative(),
   storageBytes: z.number().int().nonnegative(),
   storageFiles: z.number().int().nonnegative(),
@@ -123,20 +122,11 @@ export const checkoutRequestSchema = z.strictObject({
   productCode: z.string().refine(enabledProduct, "Unknown or retired product"),
 });
 export const idempotencyKeySchema = z.uuid();
-export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
-
-/** Only explicit expiry permits a client to replace its retained request key. */
-export const checkoutConflictSchema = z.object({
-  error: z.string(),
-  retryWithNewKey: z.boolean(),
-});
-export type CheckoutConflictResponse = z.infer<typeof checkoutConflictSchema>;
 
 export const checkoutResponseSchema = z.object({
   url: z.string().min(1),
   orderId: z.string(),
 });
-export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 
 export const productSchema = z.object({
   code: z.string(),
@@ -182,7 +172,7 @@ export const ledgerEntrySchema = z.object({
 });
 export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
 
-export const creditLotSchema = z.object({
+const creditLotSchema = z.object({
   id: z.string(),
   sourceKind: z.string(),
   orderId: z.string().nullable(),
@@ -205,9 +195,8 @@ export type CreditLotsResponse = z.infer<typeof creditLotsResponseSchema>;
 export const redeemCodeRequestSchema = z.strictObject({
   code: z.string().trim().min(6).max(64),
 });
-export type RedeemCodeRequest = z.infer<typeof redeemCodeRequestSchema>;
 
-export const creditRedemptionReceiptSchema = z.object({
+const creditRedemptionReceiptSchema = z.object({
   id: z.string(),
   codeId: z.string(),
   codeName: z.string(),
@@ -217,7 +206,6 @@ export const creditRedemptionReceiptSchema = z.object({
   lotExpiresAt: z.number().int().nullable(),
   createdAt: z.number().int(),
 });
-export type CreditRedemptionReceipt = z.infer<typeof creditRedemptionReceiptSchema>;
 
 export const redeemCodeResponseSchema = z.object({
   ok: z.literal(true),
@@ -249,7 +237,6 @@ export type AdminCreateRedemptionCode = z.infer<typeof adminCreateRedemptionCode
 export const adminRevokeRedemptionCodeSchema = z.strictObject({
   id: z.uuid(),
 });
-export type AdminRevokeRedemptionCode = z.infer<typeof adminRevokeRedemptionCodeSchema>;
 
 export const adminRedemptionCodeSchema = z.object({
   id: z.string(),
@@ -275,7 +262,6 @@ export const createKeyRequestSchema = z.object({
   name: z.string().min(1).max(64),
   scopes: z.array(userApiScopeSchema).min(1).max(userApiScopes.length).nullable().optional(),
 });
-export type CreateKeyRequest = z.infer<typeof createKeyRequestSchema>;
 
 /** Returned once at creation — the only time the raw key is ever exposed. */
 export const createKeyResponseSchema = z.object({
@@ -364,7 +350,6 @@ export type AdminUserAction = z.infer<typeof adminUserActionSchema>;
 export const apiErrorSchema = z.object({
   error: z.string(),
 });
-export type ApiError = z.infer<typeof apiErrorSchema>;
 
 export const healthSchema = z.object({
   environment: z.string(),
@@ -389,20 +374,6 @@ export const readinessSchema = z.object({
 });
 export const retryJobRequestSchema = z.strictObject({});
 export const retryJobResponseSchema = z.object({ status: z.literal("queued") });
-
-/** Billing availability requires the selected provider (Stripe or Creem), API mode/key and webhook
- * signing-secret configuration. Incomplete configuration returns 503 before any order/provider write. */
-export const appConfigSchema = z.object({
-  googleOAuth: z.boolean(),
-  githubOAuth: z.boolean(),
-  stripe: z.boolean(),
-  paymentProvider: z.enum(["stripe", "creem", "alipay", "wechat"]).nullable().optional(),
-  paymentMode: z.enum(["test", "live"]).nullable().default(null),
-  resend: z.boolean(),
-  crisp: z.string().nullable(),
-  chat: chatConfigSchema.default({ provider: "none" }),
-  prices: z.record(z.string(), z.string().nullable()),
-});
 
 export const waitlistRequestSchema = z.object({
   email: z.email(),
@@ -455,7 +426,7 @@ export const uploadResponseSchema = z.object({
 
 // ── Notifications ─────────────────────────────────────────────────────────
 
-export const notificationRowSchema = z.object({
+const notificationRowSchema = z.object({
   id: z.string(),
   type: z.enum(["info", "success", "warning", "billing", "system"]),
   title: z.string(),
@@ -472,14 +443,13 @@ export const notificationListSchema = z.object({
 export type NotificationList = z.infer<typeof notificationListSchema>;
 
 // Multi-turn SSE streaming chat messages (reserves 1 credit via generation_task triggers).
-export const chatStreamMessageSchema = z.strictObject({
+const chatStreamMessageSchema = z.strictObject({
   role: z.enum(["user", "assistant"]),
   content: z.string().trim().min(1).max(8000),
 });
 export type ChatStreamMessage = z.infer<typeof chatStreamMessageSchema>;
 
-export const chatPersonaSchema = z.enum(["general", "architect", "product", "custom"]);
-export type ChatPersona = z.infer<typeof chatPersonaSchema>;
+const chatPersonaSchema = z.enum(["general", "architect", "product", "custom"]);
 
 export const chatStreamRequestSchema = z
   .strictObject({
@@ -716,7 +686,7 @@ export const newsletterSyncRowSchema = z.object({
   subscribed: z.boolean(),
 });
 
-export const capabilitiesSchema = z.object({
+const capabilitiesSchema = z.object({
   billing: z.boolean(),
   credits: z.boolean(),
   apiKeys: z.boolean(),

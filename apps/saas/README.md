@@ -35,5 +35,5 @@ as your own product configuration.
 
 - [Architecture](../../docs/ARCHITECTURE.md) and [app rules](AGENTS.md).
 - [Commerce](../../docs/COMMERCE.md), [storage](../../docs/STORAGE.md), [capabilities](../../docs/CAPABILITIES.md).
-- [SaaS SEO](../../docs/PUBLIC-SEO.md), [blog](../../docs/BLOG.md), [operations](../../docs/OPERATIONS.md).
+- [SaaS SEO](../../docs/PUBLIC-SEO.md), [blog](../../docs/CONTENT-PUBLISHING.md), [operations](../../docs/OPERATIONS.md).
 - [Full documentation index](../../docs/README.md).

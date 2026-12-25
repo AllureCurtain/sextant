@@ -145,6 +145,26 @@ Use results to prioritize concrete missing answers and useful examples, then
 measure again. Do not manufacture testimonials, mass-produce thin pages, infer
 traffic from mentions, or infer causal improvement from one favorable response.
 
+## Optional local SEO/GEO operator tools
+
+The local operator stack (SEOnaut, OpenSEO, and GEOInflow) runs outside the repository under `.sextant.local/seo-tool-evaluation/` and is never bundled into the Cloudflare Workers apps. Start each tool only when running an interactive audit and stop it afterward while preserving volumes:
+
+```bash
+# SEOnaut (localhost:4310)
+docker compose --env-file .sextant.local/seo-tool-evaluation/seonaut.env \
+  -f .sextant.local/seo-tool-evaluation/seonaut.compose.json up -d
+
+# OpenSEO (localhost:4311; bounded /mcp audit: maxPages 80, renderJavaScript false, runLighthouse false)
+docker compose --env-file .sextant.local/seo-tool-evaluation/open-seo/deploy/standalone/.env \
+  -p sextant-openseo -f .sextant.local/seo-tool-evaluation/open-seo/deploy/standalone/compose.yaml up -d
+
+# GEOInflow (127.0.0.1:3002)
+docker compose --env-file .sextant.local/seo-tool-evaluation/GEOInflow/.env \
+  -p sextant-geoinflow -f .sextant.local/seo-tool-evaluation/GEOInflow/docker-compose.liekan.yml up -d
+```
+
+Replace `up -d` with `stop` when finished to stop only those named projects without removing volumes. Historical evaluation notes are archived in [archive/SEO-TOOL-OPERATIONS.md](archive/SEO-TOOL-OPERATIONS.md).
+
 ## Project evidence
 
 See the [dated acceptance record](archive/DISCOVERY-ACCEPTANCE.md) for real deployment

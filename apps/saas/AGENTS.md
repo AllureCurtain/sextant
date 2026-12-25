@@ -1,14 +1,14 @@
 # apps/saas — SaaS app
 
-TanStack Start + Hono, React 19. A working tool with sign-up, login, Stripe billing, usage credits, admin console.
+TanStack Start + Hono, React 19. A full-stack Cloudflare Workers SaaS application with Better Auth, multi-provider payments (Stripe + Paykeel), FIFO credit lots and `SXT-*` redemption codes, scoped User API (`sk_live_*`) with OpenAPI 3.1.0, dual-plane Remote MCP, and a governed `/admin/*` control plane.
 
 ## Rules
 
-- API contract first: Zod schemas + a routes table before handlers. No undocumented endpoint.
-- Auth: Better Auth. Sessions on the deployment-selected database (D1 or PostgreSQL). Never expose raw credentials to the frontend; never log tokens or secrets.
-- Money and credits are integers in minor units, never floating point. Stripe amounts are cents.
-- Stripe webhooks: verify the signature, deduplicate by event id, translate the event into one internal entitlement change. Test mode only unless the site owner switches to live keys.
-- A paywalled action checks the entitlement first, then consumes credits; never consume before the check passes.
-- Admin routes require the admin role; never gate admin by client-side checks alone.
-- Styling: Tailwind CSS v4. Components: shadcn/ui (Radix primitives). Icons: lucide-react. Forms: React Hook Form + Zod. Server state: TanStack Query.
-- Do not import anything from `apps/content`.
+- **API contract first**: Define Zod schemas and register every endpoint in `API_ROUTES` (`src/server/api.ts`) before adding handlers under `src/server/routes/*`. Keep `server/api-parity.test.ts` green; no undocumented endpoints.
+- **Auth & sessions**: Better Auth backed by the deployment-selected database (D1 or Supabase PostgreSQL via Hyperdrive). Never expose raw credentials to the frontend; never log tokens, API keys, or redemption secrets.
+- **Money & payments (Stripe + Paykeel)**: Money and credits are strictly integers in minor units (never floating point). Multi-provider checkout and signed webhooks cover Stripe (`/api/webhooks/stripe`), Creem MoR (`/api/webhooks/creem`), Alipay V3 (`/api/webhooks/alipay`), and WeChat Pay V3 (`/api/webhooks/wechat`) via Paykeel. Every webhook verifies the provider signature, deduplicates by event ID, and translates into atomic entitlement/ledger updates. Test mode is the default unless the owner explicitly configures live mode in production.
+- **FIFO credit lots & `SXT-*` redemptions**: A paywalled action checks entitlements first, then debits active credit lots in deterministic FIFO order (earliest non-null `expires_at`, then `created_at`, then `id`, perpetual lots last). Expired lots materialize lazily without resurrecting on task release. Bounded `SXT-*` redemption codes store only normalized SHA-256 digests and require UUID `Idempotency-Key` headers on user redemption.
+- **Scoped User API (`sk_live_*`) & OpenAPI 3.1.0**: Personal API keys are SHA-256 hashed, scope-checked per route, and documented in the live Zod v4 OpenAPI 3.1.0 spec (`routes/openapi.ts`) served at `/api/openapi.json` and `/docs/api`.
+- **Dual-plane Remote MCP**: Product User MCP (`/api/mcp`, authenticated with `sk_live_*`) and Admin MCP (`/api/admin/mcp`, authenticated with `sk_admin_*`) are strictly isolated stateless Streamable HTTP planes. Never mix scopes or expose admin tools on `/api/mcp`.
+- **Admin governance (L1–L3 & `HUMAN_ONLY`)**: Modular `/admin/*` console and control-plane endpoints enforce server-side role/scope checks (never client-only gating). Safe L1/L2 agent writes require `Idempotency-Key`; high-risk L3 writes (`credits.adjust`, user bans/session revokes, sensitive settings, high-value redemption mints) queue `202 pending_approval` records for human review. `HUMAN_ONLY` red lines (`users.set-role`, `/api/admin/keys*`, `/api/admin/approvals/:id/{approve,reject}`) reject `Authorization` headers and require a live full-admin browser session with exact `Origin === PUBLIC_SITE_URL` CSRF validation.
+- **UI & boundaries**: Styling uses Tailwind CSS v4 against `DESIGN.md` tokens, MIT Radix UI primitives, `lucide-react` icons, React Hook Form + Zod, and TanStack Query. Do not import anything from `apps/content`.

@@ -4,30 +4,30 @@ Sextant is a Cloudflare-native template for building outbound sites fast: one re
 
 ## Tech stack
 
-| Layer           | Choice                                                          |
-| --------------- | --------------------------------------------------------------- |
-| Language        | TypeScript, strict mode                                         |
-| Content site    | Astro + `@astrojs/cloudflare`                                   |
-| SaaS app        | TanStack Start + Hono, React 19                                 |
-| Runtime         | Cloudflare Workers (Wrangler); Node 22 LTS or newer for tooling |
-| Database        | Cloudflare D1 or Supabase PostgreSQL + Drizzle ORM              |
-| Files           | Cloudflare R2                                                   |
-| Auth            | Better Auth                                                     |
-| Payments        | Stripe or Creem MoR (test mode by default)                      |
-| Email           | Resend (free tier) or Cloudflare Email                          |
-| Analytics       | Optional browser providers; separate server business events     |
-| Styling         | Tailwind CSS v4                                                 |
-| Components      | shadcn/ui (SaaS app)                                            |
-| Icons           | lucide-react                                                    |
-| Forms           | React Hook Form + Zod                                           |
-| Server state    | TanStack Query                                                  |
-| Validation      | Zod                                                             |
-| Jobs            | Cloudflare Queues                                               |
-| Cron            | Cloudflare Cron Triggers                                        |
-| Content search  | Pagefind                                                        |
-| Testing         | Vitest + Worker integration + Playwright regression             |
-| Lint/format     | ESLint (flat config) + Prettier                                 |
-| Package manager | pnpm workspaces                                                 |
+| Layer           | Choice                                                                        |
+| --------------- | ----------------------------------------------------------------------------- |
+| Language        | TypeScript, strict mode                                                       |
+| Content site    | Astro + `@astrojs/cloudflare`                                                 |
+| SaaS app        | TanStack Start + Hono, React 19                                               |
+| Runtime         | Cloudflare Workers (Wrangler); Node 22 LTS or newer for tooling               |
+| Database        | Cloudflare D1 or Supabase PostgreSQL + Drizzle ORM                            |
+| Files           | Cloudflare R2                                                                 |
+| Auth            | Better Auth                                                                   |
+| Payments        | Stripe or Paykeel (Creem MoR, Alipay V3, WeChat Pay V3; test mode by default) |
+| Email           | Resend (free tier) or Cloudflare Email                                        |
+| Analytics       | Optional browser providers; separate server business events                   |
+| Styling         | Tailwind CSS v4                                                               |
+| Components      | shadcn/ui (SaaS app)                                                          |
+| Icons           | lucide-react                                                                  |
+| Forms           | React Hook Form + Zod                                                         |
+| Server state    | TanStack Query                                                                |
+| Validation      | Zod                                                                           |
+| Jobs            | Cloudflare Queues                                                             |
+| Cron            | Cloudflare Cron Triggers                                                      |
+| Content search  | Pagefind                                                                      |
+| Testing         | Vitest + Worker integration + Playwright regression                           |
+| Lint/format     | ESLint (flat config) + Prettier                                               |
+| Package manager | pnpm workspaces                                                               |
 
 ## Layout
 
@@ -39,22 +39,27 @@ sextant/
   THIRD_PARTY_NOTICES.md
   package.json            # pnpm workspaces + root scripts
   .github/workflows/ci.yml
+  START.md                # quick-start onboarding & deployment overview
   docs/
-    PLAN.md               # one-time scaffold plan (not the operating manual)
-    BUILD-REPORT.md       # written at the end of the scaffold
+    ARCHITECTURE.md       # app/package responsibilities and import boundaries
     development.md        # commands, env vars, deploy, release
-    decisions.md          # append-only technical decisions
+    decisions.md          # append-only technical decisions (Dec 2026+; older in docs/archive/)
+    archive/              # historical plans, reviews, and dated acceptance logs
   apps/
     content/              # Astro content / GEO site; rules in apps/content/AGENTS.md
     saas/                 # TanStack Start SaaS app; rules in apps/saas/AGENTS.md
   packages/
-    site-config/          # public brand, navigation, SEO defaults, capabilities
+    admin-cli/            # Commander-based sextant-admin CLI
+    analytics/            # browser providers, consent and handoff
     content-trigger/      # optional Ghost webhook Worker
+    create-sextant/       # standalone npm project creator CLI
+    deploy/               # shared deploy scripts
     deploy-cli/           # project creation, setup, launch, reviewed updates
     email/                # Resend wrapper + escaped email templates
-    analytics/            # browser providers, consent and handoff
+    guides-search/        # optional hostname-scoped guide search Worker
+    monitor/              # independent Cloudflare operational monitor Worker
     seo/                  # shared SEO/GEO generators
-    deploy/               # shared deploy scripts
+    site-config/          # public brand, navigation, SEO defaults, capabilities
 ```
 
 ## Common commands
@@ -104,15 +109,15 @@ Never bypass checks. CI runs the same gates.
 
 ## Source of truth
 
-| Information                         | Authority                |
-| ----------------------------------- | ------------------------ |
-| Template shape and build order      | `docs/PLAN.md`           |
-| Commands, env vars, deploy, release | `docs/development.md`    |
-| Technical decisions                 | `docs/decisions.md`      |
-| Content model and GEO rules         | `apps/content/AGENTS.md` |
-| SaaS API, auth, billing             | `apps/saas/AGENTS.md`    |
-| Current progress                    | `TODO.md`                |
-| Reused code and licenses            | `THIRD_PARTY_NOTICES.md` |
+| Information                         | Authority                          |
+| ----------------------------------- | ---------------------------------- |
+| Quick-start and architecture        | `START.md`, `docs/ARCHITECTURE.md` |
+| Commands, env vars, deploy, release | `docs/development.md`              |
+| Technical decisions                 | `docs/decisions.md`                |
+| Content model and GEO rules         | `apps/content/AGENTS.md`           |
+| SaaS API, auth, billing             | `apps/saas/AGENTS.md`              |
+| Current progress                    | `TODO.md`                          |
+| Reused code and licenses            | `THIRD_PARTY_NOTICES.md`           |
 
 ## Hard rules
 
@@ -134,8 +139,9 @@ Never bypass checks. CI runs the same gates.
 | Current docs and onboarding         | `docs/README.md`         |
 | App/package responsibilities        | `docs/ARCHITECTURE.md`   |
 | SEO/GEO implementation and outcomes | `docs/SEO-GEO.md`        |
-| Template shape and build order      | `docs/PLAN.md`           |
+| Quick-start overview                | `START.md`               |
 | Commands, env vars, deploy, release | `docs/development.md`    |
+| Historical scaffold plan & reviews  | `docs/archive/`          |
 | Technical decisions                 | `docs/decisions.md`      |
 | Content model and GEO rules         | `apps/content/AGENTS.md` |
 | SaaS API, auth, billing             | `apps/saas/AGENTS.md`    |

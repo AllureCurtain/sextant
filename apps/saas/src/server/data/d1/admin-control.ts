@@ -1,20 +1,17 @@
-import type {
-  AdminApprovalRecord,
-  AdminApprovalStatus,
-  AdminOverviewResponse,
-  AppSettingKey,
-  AppSettingRecord,
-} from "../../../lib/admin-contract";
+import { appSettingDefaults, appSettingKeys } from "../../../lib/admin-contract";
 import {
-  appSettingDefaults,
-  appSettingHighRiskKeys,
-  appSettingKeys,
-} from "../../../lib/admin-contract";
-import type { AdminAuditInput, AdminControlStore, AdminIdempotencyRecord } from "../contracts";
+  SEVEN_DAYS_MS,
+  assembleOverviewResponse,
+  mapApprovalRow,
+  mapIdempotencyRow,
+  mapSettingRow,
+  type RawApprovalRow,
+  type RawIdempotencyRow,
+  type RawSettingRow,
+} from "../admin-control-shared";
+import type { AdminAuditInput, AdminControlStore } from "../contracts";
 import { requireD1 } from "./binding";
 import { getOrCreateEntitlement } from "./credits";
-
-const SEVEN_DAYS_MS = 7 * 86_400_000;
 
 const AUDIT_COLUMNS =
   "id,actor_id,key_id,channel,operation,outcome,request_id,target_type,target_id,reason,before_json,after_json,idempotency_key,approval_id,created_at";
@@ -22,58 +19,6 @@ const AUDIT_COLUMNS =
 const AUDIT_PLACEHOLDERS = "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?";
 
 type PreparedStatement = ReturnType<ReturnType<typeof requireD1>["prepare"]>;
-
-interface RawIdempotencyRow {
-  id: string;
-  actor_id: string;
-  operation: string;
-  idempotency_key: string;
-  payload_hash: string;
-  status: "in_progress" | "completed" | "failed";
-  response_status: number | null;
-  response_json: string | null;
-  created_at: number;
-  updated_at: number;
-  expires_at: number;
-}
-
-interface RawApprovalRow {
-  id: string;
-  operation: string;
-  risk_tier: "L2" | "L3";
-  target_type: string;
-  target_id: string;
-  payload_json: string;
-  payload_hash: string;
-  reason: string;
-  status: AdminApprovalStatus;
-  requester_id: string;
-  requester_key_id: string | null;
-  requester_channel: "session" | "api" | "mcp";
-  idempotency_key: string | null;
-  reviewer_id: string | null;
-  review_note: string | null;
-  reviewed_at: number | null;
-  executed_at: number | null;
-  result_json: string | null;
-  error_text: string | null;
-  expires_at: number;
-  created_at: number;
-  updated_at: number;
-}
-
-interface RawSettingRow {
-  key: string;
-  value_json: string;
-  version: number;
-  description: string | null;
-  updated_by: string | null;
-  updated_at: number | null;
-}
-
-function toNullableNumber(value: number | null | undefined): number | null {
-  return value === null || value === undefined ? null : Number(value);
-}
 
 function auditValues(audit: AdminAuditInput, now: number): (string | number | null)[] {
   return [
@@ -93,73 +38,6 @@ function auditValues(audit: AdminAuditInput, now: number): (string | number | nu
     audit.approvalId ?? null,
     now,
   ];
-}
-
-function mapIdempotencyRow(row: RawIdempotencyRow): AdminIdempotencyRecord {
-  return {
-    id: row.id,
-    actorId: row.actor_id,
-    operation: row.operation,
-    idempotencyKey: row.idempotency_key,
-    payloadHash: row.payload_hash,
-    status: row.status,
-    responseStatus: toNullableNumber(row.response_status),
-    responseJson: row.response_json ?? null,
-    createdAt: Number(row.created_at),
-    updatedAt: Number(row.updated_at),
-    expiresAt: Number(row.expires_at),
-  };
-}
-
-function mapApprovalRow(row: RawApprovalRow): AdminApprovalRecord {
-  return {
-    id: row.id,
-    operation: row.operation,
-    riskTier: row.risk_tier,
-    targetType: row.target_type,
-    targetId: row.target_id,
-    payloadJson: row.payload_json,
-    payloadHash: row.payload_hash,
-    reason: row.reason,
-    status: row.status,
-    requesterId: row.requester_id,
-    requesterKeyId: row.requester_key_id ?? null,
-    requesterChannel: row.requester_channel,
-    idempotencyKey: row.idempotency_key ?? null,
-    reviewerId: row.reviewer_id ?? null,
-    reviewNote: row.review_note ?? null,
-    reviewedAt: toNullableNumber(row.reviewed_at),
-    executedAt: toNullableNumber(row.executed_at),
-    resultJson: row.result_json ?? null,
-    errorText: row.error_text ?? null,
-    expiresAt: Number(row.expires_at),
-    createdAt: Number(row.created_at),
-    updatedAt: Number(row.updated_at),
-  };
-}
-
-function mapSettingRow(key: AppSettingKey, row?: RawSettingRow): AppSettingRecord {
-  const riskTier = appSettingHighRiskKeys.has(key) ? "L3" : "L2";
-  if (!row) {
-    return {
-      key,
-      value: appSettingDefaults[key].value,
-      version: 0,
-      description: appSettingDefaults[key].description,
-      updatedBy: null,
-      updatedAt: null,
-      riskTier,
-    };
-  }
-  return {
-    key,
-    value: JSON.parse(row.value_json),
-    version: Number(row.version),
-    description: row.description ?? appSettingDefaults[key].description,
-    updatedBy: row.updated_by ?? null,
-    updatedAt: toNullableNumber(row.updated_at),
-    riskTier,
-  };
 }
 
 export function adminControlStore(): AdminControlStore {
@@ -802,172 +680,84 @@ export function adminControlStore(): AdminControlStore {
 
       const results = await binding.batch(statements);
 
-      const userRow = (results[userKpiIdx].results[0] ?? {}) as {
-        total?: number;
-        newInWindow?: number;
-        verified?: number;
-        banned?: number;
-      };
-      const dailySignups = (
-        results[dailySignupsIdx].results as { day: string; count: number }[]
-      ).map((r) => ({
-        day: r.day,
-        count: Number(r.count),
-      }));
-
-      const attentionRow = (results[attentionIdx].results[0] ?? {}) as {
-        pendingApprovals?: number;
-        failedNewsletterSyncs?: number;
-      };
-      const failedPaymentAlerts =
-        includeBilling && failedAlertsIdx >= 0
-          ? Number(
-              ((results[failedAlertsIdx].results[0] ?? {}) as { failedPaymentAlerts?: number })
-                .failedPaymentAlerts ?? 0,
-            )
-          : 0;
-
-      const response: Omit<AdminOverviewResponse, "attention"> & {
-        attention: Omit<AdminOverviewResponse["attention"], "failedMailJobs">;
-      } = {
-        window: { days, fromMs, toMs },
-        users: {
-          total: Number(userRow.total ?? 0),
-          newInWindow: Number(userRow.newInWindow ?? 0),
-          verified: Number(userRow.verified ?? 0),
-          banned: Number(userRow.banned ?? 0),
-          dailySignups,
+      return assembleOverviewResponse({
+        days,
+        fromMs,
+        toMs,
+        userRow: results[userKpiIdx].results[0] as {
+          total?: number;
+          newInWindow?: number;
+          verified?: number;
+          banned?: number;
         },
-        attention: {
-          pendingApprovals: Number(attentionRow.pendingApprovals ?? 0),
-          failedPaymentAlerts,
-          failedNewsletterSyncs: Number(attentionRow.failedNewsletterSyncs ?? 0),
+        dailySignups: results[dailySignupsIdx].results as { day: string; count: number }[],
+        attentionRow: results[attentionIdx].results[0] as {
+          pendingApprovals?: number;
+          failedNewsletterSyncs?: number;
         },
-      };
-
-      if (includeBilling) {
-        response.subscriptions = (
-          results[subsIdx].results as {
-            currency: string;
-            activeCount: number;
-            contractedListMrrCents: number;
-            cancelScheduledCount: number;
-          }[]
-        ).map((r) => ({
-          currency: r.currency,
-          activeCount: Number(r.activeCount),
-          contractedListMrrCents: Number(r.contractedListMrrCents),
-          cancelScheduledCount: Number(r.cancelScheduledCount),
-        }));
-
-        response.revenue = {
-          byCurrency: (
-            results[revByCurrIdx].results as {
-              currency: string;
-              payments: number;
-              grossCents: number;
-              refundedCents: number;
-              netCents: number;
-            }[]
-          ).map((r) => ({
-            currency: r.currency,
-            payments: Number(r.payments),
-            grossCents: Number(r.grossCents),
-            refundedCents: Number(r.refundedCents),
-            netCents: Number(r.netCents),
-          })),
-          daily: (
-            results[revDailyIdx].results as {
-              day: string;
-              currency: string;
-              grossCents: number;
-              netCents: number;
-            }[]
-          ).map((r) => ({
-            day: r.day,
-            currency: r.currency,
-            grossCents: Number(r.grossCents),
-            netCents: Number(r.netCents),
-          })),
-        };
-      }
-
-      if (includeCredits) {
-        const flowRow = (results[creditFlowIdx].results[0] ?? {}) as {
-          granted?: number;
-          directConsumed?: number;
-          aiReserved?: number;
-          aiReleased?: number;
-          expired?: number;
-          refunded?: number;
-          netAdminAdjustments?: number;
-        };
-        const granted = Number(flowRow.granted ?? 0);
-        const directConsumed = Number(flowRow.directConsumed ?? 0);
-        const aiReserved = Number(flowRow.aiReserved ?? 0);
-        const aiReleased = Number(flowRow.aiReleased ?? 0);
-        const aiNetConsumed = aiReserved - aiReleased;
-        const totalNetConsumed = directConsumed + aiNetConsumed;
-
-        const liabilityRow = (results[creditLiabilityIdx].results[0] ?? {}) as {
-          activeSpendable?: number;
-          expiringNext7d?: number;
-          totalDebt?: number;
-        };
-
-        response.credits = {
-          flow: {
-            granted,
-            directConsumed,
-            aiReserved,
-            aiReleased,
-            aiNetConsumed,
-            totalNetConsumed,
-            expired: Number(flowRow.expired ?? 0),
-            refunded: Number(flowRow.refunded ?? 0),
-            netAdminAdjustments: Number(flowRow.netAdminAdjustments ?? 0),
-          },
-          liability: {
-            activeSpendable: Number(liabilityRow.activeSpendable ?? 0),
-            expiringNext7d: Number(liabilityRow.expiringNext7d ?? 0),
-            totalDebt: Number(liabilityRow.totalDebt ?? 0),
-          },
-          dailyFlow: (
-            results[creditDailyIdx].results as {
-              day: string;
-              granted: number;
-              consumed: number;
-              expired: number;
-            }[]
-          ).map((r) => ({
-            day: r.day,
-            granted: Number(r.granted),
-            consumed: Number(r.consumed),
-            expired: Number(r.expired),
-          })),
-        };
-      }
-
-      if (includeAi) {
-        const aiRow = (results[aiIdx].results[0] ?? {}) as {
-          totalTasks?: number;
-          succeeded?: number;
-          failed?: number;
-          inFlight?: number;
-        };
-        const succeeded = Number(aiRow.succeeded ?? 0);
-        const failed = Number(aiRow.failed ?? 0);
-        const terminal = succeeded + failed;
-        response.ai = {
-          totalTasks: Number(aiRow.totalTasks ?? 0),
-          succeeded,
-          failed,
-          inFlight: Number(aiRow.inFlight ?? 0),
-          successRate: terminal > 0 ? succeeded / terminal : null,
-        };
-      }
-
-      return response;
+        billing: includeBilling
+          ? {
+              subscriptions: results[subsIdx].results as {
+                currency: string;
+                activeCount: number;
+                contractedListMrrCents: number;
+                cancelScheduledCount: number;
+              }[],
+              revenueByCurrency: results[revByCurrIdx].results as {
+                currency: string;
+                payments: number;
+                grossCents: number;
+                refundedCents: number;
+                netCents: number;
+              }[],
+              revenueDaily: results[revDailyIdx].results as {
+                day: string;
+                currency: string;
+                grossCents: number;
+                netCents: number;
+              }[],
+              failedPaymentAlerts:
+                failedAlertsIdx >= 0
+                  ? (results[failedAlertsIdx].results[0] as { failedPaymentAlerts?: number })
+                      ?.failedPaymentAlerts
+                  : 0,
+            }
+          : undefined,
+        credits: includeCredits
+          ? {
+              flowRow: results[creditFlowIdx].results[0] as {
+                granted?: number;
+                directConsumed?: number;
+                aiReserved?: number;
+                aiReleased?: number;
+                expired?: number;
+                refunded?: number;
+                netAdminAdjustments?: number;
+              },
+              liabilityRow: results[creditLiabilityIdx].results[0] as {
+                activeSpendable?: number;
+                expiringNext7d?: number;
+                totalDebt?: number;
+              },
+              dailyFlow: results[creditDailyIdx].results as {
+                day: string;
+                granted: number;
+                consumed: number;
+                expired: number;
+              }[],
+            }
+          : undefined,
+        ai: includeAi
+          ? {
+              row: results[aiIdx].results[0] as {
+                totalTasks?: number;
+                succeeded?: number;
+                failed?: number;
+                inFlight?: number;
+              },
+            }
+          : undefined,
+      });
     },
   };
 }
