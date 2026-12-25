@@ -9,6 +9,11 @@ export async function migratePostgres(
   folder = resolve(import.meta.dirname, "../drizzle-postgres"),
 ) {
   const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10_000 });
+  let closing = false;
+  pool.on("error", (error) => {
+    if (closing || error?.code === "57P01") return;
+    console.error("PostgreSQL pool error:", error?.code ?? "unknown");
+  });
   let client;
   try {
     client = await pool.connect();
@@ -20,6 +25,7 @@ export async function migratePostgres(
       if (client) await client.query("SELECT pg_advisory_unlock(1936029812)");
     } finally {
       client?.release();
+      closing = true;
       await pool.end();
     }
   }

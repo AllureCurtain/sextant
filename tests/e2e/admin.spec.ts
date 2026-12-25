@@ -452,3 +452,178 @@ test("L3 agent approval workflow, audit diff inspection, and dynamic settings pe
     }
   }
 });
+
+test("admin credit adjust dialog preview/apply and L3 approval rejection with 409 conflict", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(60_000);
+  const origin = process.env.SAAS_SITE_URL ?? "http://localhost:3100";
+  await page.context().setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
+
+  // 1. Register an admin operator and a separate target member (10 initial credits).
+  const adminEmail = `governance-reject-admin-${crypto.randomUUID()}@example.test`;
+  const adminSignup = await page.request.post("/api/auth/sign-up/email", {
+    headers: {
+      Origin: origin,
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": crypto.randomUUID(),
+    },
+    data: {
+      name: "Governance Credit Admin",
+      email: adminEmail,
+      password: "Browser-acceptance-7381!",
+    },
+  });
+  expect(adminSignup.ok()).toBe(true);
+  const adminId = (await adminSignup.json()).user.id as string;
+  await sql(`UPDATE "user" SET role='admin' WHERE id='${adminId}'`);
+
+  const target = await register();
+  const targetUserRows = await sql(`SELECT email FROM "user" WHERE id='${target.userId}'`);
+  const targetEmail = String(targetUserRows[0]?.email ?? "");
+  expect(targetEmail).toContain("@example.test");
+  const initialEntitlement = await sql(
+    `SELECT credits FROM entitlement WHERE user_id='${target.userId}'`,
+  );
+  expect(Number(initialEntitlement[0]?.credits)).toBe(10);
+
+  // 2. CreditAdjustDialog UI flow: dry-run preview, API / CLI / MCP code well, and live apply.
+  await page.goto("/admin/users");
+  await page.getByLabel("Search accounts", { exact: true }).fill(targetEmail);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+
+  const targetRow = page
+    .getByRole("table", { name: "Accounts", exact: true })
+    .locator("tbody tr", { hasText: targetEmail })
+    .first();
+  await expect(targetRow).toBeVisible();
+  await targetRow.getByRole("button", { name: "View", exact: true }).click();
+
+  const detail = page.getByLabel("Account details", { exact: true });
+  await expect(detail).toBeVisible();
+  await detail.getByRole("tab", { name: /Credits/i }).click();
+  await detail.getByRole("button", { name: "Adjust credits", exact: true }).click();
+
+  const adjustDialog = page.getByRole("dialog", { name: "Adjust credits" });
+  await expect(adjustDialog).toBeVisible();
+  await expect(adjustDialog.getByLabel("Target User ID")).toHaveValue(target.userId);
+  await adjustDialog.getByLabel("Delta (integer units)").fill("25");
+  await adjustDialog.getByLabel("Reason").fill("E2E direct credit adjustment");
+
+  await adjustDialog.getByRole("button", { name: "Preview (dry run)", exact: true }).click();
+  const previewStatus = adjustDialog.getByRole("status");
+  await expect(previewStatus).toContainText("Account found");
+  await expect(previewStatus).toContainText("10 cr");
+  await expect(previewStatus).toContainText("35 cr");
+
+  await adjustDialog.getByRole("button", { name: "API / CLI / MCP", exact: true }).click();
+  await expect(adjustDialog).toContainText("/api/admin/credits/adjust");
+
+  await adjustDialog.getByRole("button", { name: "Apply adjustment", exact: true }).click();
+  await expect(adjustDialog).toBeHidden();
+
+  await expect
+    .poll(
+      async () =>
+        Number(
+          (await sql(`SELECT credits FROM entitlement WHERE user_id='${target.userId}'`))[0]
+            ?.credits,
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(35);
+
+  // Reopen account inspector and verify inline Orders and API Keys tabs render without errors.
+  if (await detail.isVisible()) {
+    await detail.getByRole("button", { name: "Close details", exact: true }).click();
+    await expect(detail).toBeHidden();
+  }
+  await targetRow.getByRole("button", { name: "View", exact: true }).click();
+  await expect(detail).toBeVisible();
+  await detail.getByRole("tab", { name: /^Orders$/i }).click();
+  await expect(detail.getByText("No orders found for this account.")).toBeVisible();
+  await expect(detail.getByRole("alert")).toHaveCount(0);
+  await detail.getByRole("tab", { name: /^API Keys$/i }).click();
+  await expect(detail.getByText("No API keys found for this account.")).toBeVisible();
+  await expect(detail.getByRole("alert")).toHaveCount(0);
+  await detail.getByRole("button", { name: "Close details", exact: true }).click();
+
+  // 3. Issue an L3-scoped agent key and submit a pending credit adjustment for rejection.
+  await page.goto("/admin/security/keys");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Agent keys");
+  await page.getByRole("button", { name: "Create key", exact: true }).click();
+  const createKeyDialog = page.getByRole("dialog");
+  await expect(createKeyDialog).toBeVisible();
+  await createKeyDialog.getByLabel("Key name").fill("Credit Reject Ops Agent");
+  await createKeyDialog.getByRole("checkbox", { name: "Adjust credits (L3)" }).check();
+  await createKeyDialog.getByRole("button", { name: "Issue key", exact: true }).click();
+
+  const keyReveal = page.getByTestId("admin-key-reveal");
+  await expect(keyReveal).toBeVisible();
+  const secret = (await keyReveal.locator("code").first().innerText()).trim();
+  expect(secret).toMatch(/^sk_admin_/);
+  await keyReveal.getByRole("button", { name: "Dismiss", exact: true }).click();
+  await expect(keyReveal).toBeHidden();
+
+  const adjustRes = await request.post("/api/admin/credits/adjust", {
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      "Idempotency-Key": crypto.randomUUID(),
+      "CF-Connecting-IP": crypto.randomUUID(),
+    },
+    data: {
+      userId: target.userId,
+      delta: 50,
+      reason: "E2E L3 rejection test",
+    },
+  });
+  expect(adjustRes.status()).toBe(202);
+  const adjustBody = (await adjustRes.json()) as { status: string; approvalId: string };
+  expect(adjustBody.status).toBe("pending_approval");
+  expect(adjustBody.approvalId).toBeTruthy();
+
+  // 4. Reject the queued approval via /admin/security/approvals and verify balance stays 35.
+  await page.goto("/admin/security/approvals");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Approvals");
+  const approvalRow = page
+    .getByRole("table", { name: "Approval requests" })
+    .locator("tbody tr")
+    .filter({ hasText: "E2E L3 rejection test" })
+    .first();
+  await expect(approvalRow).toBeVisible();
+  await approvalRow.getByRole("button", { name: "Inspect", exact: true }).click();
+
+  const approvalSheet = page.getByLabel("Approval details");
+  await expect(approvalSheet).toBeVisible();
+  await approvalSheet.getByLabel("Review note").fill("Rejected during E2E verification");
+  await approvalSheet.getByRole("button", { name: "Reject", exact: true }).click();
+
+  await expect
+    .poll(
+      async () =>
+        (await sql(`SELECT status FROM admin_approval WHERE id='${adjustBody.approvalId}'`))[0]
+          ?.status,
+      { timeout: 15_000 },
+    )
+    .toBe("rejected");
+
+  const postRejectEntitlement = await sql(
+    `SELECT credits FROM entitlement WHERE user_id='${target.userId}'`,
+  );
+  expect(Number(postRejectEntitlement[0]?.credits)).toBe(35);
+
+  // 5. Verify stale approval attempt on the already-rejected record returns HTTP 409.
+  const staleApproveRes = await page.request.post(
+    `/api/admin/approvals/${encodeURIComponent(adjustBody.approvalId)}/approve`,
+    {
+      headers: {
+        Origin: origin,
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": crypto.randomUUID(),
+      },
+      data: { note: "Stale approval attempt" },
+    },
+  );
+  expect(staleApproveRes.status()).toBe(409);
+});

@@ -1,5 +1,10 @@
 [
   {
+    "hash": "5e1f763",
+    "message": "fix: sanitize deploy-cli exports, add Alipay/WeChat/PostHog support, trim CI redundancy, and align content guides (#302)",
+    "date": "2026-12-25T12:22:18+08:00"
+  },
+  {
     "hash": "c5c2b25",
     "message": "refactor: deduplicate admin control plane, prune dead code and unused deps, and consolidate docs (#300)",
     "date": "2026-12-25T11:23:27+08:00"
@@ -93,10 +98,5 @@
     "hash": "198ad34",
     "message": "feat: add Latin multi-locale i18n (en/es/fr), LocaleSwitcher, and localized blog overrides (#270)",
     "date": "2026-12-10T13:28:17+08:00"
-  },
-  {
-    "hash": "7f102a4",
-    "message": "feat: add shared email layout, verification template, and Better Auth magic link (#268)",
-    "date": "2026-12-10T13:06:08+08:00"
   }
 ]
