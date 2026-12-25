@@ -3,6 +3,96 @@ import { siteConfig } from "@sextant/site-config";
 /** Authored content. Keep id and slug stable when changing the title or body. */
 export const publications = [
   {
+    id: "agent-native-saas-operations-cloudflare-workers",
+    slug: "agent-native-saas-operations-cloudflare-workers",
+    title:
+      "Agent-Native SaaS Operations on Cloudflare Workers: Dual MCP, L3 Approvals & OpenAPI 3.1",
+    description:
+      "Govern Cloudflare Workers SaaS operations with Dual-Plane Remote MCP, L3 human approvals, the sextant-admin CLI, and self-hosted Zod v4 OpenAPI 3.1 docs.",
+    type: "tutorial",
+    status: "published",
+    author: { name: siteConfig.brand.name, type: "Organization" },
+    published: "2026-12-25",
+    updated: "2026-12-25",
+    sources: [
+      {
+        title: "Sextant Admin Console, Investigations & Governance",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/ADMIN.md",
+      },
+      {
+        title: "Sextant Admin CLI & Dual-Plane Remote MCP Guide",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/MCP-CLI.md",
+      },
+      {
+        title: "Sextant Start Guide",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/START.md",
+      },
+      {
+        title: "Sextant Architecture and Boundaries",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/ARCHITECTURE.md",
+      },
+    ],
+    related: [
+      "choose-sextant",
+      "tanstack-start-cloudflare-workers-architecture",
+      "independent-astro-saas-deployment",
+    ],
+    aliases: [],
+    cta: { label: "Explore the template", target: "/" },
+    body: `## Why SaaS starters need a governed machine control plane
+
+Most SaaS boilerplates treat administration as a handful of browser-only pages and leave day-two operations to ad-hoc SQL queries or scripts holding raw database credentials. As teams connect coding agents, support assistants, and CI workflows to production systems, handing an agent direct database access or an unscoped admin cookie removes auditability, breaks idempotency, and turns a single hallucinated parameter into an irreversible outage.
+
+Sextant solves this at the Worker boundary. Every operational read, safe retry, and high-risk mutation flows through one Zod v4 contract shared across the modular \`/admin/*\` Governance Console, the \`sextant-admin\` CLI, self-hosted OpenAPI 3.1.0 documents, and two isolated Streamable HTTP MCP servers.
+
+## Separate the two Remote MCP planes
+
+Mixing end-user automation with operator administration on one endpoint creates unnecessary blast radius. Sextant exposes two stateless Streamable HTTP MCP planes backed by distinct credential prefixes, rate limits, and tool registries:
+
+| Surface | Endpoint | Credential | Scope & Security Boundary |
+| --- | --- | --- | --- |
+| **Product User MCP** | \`POST /api/mcp\` | \`Authorization: Bearer sk_live_*\` | Gated by \`capabilities.apiKeys\` and \`api_key.scopes\`; rate-limited at 30 req/min per IP and key. Never exposes checkout, billing portal, key management, account deletion, or \`/api/admin/*\` routes. |
+| **Admin Control Plane MCP** | \`POST /api/admin/mcp\` | \`Authorization: Bearer sk_admin_*\` | Dynamically filtered by \`capabilities ∩ key.scopes\`; live-revalidates key expiry, revocation, and owner admin role on every request. Exposes read-only resources (\`sextant://admin/capabilities\`, \`sextant://admin/schema\`, \`sextant://admin/overview\`) and never registers \`HUMAN_ONLY\` actions. |
+
+Both planes run inside \`withDataContext()\` so D1 and PostgreSQL (Hyperdrive) resources close cleanly after JSON or Server-Sent Events (\`Accept: text/event-stream\`) responses complete. Browser requests enforce exact \`Origin === PUBLIC_SITE_URL\` validation while native CLI and desktop MCP clients may omit \`Origin\`.
+
+## Enforce four risk tiers from read to HUMAN_ONLY
+
+Instead of binary admin access, Sextant classifies every control-plane action into four explicit risk tiers enforced on the server:
+
+1. **Read & overview (L1):** \`GET /api/admin/overview?days=7|30|90\`, filtered reports (\`GET /api/admin/reports/:name\`), and formula-neutralized CSV/JSON exports (\`/export\`). Default projections redact PII unless a full human administrator or an agent key holding explicit \`pii:read\` requests \`projection=full\`.
+2. **Safe operational writes (L1/L2):** Scoped operations such as \`ops:retry\` (failed mail jobs, payment alerts, newsletter sync, storage cleanup), \`notifications:write\`, bounded \`redemptions:write\`, and low-risk \`settings:write\` (such as \`announcement_banner\`). Agent writes require an \`Idempotency-Key\` header (replays return \`Idempotency-Replayed: true\`; payload mismatches return \`409\`), support \`dryRun: true\` previews, and redact one-time secrets before persisting \`admin_idempotency\` or \`admin_audit_log\` records.
+3. **High-risk writes (L3):** Credit balance adjustments (\`credits.adjust\`), user moderation (\`users.ban\`, \`users.unban\`, \`users.revoke-sessions\`), high-risk allowlisted settings (\`maintenance_mode\`, \`registration_open\`, \`welcome_credits_*\`), and high-value redemption mints. Machine calls via \`api\` or \`mcp\` never mutate state directly; they return \`202\` with \`{ status: "pending_approval", approvalId }\` and queue a review item at \`/admin/security/approvals\`. Solo founders can approve \`api\`/\`mcp\` requests from their human browser session, while human-submitted approvals require a distinct reviewer; every decision records a side-by-side audit diff under a single-worker execution lease.
+4. **\`HUMAN_ONLY\` red lines:** Role changes (\`users.set-role\`), admin agent key management (\`/api/admin/keys*\`), and approval execution (\`/api/admin/approvals/:id/{approve,reject}\`) reject \`Authorization\` headers with \`403\` and require a live full-admin browser session with exact \`Origin\` CSRF verification.
+
+## Single-source Zod v4 OpenAPI 3.1.0 and the sextant-admin CLI
+
+Maintaining separate docs, CLI flags, and MCP schemas invites drift. Sextant derives all machine interfaces from the same Zod v4 route contracts:
+
+- **Zero-CDN OpenAPI 3.1.0:** \`GET /api/openapi.json\` (product plane) and \`GET /api/admin/openapi.json\` (admin plane) render live from Zod schemas and honor disabled capability flags automatically. The self-hosted explorer at \`/docs/api\` includes cURL, TypeScript, CLI, and MCP snippets alongside \`/agent.md\` for fast agent discovery.
+- **\`sextant-admin\` CLI (\`packages/admin-cli\`):** Built on Commander with named profiles in \`~/.config/sextant/admin.json\` (mode \`0600\`), TTY table vs piped JSON formatting, and semantic exit codes \`0\`–\`5\` (\`4\` signals \`202 pending_approval\`).
+
+\`\`\`bash
+pnpm admin schema
+pnpm admin overview --days 30
+pnpm admin credits adjust --user USER_ID --delta 50 --reason "Support goodwill" --dry-run
+\`\`\`
+
+## Verify locally and respect deployment boundaries
+
+Run the dedicated control-plane, dual-MCP, and console suites against disposable local D1 or PostgreSQL databases before deploying:
+
+\`\`\`bash
+pnpm test:integration --suite admin-control-plane
+pnpm test:integration --suite dual-mcp
+pnpm test:e2e --suite investigations
+\`\`\`
+
+Use \`pnpm test:postgres --suite admin-control-plane\` and \`pnpm test:postgres --suite dual-mcp\` when targeting Supabase PostgreSQL over Hyperdrive. Passing local fixtures verifies contract parity, scope enforcement, idempotency, and approval queueing, but does not replace hosted staging verification with real secrets, custom origins, and key revocation checks.
+
+To see how this control plane fits inside the full two-Worker architecture, read [the TanStack Start + Cloudflare Workers deep dive](/guides/tanstack-start-better-auth-cloudflare-workers/), [compare Cloudflare SaaS starters](/guides/choose-sextant/), or follow [the independent deployment guide](/guides/deploy-astro-and-saas-independently/).`,
+  },
+  {
     id: "measured-local-template-adoption",
     slug: "measured-local-template-adoption",
     title: "A measured local-first Sextant setup: Harbor Notes",
@@ -179,6 +269,7 @@ For this case we did not provision cloud resources, send email, charge a payment
       },
     ],
     related: [
+      "agent-native-saas-operations-cloudflare-workers",
       "tanstack-start-cloudflare-workers-architecture",
       "measured-local-template-adoption",
       "independent-astro-saas-deployment",
@@ -197,7 +288,7 @@ If you want to launch a SaaS on Cloudflare Workers without rebuilding auth, bill
 
 | Starter | License / Price | Stack | Content & SEO | Database | Best For |
 | --- | --- | --- | --- | --- | --- |
-| **Sextant** | **MIT (Free)** | TanStack Start + Hono + Astro | Independent Astro Worker (guides, Pagefind, RSS, \`llms.txt\`) | **D1 or PostgreSQL (Hyperdrive)** | Teams wanting an MIT TanStarter alternative with decoupled SEO & dual DBs |
+| **Sextant** | **MIT (Free)** | TanStack Start + Hono + Astro | Independent Astro Worker (guides, Pagefind, RSS, \`llms.txt\`) | **D1 or PostgreSQL (Hyperdrive)** | Teams wanting an MIT TanStarter alternative with Agent-Native Ops (Dual MCP, L3 approvals, OpenAPI 3.1), decoupled SEO & dual DBs |
 | [TanStarter](https://docs.tanstarter.dev/) | Commercial ($199) | TanStack Start | Content Collections inside the SaaS app | D1 (Drizzle) | Builders wanting a polished commercial kit with AI & multi-payment options |
 | [Saasflare Starter](https://saasflare.dev/starter) | MIT (Free) | TanStack Web + Hono API | Single web app | D1 (oRPC + Alchemy) | Multi-client apps that want separate Web and API Workers |
 | [Makerkit Cloudflare](https://makerkit.dev/cloudflare) | Commercial | React / Vite on Cloudflare | Built-in marketing pages | PostgreSQL (Hyperdrive) | B2B SaaS needing team organizations & seat billing out of the box |
@@ -255,8 +346,9 @@ Sextant itself is free under the [MIT license](https://github.com/AllureCurtain/
 ## Next steps
 
 1. Run \`pnpm create sextant my-saas --yes\` to scaffold your project locally with D1 and test email ready out of the box.
-2. Read the [TanStack Start + Cloudflare Workers deep dive](/guides/tanstack-start-better-auth-cloudflare-workers/) to see how Hono, Better Auth, Stripe/Paykeel billing, FIFO credits, R2, Queues, OpenAPI 3.1, and the Admin Control Plane fit together.
-3. Follow [the independent deployment guide](/guides/deploy-astro-and-saas-independently/) when you are ready to go live on custom domains.
+2. Read [the Agent-Native SaaS Operations guide](/guides/agent-native-saas-operations-cloudflare-workers/) for the full Dual-Plane Remote MCP, L3 approval workflow, \`sextant-admin\` CLI, and zero-CDN OpenAPI 3.1 architecture.
+3. Read the [TanStack Start + Cloudflare Workers deep dive](/guides/tanstack-start-better-auth-cloudflare-workers/) to see how Hono, Better Auth, Stripe/Paykeel billing, FIFO credits, R2, and Queues fit together.
+4. Follow [the independent deployment guide](/guides/deploy-astro-and-saas-independently/) when you are ready to go live on custom domains.
 `,
   },
   {

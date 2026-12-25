@@ -26,6 +26,15 @@ Key project lifecycle commands:
 - `pnpm project:update` — Pulls upstream template improvements while preserving your product files.
 - `pnpm project:launch` — Prepares reviewed Cloudflare origins, bindings, and GitHub deployment configuration.
 
+### 3-Minute Local Verification Tour
+
+After starting `pnpm dev:saas` and `pnpm dev:content`, verify your local stack with zero cloud credentials:
+
+1. **Sign up locally** at `http://localhost:3000/signup` and confirm `/dashboard` loads your account, starter FIFO credits, and streaming AI playground.
+2. **Open the live API explorer** at `http://localhost:3000/docs/api` to test Zod-generated OpenAPI 3.1.0 schemas and Try-It requests.
+3. **Inspect agent discovery** at `http://localhost:3000/agent.md` to confirm capability-filtered routes and MCP endpoints.
+4. **Explore the control-plane CLI** with `pnpm admin --help` (and after promoting your local account to `admin` and minting an `sk_admin_*` key in `/admin/security/keys`, run `SEXTANT_ADMIN_URL=http://localhost:3000 SEXTANT_ADMIN_KEY=sk_admin_... pnpm admin schema`).
+
 ## 2. Capability Trimming Matrix
 
 Sextant exposes **7 explicit boolean switches** in `packages/site-config/src/capabilities.ts` (validated by `packages/site-config/src/capability-schema.ts`). Core authentication and durable transactional mail remain enabled across all presets.

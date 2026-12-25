@@ -1,15 +1,34 @@
 import { siteConfig } from "@sextant/site-config";
-import { Check, Cpu, FileCheck2, Globe, Play, Sparkles } from "lucide-react";
+import {
+  Check,
+  Cpu,
+  FileCheck2,
+  Globe,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+} from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 
-type PresetKey = "subscription-saas" | "ai-credit" | "free-tool";
+type PresetKey = "subscription-saas" | "ai-credit" | "free-tool" | "agent-ops";
 type OgSwatchKey = "Alabaster" | "Obsidian" | "Amber";
+type AgentTransportKey = "mcp" | "cli";
 
 const PRESETS: { key: PresetKey; label: string }[] = [
   { key: "subscription-saas", label: "Subscriptions" },
   { key: "ai-credit", label: "AI Credits" },
   { key: "free-tool", label: "Free Tool" },
+  { key: "agent-ops", label: "Agent Ops" },
 ];
+
+const PRESET_URLS: Record<PresetKey, string> = {
+  "subscription-saas": "sextant.785777.xyz/dashboard",
+  "ai-credit": "sextant.785777.xyz/playground",
+  "free-tool": "sextant.785777.xyz/tools/og-image",
+  "agent-ops": "sextant.785777.xyz/admin/security/approvals",
+};
 
 const OG_SWATCHES: Record<
   OgSwatchKey,
@@ -85,7 +104,7 @@ export function HeroWorkbenchStage() {
               <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
             </div>
             <span className="hidden rounded-full border border-border bg-panel-2/80 px-3 py-1 font-mono text-[11px] text-ink-3 sm:inline-block">
-              sextant.785777.xyz/dashboard
+              {PRESET_URLS[preset]}
             </span>
           </div>
 
@@ -93,11 +112,11 @@ export function HeroWorkbenchStage() {
           <div
             role="tablist"
             aria-label="Starter preset preview"
-            className="relative grid w-full grid-cols-3 rounded-full border border-border bg-panel-2/90 p-1 sm:w-auto sm:min-w-[330px]"
+            className="relative grid w-full grid-cols-4 rounded-full border border-border bg-panel-2/90 p-1 sm:w-auto sm:min-w-[420px]"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-panel shadow-sm ring-1 ring-border transition-transform duration-300 ease-[var(--ease-spring)]"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-full bg-panel shadow-sm ring-1 ring-border transition-transform duration-300 ease-[var(--ease-spring)]"
               style={{ transform: `translateX(${activeIndex * 100}%)` }}
             />
             {PRESETS.map((item) => {
@@ -109,7 +128,7 @@ export function HeroWorkbenchStage() {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setPreset(item.key)}
-                  className={`relative z-10 cursor-pointer rounded-full px-2 py-1.5 text-center text-[11px] font-medium whitespace-nowrap transition-colors duration-200 sm:px-3 sm:text-xs ${
+                  className={`relative z-10 cursor-pointer rounded-full px-1 py-1.5 text-center text-[10.5px] font-medium whitespace-nowrap transition-colors duration-200 sm:px-3 sm:text-xs ${
                     selected ? "text-ink-1" : "text-ink-3 hover:text-ink-2"
                   }`}
                 >
@@ -125,6 +144,7 @@ export function HeroWorkbenchStage() {
           {preset === "subscription-saas" && <SubscriptionStage />}
           {preset === "ai-credit" && <AiCreditStage />}
           {preset === "free-tool" && <FreeToolStage />}
+          {preset === "agent-ops" && <AgentOpsStage />}
         </div>
       </div>
 
@@ -449,6 +469,142 @@ function FreeToolStage() {
               <span>{item}</span>
             </div>
           ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const AGENT_SNIPPETS: Record<AgentTransportKey, string> = {
+  mcp: [
+    "POST /api/admin/mcp",
+    "Authorization: Bearer sk_admin_*",
+    "tool: admin_credits_adjust",
+    'args: { user: "usr_01", delta: +500 }',
+    "",
+    "<- 202 pending_approval",
+  ].join("\n"),
+  cli: [
+    "$ pnpm admin credits adjust \\",
+    "    --user usr_01 --delta 500 \\",
+    '    --reason "Launch credit"',
+    "",
+    "-> exit 4 (pending_approval)",
+  ].join("\n"),
+};
+
+function AgentOpsStage() {
+  const [transport, setTransport] = useState<AgentTransportKey>("mcp");
+  const [approved, setApproved] = useState(false);
+
+  return (
+    <div className="code-swap grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+      {/* Left card: Agent Proposal (MCP / CLI toggle) */}
+      <div className="flex flex-col justify-between rounded-[16px] border border-border bg-panel-2/55 p-4">
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink-1">
+              <Terminal className="h-4 w-4 text-coral-500" />
+              Agent Control Plane
+            </span>
+            <div className="flex items-center gap-1" role="group" aria-label="Agent transport">
+              {(
+                [
+                  { key: "mcp", label: "MCP" },
+                  { key: "cli", label: "CLI" },
+                ] as const
+              ).map((mode) => (
+                <button
+                  key={mode.key}
+                  type="button"
+                  aria-pressed={transport === mode.key}
+                  onClick={() => setTransport(mode.key)}
+                  className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                    transport === mode.key
+                      ? "border-accent-600/40 bg-panel text-ink-1 shadow-xs"
+                      : "border-border bg-panel-2 text-ink-3 hover:text-ink-2"
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            key={transport}
+            className="code-swap mt-3 overflow-x-auto rounded-[14px] border border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200"
+          >
+            <pre className="m-0 whitespace-pre">{AGENT_SNIPPETS[transport]}</pre>
+          </div>
+        </div>
+
+        <p className="mt-3 text-xs text-ink-3">
+          Scoped sk_admin_* · Idempotency-Key verified · HUMAN_ONLY red lines enforced
+        </p>
+      </div>
+
+      {/* Right card: Governed L3 Approval & Audit Diff */}
+      <div className="flex flex-col justify-between rounded-[16px] border border-border bg-panel-2/55 p-4">
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink-1">
+              <ShieldCheck className="h-4 w-4 text-accent-600 dark:text-accent-500" />
+              credits.adjust · L3
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                approved
+                  ? "border border-border bg-panel text-up"
+                  : "bg-accent-soft text-accent-700 dark:text-accent-500"
+              }`}
+            >
+              {approved ? "Executed · Audited" : "Pending L3 Approval"}
+            </span>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-panel px-3.5 py-2 text-xs">
+            <span className="font-mono text-ink-2">target: usr_01</span>
+            <span className="font-mono font-semibold text-up tabular-nums">+500 cr</span>
+          </div>
+
+          {approved ? (
+            <div className="code-swap mt-3 overflow-x-auto rounded-[14px] border border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200">
+              <p className="text-[11px] text-zinc-400">admin_audit_log · diff</p>
+              <p className="mt-1">
+                credits: <span className="text-zinc-400">1,240</span> -&gt;{" "}
+                <span className="font-semibold text-up">1,740</span>
+              </p>
+              <p>reviewer: human_session</p>
+              <p>secretsRedacted: true</p>
+            </div>
+          ) : (
+            <div className="mt-3 rounded-[14px] border border-border bg-panel/80 p-3.5 text-xs leading-relaxed text-ink-2">
+              Queued by agent · Awaiting human browser session + Origin check
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 flex items-center justify-end">
+          {approved ? (
+            <button
+              type="button"
+              onClick={() => setApproved(false)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-panel px-3.5 py-1.5 text-xs font-semibold text-ink-1 transition-colors duration-150 hover:bg-panel-2"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Reset preview
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setApproved(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink-1 px-3.5 py-1.5 text-xs font-semibold text-page transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-95"
+            >
+              <Check className="h-3 w-3" />
+              Approve &amp; execute
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,8 +1,8 @@
 # Sextant
 
-**The open-source (MIT) Cloudflare SaaS starter — TanStack Start + Hono for your product, paired with an independent Astro site for SEO and GEO.**
+**The open-source (MIT) Agent-Native SaaS starter for Cloudflare Workers — Dual-Plane Remote MCP, governed L3 approvals, TanStack Start + Hono, and an independent Astro SEO/GEO site.**
 
-Ship accounts, Stripe billing, integer credits, R2 storage, Workers AI, and D1 or PostgreSQL on Cloudflare Workers — with a separate Astro content site that publishes and deploys without touching your app. An open-source alternative to commercial TanStack SaaS boilerplates like TanStarter.
+Ship accounts, Stripe + Paykeel global/Asia billing (Creem MoR, Alipay V3, WeChat Pay V3), FIFO expiring credits, R2 storage, Workers AI, D1 or PostgreSQL (Hyperdrive with 31-table full RLS parity), zero-CDN OpenAPI 3.1, and a governed `/admin` control plane — paired with a separate Astro content site that publishes and deploys without touching your app.
 
 [![CI](https://github.com/AllureCurtain/sextant/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AllureCurtain/sextant/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -27,6 +27,15 @@ pnpm dev:content   # Content site at http://localhost:4321 (run in a second term
 
 Local startup installs dependencies, generates a fresh auth secret, applies local D1 migrations, and uses a built-in test email provider — **no Cloudflare account or external API keys required** to explore locally.
 
+### 3-minute local tour
+
+Try four workflows immediately with zero cloud credentials:
+
+1. **Sign up & inspect `/dashboard`** — create a local account at `http://localhost:3000/signup` (emails are captured by the built-in test mailbox), inspect FIFO credit lots, and try the streaming Workers AI playground.
+2. **Explore live OpenAPI 3.1 & `/agent.md`** — open `http://localhost:3000/docs/api` for the zero-CDN interactive Try-It explorer, and inspect `http://localhost:3000/agent.md`.
+3. **Inspect the CLI & governed `/admin` console** — run `pnpm admin --help` immediately with zero credentials; to unlock `/admin` locally, promote your local user in D1 (`role = 'admin'`), mint a scoped `sk_admin_*` key at `/admin/security/keys`, and run `SEXTANT_ADMIN_URL=http://localhost:3000 SEXTANT_ADMIN_KEY=sk_admin_... pnpm admin schema`.
+4. **Browse the paired Astro guidebook** — open `http://localhost:4321` to inspect local guides, Pagefind search, `sitemap.xml`, and `llms.txt`.
+
 Pick a focused starting preset when creating your project:
 
 ```bash
@@ -41,22 +50,20 @@ See [Project Creation](docs/PROJECT-CREATION.md) for `--dry-run`, `--resume`, an
 
 ## Why Sextant?
 
-- **Open source & MIT-licensed:** Full source code for auth, Stripe billing, credit ledgers, R2 storage, Workers AI, and deployment tooling — free under the MIT license, with zero vendor lock-in.
-- **Product and content evolve independently:** `apps/saas` (TanStack Start + Hono) owns accounts, billing, and private data. `apps/content` (Astro) owns guides, sitemaps, `llms.txt`, RSS, and Pagefind search. Deploy either Worker without risking the other.
-- **D1 or PostgreSQL (Hyperdrive):** Choose Cloudflare D1 (SQLite) for zero-ops edge simplicity or PostgreSQL via Hyperdrive behind one typed `AppStore` contract.
-- **Built for real Cloudflare Workers operations:** Signature-verified & deduplicated Stripe webhooks, FIFO expiring credit lots & bounded redemption codes, atomic R2 quota enforcement, durable Queues for email/AI tasks, and reviewed upstream template updates (`pnpm project:update`).
-- **Agent-native control plane & self-hosted API docs:** Modular `/admin/*` Governance Console with L3 human-in-the-loop approvals, Commander-based `sextant-admin` CLI, decoupled Product (`/api/mcp`) and Admin (`/api/admin/mcp`) Remote MCP servers, Zod v4 native OpenAPI 3.1.0, and a zero-CDN `/docs/api` explorer.
-- **Optional growth stack:** Local content and zero tracking by default. Enable Ghost CMS import, consent-gated PostHog conversion tracking, Chatwoot/Crisp chat, or Cloudflare/GA4/Plausible/Umami analytics via config.
+- **Agent-Native Operations:** Dual-Plane Remote MCP (`/api/mcp` for product users and `/api/admin/mcp` for operators), modular `/admin/*` Governance Console with L3 human-in-the-loop approvals and side-by-side audit diffs, Commander-based `sextant-admin` CLI, Zod v4 zero-CDN OpenAPI 3.1.0 (`/docs/api`), and `/agent.md`.
+- **Decoupled Product + Astro SEO/GEO:** `apps/saas` (TanStack Start + Hono) owns accounts, billing, and private data, while independent `apps/content` (Astro) owns guides, `llms.txt`, Pagefind search, RSS, sitemaps, and automatic 301 aliases — deploy either Worker without risking the other.
+- **Production Commerce & Dual DB:** Choose Cloudflare D1 (SQLite) or PostgreSQL via Hyperdrive with 31-table full RLS parity behind one typed `AppStore` contract, backed by FIFO expiring credit lots, bounded `SXT-*` redemption codes, atomic R2 quota enforcement, durable Queues, and Stripe + Paykeel multi-provider global/Asia billing (Creem MoR, Alipay V3, WeChat Pay V3).
+- **Zero-Tracking Optional Growth & MIT Ownership:** Local content and zero tracking by default. Opt into Ghost CMS import, consent-gated PostHog conversion tracking, Chatwoot/Crisp chat, or Cloudflare/GA4/Plausible/Umami analytics via config — all 100% MIT-licensed with 3-way reviewed upstream template updates (`pnpm project:update`) and zero vendor lock-in.
 
 ## How Sextant compares
 
-| Starter                                                | License / Price   | Stack                         | Content & SEO                                              | Database                          | Key Strength                                                 |
-| ------------------------------------------------------ | ----------------- | ----------------------------- | ---------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------ |
-| **Sextant**                                            | **MIT (Free)**    | TanStack Start + Hono + Astro | Dedicated Astro Worker (guides, Pagefind, RSS, `llms.txt`) | **D1 or PostgreSQL (Hyperdrive)** | Decoupled SEO/SaaS Workers + dual DB adapters + MIT license  |
-| [TanStarter](https://tanstarter.dev/)                  | Commercial ($199) | TanStack Start                | Content Collections inside SaaS app                        | D1 (Drizzle)                      | Polished commercial kit with AI & multi-payment integrations |
-| [Saasflare](https://saasflare.dev/starter)             | MIT (Free)        | TanStack Web + Hono API       | Single web app                                             | D1 (oRPC + Alchemy)               | Separate Web and API Workers                                 |
-| [Makerkit Cloudflare](https://makerkit.dev/cloudflare) | Commercial        | React / Vite on Cloudflare    | Built-in marketing pages                                   | PostgreSQL (Hyperdrive)           | Team workspaces & organizations out of the box               |
-| [Open SaaS](https://opensaas.sh/)                      | MIT (Free)        | Wasp (React + Node/Prisma)    | Integrated blog & docs                                     | PostgreSQL (Node server)          | Mature batteries-included Wasp ecosystem (non-Workers)       |
+| Starter                                                | License / Price   | Stack                         | Content & SEO                                              | Database                          | Agent Ops & API                                                       | Key Strength                                                            |
+| ------------------------------------------------------ | ----------------- | ----------------------------- | ---------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Sextant**                                            | **MIT (Free)**    | TanStack Start + Hono + Astro | Dedicated Astro Worker (guides, Pagefind, RSS, `llms.txt`) | **D1 or PostgreSQL (Hyperdrive)** | **Governed `/admin/*` + L3 approvals + CLI + Dual MCP + OpenAPI 3.1** | Agent-native control plane + decoupled SEO/SaaS + dual DB + MIT license |
+| [TanStarter](https://tanstarter.dev/)                  | Commercial ($199) | TanStack Start                | Content Collections inside SaaS app                        | D1 (Drizzle)                      | None built-in                                                         | Polished commercial kit with AI & multi-payment integrations            |
+| [Saasflare](https://saasflare.dev/starter)             | MIT (Free)        | TanStack Web + Hono API       | Single web app                                             | D1 (oRPC + Alchemy)               | None built-in                                                         | Separate Web and API Workers                                            |
+| [Makerkit Cloudflare](https://makerkit.dev/cloudflare) | Commercial        | React / Vite on Cloudflare    | Built-in marketing pages                                   | PostgreSQL (Hyperdrive)           | None built-in                                                         | Team workspaces & organizations out of the box                          |
+| [Open SaaS](https://opensaas.sh/)                      | MIT (Free)        | Wasp (React + Node/Prisma)    | Integrated blog & docs                                     | PostgreSQL (Node server)          | None built-in                                                         | Mature batteries-included Wasp ecosystem (non-Workers)                  |
 
 Read the sourced breakdown in [the starter selection guide](https://guides.sextant.785777.xyz/guides/choose-sextant/) and [TanStarter alignment notes](docs/archive/TANSTARTER-ALIGNMENT.md).
 

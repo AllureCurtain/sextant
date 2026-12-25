@@ -5,7 +5,7 @@ export const siteConfig = defineSiteConfig({
   homepage: "template",
   brand: {
     name: "Sextant",
-    tagline: "Open-source Cloudflare SaaS & Astro content starter",
+    tagline: "Open-source Agent-Native Cloudflare SaaS & Astro starter",
     logoLight: null,
     logoDark: null,
   },
