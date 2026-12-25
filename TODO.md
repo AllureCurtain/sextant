@@ -152,6 +152,7 @@ Issue index — one row per task, retaining completed milestones. Add a row when
 | 144 | Complete Admin Governance UI (approvals, audit diff, agent keys, settings, redemptions), user credit lots UI, E2E coverage, and docs alignment (#295) | done                                                                                                                                           |
 | 145 | Fix payment edge cases, Admin CLI profile precedence, CSRF origin gaps, legacy redirects, and OpenAPI drift (#297)                                    | done                                                                                                                                           |
 | 146 | Wave 2: deduplication, dead code cleanup, and documentation consolidation (#299)                                                                      | done                                                                                                                                           |
+| 147 | Sanitize deploy-cli template exports, add Alipay/WeChat/PostHog support, trim CI redundancy, and align apps/content guides (#301)                     | done                                                                                                                                           |
 
 ## Historical acceptance & boundary notes
 

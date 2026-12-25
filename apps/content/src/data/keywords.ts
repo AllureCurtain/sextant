@@ -81,11 +81,11 @@ export const KEYWORDS: KeywordRow[] = [
         slug: "is-cloudflare-workers-good-for-a-saas-backend",
         question: "Is Cloudflare Workers good for a SaaS backend?",
         answer:
-          "It can fit a SaaS backend whose runtime, data and workload requirements match Workers. Sextant demonstrates authentication, signed payments and queued work, but an adopter must verify their own provider configuration, limits and expected load.",
+          "It can fit a SaaS backend whose runtime, data and workload requirements match Workers. Sextant demonstrates authentication, multi-provider signed payments (Stripe and Paykeel), FIFO credit lots, OpenAPI 3.1, Dual-Plane Remote MCP, and queued work, but an adopter must verify their own provider configuration, limits and expected load.",
         standalone: false,
       },
     ],
-    reviewed: "2026-11-28",
+    reviewed: "2026-12-25",
     sources: [
       {
         title: "Cloudflare Workers documentation",
@@ -176,9 +176,9 @@ export const KEYWORDS: KeywordRow[] = [
   {
     slug: "tanstack-start",
     keyword: "TanStack Start",
-    description: "What TanStack Start is and why it suits a small SaaS app.",
+    description: "What TanStack Start is and why it suits a Cloudflare Workers SaaS app.",
     overview:
-      "Sextant uses TanStack Start and TanStack Router for its React product interface, server rendering and reviewed server-function bridges. Hono handles the documented API. The app deploys independently of the Astro publication surface; provider readiness and application authorization remain separate responsibilities.",
+      "Sextant uses TanStack Start and TanStack Router for its React product interface, modular /admin/* Governance Console, server rendering and reviewed server-function bridges. Hono handles the Zod v4 API, self-hosted OpenAPI 3.1 (/docs/api), and Dual-Plane Remote MCP (/api/mcp and /api/admin/mcp). The app deploys independently of the Astro publication surface; provider readiness and application authorization remain separate responsibilities.",
     faq: [
       {
         slug: "what-is-tanstack-start",
@@ -198,7 +198,7 @@ export const KEYWORDS: KeywordRow[] = [
         slug: "is-tanstack-start-good-for-a-saas-app",
         question: "Is TanStack Start good for a SaaS app?",
         answer:
-          "It provides routing, server functions and rendering that Sextant uses for its React product interface. Authentication, payment correctness, storage ownership and operational behavior remain application responsibilities.",
+          "It provides routing, server functions and rendering that Sextant uses for its React product interface and modular /admin/* Governance Console, while Hono serves the OpenAPI 3.1 API and Remote MCP endpoints. Authentication, payment correctness, storage ownership and operational behavior remain application responsibilities.",
         standalone: false,
       },
       {
@@ -236,7 +236,7 @@ export const KEYWORDS: KeywordRow[] = [
         standalone: false,
       },
     ],
-    reviewed: "2026-11-28",
+    reviewed: "2026-12-25",
     sources: [
       {
         title: "TanStack Start overview",
@@ -384,7 +384,7 @@ export const KEYWORDS: KeywordRow[] = [
         slug: "how-do-i-add-an-admin-role",
         question: "How do I add an admin role?",
         answer:
-          "Sextant already enables Better Auth's role fields. Bootstrap the first administrator through the documented database setup, then use the guarded application admin workflow. Generic Better Auth admin endpoints are blocked; changing browser UI does not grant permission.",
+          "Sextant already enables Better Auth's role fields and pairs them with a modular /admin/* Governance Console using L1/L2/L3 risk tiers. Bootstrap the first administrator through the documented database setup, then manage roles and L3 approvals through a human admin session or use scoped sk_admin_* keys for the sextant-admin CLI and /api/admin/mcp. Generic Better Auth admin endpoints are blocked; changing browser UI does not grant permission.",
         standalone: false,
       },
       {
@@ -395,7 +395,7 @@ export const KEYWORDS: KeywordRow[] = [
         standalone: false,
       },
     ],
-    reviewed: "2026-11-28",
+    reviewed: "2026-12-25",
     sources: [
       {
         title: "Sextant authentication and sessions",
@@ -410,68 +410,69 @@ export const KEYWORDS: KeywordRow[] = [
   {
     slug: "stripe-billing",
     keyword: "Stripe billing",
-    description: "How the SaaS app bills in test mode with Stripe Checkout and webhooks.",
+    description:
+      "How the SaaS app handles multi-provider billing (Stripe and Paykeel), webhooks, and FIFO credits.",
     overview:
-      "Stripe handles payments for the SaaS app. Sextant wires Stripe Checkout for the sample plan, a webhook that verifies signatures and updates entitlements, and a billing portal link \u2014 all in test mode by default so the template works without real money.",
+      "Sextant routes billing through PAYMENT_PROVIDER across Stripe and Paykeel-backed providers (Creem MoR, Alipay OpenAPI V3, and WeChat Pay API V3). Hosted checkout, signed webhooks with verified promotion/discount reconciliation, FIFO expiring credit lots, bounded SXT-* redemption codes, and customer billing portals all default to test/sandbox mode so the template works without real money.",
     faq: [
       {
         slug: "how-does-the-saas-app-take-payments",
         question: "How does the SaaS app take payments?",
         answer:
-          "Configured Stripe Checkout sessions sell subscriptions or credit packs. Signed webhook handling reconciles payment state and the integer ledger; the browser return page alone never proves a payment has settled.",
+          "Sextant supports Stripe as well as Paykeel-backed Creem MoR, Alipay OpenAPI V3, and WeChat Pay API V3 via PAYMENT_PROVIDER. Checkout sessions sell subscriptions or one-time credit packs, and signed webhook handling reconciles payment state, promotions/discounts, and the integer ledger; the browser return page alone never proves settlement.",
         standalone: false,
       },
       {
         slug: "is-stripe-in-test-mode",
         question: "Is Stripe in test mode?",
         answer:
-          "Test mode is the default. Production payments require explicit STRIPE_MODE=live, APP_ENV=production, an HTTPS public origin, matching live credentials and catalog, and the production webhook signing secret. Prepare a separate production database and complete the operator checks in docs/PAYMENT-MODES.md; changing keys alone is insufficient.",
+          "Test or sandbox mode is the default across Stripe and Paykeel providers. Live Stripe payments require explicit STRIPE_MODE=live, APP_ENV=production, an HTTPS public origin, matching live credentials and catalog, and the production webhook signing secret. Prepare a separate production database and complete the operator checks in docs/PAYMENT-MODES.md; changing keys alone is insufficient.",
         standalone: false,
       },
       {
         slug: "how-are-stripe-webhooks-handled",
         question: "How are Stripe webhooks handled?",
         answer:
-          "The handler verifies the signature and payment mode, deduplicates provider events, and reconciles authoritative payment resources before updating integer accounting. Test delivery, replay, cancellation and refund behavior for the configured endpoint.",
+          "Webhook handlers across Stripe and Paykeel verify cryptographic signatures and payment mode, deduplicate provider events, and reconcile authoritative payment and discount/promotion totals before updating integer accounting. Test delivery, replay, cancellation and refund behavior for the configured endpoint.",
         standalone: false,
       },
       {
         slug: "what-is-stripe-checkout",
         question: "What is Stripe Checkout?",
         answer:
-          "Stripe Checkout is a hosted payment page \u2014 the app redirects to it rather than building card forms.",
+          "Stripe Checkout is a hosted payment page \u2014 the app redirects to it (with optional promotion codes and one-time PDF invoices) rather than building card forms. When PAYMENT_PROVIDER selects Creem, Alipay V3, or WeChat Pay V3, Sextant routes to that provider's hosted checkout or QR flow instead.",
         standalone: false,
       },
       {
         slug: "how-do-i-let-users-manage-billing",
         question: "How do I let users manage billing?",
         answer:
-          "The Stripe Billing Portal gives users a hosted page to update cards and cancel; the app links to it.",
+          "Stripe Billing Portal and Creem customer portals give subscribers a hosted page to update payment methods and cancel; the app links to the active provider's portal when supported.",
         standalone: false,
       },
       {
         slug: "how-are-credits-charged",
         question: "How are credits charged?",
         answer:
-          "One credit is one integer unit; money uses integer minor units such as cents. The server checks entitlement and balance, reserves credits for queued generation, and settles or refunds the reservation according to the result.",
+          "One credit is one integer unit and money uses integer minor units such as cents or fen. Credits are tracked in FIFO expiring lots (including bounded SXT-* redemption codes); the server checks entitlement and balance, reserves credits atomically for queued generation, and settles or refunds the reservation according to the result.",
         standalone: false,
       },
       {
         slug: "do-i-need-real-money-to-test",
         question: "Do I need real money to test?",
         answer:
-          "No real charge is required for Stripe sandbox acceptance. Use Stripe's test payment details and test-mode resources. Sandbox success does not verify live account activation, production catalog or live delivery.",
+          "No real charge is required for Stripe or Paykeel sandbox acceptance. Use test payment details and sandbox resources. Sandbox success does not verify live account activation, production catalog or live delivery.",
         standalone: false,
       },
       {
         slug: "what-events-does-the-webhook-handle",
         question: "What events does the webhook handle?",
         answer:
-          "The application handles checkout, subscription, invoice and refund-related events according to the event list in docs/development.md. Configure that exact list for the deployment and verify signed delivery and replay behavior.",
+          "The application handles checkout, subscription, invoice, payment notification, and refund-related events for the configured provider (Stripe, Creem, Alipay V3, or WeChat Pay V3) according to docs/development.md and docs/COMMERCE.md. Configure that exact list for the deployment and verify signed delivery and replay behavior.",
         standalone: false,
       },
     ],
-    reviewed: "2026-11-28",
+    reviewed: "2026-12-25",
     sources: [
       {
         title: "Sextant production payment procedure",

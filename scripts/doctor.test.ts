@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { afterEach, expect, test } from "vitest";
-import { inspectWorkspace } from "./doctor.mjs";
+import { inspectWorkspace, parseDotEnv } from "./doctor.mjs";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -56,4 +56,16 @@ test("doctor flags mismatched Creem live key in test mode and weak auth secret",
   expect(report.ok).toBe(false);
   expect(report.checks.some((c) => c.area === "auth" && c.status === "error")).toBe(true);
   expect(report.checks.some((c) => c.area === "billing" && c.status === "error")).toBe(true);
+});
+
+test("parseDotEnv delegates to Node parseEnv and returns a plain object", () => {
+  const parsed = parseDotEnv(
+    ["# comment line", "", "PLAIN=value", 'DOUBLE="hello world"', "SINGLE='quoted'"].join("\n"),
+  );
+  expect(Object.getPrototypeOf(parsed)).toBe(Object.prototype);
+  expect(parsed).toEqual({
+    PLAIN: "value",
+    DOUBLE: "hello world",
+    SINGLE: "quoted",
+  });
 });

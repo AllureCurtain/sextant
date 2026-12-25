@@ -81,7 +81,10 @@ PUBLIC_BROWSER_ANALYTICS_PROVIDER=none
 
 Pass `--public-env /absolute/path/to/public-build.env`. Only the analytics keys in
 the app `.env.example` files are accepted, excluding development opt-in. IDs and
-HTTPS script URLs are checked. Include the selected provider's required fields.
+HTTPS script URLs or origins are checked, including PostHog (`posthog` provider
+with `PUBLIC_POSTHOG_PROJECT_TOKEN` / `VITE_POSTHOG_PROJECT_TOKEN`,
+`PUBLIC_POSTHOG_HOST` / `VITE_POSTHOG_HOST`, and `PUBLIC_POSTHOG_HANDOFF_ORIGIN`).
+Include the selected provider's required fields.
 Unknown keys are refused; never use a general application `.env` here. These
 values become **repository variables**, then the matching app's CI build inputs.
 They are public browser configuration even if a provider calls an ID a token.

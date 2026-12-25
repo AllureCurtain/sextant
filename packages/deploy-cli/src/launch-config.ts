@@ -2,17 +2,22 @@ import { applyEdits, modify } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
 import { parseConfig } from "./setup.ts";
 
-export const PUBLIC_BUILD_KEYS = ["PUBLIC", "VITE"].flatMap((prefix) =>
-  [
-    "BROWSER_ANALYTICS_PROVIDER",
-    "CF_ANALYTICS_TOKEN",
-    "GA_MEASUREMENT_ID",
-    "UMAMI_WEBSITE_ID",
-    "UMAMI_SCRIPT_URL",
-    "PLAUSIBLE_SCRIPT_URL",
-    "CLARITY_PROJECT_ID",
-  ].map((key) => `${prefix}_${key}`),
-);
+export const PUBLIC_BUILD_KEYS = [
+  ...["PUBLIC", "VITE"].flatMap((prefix) =>
+    [
+      "BROWSER_ANALYTICS_PROVIDER",
+      "CF_ANALYTICS_TOKEN",
+      "GA_MEASUREMENT_ID",
+      "UMAMI_WEBSITE_ID",
+      "UMAMI_SCRIPT_URL",
+      "PLAUSIBLE_SCRIPT_URL",
+      "CLARITY_PROJECT_ID",
+      "POSTHOG_PROJECT_TOKEN",
+      "POSTHOG_HOST",
+    ].map((key) => `${prefix}_${key}`),
+  ),
+  "PUBLIC_POSTHOG_HANDOFF_ORIGIN",
+];
 export interface LaunchPlan {
   repo: string;
   saasUrl: string;
@@ -72,9 +77,13 @@ function publicVariables(values: Record<string, string>) {
       GA_MEASUREMENT_ID: /^G-[A-Z0-9]{4,32}$/,
       UMAMI_WEBSITE_ID: /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,
       CLARITY_PROJECT_ID: /^[a-z0-9]{4,32}$/,
+      POSTHOG_PROJECT_TOKEN: /^phc_[a-zA-Z0-9_-]{8,200}$/,
     };
     if (value && patterns[suffix] && !patterns[suffix].test(value))
       throw new Error(`Invalid public analytics identifier: ${key}`);
+    if (value && (suffix === "POSTHOG_HOST" || suffix === "POSTHOG_HANDOFF_ORIGIN")) {
+      launchOrigin(value);
+    }
     if (value && suffix.endsWith("SCRIPT_URL")) {
       let url: URL;
       try {
@@ -87,7 +96,9 @@ function publicVariables(values: Record<string, string>) {
     }
     if (
       key.endsWith("_PROVIDER") &&
-      !["", "none", "cloudflare", "google", "umami", "plausible", "clarity"].includes(value)
+      !["", "none", "cloudflare", "google", "umami", "plausible", "clarity", "posthog"].includes(
+        value,
+      )
     )
       throw new Error(`Unknown browser analytics provider: ${key}`);
   }
@@ -99,6 +110,7 @@ function publicVariables(values: Record<string, string>) {
       umami: "UMAMI_WEBSITE_ID",
       plausible: "PLAUSIBLE_SCRIPT_URL",
       clarity: "CLARITY_PROJECT_ID",
+      posthog: "POSTHOG_PROJECT_TOKEN",
     };
     if (provider && required[provider] && !values[`${prefix}_${required[provider]}`])
       throw new Error(

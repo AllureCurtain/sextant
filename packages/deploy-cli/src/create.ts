@@ -34,7 +34,7 @@ if (values.help) {
   --target PATH       Empty or new project directory (required without prompts)
   --name SLUG         Lowercase project/resource name
   --preset NAME       full (default), free-tool, subscription-saas, or ai-credit
-  --payment PROVIDER  stripe (default) or creem (Merchant of Record)
+  --payment PROVIDER  stripe (default), creem, alipay, or wechat
   --brand TEXT        Public brand name
   --tagline TEXT      Public tagline and initial SEO descriptions
   --ref REVISION      Local template Git revision (default HEAD)
@@ -93,7 +93,7 @@ try {
         ? undefined
         : ((values.payment ??
             (rl
-              ? await ask("Payment provider (stripe/creem)", "stripe")
+              ? await ask("Payment provider (stripe/creem/alipay/wechat)", "stripe")
               : "stripe")) as CreateOptions["payment"]);
     const options: CreateOptions = {
       source,

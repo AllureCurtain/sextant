@@ -135,7 +135,7 @@ For this case we did not provision cloud resources, send email, charge a payment
       type: "Organization",
     },
     published: "2026-11-28",
-    updated: "2026-12-02",
+    updated: "2026-12-25",
     sources: [
       {
         title: "TanStarter: introduction and documented stack",
@@ -209,7 +209,7 @@ If you want to launch a SaaS on Cloudflare Workers without rebuilding auth, bill
 
 Sextant is an MIT-licensed Cloudflare SaaS starter built around **two decoupled Workers** in one pnpm workspace:
 
-1. **Product Worker (\`apps/saas\`):** TanStack Start + Hono, Better Auth (credentials, Google/GitHub OAuth, verification, recovery), Stripe subscriptions and integer credit packs, atomic credit reservations, private R2 file storage, Workers AI playground jobs, and an admin panel.
+1. **Product Worker (\`apps/saas\`):** TanStack Start + Hono, Better Auth (credentials, Google/GitHub OAuth, verification, recovery), multi-provider billing via Stripe or Paykeel (Creem MoR, Alipay OpenAPI V3, WeChat Pay API V3), FIFO expiring credit lots and bounded \`SXT-*\` redemption codes, private R2 file storage, Workers AI durable jobs and SSE chat, a modular \`/admin/*\` Governance Console with L3 human-in-the-loop approvals, the Commander \`sextant-admin\` CLI, decoupled Product (\`/api/mcp\`) and Admin (\`/api/admin/mcp\`) Remote MCP servers, and self-hosted Zod v4 OpenAPI 3.1 docs at \`/docs/api\`.
 2. **Content Worker (\`apps/content\`):** An independent Astro site for guides, topic references, RSS, sitemaps, \`llms.txt\`, and Pagefind search — with CI-enforced boundaries so marketing pages never pull in auth or billing code.
 
 You can scaffold a clean workspace locally in seconds with \`pnpm create sextant my-saas --yes\`, pick a preset (\`free-tool\`, \`subscription-saas\`, or \`ai-credit\`), and pull future template improvements selectively via \`pnpm project:update\`.
@@ -222,6 +222,7 @@ Choose **Sextant** when you specifically want:
 
 - **MIT open-source ownership** with full source visibility and zero license cost.
 - **Both D1 and PostgreSQL (Hyperdrive)** implemented behind one typed \`AppStore\` contract (verified by shared integration suites).
+- **Multi-provider billing and governance tooling** covering Stripe and Paykeel (Creem MoR, Alipay V3, WeChat Pay V3), FIFO credit lots, modular \`/admin/*\` approvals, \`sextant-admin\` CLI, Dual MCP, and OpenAPI 3.1.
 - **Decoupled SEO/GEO publishing** in Astro so content writers and search experiments deploy independently from your SaaS backend.
 
 ## Architecture trade-offs to review
@@ -229,7 +230,8 @@ Choose **Sextant** when you specifically want:
 | Requirement | How Sextant handles it | Trade-off to consider |
 | --- | --- | --- |
 | Separate content & product releases | Astro content Worker + TanStack Start/Hono SaaS Worker | Two Workers and two origins to configure; shared package edits require testing both |
-| Subscriptions and usage credits | Stripe (promo codes & tax invoices) or Creem MoR webhooks + integer minor-unit ledger & refund reconciliation | Defaults to test/sandbox mode; Waffo is not included |
+| Subscriptions and usage credits | Stripe (promo codes & tax invoices) or Paykeel (Creem MoR, Alipay OpenAPI V3, WeChat Pay API V3) webhooks, FIFO expiring credit lots, bounded \`SXT-*\` redemptions & integer minor-unit reconciliation | Defaults to test/sandbox mode; one active payment provider per deployment; Waffo is not included |
+| Admin governance, CLI, MCP & OpenAPI | Modular \`/admin/*\` Governance Console (L1/L2/L3 risk tiers & approvals), \`sextant-admin\` CLI, Dual Remote MCP (\`/api/mcp\` & \`/api/admin/mcp\`), and Zod v4 OpenAPI 3.1 \`/docs/api\` | Machine callers require scoped Bearer keys and human review for L3 mutations; browser mutations enforce strict \`Origin\` checks |
 | Database choice | D1 (SQLite) or PostgreSQL via Hyperdrive behind \`AppStore\` | Select one backend per deployment; there is no automatic D1-to-Postgres data migrator |
 | Editorial workflow | Local guides with optional build-time Ghost CMS import | Ghost is hosted separately and snapshots at build time |
 | Analytics & support chat | Optional consent-gated PostHog and Chatwoot/Crisp loaders | Disabled by default; bring your own accounts and API keys |
@@ -248,12 +250,12 @@ Optional services (**Ghost**, **PostHog**, **Chatwoot/Crisp**) remain off until 
 
 ## Cost and licensing
 
-Sextant itself is free under the [MIT license](https://github.com/AllureCurtain/sextant/blob/main/LICENSE). Hosted demo plans and credits exist solely to demonstrate Stripe billing flows — no purchase is required to use the template. Live production deployments incur standard Cloudflare, domain, email (Resend), Stripe, and optional provider costs based on your usage.
+Sextant itself is free under the [MIT license](https://github.com/AllureCurtain/sextant/blob/main/LICENSE). Hosted demo plans and credits exist solely to demonstrate Stripe and Paykeel multi-provider billing flows — no purchase is required to use the template. Live production deployments incur standard Cloudflare, domain, email (Resend), payment provider (Stripe, Creem, Alipay, or WeChat Pay), and optional service costs based on your usage.
 
 ## Next steps
 
 1. Run \`pnpm create sextant my-saas --yes\` to scaffold your project locally with D1 and test email ready out of the box.
-2. Read the [TanStack Start + Cloudflare Workers deep dive](/guides/tanstack-start-better-auth-cloudflare-workers/) to see how Hono, Better Auth, Stripe, R2, and Queues fit together.
+2. Read the [TanStack Start + Cloudflare Workers deep dive](/guides/tanstack-start-better-auth-cloudflare-workers/) to see how Hono, Better Auth, Stripe/Paykeel billing, FIFO credits, R2, Queues, OpenAPI 3.1, and the Admin Control Plane fit together.
 3. Follow [the independent deployment guide](/guides/deploy-astro-and-saas-independently/) when you are ready to go live on custom domains.
 `,
   },
@@ -736,9 +738,10 @@ Start with the services your product needs and verify each real provider indepen
   {
     id: "tanstack-start-cloudflare-workers-architecture",
     slug: "tanstack-start-better-auth-cloudflare-workers",
-    title: "Running TanStack Start, Better Auth, Stripe and D1/PostgreSQL on Cloudflare Workers",
+    title:
+      "Running TanStack Start, Better Auth, Multi-Provider Billing & D1/PostgreSQL on Cloudflare Workers",
     description:
-      "Concrete architectural patterns for combining Hono, TanStack Start, Better Auth, integer credit ledgers, R2 quotas, and an independent Astro site on Workers.",
+      "Concrete architectural patterns for combining Hono, TanStack Start, Better Auth, Stripe and Paykeel billing, FIFO credit lots, OpenAPI 3.1, Dual MCP, R2 quotas, and an independent Astro site on Workers.",
     type: "tutorial",
     status: "published",
     author: {
@@ -746,7 +749,7 @@ Start with the services your product needs and verify each real provider indepen
       type: "Organization",
     },
     published: "2026-12-02",
-    updated: "2026-12-02",
+    updated: "2026-12-25",
     sources: [
       {
         title: "Sextant Worker entry point (server-entry.ts)",
@@ -785,19 +788,19 @@ Start with the services your product needs and verify each real provider indepen
     },
     body: `## Why edge SaaS apps break without clear boundaries
 
-Building a full-stack SaaS on Cloudflare Workers is fast and inexpensive, but naive setups quickly hit familiar edge pitfalls: SSR frameworks fighting API routes, Better Auth sessions coupled to one SQLite driver, floating-point credit bugs, orphaned R2 uploads, and marketing pages bloated by app JavaScript.
+Building a full-stack SaaS on Cloudflare Workers is fast and inexpensive, but naive setups quickly hit familiar edge pitfalls: SSR frameworks fighting API routes, Better Auth sessions coupled to one SQLite driver, floating-point credit bugs, orphaned R2 uploads, ad-hoc admin scripts, and marketing pages bloated by app JavaScript.
 
-This walkthrough documents the six architectural patterns Sextant uses to run TanStack Start, Hono, Better Auth, Stripe, R2, Queues, and an independent Astro site cleanly on Workers.
+This walkthrough documents the seven architectural patterns Sextant uses to run TanStack Start, Hono, Better Auth, Stripe and Paykeel multi-provider billing, FIFO credit lots, OpenAPI 3.1, an Admin Control Plane with Dual MCP, R2, Queues, and an independent Astro site cleanly on Workers.
 
-## 1. Dispatch Hono APIs, SEO routes, and TanStack Start SSR from one Worker
+## 1. Dispatch Hono APIs, OpenAPI 3.1, SEO routes, and TanStack Start SSR from one Worker
 
 In \`apps/saas/src/server-entry.ts\`, one Worker entry point handles HTTP requests, Cloudflare Queue batches, and Cron Triggers:
 
-- **\`/api/*\`** routes straight into the Hono application (\`apps/saas/src/server/app.ts\`), where Zod schemas in \`server/api.ts\` define request and response contracts before handlers execute.
+- **\`/api/*\`** routes straight into the Hono application (\`apps/saas/src/server/app.ts\`), where Zod v4 schemas in \`server/api.ts\` validate requests, define scoped user API keys (\`sk_live_*\`), and generate the self-hosted OpenAPI 3.1 contract served at \`/api/openapi.json\`, \`/api/admin/openapi.json\`, and \`/docs/api\`.
 - **Public discovery routes** (\`/sitemap.xml\`, \`/robots.txt\`, \`/llms.txt\`, \`/llms-full.txt\`) are handled directly on the server edge before React SSR runs.
 - **All other routes** delegate to TanStack Start SSR.
 
-Keeping Hono as the explicit API boundary prevents business endpoints, Stripe webhooks, and bearer-authenticated API routes from mixing with client router loaders.
+Keeping Hono as the explicit API boundary prevents business endpoints, payment webhooks, and Bearer-only Remote MCP routes from mixing with client router loaders.
 
 ## 2. Isolate D1 and PostgreSQL behind one typed AppStore contract
 
@@ -805,13 +808,14 @@ Many Workers templates lock you into D1 (SQLite). When your app later needs rich
 
 Sextant puts a single \`AppStore\` interface in \`apps/saas/src/server/data/contracts.ts\`. Business modules (billing, credits, files, generations, admin) never import Drizzle schemas or SQL drivers directly — \`getStore()\` selects either the Drizzle D1 adapter or the Drizzle PostgreSQL adapter (connected over **Hyperdrive** in hosted deployments). Both adapters run against the same integration test suite. See [the D1 vs PostgreSQL guide](/guides/choose-d1-or-postgresql/) for migration boundaries.
 
-## 3. Keep money and credits in integer minor units with deduplicated webhooks
+## 3. Route multi-provider payments and FIFO credits through integer transactions
 
-Stripe webhooks can arrive out of order, retry after timeouts, or race with a browser returning from Checkout. Sextant protects billing state with three rules:
+Payment webhooks can arrive out of order, retry after timeouts, or race with a browser returning from Checkout. Sextant abstracts billing behind \`PAYMENT_PROVIDER\` across **Stripe** and **Paykeel** (Creem MoR, Alipay OpenAPI V3, and WeChat Pay API V3) with four invariants:
 
-- **Integer arithmetic only:** Prices are stored in cents and credits in integer units (never floats).
-- **Signature verification & event deduplication:** Every Stripe webhook verifies the provider signature and records the event ID inside the settlement transaction so replays are idempotent.
-- **Database-authoritative balances:** Credit reservations and refunds execute inside transactional database updates rather than relying on eventually consistent KV caches.
+- **Integer arithmetic only:** Prices are stored in minor units (such as cents or fen) and credits in integer units (never floats).
+- **Signature verification & event deduplication:** Every provider webhook verifies cryptographic signatures and payment mode, reconciles discounts or promotions against authoritative provider data, and records the event ID inside the settlement transaction so replays are idempotent.
+- **FIFO expiring credit lots & redemptions:** Purchased, subscription, and \`SXT-*\` voucher grants are tracked as ordered lots with optional expiration timestamps and consumed oldest-expiring-first.
+- **Database-authoritative balances:** Credit reservations, settlements, and single-refund recoveries execute inside transactional database updates rather than relying on eventually consistent KV caches.
 
 ## 4. Enforce R2 file quotas atomically with owner checks
 
@@ -822,10 +826,18 @@ Accepting file uploads directly into R2 without accounting leads to leaked objec
 Calling external email APIs or running Workers AI models inline inside a user request ties up request latency and drops work on transient failures. Sextant writes an outbox record and dispatches work to Cloudflare Queues for:
 
 - **Transactional email** (verification, password reset, newsletter sync) via Resend or Cloudflare Email.
-- **Durable AI tasks** (summarization, translation, speech, image generation/editing) with atomic credit reservation before inference and automatic single-refund recovery on failure.
+- **Durable AI tasks** (summarization, translation, speech, image generation/editing) with atomic credit reservation before inference and automatic single-refund recovery on failure, alongside streaming SSE chat at \`/api/ai/chat/stream\`.
 - **Cron recovery** to sweep stalled jobs when a queue consumer is interrupted.
 
-## 6. Split public SEO/GEO content into an independent Astro Worker
+## 6. Separate Product and Admin planes with L3 approvals, CLI, and Dual MCP
+
+Operational tooling often accumulates ad-hoc scripts with overly broad credentials. Sextant structures administration as a governed control plane:
+
+- **Modular \`/admin/*\` Governance Console:** Separates overview KPIs, user management, billing/credit reports, approvals, audit logs, and allowlisted system settings, enforcing strict \`Origin\` checks on session mutations.
+- **L1/L2/L3 risk tiers & idempotency:** Read-only reports (L1) and operational retries (L2) execute with audit trails; high-impact mutations via machine keys (L3, such as credit adjustments, user bans, or high-risk setting changes) queue approval requests that require a human administrator session to approve or reject.
+- **\`sextant-admin\` CLI & Dual-Plane Remote MCP:** Operators can run the Commander-based \`sextant-admin\` CLI or connect MCP clients to two isolated Bearer-only JSON-RPC endpoints — \`/api/mcp\` for scoped user keys (\`sk_live_*\`) and \`/api/admin/mcp\` for scoped admin machine keys (\`sk_admin_*\`).
+
+## 7. Split public SEO/GEO content into an independent Astro Worker
 
 Bundling marketing guides inside the SaaS app forces every content edit through your application release cycle and ships unnecessary client bundles to readers. Sextant keeps \`apps/content\` as a dedicated Astro Worker with static HTML, canonical trailing-slash enforcement, automatic 301 aliases, RSS, \`llms.txt\`, and Pagefind search.
 

@@ -81,7 +81,7 @@ export function protectedUpdateReason(path: string): string | null {
     /^deploy\/.*\.json$/.test(path)
   )
     return "Project identity and public configuration";
-  if (/^apps\/[^/]+\/wrangler(?:\.[^/]+)?$/.test(path))
+  if (/^(?:apps|packages)\/[^/]+\/wrangler(?:\.[^/]+)?$/.test(path))
     return "Cloudflare resources, bindings and environment configuration";
   if (path.startsWith(".github/")) return "Repository workflows, permissions and deployment gates";
   if (/^apps\/saas\/drizzle(?:-postgres)?\//.test(path))

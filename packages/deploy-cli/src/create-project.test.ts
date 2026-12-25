@@ -97,6 +97,14 @@ function fixture() {
     "packages/content-trigger/wrangler.toml",
     'name="source-trigger"\naccount_id="source-account"\n[vars]\nGITHUB_REPOSITORY="source/private"',
   );
+  put(
+    "packages/guides-search/wrangler.toml",
+    readFileSync(resolve(repository, "packages/guides-search/wrangler.toml"), "utf8"),
+  );
+  put(
+    "packages/monitor/wrangler.json",
+    readFileSync(resolve(repository, "packages/monitor/wrangler.json"), "utf8"),
+  );
   put(".env", "SECRET=must-not-copy");
   put("apps/saas/.dev.vars", "SECRET=must-not-copy");
   put("apps/saas/.dev.vars.example", "SECRET=");
@@ -521,4 +529,67 @@ test("scaffolds Creem Merchant-of-Record configuration when --payment creem is c
   const devVars = readFileSync(resolve(f.options.target, "apps/saas/.dev.vars"), "utf8");
   expect(devVars).toContain("PAYMENT_PROVIDER=creem");
   expect(devVars).toContain("# CREEM_API_KEY=creem_test_...");
+});
+
+test("sanitizes guides-search and monitor Wrangler configs and excludes .gemini-task and tmp", () => {
+  expect(allowedTemplatePath(".gemini-task/run/brief.md")).toBe(false);
+  expect(allowedTemplatePath("tmp/scratch.txt")).toBe(false);
+  const f = fixture();
+  createProject(f.options, f.run, () => {});
+  const read = (path: string) => readFileSync(resolve(f.options.target, path), "utf8");
+  const guidesSearch = read("packages/guides-search/wrangler.toml");
+  expect(guidesSearch).toContain('name = "northstar-guides-search"');
+  expect(guidesSearch).toContain('GUIDE_ORIGIN = "http://localhost:4321"');
+  expect(guidesSearch).not.toMatch(/785777\.xyz|sextant-|134577430493460/);
+  const monitorRaw = read("packages/monitor/wrangler.json");
+  expect(monitorRaw).not.toMatch(/785777\.xyz|sextant-|134577430493460/);
+  const monitor = JSON.parse(monitorRaw) as {
+    name: string;
+    durable_objects: { bindings: unknown[] };
+  };
+  expect(monitor.name).toBe("northstar-monitor");
+  expect(monitor.durable_objects.bindings).toHaveLength(1);
+  const gettingStarted = read("GETTING-STARTED.md");
+  expect(gettingStarted).toContain("START.md");
+  expect(gettingStarted).toContain("/docs/api");
+  expect(gettingStarted).toContain("pnpm admin");
+  expect(gettingStarted).toContain("/api/mcp");
+});
+
+test("scaffolds Alipay and WeChat Pay configuration when --payment alipay or wechat is chosen", () => {
+  const alipayFixture = fixture();
+  createProject({ ...alipayFixture.options, payment: "alipay" }, alipayFixture.run, () => {});
+  const alipayWrangler = parseJsonc(
+    readFileSync(resolve(alipayFixture.options.target, "apps/saas/wrangler.jsonc"), "utf8"),
+  );
+  expect(alipayWrangler.vars.PAYMENT_PROVIDER).toBe("alipay");
+  const alipayDevVars = readFileSync(
+    resolve(alipayFixture.options.target, "apps/saas/.dev.vars"),
+    "utf8",
+  );
+  expect(alipayDevVars).toContain("PAYMENT_PROVIDER=alipay");
+  expect(alipayDevVars).toContain("# ALIPAY_MODE=test");
+  expect(alipayDevVars).toContain("# ALIPAY_APP_ID=...");
+  expect(alipayDevVars).toContain("# ALIPAY_PRIVATE_KEY=...");
+  expect(alipayDevVars).toContain("# ALIPAY_PUBLIC_KEY=...");
+
+  const wechatFixture = fixture();
+  createProject({ ...wechatFixture.options, payment: "wechat" }, wechatFixture.run, () => {});
+  const wechatWrangler = parseJsonc(
+    readFileSync(resolve(wechatFixture.options.target, "apps/saas/wrangler.jsonc"), "utf8"),
+  );
+  expect(wechatWrangler.vars.PAYMENT_PROVIDER).toBe("wechat");
+  const wechatDevVars = readFileSync(
+    resolve(wechatFixture.options.target, "apps/saas/.dev.vars"),
+    "utf8",
+  );
+  expect(wechatDevVars).toContain("PAYMENT_PROVIDER=wechat");
+  expect(wechatDevVars).toContain("# WECHAT_MODE=test");
+  expect(wechatDevVars).toContain("# WECHAT_APP_ID=...");
+  expect(wechatDevVars).toContain("# WECHAT_MCH_ID=...");
+  expect(wechatDevVars).toContain("# WECHAT_MCH_SERIAL_NO=...");
+  expect(wechatDevVars).toContain("# WECHAT_PRIVATE_KEY=...");
+  expect(wechatDevVars).toContain("# WECHAT_API_V3_KEY=...");
+  expect(wechatDevVars).toContain("# WECHAT_PUBLIC_KEY=...");
+  expect(wechatDevVars).toContain("# WECHAT_PUBLIC_KEY_ID=...");
 });

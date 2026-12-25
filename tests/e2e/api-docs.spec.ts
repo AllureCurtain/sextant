@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { sql } from "../integration/helpers";
+import { waitForSignupForm } from "./helpers/signup-navigation";
 
 test("self-hosted /docs/api loads live OpenAPI spec with zero external CDNs, filters endpoints, switches code tabs, and runs Try-It", async ({
   page,
@@ -84,4 +86,43 @@ test("responsive light/dark layout has zero horizontal overflow and /agent.md se
   const agentBody = await agentRes.text();
   expect(agentBody).toContain("/api/openapi.json");
   expect(agentBody).toContain("/api/admin/mcp");
+});
+
+test("admin session unlocks Admin Control Plane OpenAPI spec on /docs/api", async ({ page }) => {
+  await page.context().setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
+  await page.goto("/signup");
+  await waitForSignupForm(page);
+  await page.getByLabel("Name", { exact: true }).fill("Docs Admin");
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill(`docs-admin-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel("Password", { exact: true }).fill("Browser-acceptance-7381!");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.waitForURL(/\/dashboard/);
+
+  const session = (await (await page.request.get("/api/session")).json()) as {
+    user: { id: string };
+  };
+  await sql(`UPDATE "user" SET role='admin' WHERE id='${session.user.id}'`);
+
+  await page.goto("/docs/api");
+  const adminToggle = page.getByRole("button", { name: "Admin Control Plane" });
+  await expect(adminToggle).toBeVisible();
+
+  const adminSpecResponse = page.waitForResponse(
+    (res) => res.url().endsWith("/api/admin/openapi.json") && res.request().method() === "GET",
+  );
+  await adminToggle.click();
+  expect((await adminSpecResponse).status()).toBe(200);
+
+  const filterInput = page.getByLabel("Filter API endpoints");
+  await filterInput.fill("/api/admin/overview");
+  await expect(
+    page.locator("article button", { hasText: "/api/admin/overview" }).first(),
+  ).toBeVisible();
+
+  await filterInput.fill("/api/admin/approvals");
+  await expect(
+    page.locator("article button", { hasText: "/api/admin/approvals" }).first(),
+  ).toBeVisible();
 });
