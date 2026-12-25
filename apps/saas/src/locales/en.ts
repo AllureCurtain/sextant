@@ -37,17 +37,17 @@ export const en = {
   },
   home: {
     hero: {
-      badge: "Open-source · MIT-licensed Cloudflare SaaS template",
+      badge: "Open-source · Agent-Native · MIT-licensed Cloudflare SaaS template",
       titleA: "Build your SaaS.",
       titleB: "Publish your content.",
       subtitle:
-        "The open-source TanStack Start + Hono SaaS starter with an independent Astro content site. Ship on Cloudflare Workers with Better Auth, Stripe or Creem, Workers AI, and D1 or PostgreSQL.",
+        "The agent-native TanStack Start + Hono SaaS starter with an independent Astro content site. Ship on Cloudflare Workers with governed Admin Console, CLI & Dual MCP, D1 or PostgreSQL, and Stripe, Creem, Alipay, or WeChat Pay billing.",
       getStarted: "Create your project",
       viewSource: "View source on GitHub",
       haveAccount: "Explore the hosted demo:",
       login: "Demo log in",
       socialProof:
-        "100% MIT open source · Start locally in seconds with pnpm create sextant · No license fee.",
+        "100% MIT open source · Governed Admin, CLI & Dual MCP · Start locally with pnpm create sextant · No license fee.",
     },
   },
   productHome: {

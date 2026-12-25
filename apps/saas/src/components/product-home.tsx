@@ -246,9 +246,11 @@ export function ProductHome() {
                 {siteConfig.brand.tagline}
               </h1>
 
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-2 sm:text-lg">
-                {siteConfig.seo.saasDescription}
-              </p>
+              {siteConfig.seo.saasDescription.trim() !== siteConfig.brand.tagline.trim() && (
+                <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-2 sm:text-lg">
+                  {siteConfig.seo.saasDescription}
+                </p>
+              )}
 
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <Link

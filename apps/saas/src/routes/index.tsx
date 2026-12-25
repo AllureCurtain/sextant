@@ -25,6 +25,7 @@ const COMPARISON_ROWS = [
     stack: "TanStack Start + Hono + Astro",
     content: "Dedicated Astro Worker (guides, Pagefind, RSS, llms.txt)",
     database: "D1 or PostgreSQL (Hyperdrive)",
+    agentOps: "Governed /admin/* + L3 approvals, CLI, Dual MCP & OpenAPI 3.1",
     highlight: true,
   },
   {
@@ -33,6 +34,7 @@ const COMPARISON_ROWS = [
     stack: "TanStack Start",
     content: "Content Collections inside SaaS app",
     database: "D1 (Drizzle)",
+    agentOps: "None built-in",
     highlight: false,
   },
   {
@@ -41,6 +43,7 @@ const COMPARISON_ROWS = [
     stack: "TanStack Web + Hono API",
     content: "Single web app",
     database: "D1 (oRPC + Alchemy)",
+    agentOps: "None built-in",
     highlight: false,
   },
   {
@@ -49,6 +52,7 @@ const COMPARISON_ROWS = [
     stack: "React / Vite on Cloudflare",
     content: "Built-in marketing pages",
     database: "PostgreSQL (Hyperdrive)",
+    agentOps: "None built-in",
     highlight: false,
   },
   {
@@ -57,42 +61,47 @@ const COMPARISON_ROWS = [
     stack: "Wasp (React + Node/Prisma)",
     content: "Integrated blog & docs",
     database: "PostgreSQL (Node server)",
+    agentOps: "None built-in",
     highlight: false,
   },
 ];
 
 const ADOPTION_NOTES = [
   {
-    title: "Independent releases",
+    title: "Agent-native control plane",
     description:
-      "Astro runs your public guides, sitemap, RSS, and Pagefind search. TanStack Start + Hono runs auth, Stripe or Creem billing, and private tools. Deploy either Worker on its own schedule.",
+      "Operate your SaaS through a governed Admin Console with L3 human-in-the-loop approvals, the sextant-admin CLI, Dual MCP (/api/mcp and /api/admin/mcp), and a self-hosted /docs/api explorer.",
+    to: "/docs/api" as const,
+    label: "Inspect OpenAPI & MCP",
+  },
+  {
+    title: "Independent SEO & SaaS Workers",
+    description:
+      "Astro serves your public guides, Pagefind search, RSS, and llms.txt on its own Worker, while TanStack Start + Hono runs auth, billing, and private tools. Deploy each Worker on its own schedule.",
     to: "/docs/deployment" as const,
     label: "Review deployment",
   },
   {
-    title: "D1 or PostgreSQL",
+    title: "D1 or PostgreSQL + multi-provider billing",
     description:
-      "Start with zero-config Cloudflare D1 (SQLite) or connect PostgreSQL via Hyperdrive behind one typed store contract. Pick the engine that matches your workload.",
+      "Run on 31-table Cloudflare D1 or PostgreSQL with RLS parity behind one typed store contract, paired with FIFO expiring credit lots, bounded redemption codes, and Stripe or Paykeel (Creem, Alipay V3, WeChat Pay V3).",
     to: "/docs/database" as const,
     label: "Review database options",
-  },
-  {
-    title: "Optional growth stack",
-    description:
-      "Local Markdown guides and zero third-party tracking by default. Turn on Ghost CMS import, consent-gated PostHog funnels, or Chatwoot/Crisp support when you need them.",
-    to: "/about" as const,
-    label: "Check the template fit",
   },
 ];
 
 const FAQ_ITEMS = [
   {
+    q: "How do AI agents operate a Sextant app safely?",
+    a: "Sextant ships a Dual-Plane Remote MCP architecture: end-user agents connect to /api/mcp with scoped sk_live_* keys, while operational agents connect to /api/admin/mcp with scoped sk_admin_* keys. Mutating admin calls require Idempotency-Key headers and support dryRun previews, high-risk L3 actions queue for human-in-the-loop approval with side-by-side audit diffs, and HUMAN_ONLY red lines always require an interactive admin session.",
+  },
+  {
     q: "How does Sextant compare to TanStarter?",
-    a: "Both build on TanStack Start, Better Auth, and Cloudflare Workers. Sextant is MIT open source ($0 license fee), supports both D1 and PostgreSQL (Hyperdrive) behind one store contract, pairs Stripe with an optional Creem Merchant-of-Record adapter, streams multi-turn AI chat with atomic credit refunds, and separates public SEO/GEO publishing into an independent Astro Worker.",
+    a: "Both build on TanStack Start, Better Auth, and Cloudflare Workers. Sextant is MIT open source ($0 license fee), supports both D1 and PostgreSQL (Hyperdrive) behind one store contract, pairs Stripe with Paykeel adapters (Creem, Alipay V3, and WeChat Pay V3), includes FIFO expiring credit lots and bounded redemption codes, ships a governed Admin Console with Dual MCP and OpenAPI 3.1, and separates public SEO/GEO publishing into an independent Astro Worker.",
   },
   {
     q: "Is this really production-ready?",
-    a: "Yes. Auth (passwords, Magic Link, Google/GitHub OAuth), Stripe and Creem webhooks, integer credit ledgers, R2 file quotas, queues, and automated D1/PostgreSQL integration suites are implemented and tested. Bring your own Cloudflare account, domains, and provider keys before accepting live users.",
+    a: "Yes. Auth (passwords, Magic Link, Google/GitHub OAuth), multi-provider billing webhooks (Stripe, Creem, Alipay V3, WeChat Pay V3), FIFO expiring credit lots and bounded redemption codes, a governed Admin Console with Dual MCP and OpenAPI 3.1, R2 file quotas, queues, and automated D1/PostgreSQL integration suites are implemented and tested. Bring your own Cloudflare account, domains, and provider keys before accepting live users.",
   },
   {
     q: "Do I need a demo subscription to use the template?",
@@ -285,6 +294,12 @@ function Home() {
               >
                 {t("home.hero.login")}
               </Link>
+              <Link
+                to="/docs/api"
+                className="font-medium text-ink-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
+              >
+                API Explorer
+              </Link>
               {siteConfig.content?.origin && (
                 <a
                   href={`${siteConfig.content.origin}/guides/choose-sextant/`}
@@ -332,14 +347,15 @@ function Home() {
 
             <div className="glass-surface mt-8 overflow-hidden rounded-[26px]">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[700px] text-left text-sm">
+                <table className="w-full min-w-[840px] text-left text-sm">
                   <thead>
                     <tr className="border-b border-border bg-panel-2/60 text-[13px] font-semibold text-ink-2">
                       <th className="px-6 py-4">Starter</th>
                       <th className="px-5 py-4">License / Price</th>
                       <th className="px-5 py-4">Stack</th>
                       <th className="px-5 py-4">Content &amp; SEO</th>
-                      <th className="px-6 py-4">Database</th>
+                      <th className="px-5 py-4">Database</th>
+                      <th className="px-6 py-4">Agent Ops &amp; API</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -356,7 +372,8 @@ function Home() {
                         <td className="px-5 py-4 tabular-nums">{row.license}</td>
                         <td className="px-5 py-4">{row.stack}</td>
                         <td className="px-5 py-4">{row.content}</td>
-                        <td className="px-6 py-4">{row.database}</td>
+                        <td className="px-5 py-4">{row.database}</td>
+                        <td className="px-6 py-4">{row.agentOps}</td>
                       </tr>
                     ))}
                   </tbody>

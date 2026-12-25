@@ -34,17 +34,17 @@ export const fr: Messages = {
   },
   home: {
     hero: {
-      badge: "Modele SaaS Cloudflare · Open-source sous licence MIT",
+      badge: "Modele SaaS Agent-Native sur Cloudflare · Open-source sous licence MIT",
       titleA: "Construisez votre SaaS.",
       titleB: "Publiez votre contenu.",
       subtitle:
-        "Le starter open-source TanStack Start + Hono avec un site editorial Astro independant. Deployez sur Cloudflare Workers avec Better Auth, Stripe ou Creem, Workers AI et D1 ou PostgreSQL.",
+        "Le starter SaaS Agent-Native TanStack Start + Hono avec un site editorial Astro independant. Deployez sur Cloudflare Workers avec console Admin gouvernee, CLI et Dual MCP, D1 ou PostgreSQL, et facturation Stripe, Creem, Alipay ou WeChat Pay.",
       getStarted: "Creer votre projet",
       viewSource: "Voir le code sur GitHub",
       haveAccount: "Explorer la demo hebergee :",
       login: "Connexion demo",
       socialProof:
-        "100% open source MIT · Demarrez localement en quelques secondes avec pnpm create sextant · Aucun frais de licence.",
+        "100% open source MIT · Admin gouverne, CLI et Dual MCP · Demarrez localement avec pnpm create sextant · Aucun frais de licence.",
     },
   },
   productHome: {

@@ -34,17 +34,17 @@ export const es: Messages = {
   },
   home: {
     hero: {
-      badge: "Plantilla SaaS en Cloudflare · Codigo abierto MIT",
+      badge: "Plantilla SaaS Agent-Native en Cloudflare · Codigo abierto MIT",
       titleA: "Construye tu SaaS.",
       titleB: "Publica tu contenido.",
       subtitle:
-        "Plantilla abierta TanStack Start + Hono con un sitio editorial Astro independiente. Despliega en Cloudflare Workers con Better Auth, Stripe o Creem, Workers AI y D1 o PostgreSQL.",
+        "El starter SaaS Agent-Native con TanStack Start + Hono y un sitio editorial Astro independiente. Despliega en Cloudflare Workers con consola Admin gobernada, CLI y Dual MCP, D1 o PostgreSQL, y facturacion con Stripe, Creem, Alipay o WeChat Pay.",
       getStarted: "Crear tu proyecto",
       viewSource: "Ver codigo en GitHub",
       haveAccount: "Explora la demo alojada:",
       login: "Acceso demo",
       socialProof:
-        "100% codigo abierto MIT · Inicia en segundos con pnpm create sextant · Sin costo de licencia.",
+        "100% codigo abierto MIT · Admin gobernado, CLI y Dual MCP · Inicia localmente con pnpm create sextant · Sin costo de licencia.",
     },
   },
   productHome: {
