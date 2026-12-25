@@ -204,6 +204,7 @@ export function allowedTemplatePath(path: string) {
   )
     return false;
   if (/\.(?:pem|key|p12|pfx|sqlite|sqlite3|db|log|local)$/.test(file)) return false;
+  if (path === "CHANGELOG.md") return false;
   return path !== MANIFEST;
 }
 

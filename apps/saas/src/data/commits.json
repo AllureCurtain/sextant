@@ -1,5 +1,10 @@
 [
   {
+    "hash": "ca5ae10",
+    "message": "feat: add UserDetailSheet orders/keys tabs, CreditAdjustDialog code well, governance E2E, and PG pool guards (#304)",
+    "date": "2026-12-25T16:03:35+08:00"
+  },
+  {
     "hash": "5e1f763",
     "message": "fix: sanitize deploy-cli exports, add Alipay/WeChat/PostHog support, trim CI redundancy, and align content guides (#302)",
     "date": "2026-12-25T12:22:18+08:00"
@@ -93,10 +98,5 @@
     "hash": "8be98f1",
     "message": "feat: add DESIGN.md spec, self-hosted fonts, and dual-theme design system for content app (#271)",
     "date": "2026-12-10T13:36:40+08:00"
-  },
-  {
-    "hash": "198ad34",
-    "message": "feat: add Latin multi-locale i18n (en/es/fr), LocaleSwitcher, and localized blog overrides (#270)",
-    "date": "2026-12-10T13:28:17+08:00"
   }
 ]

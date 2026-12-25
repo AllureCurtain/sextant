@@ -38,5 +38,6 @@ Start here to create a project, customize branding and capabilities, and deploy 
 
 ## Reference & archive
 
+- [Changelog](../CHANGELOG.md): release history and unreleased changes in Keep a Changelog format.
 - [Technical decisions](decisions.md): append-only log of architecture and stack choices (December 2026+; pre-December 2026 entries are in [archive/decisions-2026-11.md](archive/decisions-2026-11.md)).
 - **Historical plans, reviews & acceptance ledgers (`docs/archive/`)**: original scaffold plan ([PLAN.md](archive/PLAN.md)), build report ([BUILD-REPORT.md](archive/BUILD-REPORT.md)), starter comparisons and reviews ([TEMPLATE-SELECTION-REVIEW.md](archive/TEMPLATE-SELECTION-REVIEW.md), [ACQUISITION-REVIEW.md](archive/ACQUISITION-REVIEW.md), [TANSTARTER-ALIGNMENT.md](archive/TANSTARTER-ALIGNMENT.md), [OPEN-SAAS-COMPARISON.md](archive/OPEN-SAAS-COMPARISON.md), [CONTENT-REVIEW.md](archive/CONTENT-REVIEW.md)), local adoption walkthrough ([LOCAL-ADOPTION-CASE.md](archive/LOCAL-ADOPTION-CASE.md)), development acceptance logs ([DEVELOPMENT-ACCEPTANCE-NOTES.md](archive/DEVELOPMENT-ACCEPTANCE-NOTES.md)), and dated staging/provider verification ledgers. See [the archive directory](archive/) when auditing historical revisions.
