@@ -44,11 +44,17 @@ export async function preflightPostgres(id, url, accountId = process.env.CLOUDFL
   }
   validateHyperdrive(output, id, url);
   const pool = new Pool({ connectionString: url, max: 1, connectionTimeoutMillis: 10_000 });
+  let closing = false;
+  pool.on?.("error", (error) => {
+    if (closing || error?.code === "57P01") return;
+    console.error("PostgreSQL pool error:", error?.code ?? "unknown");
+  });
   try {
     await pool.query("SELECT 1");
   } catch {
     throw new Error("PostgreSQL connection preflight failed (connection details omitted)");
   } finally {
+    closing = true;
     await pool.end();
   }
 }

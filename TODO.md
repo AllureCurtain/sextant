@@ -153,6 +153,7 @@ Issue index — one row per task, retaining completed milestones. Add a row when
 | 145 | Fix payment edge cases, Admin CLI profile precedence, CSRF origin gaps, legacy redirects, and OpenAPI drift (#297)                                    | done                                                                                                                                           |
 | 146 | Wave 2: deduplication, dead code cleanup, and documentation consolidation (#299)                                                                      | done                                                                                                                                           |
 | 147 | Sanitize deploy-cli template exports, add Alipay/WeChat/PostHog support, trim CI redundancy, and align apps/content guides (#301)                     | done                                                                                                                                           |
+| 148 | Complete Admin UserDetailSheet tabs, CreditAdjustDialog code well, governance E2E, and harden PostgreSQL test pools (#303)                            | done                                                                                                                                           |
 
 ## Historical acceptance & boundary notes
 

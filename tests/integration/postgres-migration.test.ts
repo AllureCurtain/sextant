@@ -11,6 +11,11 @@ test.skipIf(process.env.SEXTANT_TEST_DATABASE !== "postgres")(
     const instance = await startTestPostgres({ migrate: false });
     const { Pool } = createRequire(resolve("apps/saas/package.json"))("pg");
     const pool = new Pool({ connectionString: instance.url, max: 1 });
+    let closing = false;
+    pool.on("error", (error: { code?: string }) => {
+      if (closing || error?.code === "57P01") return;
+      console.error("PostgreSQL pool error:", error?.code ?? "unknown");
+    });
     try {
       const migrations = resolve("apps/saas/drizzle-postgres");
       const legacy = resolve(process.env.SEXTANT_TEST_RUN!, "postgres-upgrade");
@@ -99,6 +104,7 @@ test.skipIf(process.env.SEXTANT_TEST_DATABASE !== "postgres")(
         (await pool.query("SELECT user_id FROM billing_order WHERE id='legacy-order'")).rows,
       ).toEqual([{ user_id: null }]);
     } finally {
+      closing = true;
       await pool.end();
       await instance.close();
     }

@@ -1,8 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { Terminal } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import { TriModeCodeWell } from "#/components/ui/code-well";
 import {
   Dialog,
   DialogContent,
@@ -56,9 +58,107 @@ const INVALIDATED_SCOPES = new Set([
   "admin-reports",
 ]);
 
+function shellQuote(value: string): string {
+  if (/^[a-zA-Z0-9._:@/,+-]+$/.test(value)) return value;
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+function buildCreditAdjustSnippets({
+  userId,
+  deltaInput,
+  reason,
+  expiresInDaysInput,
+  allowDebt,
+}: {
+  userId: string;
+  deltaInput: string;
+  reason: string;
+  expiresInDaysInput: string;
+  allowDebt: boolean;
+}) {
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "https://your-saas.workers.dev";
+  const resolvedUserId = userId.trim() || "<user_id>";
+  const parsedDelta = deltaInput.trim() === "" ? NaN : Number(deltaInput);
+  const resolvedDelta = Number.isInteger(parsedDelta) && parsedDelta !== 0 ? parsedDelta : 50;
+  const resolvedReason = reason.trim() || "Support goodwill adjustment";
+
+  let resolvedExpiresInDays: number | null = null;
+  if (resolvedDelta > 0 && expiresInDaysInput.trim() !== "") {
+    const parsedDays = Number(expiresInDaysInput);
+    if (Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 3650) {
+      resolvedExpiresInDays = parsedDays;
+    }
+  }
+  const resolvedAllowDebt = resolvedDelta < 0 && allowDebt;
+
+  const restPayload: Record<string, unknown> = {
+    userId: resolvedUserId,
+    delta: resolvedDelta,
+    reason: resolvedReason,
+  };
+  if (resolvedExpiresInDays !== null) {
+    restPayload.expiresInDays = resolvedExpiresInDays;
+  }
+  if (resolvedAllowDebt) {
+    restPayload.allowDebt = true;
+  }
+
+  const restJson = JSON.stringify(restPayload, null, 2).replaceAll("'", "'\\''");
+  const rest = [
+    `curl -sS -X POST "${origin}/api/admin/credits/adjust" \\`,
+    `  -H "Authorization: Bearer $SEXTANT_ADMIN_KEY" \\`,
+    `  -H "Idempotency-Key: $(uuidgen)" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -d '${restJson}'`,
+  ].join("\n");
+
+  const cliParts = [
+    "pnpm admin credits adjust",
+    `--user ${shellQuote(resolvedUserId)}`,
+    resolvedDelta < 0 ? `--delta=${resolvedDelta}` : `--delta ${resolvedDelta}`,
+    `--reason ${shellQuote(resolvedReason)}`,
+  ];
+  if (resolvedExpiresInDays !== null) {
+    cliParts.push(`--ttl-days ${resolvedExpiresInDays}`);
+  }
+  if (resolvedAllowDebt) {
+    cliParts.push("--allow-debt");
+  }
+  const cli = cliParts.join(" ");
+
+  const mcpArgs: Record<string, unknown> = {
+    ...restPayload,
+    idempotencyKey: "credits-adjust-001",
+  };
+  const mcpBody = JSON.stringify(
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: "admin_credits_adjust",
+        arguments: mcpArgs,
+      },
+    },
+    null,
+    2,
+  ).replaceAll("'", "'\\''");
+  const mcp = [
+    `curl -sS -X POST "${origin}/api/admin/mcp" \\`,
+    `  -H "Authorization: Bearer $SEXTANT_ADMIN_KEY" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -H "Accept: application/json, text/event-stream" \\`,
+    `  -d '${mcpBody}'`,
+  ].join("\n");
+
+  return { rest, cli, mcp };
+}
+
 /**
  * Dialog for integer credit grants and debits via POST /api/admin/credits/adjust.
- * Supports non-mutating dry-run previews and idempotent live application.
+ * Supports non-mutating dry-run previews, idempotent live application, and
+ * collapsible REST / CLI / MCP automation snippets.
  */
 export function CreditAdjustDialog({
   open,
@@ -73,11 +173,13 @@ export function CreditAdjustDialog({
   const [reason, setReason] = useState("");
   const [expiresInDaysInput, setExpiresInDaysInput] = useState("");
   const [allowDebt, setAllowDebt] = useState(false);
+  const [showCodeWell, setShowCodeWell] = useState(false);
   const [busyMode, setBusyMode] = useState<"preview" | "apply" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<DryRunPreviewPayload | null>(null);
 
   useEffect(() => {
+    setShowCodeWell(false);
     if (open) {
       setUserId(defaultUserId ?? "");
       setDeltaInput("");
@@ -89,6 +191,18 @@ export function CreditAdjustDialog({
       setBusyMode(null);
     }
   }, [open, defaultUserId]);
+
+  const codeSnippets = useMemo(
+    () =>
+      buildCreditAdjustSnippets({
+        userId,
+        deltaInput,
+        reason,
+        expiresInDaysInput,
+        allowDebt,
+      }),
+    [userId, deltaInput, reason, expiresInDaysInput, allowDebt],
+  );
 
   const parsedDelta = deltaInput.trim() === "" ? NaN : Number(deltaInput);
   const isPositiveDelta = Number.isInteger(parsedDelta) && parsedDelta > 0;
@@ -187,7 +301,7 @@ export function CreditAdjustDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Adjust credits</DialogTitle>
           <DialogDescription>
@@ -296,6 +410,29 @@ export function CreditAdjustDialog({
               </span>
             </label>
           )}
+
+          <div className="space-y-3">
+            <Button
+              type="button"
+              variant={showCodeWell ? "primary" : "outline"}
+              size="sm"
+              className="h-9"
+              aria-expanded={showCodeWell}
+              onClick={() => setShowCodeWell((prev) => !prev)}
+            >
+              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>API / CLI / MCP</span>
+            </Button>
+
+            {showCodeWell && (
+              <TriModeCodeWell
+                title="Adjust credits · live command"
+                rest={codeSnippets.rest}
+                cli={codeSnippets.cli}
+                mcp={codeSnippets.mcp}
+              />
+            )}
+          </div>
 
           {preview && (
             <div

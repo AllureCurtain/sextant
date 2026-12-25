@@ -13,10 +13,12 @@ export async function startTestPostgres(options = {}) {
   let adminUrl = process.env.SEXTANT_TEST_POSTGRES_URL;
   const password = randomBytes(24).toString("hex");
   let admin;
+  let closing = false;
   let parsed;
   const database = `sextant_test_${randomBytes(8).toString("hex")}`;
   let created = false;
   async function close() {
+    closing = true;
     try {
       if (created) await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);
     } finally {
@@ -54,6 +56,10 @@ export async function startTestPostgres(options = {}) {
     if (!["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname))
       throw new Error("Test PostgreSQL must be loopback-only");
     admin = new Pool({ connectionString: adminUrl, max: 1, connectionTimeoutMillis: 1000 });
+    admin.on("error", (error) => {
+      if (closing || error?.code === "57P01") return;
+      console.error("PostgreSQL pool error:", error?.code ?? "unknown");
+    });
     let ready = false;
     for (let attempt = 0; attempt < 60; attempt++) {
       try {

@@ -93,6 +93,11 @@ export async function sql(
   if (process.env.SEXTANT_TEST_DATABASE === "postgres") {
     const { Pool } = createRequire(resolve("apps/saas/package.json"))("pg");
     const pool = new Pool({ connectionString: process.env.SEXTANT_TEST_DATABASE_URL, max: 1 });
+    let closing = false;
+    pool.on("error", (error: { code?: string }) => {
+      if (closing || error?.code === "57P01") return;
+      console.error("PostgreSQL pool error:", error?.code ?? "unknown");
+    });
     try {
       const result = await pool.query(query);
       const output = Array.isArray(result) ? result.at(-1) : result;
@@ -113,6 +118,7 @@ export async function sql(
         ),
       );
     } finally {
+      closing = true;
       await pool.end();
     }
   }

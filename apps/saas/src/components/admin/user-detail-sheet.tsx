@@ -1,9 +1,9 @@
 import { capabilities } from "@sextant/site-config";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Coins, Receipt } from "lucide-react";
+import { ArrowUpRight, BookOpen, Coins, KeyRound, Receipt } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Badge } from "#/components/ui/badge";
+import { Badge, type BadgeVariant } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import {
@@ -14,8 +14,9 @@ import {
   SheetTitle,
 } from "#/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
-import { adminRoles, type AdminRole } from "#/lib/admin-contract";
+import { adminRoles, reportPage, type AdminRole } from "#/lib/admin-contract";
 import { useAdminUser } from "#/lib/api";
+import { privateQueryKey, useAccountId } from "#/lib/private-query";
 import type { AdminUserAction } from "#/server/api";
 
 const ROLE_LABELS: Record<AdminRole, string> = {
@@ -26,6 +27,46 @@ const ROLE_LABELS: Record<AdminRole, string> = {
   "admin,readonly_admin": "All reports reader",
 };
 
+const UP_STATUSES = new Set(["paid", "active", "succeeded", "granted"]);
+const WARN_STATUSES = new Set(["pending", "partially_refunded", "open", "creating", "unsettled"]);
+const DOWN_STATUSES = new Set(["failed", "revoked", "expired", "refunded", "canceled"]);
+
+function statusBadgeVariant(raw: string): BadgeVariant {
+  const normalized = raw.toLowerCase();
+  if (UP_STATUSES.has(normalized)) return "up";
+  if (WARN_STATUSES.has(normalized)) return "warn";
+  if (DOWN_STATUSES.has(normalized)) return "down";
+  return "outline";
+}
+
+function formatStatusLabel(raw: string): string {
+  const cleaned = raw.replaceAll("_", " ").trim();
+  if (!cleaned) return "Unknown";
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function formatCurrency(cents: number, currency: unknown): string {
+  const code =
+    typeof currency === "string" && /^[a-zA-Z]{3}$/.test(currency) ? currency.toUpperCase() : "USD";
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: code,
+    }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${code}`;
+  }
+}
+
+function formatShortDate(ms: unknown): string {
+  if (typeof ms !== "number" || !Number.isFinite(ms)) return "—";
+  return new Date(ms).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export interface UserDetailSheetProps {
   userId: string | null;
   selfId: string;
@@ -34,8 +75,8 @@ export interface UserDetailSheetProps {
 }
 
 /**
- * Right-anchored account inspector sheet with role/ban/session actions and
- * direct credit/order drill-downs.
+ * Right-anchored account inspector sheet with role/ban/session actions,
+ * inline orders and API keys tabs, and direct credit drill-downs.
  */
 export function UserDetailSheet({
   userId,
@@ -44,7 +85,9 @@ export function UserDetailSheet({
   onOpenCreditAdjust,
 }: UserDetailSheetProps) {
   const client = useQueryClient();
+  const ownerId = useAccountId();
   const { data, error, isLoading, refetch } = useAdminUser(userId, Boolean(userId));
+  const [activeTab, setActiveTab] = useState("actions");
   const [action, setAction] = useState<AdminUserAction["action"]>("revoke-sessions");
   const [role, setRole] = useState<AdminRole>("user");
   const [reason, setReason] = useState("");
@@ -56,6 +99,7 @@ export function UserDetailSheet({
   const user = data?.user;
 
   useEffect(() => {
+    setActiveTab("actions");
     setAction("revoke-sessions");
     setRole("user");
     setReason("");
@@ -65,6 +109,46 @@ export function UserDetailSheet({
     setMessage("");
     setFailed(false);
   }, [userId]);
+
+  const ordersQuery = useQuery({
+    queryKey: privateQueryKey("admin-user-orders", ownerId, user?.id ?? ""),
+    enabled: Boolean(capabilities.billing && ownerId && user?.id && activeTab === "orders"),
+    meta: { private: true, ownerId },
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(
+        `/api/admin/reports/orders?q=${encodeURIComponent(user!.id)}&limit=10`,
+        {
+          signal,
+          headers: { Accept: "application/json" },
+        },
+      );
+      if (!response.ok) {
+        throw new Error(`Could not load orders (${response.status}).`);
+      }
+      return reportPage.parse(await response.json());
+    },
+  });
+
+  const keysQuery = useQuery({
+    queryKey: privateQueryKey("admin-user-keys", ownerId, user?.id ?? ""),
+    enabled: Boolean(capabilities.apiKeys && ownerId && user?.id && activeTab === "keys"),
+    meta: { private: true, ownerId },
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(
+        `/api/admin/reports/keys?q=${encodeURIComponent(user!.id)}&limit=10`,
+        {
+          signal,
+          headers: { Accept: "application/json" },
+        },
+      );
+      if (!response.ok) {
+        throw new Error(`Could not load API keys (${response.status}).`);
+      }
+      return reportPage.parse(await response.json());
+    },
+  });
 
   const changeAction = (value: AdminUserAction["action"]) => {
     setAction(value);
@@ -196,10 +280,12 @@ export function UserDetailSheet({
               </div>
             </dl>
 
-            <Tabs defaultValue="actions">
-              <TabsList>
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="max-w-full flex-wrap justify-start rounded-2xl">
                 <TabsTrigger value="actions">Actions</TabsTrigger>
                 <TabsTrigger value="credits">Credits &amp; Links</TabsTrigger>
+                {capabilities.billing && <TabsTrigger value="orders">Orders</TabsTrigger>}
+                {capabilities.apiKeys && <TabsTrigger value="keys">API Keys</TabsTrigger>}
               </TabsList>
 
               <TabsContent value="actions">
@@ -376,6 +462,194 @@ export function UserDetailSheet({
                   </div>
                 </div>
               </TabsContent>
+
+              {capabilities.billing && (
+                <TabsContent value="orders">
+                  <div className="space-y-4 pt-1">
+                    {ordersQuery.isPending && (
+                      <p className="py-3 text-sm text-ink-3">Loading orders…</p>
+                    )}
+
+                    {ordersQuery.isError && (
+                      <div
+                        role="alert"
+                        className="space-y-3 rounded-2xl border border-down/30 bg-down/5 p-4 text-sm text-down"
+                      >
+                        <p>
+                          {ordersQuery.error instanceof Error
+                            ? ordersQuery.error.message
+                            : "Could not load orders."}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void ordersQuery.refetch()}
+                        >
+                          Retry
+                        </Button>
+                      </div>
+                    )}
+
+                    {ordersQuery.data && ordersQuery.data.rows.length === 0 && (
+                      <p className="rounded-2xl border border-border bg-panel-2/40 p-4 text-sm text-ink-3">
+                        No orders found for this account.
+                      </p>
+                    )}
+
+                    {ordersQuery.data && ordersQuery.data.rows.length > 0 && (
+                      <ul className="space-y-2.5">
+                        {ordersQuery.data.rows.map((row, index) => {
+                          const orderId = String(row.orderId ?? row.id ?? index);
+                          const status = String(row.status ?? "unknown");
+                          const product = String(row.productCode ?? row.product ?? "Order");
+                          const amountCents =
+                            typeof row.paidCents === "number"
+                              ? row.paidCents
+                              : typeof row.listCents === "number"
+                                ? row.listCents
+                                : 0;
+                          return (
+                            <li
+                              key={`${orderId}:${index}`}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-panel-2/45 px-3.5 py-3 text-sm"
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="truncate font-medium text-ink-1">{product}</span>
+                                  <Badge variant={statusBadgeVariant(status)}>
+                                    {formatStatusLabel(status)}
+                                  </Badge>
+                                </div>
+                                <p className="truncate font-mono text-xs text-ink-3">{orderId}</p>
+                              </div>
+                              <div className="text-right font-mono text-xs tabular-nums">
+                                <p className="font-semibold text-ink-1">
+                                  {formatCurrency(amountCents, row.currency)}
+                                </p>
+                                <p className="text-ink-3">{formatShortDate(row.createdAt)}</p>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+
+                    <div>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link
+                          to={"/admin/billing/orders" as never}
+                          search={{ q: user.id } as never}
+                          onClick={onClose}
+                        >
+                          <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Open full orders view</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                </TabsContent>
+              )}
+
+              {capabilities.apiKeys && (
+                <TabsContent value="keys">
+                  <div className="space-y-4 pt-1">
+                    {keysQuery.isPending && (
+                      <p className="py-3 text-sm text-ink-3">Loading API keys…</p>
+                    )}
+
+                    {keysQuery.isError && (
+                      <div
+                        role="alert"
+                        className="space-y-3 rounded-2xl border border-down/30 bg-down/5 p-4 text-sm text-down"
+                      >
+                        <p>
+                          {keysQuery.error instanceof Error
+                            ? keysQuery.error.message
+                            : "Could not load API keys."}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void keysQuery.refetch()}
+                        >
+                          Retry
+                        </Button>
+                      </div>
+                    )}
+
+                    {keysQuery.data && keysQuery.data.rows.length === 0 && (
+                      <p className="rounded-2xl border border-border bg-panel-2/40 p-4 text-sm text-ink-3">
+                        No API keys found for this account.
+                      </p>
+                    )}
+
+                    {keysQuery.data && keysQuery.data.rows.length > 0 && (
+                      <ul className="space-y-2.5">
+                        {keysQuery.data.rows.map((row, index) => {
+                          const keyId = String(row.id ?? index);
+                          const status = String(row.status ?? "unknown");
+                          const label =
+                            typeof row.name === "string" && row.name.trim()
+                              ? row.name
+                              : typeof row.prefix === "string" && row.prefix.trim()
+                                ? row.prefix
+                                : keyId;
+                          const secondary =
+                            typeof row.name === "string" &&
+                            row.name.trim() &&
+                            typeof row.prefix === "string" &&
+                            row.prefix.trim()
+                              ? row.prefix
+                              : keyId;
+                          const hasLastUsed = typeof row.lastUsedAt === "number";
+                          return (
+                            <li
+                              key={`${keyId}:${index}`}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-panel-2/45 px-3.5 py-3 text-sm"
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="truncate font-medium text-ink-1">{label}</span>
+                                  <Badge variant={statusBadgeVariant(status)}>
+                                    {formatStatusLabel(status)}
+                                  </Badge>
+                                </div>
+                                {secondary !== label && (
+                                  <p className="truncate font-mono text-xs text-ink-3">
+                                    {secondary}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="text-right font-mono text-xs text-ink-3 tabular-nums">
+                                {hasLastUsed
+                                  ? `Last used ${formatShortDate(row.lastUsedAt)}`
+                                  : `Created ${formatShortDate(row.createdAt)}`}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+
+                    <div>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link
+                          to={"/admin/operations/user-keys" as never}
+                          search={{ q: user.id } as never}
+                          onClick={onClose}
+                        >
+                          <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Open full API keys view</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                </TabsContent>
+              )}
             </Tabs>
           </div>
         )}
