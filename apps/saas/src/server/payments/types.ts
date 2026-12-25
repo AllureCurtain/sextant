@@ -11,6 +11,7 @@ export interface CheckoutParams {
   successUrl: string;
   cancelUrl: string;
   expiresAt?: number;
+  clientIp?: string;
 }
 export interface SubscriptionSnapshot {
   id: string;
@@ -79,6 +80,8 @@ export type NormalizedPaymentEvent = EventBase &
         amountCents: number;
         currency: string;
         refundedCents: number;
+        /** When true, refundedCents represents the delta for this single refund event rather than a cumulative total. */
+        incrementalRefund?: boolean;
       }
   );
 export interface PaymentProvider {

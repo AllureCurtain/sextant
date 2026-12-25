@@ -96,7 +96,38 @@ test("creem webhook normalizes one-time checkout completion and refund reconcili
     amountCents: 900,
     refundedCents: 900,
     currency: "usd",
+    incrementalRefund: true,
   });
+
+  const cumulativeRefundEvent = await creemProvider.handleWebhook(
+    signPayload({
+      id: "evt_creem_refund_cumulative",
+      eventType: "refund.created",
+      object: {
+        id: "ref_2",
+        mode: "test",
+        refund_amount: 300,
+        refund_currency: "USD",
+        customer: { id: "cust_creem_99" },
+        transaction: {
+          id: "tx_creem_55",
+          amount_paid: 900,
+          refunded_amount: 700,
+          currency: "USD",
+        },
+      },
+    }),
+  );
+  expect(cumulativeRefundEvent).toMatchObject({
+    action: "refund",
+    paymentIntentId: "tx_creem_55",
+    amountCents: 900,
+    refundedCents: 700,
+    currency: "usd",
+  });
+  expect(
+    cumulativeRefundEvent.action === "refund" ? cumulativeRefundEvent.incrementalRefund : undefined,
+  ).toBeUndefined();
 });
 
 test("creem webhook accepts comma-separated rotated secrets and subscription checkout events", async () => {

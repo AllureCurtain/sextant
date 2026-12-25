@@ -264,6 +264,16 @@ test("keyboard navigation, settlement drill-down and read-only keys in both them
     await page.screenshot({ path: `${process.env.SEXTANT_TEST_RUN}/overview-${theme}.png` });
     await page.goto(`/admin?view=orders&q=${order.orderId}`);
     await expect(page.getByRole("table", { name: "Orders" })).toContainText("granted");
+    if (theme === "light") {
+      await page.goto("/admin?view=approvals");
+      await expect(page).toHaveURL(/\/admin\/security\/approvals/);
+      await page.goto("/admin?view=settings");
+      await expect(page).toHaveURL(/\/admin\/settings/);
+      await page.goto("/admin?view=redemptions");
+      await expect(page).toHaveURL(/\/admin\/credits\/redemptions/);
+      await page.goto(`/admin?view=orders&q=${order.orderId}`);
+      await expect(page.getByRole("table", { name: "Orders" })).toContainText("granted");
+    }
     expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
       theme === "dark",
     );

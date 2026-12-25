@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
@@ -433,5 +433,168 @@ describe("admin-cli", () => {
     expect(lines[2]).toContain("ord_1");
     expect(lines[3]).toContain("ord_2");
     expect(lines[4]).toBe("next: cursor_next_2");
+  });
+
+  test("explicit --profile overrides ambient env vars and rejects incomplete profiles", async () => {
+    const stagingKey = "sk_admin_staging_111111111111111111111111";
+    const configPath = createTempConfig({
+      defaultProfile: "prod",
+      profiles: {
+        prod: { url: "https://prod.example.test", key: "sk_admin_prod_00000000000000000000000000" },
+        staging: { url: "http://localhost:3100", key: stagingKey },
+        incomplete: { url: "https://incomplete.example.test" },
+      },
+    });
+
+    let seenUrl = "";
+    let seenAuth = "";
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = input instanceof URL ? input : new URL(String(input));
+      seenUrl = url.origin;
+      seenAuth = new Headers(init?.headers).get("authorization") ?? "";
+      return jsonResponse({ reports: ["orders"] });
+    };
+
+    // Explicit --profile staging must win over ambient DEFAULT_ENV
+    const stagingCap = createCapture();
+    const stagingCode = await runCli(["--profile", "staging", "list"], {
+      fetchImpl,
+      env: DEFAULT_ENV,
+      configPath,
+      stdout: stagingCap.stdout,
+      stderr: stagingCap.stderr,
+      isTTY: false,
+    });
+    expect(stagingCode).toBe(EXIT_CODES.OK);
+    expect(seenUrl).toBe("http://localhost:3100");
+    expect(seenAuth).toBe(`Bearer ${stagingKey}`);
+
+    // Incomplete explicit profile must fail with EXIT_CODES.VALIDATION instead of falling back to ambient env
+    const incompleteCap = createCapture();
+    const incompleteCode = await runCli(["--profile", "incomplete", "list"], {
+      fetchImpl,
+      env: DEFAULT_ENV,
+      configPath,
+      stdout: incompleteCap.stdout,
+      stderr: incompleteCap.stderr,
+      isTTY: false,
+    });
+    expect(incompleteCode).toBe(EXIT_CODES.VALIDATION);
+    expect(incompleteCap.err).toContain('Profile "incomplete"');
+  });
+
+  test("surfaces auto-generated idempotencyKey on stderr when a mutation fails", async () => {
+    let sentKey: string | null = null;
+    const fetchImpl: typeof fetch = async (_input, init) => {
+      sentKey = new Headers(init?.headers).get("idempotency-key");
+      return jsonResponse({ error: "Temporary upstream timeout" }, 503);
+    };
+
+    const cap = createCapture();
+    const code = await runCli(
+      ["credits", "adjust", "--user", "usr_42", "--delta", "25", "--reason", "recovery test"],
+      {
+        fetchImpl,
+        env: DEFAULT_ENV,
+        stdout: cap.stdout,
+        stderr: cap.stderr,
+        isTTY: false,
+      },
+    );
+
+    expect(code).toBe(EXIT_CODES.ERROR);
+    expect(sentKey).toMatch(UUID_RE);
+    expect(cap.err).toContain("Temporary upstream timeout");
+    expect(cap.err).toContain(`Idempotency-Key: ${sentKey}`);
+    expect(cap.err).toContain(`--idempotency-key ${sentKey}`);
+  });
+
+  test("exports operational reports as CSV or JSON via /api/admin/reports/:name/export", async () => {
+    const requests: Array<{ url: URL; accept: string | null }> = [];
+    const csvPayload = "orderId,status,paidCents\nord_1,paid,900\n";
+    const jsonPayload = { rows: [{ orderId: "ord_1", status: "paid", paidCents: 900 }] };
+
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = input instanceof URL ? input : new URL(String(input));
+      const headers = new Headers(init?.headers);
+      requests.push({ url, accept: headers.get("accept") });
+      if (url.searchParams.get("format") === "json") {
+        return jsonResponse(jsonPayload);
+      }
+      return new Response(csvPayload, {
+        status: 200,
+        headers: { "content-type": "text/csv; charset=utf-8" },
+      });
+    };
+
+    // CSV export to stdout
+    const csvCap = createCapture();
+    const csvCode = await runCli(
+      [
+        "export",
+        "orders",
+        "--export-format",
+        "csv",
+        "--status",
+        "paid",
+        "--currency",
+        "usd",
+        "--projection",
+        "full",
+        "--limit",
+        "50",
+      ],
+      {
+        fetchImpl,
+        env: DEFAULT_ENV,
+        stdout: csvCap.stdout,
+        stderr: csvCap.stderr,
+        isTTY: false,
+      },
+    );
+    expect(csvCode).toBe(EXIT_CODES.OK);
+    expect(csvCap.out).toBe(csvPayload);
+    expect(requests[0]!.url.pathname).toBe("/api/admin/reports/orders/export");
+    expect(requests[0]!.url.searchParams.get("format")).toBe("csv");
+    expect(requests[0]!.url.searchParams.get("status")).toBe("paid");
+    expect(requests[0]!.url.searchParams.get("currency")).toBe("usd");
+    expect(requests[0]!.url.searchParams.get("projection")).toBe("full");
+    expect(requests[0]!.url.searchParams.get("limit")).toBe("50");
+
+    // JSON export to stdout
+    const jsonCap = createCapture();
+    const jsonCode = await runCli(["export", "orders", "--export-format", "json", "--q", "ord_1"], {
+      fetchImpl,
+      env: DEFAULT_ENV,
+      stdout: jsonCap.stdout,
+      stderr: jsonCap.stderr,
+      isTTY: false,
+    });
+    expect(jsonCode).toBe(EXIT_CODES.OK);
+    expect(JSON.parse(jsonCap.out)).toEqual(jsonPayload);
+    expect(requests[1]!.url.pathname).toBe("/api/admin/reports/orders/export");
+    expect(requests[1]!.url.searchParams.get("format")).toBe("json");
+    expect(requests[1]!.url.searchParams.get("q")).toBe("ord_1");
+
+    // CSV export to --out file
+    const outDir = mkdtempSync(path.join(os.tmpdir(), "sextant-admin-export-"));
+    tempDirs.push(outDir);
+    const outFile = path.join(outDir, "orders.csv");
+    const outCap = createCapture();
+    const outCode = await runCli(["export", "orders", "--export-format", "csv", "--out", outFile], {
+      fetchImpl,
+      env: DEFAULT_ENV,
+      stdout: outCap.stdout,
+      stderr: outCap.stderr,
+      isTTY: false,
+    });
+    expect(outCode).toBe(EXIT_CODES.OK);
+    expect(readFileSync(outFile, "utf8")).toBe(csvPayload);
+    expect(JSON.parse(outCap.out)).toMatchObject({
+      ok: true,
+      report: "orders",
+      format: "csv",
+      out: outFile,
+    });
   });
 });

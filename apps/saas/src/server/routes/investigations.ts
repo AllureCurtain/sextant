@@ -106,7 +106,9 @@ function requiresSessionOrigin(path: string): boolean {
     path.startsWith("/api/admin/redemption-codes/") ||
     /^\/api\/admin\/users\/[^/]+\/actions$/.test(path) ||
     path === "/api/admin/payment-alerts/retry" ||
-    /^\/api\/admin\/newsletter\/[^/]+\/retry$/.test(path)
+    /^\/api\/admin\/newsletter\/[^/]+\/retry$/.test(path) ||
+    path === "/api/admin/storage/cleanup" ||
+    /^\/api\/admin\/jobs\/[^/]+\/retry$/.test(path)
   );
 }
 

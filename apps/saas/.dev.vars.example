@@ -207,6 +207,7 @@ POSTHOG_HOST=https://us.i.posthog.com
 # Exact content origin allowed to create encrypted anonymous handoffs; empty disables handoff.
 POSTHOG_CONTENT_ORIGIN=
 # POSTHOG_TEST_BASE_URL is for loopback APP_ENV=test fixtures only; never deploy it.
+# POSTHOG_TEST_BASE_URL=
 
 # Optional support widget. Empty selector retains CRISP_WEBSITE_ID compatibility.
 # none|crisp|chatwoot; invalid or incomplete selection disables chat.

@@ -247,3 +247,4 @@ manual checks and the initial failed deployment are retained separately.
 | 142 | Build complete Admin CLI and dual-plane Remote MCP (#291) | done |
 | 143 | Build modular Admin Console UI, Sextant UI primitives, zero-dependency SVG charts, and upgraded reports (#293) | done |
 | 144 | Complete Admin Governance UI (approvals, audit diff, agent keys, settings, redemptions), user credit lots UI, E2E coverage, and docs alignment (#295) | done |
+| 145 | Fix payment edge cases, Admin CLI profile precedence, CSRF origin gaps, legacy redirects, and OpenAPI drift (#297) | done |

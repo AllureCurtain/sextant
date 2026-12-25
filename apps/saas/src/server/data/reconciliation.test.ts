@@ -215,3 +215,150 @@ test("applyReconciliation promotes alipay_pending customer ID and reconciles ref
 
   expect(refunds).toEqual([1450]);
 });
+
+test("applyReconciliation accumulates consecutive incremental partial refunds, caps at payment total, and rejects invalid amounts", async () => {
+  const storedOrder: OrderRecord = {
+    id: "ord_inc_1",
+    userId: "user_inc_1",
+    requestKey: "req_inc_1",
+    productCode: "credit-pack",
+    productName: "100 Credit Pack",
+    planId: null,
+    interval: null,
+    amountCents: 1000,
+    currency: "cny",
+    mode: "payment",
+    credits: 100,
+    stripePriceId: "wechat_direct_credit-pack",
+    status: "paid",
+    customerId: "openid_inc_1",
+    checkoutSessionId: "ord_inc_1",
+    checkoutUrl: "https://pay.example.test/wechat-qr",
+    subscriptionId: null,
+    initialSettlementKey: "wechat_tx:tx_inc_1",
+    checkoutExpiresAt: null,
+    createdAt: 1000,
+    updatedAt: 1000,
+  };
+
+  let currentRefundedCents = 0;
+  const recordedTargets: number[] = [];
+
+  const store = {
+    findOrder: vi.fn(async () => storedOrder),
+    findPayment: vi.fn(async () => ({
+      id: "wechat_tx:tx_inc_1",
+      orderId: "ord_inc_1",
+      amountCents: 1000,
+      credits: 100,
+      refundedCents: currentRefundedCents,
+      reversedCredits: 0,
+    })),
+    hasCustomer: vi.fn(async () => true),
+    ensureCredits: vi.fn(async () => undefined),
+    checkout: vi.fn(async () => undefined),
+    grant: vi.fn(async () => undefined),
+    refund: vi.fn(async (_pid, _amt, _cr, targetRefundedCents: number) => {
+      recordedTargets.push(targetRefundedCents);
+      currentRefundedCents = targetRefundedCents;
+    }),
+    subscription: vi.fn(async () => undefined),
+    failOrder: vi.fn(async () => undefined),
+    finish: vi.fn(async () => true),
+  };
+
+  // First incremental partial refund: 600 of 1000 cents
+  await applyReconciliation(
+    {
+      id: "evt_inc_ref_1",
+      type: "refund.succeeded",
+      created: 2000,
+      action: "refund",
+      paymentIntentId: "tx_inc_1",
+      customerId: "",
+      amountCents: 1000,
+      currency: "cny",
+      refundedCents: 600,
+      incrementalRefund: true,
+    },
+    "req_inc_ref_1",
+    store,
+  );
+
+  // Second incremental partial refund: 400 cents (<= first refund) accumulates to 1000
+  await applyReconciliation(
+    {
+      id: "evt_inc_ref_2",
+      type: "refund.succeeded",
+      created: 3000,
+      action: "refund",
+      paymentIntentId: "tx_inc_1",
+      customerId: "",
+      amountCents: 1000,
+      currency: "cny",
+      refundedCents: 400,
+      incrementalRefund: true,
+    },
+    "req_inc_ref_2",
+    store,
+  );
+
+  // Extra incremental refund caps cleanly at payment.amountCents (1000)
+  await applyReconciliation(
+    {
+      id: "evt_inc_ref_3",
+      type: "refund.succeeded",
+      created: 4000,
+      action: "refund",
+      paymentIntentId: "tx_inc_1",
+      customerId: "",
+      amountCents: 1000,
+      currency: "cny",
+      refundedCents: 250,
+      incrementalRefund: true,
+    },
+    "req_inc_ref_3",
+    store,
+  );
+
+  expect(recordedTargets).toEqual([600, 1000, 1000]);
+
+  // Negative or non-integer refund amounts are rejected
+  await expect(
+    applyReconciliation(
+      {
+        id: "evt_inc_ref_bad_neg",
+        type: "refund.succeeded",
+        created: 5000,
+        action: "refund",
+        paymentIntentId: "tx_inc_1",
+        customerId: "",
+        amountCents: 1000,
+        currency: "cny",
+        refundedCents: -50,
+        incrementalRefund: true,
+      },
+      "req_inc_ref_4",
+      store,
+    ),
+  ).rejects.toThrow("Refund ownership or amount mismatch");
+
+  await expect(
+    applyReconciliation(
+      {
+        id: "evt_inc_ref_bad_float",
+        type: "refund.succeeded",
+        created: 6000,
+        action: "refund",
+        paymentIntentId: "tx_inc_1",
+        customerId: "",
+        amountCents: 1000,
+        currency: "cny",
+        refundedCents: 12.5,
+        incrementalRefund: true,
+      },
+      "req_inc_ref_5",
+      store,
+    ),
+  ).rejects.toThrow("Refund ownership or amount mismatch");
+});

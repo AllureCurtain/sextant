@@ -35,6 +35,7 @@ const env = vi.hoisted(() => ({
   ALIPAY_PUBLIC_KEY: "",
   ALIPAY_SELLER_ID: "2088102146225135",
   WECHAT_MODE: "test",
+  WECHAT_CHECKOUT_MODE: "qrcode",
   WECHAT_APP_ID: "wx1234567890abcdef",
   WECHAT_MCH_ID: "1900000109",
   WECHAT_MCH_SERIAL_NO: "1DDE55AD98ED71D6EDD4A4A16996DE7B47773A8C",
@@ -125,6 +126,7 @@ beforeEach(() => {
   env.ALIPAY_PRIVATE_KEY = appPriv;
   env.ALIPAY_PUBLIC_KEY = alipayGatewayPub;
   env.WECHAT_MODE = "test";
+  env.WECHAT_CHECKOUT_MODE = "qrcode";
   env.WECHAT_PRIVATE_KEY = appPriv;
   env.WECHAT_PUBLIC_KEY = wechatPlatformPub;
 });
@@ -279,5 +281,51 @@ test("wechat webhook verifies RSA-SHA256 + AES-256-GCM notifications and normali
     amountCents: 2900,
     refundedCents: 2900,
     currency: "cny",
+    incrementalRefund: true,
   });
+});
+
+test("wechat H5 checkout forwards real clientIp and falls back to 127.0.0.1 when missing or sentinel", async () => {
+  env.PAYMENT_PROVIDER = "wechat";
+  env.WECHAT_CHECKOUT_MODE = "h5";
+  const seenClientIps: string[] = [];
+  const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body ?? "{}")) as {
+      scene_info?: { payer_client_ip?: string };
+    };
+    seenClientIps.push(body.scene_info?.payer_client_ip ?? "");
+    return new Response(
+      JSON.stringify({ h5_url: "https://pay.example.test/wechat-h5?prepay_id=1" }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  try {
+    const baseParams = {
+      orderId: "ord_wx_h5_1",
+      userId: "user_wx_1",
+      priceId: "wechat_direct_credit-pack",
+      mode: "payment" as const,
+      customerId: "wechat_pending_user_wx_1",
+      amountCents: 2900,
+      currency: "cny",
+      successUrl: "https://app.example.test/dashboard",
+      cancelUrl: "https://app.example.test/dashboard?cancelled=1",
+    };
+    await wechatProvider.createCheckout({ ...baseParams, clientIp: "203.0.113.5" });
+    await wechatProvider.createCheckout({ ...baseParams, orderId: "ord_wx_h5_2" });
+    await wechatProvider.createCheckout({
+      ...baseParams,
+      orderId: "ord_wx_h5_3",
+      clientIp: "unknown",
+    });
+    await wechatProvider.createCheckout({
+      ...baseParams,
+      orderId: "ord_wx_h5_4",
+      clientIp: "local",
+    });
+    expect(seenClientIps).toEqual(["203.0.113.5", "127.0.0.1", "127.0.0.1", "127.0.0.1"]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

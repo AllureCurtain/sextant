@@ -146,9 +146,6 @@ export interface Env {
   /** Loopback-only controlled receiver, accepted only in APP_ENV=test. */
   POSTHOG_TEST_BASE_URL?: string;
 
-  /** Cloudflare Web Analytics token (optional). */
-  PUBLIC_CF_ANALYTICS_TOKEN?: string;
-
   /** Crisp Chat website id (optional — when set, the widget is injected). */
   CHAT_PROVIDER?: string;
   CHATWOOT_BASE_URL?: string;

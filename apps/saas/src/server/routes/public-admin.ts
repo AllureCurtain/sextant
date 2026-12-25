@@ -258,13 +258,11 @@ export function registerPublicAdminRoutes(app: ApiApp) {
   });
 
   app.post("/api/admin/storage/cleanup", async (c) => {
-    if (c.req.header("authorization") === undefined) {
-      const session = await requireUser(c.req.raw);
-      if (!session) return c.json({ error: "unauthorized" }, 401);
-      if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
-    }
     const actor = await resolveAdminActor(c);
     if (!actor) return c.json({ error: "forbidden" }, 403);
+    if (actor.channel === "session" && c.req.header("origin") !== getEnv().PUBLIC_SITE_URL) {
+      return c.json({ error: "invalid origin" }, 403);
+    }
     const rawBody = await c.req.json().catch(() => null);
     const { dryRun, rest } = extractDryRun(rawBody);
     const body = fileCleanupRequestSchema.safeParse(rest);
@@ -293,13 +291,11 @@ export function registerPublicAdminRoutes(app: ApiApp) {
   });
 
   app.post("/api/admin/jobs/:id/retry", async (c) => {
-    if (c.req.header("authorization") === undefined) {
-      const session = await requireUser(c.req.raw);
-      if (!session) return c.json({ error: "unauthorized" }, 401);
-      if (!isAdmin(session)) return c.json({ error: "forbidden" }, 403);
-    }
     const actor = await resolveAdminActor(c);
     if (!actor) return c.json({ error: "forbidden" }, 403);
+    if (actor.channel === "session" && c.req.header("origin") !== getEnv().PUBLIC_SITE_URL) {
+      return c.json({ error: "invalid origin" }, 403);
+    }
     const id = idempotencyKeySchema.safeParse(c.req.param("id"));
     const rawBody = await c.req.json().catch(() => null);
     const { dryRun, rest } = extractDryRun(rawBody);

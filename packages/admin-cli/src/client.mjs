@@ -94,16 +94,16 @@ export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutM
       }
 
       const contentType = response.headers.get("content-type") ?? "";
+      const rawText = await response.text();
       let data;
       if (contentType.includes("application/json")) {
-        const text = await response.text();
         try {
-          data = text.length > 0 ? JSON.parse(text) : null;
+          data = rawText.length > 0 ? JSON.parse(rawText) : null;
         } catch {
-          data = text;
+          data = rawText;
         }
       } else {
-        data = await response.text();
+        data = rawText;
       }
 
       if (
@@ -115,6 +115,7 @@ export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutM
         return {
           status: 202,
           data,
+          contentType,
           exitCode: EXIT_CODES.PENDING_APPROVAL,
           idempotencyKey: usedIdempotencyKey,
         };
@@ -124,6 +125,7 @@ export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutM
         return {
           status: response.status,
           data,
+          contentType,
           exitCode: EXIT_CODES.OK,
           idempotencyKey: usedIdempotencyKey,
         };

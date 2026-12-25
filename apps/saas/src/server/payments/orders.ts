@@ -35,6 +35,7 @@ export async function createOrderCheckout(
   productCode: ProductCode,
   requestKey: string,
   requestId: string,
+  clientIp?: string,
 ) {
   const env = getEnv();
   if (!billingConfigured(env)) throw new Error("Checkout configuration unavailable");
@@ -116,6 +117,7 @@ export async function createOrderCheckout(
     successUrl: `${env.PUBLIC_SITE_URL}/dashboard?order=${order.id}`,
     cancelUrl: `${env.PUBLIC_SITE_URL}/dashboard?order=${order.id}&cancelled=1`,
     ...(order.checkoutExpiresAt ? { expiresAt: order.checkoutExpiresAt } : {}),
+    ...(clientIp ? { clientIp } : {}),
   });
   await store.orders.markCheckout(order.id, checkout.sessionId, checkout.url);
   return { url: checkout.url, orderId: order.id };

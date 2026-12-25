@@ -21,6 +21,7 @@ import {
   publicOrder,
 } from "../payments/orders";
 import { reconcilePaymentEvent } from "../payments/reconcile";
+import { clientIp } from "../rate-limit";
 
 type SupportedWebhookProvider = "stripe" | "creem" | "alipay" | "wechat";
 
@@ -182,6 +183,7 @@ export function registerBillingRoutes(app: ApiApp) {
         parsed.data.productCode,
         key.data,
         c.res.headers.get("X-Request-Id")!,
+        clientIp(c.req.raw),
       );
       if (getEnv().POSTHOG_ENABLED === "true")
         deferDataWork(
