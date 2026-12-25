@@ -51,10 +51,10 @@ Disabled APIs return `404` automatically at the Hono capability middleware (`app
 - **Files you own and customize first** (preserved during `pnpm project:update`):
   - `packages/site-config/src/site.ts` — Brand name, tagline, contact links, navigation, SEO defaults.
   - `packages/site-config/src/capabilities.ts` — Active capability switches.
-  - `apps/saas/src/config/products.ts` & `apps/saas/src/config/entitlements.ts` — Plans, credit packs, and per-plan quotas.
+  - `apps/saas/src/config/commerce.ts` (alongside `apps/saas/src/config/products.ts` and `apps/saas/src/config/entitlements.ts`) — Canonical commerce config, plans, credit packs, and per-plan quotas.
   - `apps/saas/src/server/routes/custom.ts` — Your product-specific backend routes.
   - `apps/saas/src/components/product-home.tsx` — Downstream landing page when `isTemplateSite` is `false`.
-  - `apps/saas/public/` & `apps/content/src/content/` — Brand assets, legal notices (`/privacy`, `/terms`, `/cookies`), and published guides.
+  - `apps/saas/public/`, `apps/content/src/data/publications.ts`, & `apps/content/src/data/keywords.ts` — Brand assets, legal notices (`/privacy`, `/terms`, `/cookies`), and published guides.
 
 ## 4. Programmatic User APIs, OpenAPI 3.1.0 & `/agent.md`
 

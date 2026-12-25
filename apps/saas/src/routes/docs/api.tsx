@@ -328,7 +328,7 @@ function buildCodeSnippet(
         return [
           `export SEXTANT_ADMIN_URL="${origin}"`,
           `export SEXTANT_ADMIN_KEY="${tokenPlaceholder}"`,
-          `node packages/admin-cli/src/index.mjs orders --limit 20`,
+          `pnpm admin orders list --limit 20`,
         ].join("\n");
       }
       return [
@@ -508,7 +508,7 @@ function EndpointCard({
           >
             {endpoint.method}
           </span>
-          <code className="min-w-0 break-all font-mono text-[13px] font-semibold text-ink-1">
+          <code className="break-all font-mono text-[13px] font-semibold text-ink-1 sm:shrink-0 sm:whitespace-nowrap">
             {endpoint.path}
           </code>
           <span className="min-w-0 truncate text-xs text-ink-2 sm:text-sm">{endpoint.summary}</span>

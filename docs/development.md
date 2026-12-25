@@ -153,7 +153,7 @@ The SaaS app ships with:
 - **Changelog** — `/changelog` timeline with explicitly labeled example releases
 - **Showcase** — `/showcase` grid of sample projects (replace with real ones)
 - **Free tools** — `/tools` hub plus three client-side browser utilities (`/tools/og-image`, `/tools/logo-icon`, and `/tools/video-intro` 1280×720 60fps HTML5 Canvas + MediaRecorder WebM generator; zero credits, no server)
-- **Commits** — `/commits` lists the latest repo commits, baked into the bundle as `src/data/commits.json` by `scripts/generate-commits.mjs` (runs on `predev`/`prebuild`; a Worker cannot shell out to `git`)
+- **Commits** — `/commits` lists the latest repo commits, baked into the bundle as `src/data/commits.json` by `apps/saas/scripts/generate-commits.mjs` (runs on `predev`/`prebuild`; a Worker cannot shell out to `git`)
 - **FAQ sections** — native `<details>` accordions on the homepage and `/pricing`
 - **Theme toggle** — light/dark mode (`Alabaster Ceramic` / `Pure Obsidian`), `.dark` class on `<html>`, persisted to `localStorage["sextant-theme"]`
 - **i18n** — multi-locale Latin dictionaries (`en`, `es`, `fr` in `src/locales/*`), cookie-persisted `<LocaleProvider>` (`sextant_locale`, defaulting to `"en"`), `<LocaleSwitcher />` widget, and localized blog resolution; configurable via `siteConfig.i18n`
@@ -270,7 +270,7 @@ First-deploy resource provisioning additionally needs `Workers R2 Storage` and
 **Verifying.** There is no "test secret" button — a green deploy _is_ the
 verification. After merging the PR (or rerunning a failed deploy), confirm
 `checks`, `postgres` and `deploy` all pass; then record the two `*.workers.dev` URLs in
-`docs/BUILD-REPORT.md`.
+`docs/archive/BUILD-REPORT.md`.
 
 ## Testing
 
@@ -291,7 +291,7 @@ isolation, internal configuration integrity and invalid inputs.
 
 ## Release
 
-Releases are GitHub releases cut from main. Before a release: full test suite green, both apps deployed and returning 200, `docs/BUILD-REPORT.md` updated if behavior changed.
+Releases are GitHub releases cut from main. Before a release: full test suite green, both apps deployed and returning 200, `CHANGELOG.md` updated for the release, and `docs/archive/BUILD-REPORT.md` updated if behavior changed.
 
 ## Application data access
 

@@ -1,6 +1,6 @@
 # Admin console, investigations & governance
 
-Apply pending database migrations using the [development guide](development.md). Open the modular `/admin/*` console (such as `/admin/overview`, `/admin/orders`, `/admin/users`, `/admin/approvals`, and `/admin/audit`) with a current administrator session. Use the sidebar navigation or `Ctrl`/`Cmd` + `K` to jump across sections. Each report page returns up to 20 rows by default (configurable up to 100 via API).
+Apply pending database migrations using the [development guide](development.md). Open the modular `/admin/*` console (such as `/admin`, `/admin/billing/orders`, `/admin/users`, `/admin/security/approvals`, and `/admin/security/audit`) with a current administrator session. Use the sidebar navigation or `Ctrl`/`Cmd` + `K` to jump across sections. Each report page returns up to 20 rows by default (configurable up to 100 via API).
 
 ## Check a credit purchase
 

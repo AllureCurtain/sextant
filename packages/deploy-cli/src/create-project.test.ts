@@ -531,11 +531,24 @@ test("scaffolds Creem Merchant-of-Record configuration when --payment creem is c
   expect(devVars).toContain("# CREEM_API_KEY=creem_test_...");
 });
 
-test("sanitizes guides-search and monitor Wrangler configs and excludes .gemini-task and tmp", () => {
+test("sanitizes guides-search and monitor Wrangler configs and excludes .gemini-task, tmp, and CHANGELOG.md", () => {
   expect(allowedTemplatePath(".gemini-task/run/brief.md")).toBe(false);
   expect(allowedTemplatePath("tmp/scratch.txt")).toBe(false);
+  expect(allowedTemplatePath("CHANGELOG.md")).toBe(false);
   const f = fixture();
+  f.put("CHANGELOG.md", "# Upstream changelog\n");
+  f.git(["add", "CHANGELOG.md"]);
+  f.git([
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.test",
+    "commit",
+    "-m",
+    "add upstream changelog",
+  ]);
   createProject(f.options, f.run, () => {});
+  expect(existsSync(resolve(f.options.target, "CHANGELOG.md"))).toBe(false);
   const read = (path: string) => readFileSync(resolve(f.options.target, path), "utf8");
   const guidesSearch = read("packages/guides-search/wrangler.toml");
   expect(guidesSearch).toContain('name = "northstar-guides-search"');
