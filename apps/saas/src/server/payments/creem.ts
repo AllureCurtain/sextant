@@ -315,8 +315,13 @@ export const creemProvider: PaymentProvider = {
       const paymentIntentId =
         verified.providerOrderId ?? String(txObj.id ?? object.transaction_id ?? "");
       if (!paymentIntentId) return { ...base, action: "ignore" };
-      const refundAmount =
-        verified.amount ?? Number(object.refund_amount ?? txObj.refunded_amount ?? 0);
+      const hasCumulativeRefunded =
+        typeof txObj.refunded_amount === "number" &&
+        Number.isSafeInteger(txObj.refunded_amount) &&
+        txObj.refunded_amount > 0;
+      const refundAmount = hasCumulativeRefunded
+        ? (txObj.refunded_amount as number)
+        : (verified.amount ?? Number(object.refund_amount ?? 0));
       const totalAmount = Number(txObj.amount_paid ?? txObj.amount ?? refundAmount);
       return {
         ...base,
@@ -328,6 +333,7 @@ export const creemProvider: PaymentProvider = {
           verified.currency ?? String(object.refund_currency ?? txObj.currency ?? "USD")
         ).toLowerCase(),
         refundedCents: refundAmount,
+        ...(hasCumulativeRefunded ? {} : { incrementalRefund: true }),
       };
     }
 

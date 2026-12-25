@@ -69,20 +69,42 @@ export function resolveConfig({ profileName, env = process.env, configPath } = {
   const resolvedPath = configPath ?? env.SEXTANT_ADMIN_CONFIG ?? defaultConfigPath();
   const store = readProfileStore(resolvedPath);
 
+  const isExplicitProfile = Boolean(profileName);
   const selectedName = profileName ?? store.defaultProfile ?? null;
-  if (profileName && !Object.prototype.hasOwnProperty.call(store.profiles, profileName)) {
+  if (isExplicitProfile && !Object.prototype.hasOwnProperty.call(store.profiles, profileName)) {
     throw new CliError(`Profile "${profileName}" not found`, EXIT_CODES.VALIDATION);
   }
 
   const profileEntry = selectedName ? store.profiles[selectedName] : undefined;
-  const rawUrl = env.SEXTANT_ADMIN_URL || profileEntry?.url;
-  const apiKey = env.SEXTANT_ADMIN_KEY || profileEntry?.key;
+  const profileUrl =
+    profileEntry && typeof profileEntry === "object" && typeof profileEntry.url === "string"
+      ? profileEntry.url
+      : "";
+  const profileKey =
+    profileEntry && typeof profileEntry === "object" && typeof profileEntry.key === "string"
+      ? profileEntry.key
+      : "";
 
-  if (!rawUrl || !apiKey) {
-    throw new CliError(
-      "Set SEXTANT_ADMIN_URL and SEXTANT_ADMIN_KEY or configure a profile in ~/.config/sextant/admin.json",
-      EXIT_CODES.VALIDATION,
-    );
+  let rawUrl;
+  let apiKey;
+  if (isExplicitProfile) {
+    rawUrl = profileUrl;
+    apiKey = profileKey;
+    if (!rawUrl || !apiKey) {
+      throw new CliError(
+        `Profile "${profileName}" must define both "url" and "key"`,
+        EXIT_CODES.VALIDATION,
+      );
+    }
+  } else {
+    rawUrl = env.SEXTANT_ADMIN_URL || profileUrl;
+    apiKey = env.SEXTANT_ADMIN_KEY || profileKey;
+    if (!rawUrl || !apiKey) {
+      throw new CliError(
+        "Set SEXTANT_ADMIN_URL and SEXTANT_ADMIN_KEY or configure a profile in ~/.config/sextant/admin.json",
+        EXIT_CODES.VALIDATION,
+      );
+    }
   }
 
   const url = validateAdminUrl(rawUrl);

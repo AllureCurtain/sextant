@@ -147,4 +147,93 @@ describe("OpenAPI 3.1.0 generator", () => {
     const nameParam = reportOp.parameters?.find((p) => p.name === "name" && p.in === "path");
     expect(nameParam?.schema?.enum).toEqual(["orders"]);
   });
+
+  it("marks removed legacy synchronous AI endpoints as deprecated 410 Gone", () => {
+    const doc = buildPublicOpenApi({
+      origin: "https://example.com",
+      capabilities: ALL_CAPABILITIES,
+    });
+
+    const removedPaths = [
+      "/api/ai/summarize",
+      "/api/ai/translate",
+      "/api/ai/chat",
+      "/api/ai/image",
+      "/api/ai/edit-image",
+    ];
+
+    for (const path of removedPaths) {
+      const op = doc.paths[path]?.post as
+        { deprecated?: boolean; responses?: Record<string, unknown> } | undefined;
+      expect(op, `Missing operation for ${path}`).toBeDefined();
+      expect(op?.deprecated).toBe(true);
+      expect(op?.responses).toHaveProperty("410");
+      expect(op?.responses).not.toHaveProperty("200");
+    }
+  });
+
+  it("emits bearer-only security schemes on /api/mcp and /api/admin/mcp", () => {
+    const publicDoc = buildPublicOpenApi({
+      origin: "https://example.com",
+      capabilities: ALL_CAPABILITIES,
+    });
+    const userMcpOp = publicDoc.paths["/api/mcp"]?.post as {
+      security?: Record<string, string[]>[];
+    };
+    expect(userMcpOp.security).toEqual([{ bearerUserKey: [] }]);
+
+    const adminDoc = buildAdminOpenApi({
+      origin: "https://example.com",
+      capabilities: ALL_CAPABILITIES,
+      isFullSession: true,
+      allowedReports: [...reportNames],
+      allowedScopes: visibleAdminKeyScopes(ALL_CAPABILITIES),
+      includeMcp: true,
+    });
+    const adminMcpOp = adminDoc.paths["/api/admin/mcp"]?.post as {
+      security?: Record<string, string[]>[];
+    };
+    expect(adminMcpOp.security).toEqual([{ bearerAdminKey: [] }]);
+  });
+
+  it("matches runtime human-session auth and { entries } response schemas for payment alerts and newsletter lists", () => {
+    const fullAdminDoc = buildAdminOpenApi({
+      origin: "https://example.com",
+      capabilities: ALL_CAPABILITIES,
+      isFullSession: true,
+      allowedReports: [...reportNames],
+      allowedScopes: visibleAdminKeyScopes(ALL_CAPABILITIES),
+    });
+
+    for (const path of ["/api/admin/payment-alerts", "/api/admin/newsletter"]) {
+      const op = fullAdminDoc.paths[path]?.get as {
+        security?: Record<string, string[]>[];
+        "x-human-only"?: boolean;
+        responses?: {
+          "200"?: {
+            content?: {
+              "application/json"?: {
+                schema?: { properties?: Record<string, unknown> };
+              };
+            };
+          };
+        };
+      };
+      expect(op, `Missing operation for ${path}`).toBeDefined();
+      expect(op.security).toEqual([{ cookieAuth: [] }]);
+      expect(op["x-human-only"]).toBe(true);
+      const props = op.responses?.["200"]?.content?.["application/json"]?.schema?.properties;
+      expect(props).toHaveProperty("entries");
+    }
+
+    const scopedKeyDoc = buildAdminOpenApi({
+      origin: "https://example.com",
+      capabilities: ALL_CAPABILITIES,
+      isFullSession: false,
+      allowedReports: ["alerts", "newsletter"],
+      allowedScopes: ["alerts", "newsletter"],
+    });
+    expect(scopedKeyDoc.paths["/api/admin/payment-alerts"]).toBeUndefined();
+    expect(scopedKeyDoc.paths["/api/admin/newsletter"]).toBeUndefined();
+  });
 });

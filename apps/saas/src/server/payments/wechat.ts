@@ -41,6 +41,14 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
 
+function resolveH5ClientIp(ip: string | undefined): string {
+  const trimmed = ip?.trim();
+  if (!trimmed || trimmed === "unknown" || trimmed === "local") {
+    return "127.0.0.1";
+  }
+  return trimmed;
+}
+
 /**
  * WeChat Pay API V3 (`PAYMENT_PROVIDER=wechat`) adapter powered by `paykeel/wechat`.
  *
@@ -68,7 +76,7 @@ export const wechatProvider: PaymentProvider = {
       mode: checkoutMode,
       paymentType: "one_time",
       notifyUrl: `${env.PUBLIC_SITE_URL.replace(/\/$/, "")}/api/webhooks/wechat`,
-      ...(checkoutMode === "h5" ? { clientIp: "127.0.0.1" } : {}),
+      ...(checkoutMode === "h5" ? { clientIp: resolveH5ClientIp(params.clientIp) } : {}),
       ...(params.expiresAt ? { expiresAt: new Date(params.expiresAt * 1000) } : {}),
       // WeChat Pay limits `attach` to 128 UTF-8 bytes; keep compact authoritative metadata keys.
       metadata: {
@@ -182,6 +190,7 @@ export const wechatProvider: PaymentProvider = {
         amountCents: totalAmount,
         currency: (verified.currency ?? "CNY").toLowerCase(),
         refundedCents: verified.amount ?? 0,
+        incrementalRefund: true,
       };
     }
 

@@ -175,10 +175,20 @@ export async function applyReconciliation(
       order = await store.findOrder(payment.orderId);
       const customerMatches = !event.customerId || order?.customerId === event.customerId;
       const amountMatches = event.amountCents === 0 || payment.amountCents === event.amountCents;
-      if (!order || !customerMatches || order.currency !== event.currency || !amountMatches)
+      if (
+        !order ||
+        !customerMatches ||
+        order.currency !== event.currency ||
+        !amountMatches ||
+        !Number.isSafeInteger(event.refundedCents) ||
+        event.refundedCents < 0
+      )
         throw new Error("Refund ownership or amount mismatch");
+      const targetRefundedCents = event.incrementalRefund
+        ? Math.min(payment.amountCents, payment.refundedCents + event.refundedCents)
+        : event.refundedCents;
       if (order.userId)
-        await store.refund(payment.id, payment.amountCents, payment.credits, event.refundedCents);
+        await store.refund(payment.id, payment.amountCents, payment.credits, targetRefundedCents);
     }
   }
   const grantApplied = await store.finish(event);

@@ -84,7 +84,15 @@ import {
 export type RoutePlane = "public" | "admin";
 
 export type RouteAuth =
-  "none" | "session" | "user_api_key" | "admin_session" | "admin_key" | "ops_token" | "webhook";
+  | "none"
+  | "session"
+  | "user_api_key"
+  | "user_bearer"
+  | "admin_session"
+  | "admin_key"
+  | "admin_bearer"
+  | "ops_token"
+  | "webhook";
 
 export interface RouteOpenApiMeta {
   summary: string;
@@ -92,6 +100,7 @@ export interface RouteOpenApiMeta {
   tag: string;
   plane: RoutePlane;
   auth: RouteAuth;
+  deprecated?: boolean;
   requiredUserScopes?: UserApiScope[];
   requiredAdminScope?: AdminKeyScope | null;
   humanOnly?: boolean;
@@ -143,7 +152,7 @@ export const API_ROUTE_SPECS: Record<keyof typeof API_ROUTES, RouteOpenApiMeta> 
     summary: "Product User JSON-RPC MCP endpoint (Streamable HTTP) for scoped sk_live_* keys",
     tag: "System",
     plane: "public",
-    auth: "user_api_key",
+    auth: "user_bearer",
     requiredUserScopes: ["read", "ai", "files", "credits"],
     capability: "apiKeys",
     requestSchema: jsonRecordSchema,
@@ -441,54 +450,74 @@ export const API_ROUTE_SPECS: Record<keyof typeof API_ROUTES, RouteOpenApiMeta> 
     contentType: "text/event-stream",
   },
   aiSummarize: {
-    summary: "Synchronously summarize text with AI",
+    summary: "Removed legacy synchronous AI summarize endpoint",
+    description:
+      "Removed legacy endpoint that always returns 410 Gone. Use POST /api/ai/tasks or POST /api/ai/chat/stream instead.",
     tag: "AI",
     plane: "public",
     auth: "user_api_key",
+    deprecated: true,
     requiredUserScopes: ["ai"],
     capability: "ai",
     requestSchema: z.object({ text: z.string().min(1) }),
-    responseSchema: jsonRecordSchema,
+    responseSchema: apiErrorSchema,
+    responseStatus: 410,
   },
   aiTranslate: {
-    summary: "Synchronously translate text with AI",
+    summary: "Removed legacy synchronous AI translate endpoint",
+    description:
+      "Removed legacy endpoint that always returns 410 Gone. Use POST /api/ai/tasks or POST /api/ai/chat/stream instead.",
     tag: "AI",
     plane: "public",
     auth: "user_api_key",
+    deprecated: true,
     requiredUserScopes: ["ai"],
     capability: "ai",
     requestSchema: z.object({ text: z.string().min(1), targetLang: z.string().min(1) }),
-    responseSchema: jsonRecordSchema,
+    responseSchema: apiErrorSchema,
+    responseStatus: 410,
   },
   aiChat: {
-    summary: "Synchronously run a single AI chat turn",
+    summary: "Removed legacy synchronous AI chat endpoint",
+    description:
+      "Removed legacy endpoint that always returns 410 Gone. Use POST /api/ai/tasks or POST /api/ai/chat/stream instead.",
     tag: "AI",
     plane: "public",
     auth: "user_api_key",
+    deprecated: true,
     requiredUserScopes: ["ai"],
     capability: "ai",
     requestSchema: z.object({ text: z.string().min(1) }),
-    responseSchema: jsonRecordSchema,
+    responseSchema: apiErrorSchema,
+    responseStatus: 410,
   },
   aiImage: {
-    summary: "Synchronously generate an image with AI",
+    summary: "Removed legacy synchronous AI image endpoint",
+    description:
+      "Removed legacy endpoint that always returns 410 Gone. Use POST /api/ai/tasks or POST /api/ai/chat/stream instead.",
     tag: "AI",
     plane: "public",
     auth: "user_api_key",
+    deprecated: true,
     requiredUserScopes: ["ai"],
     capability: "ai",
     requestSchema: z.object({ text: z.string().min(1) }),
-    responseSchema: jsonRecordSchema,
+    responseSchema: apiErrorSchema,
+    responseStatus: 410,
   },
   aiEditImage: {
-    summary: "Synchronously edit an uploaded image with AI",
+    summary: "Removed legacy synchronous AI image edit endpoint",
+    description:
+      "Removed legacy endpoint that always returns 410 Gone. Use POST /api/ai/tasks or POST /api/ai/chat/stream instead.",
     tag: "AI",
     plane: "public",
     auth: "user_api_key",
+    deprecated: true,
     requiredUserScopes: ["ai"],
     capability: "ai",
     requestSchema: z.object({ fileId: z.uuid(), text: z.string().min(1) }),
-    responseSchema: jsonRecordSchema,
+    responseSchema: apiErrorSchema,
+    responseStatus: 410,
   },
 
   // ── Notifications ───────────────────────────────────────────────────────
@@ -748,10 +777,11 @@ export const API_ROUTE_SPECS: Record<keyof typeof API_ROUTES, RouteOpenApiMeta> 
     summary: "List failed payment alerts",
     tag: "Admin Operations",
     plane: "admin",
-    auth: "admin_key",
-    requiredAdminScope: "alerts",
+    auth: "admin_session",
+    requiredAdminScope: null,
+    humanOnly: true,
     capability: "billing",
-    responseSchema: z.object({ alerts: z.array(paymentAlertPublicSchema) }),
+    responseSchema: z.object({ entries: z.array(paymentAlertPublicSchema) }),
   },
   paymentAlertRetry: {
     summary: "Retry a failed payment alert",
@@ -778,10 +808,11 @@ export const API_ROUTE_SPECS: Record<keyof typeof API_ROUTES, RouteOpenApiMeta> 
     summary: "List failed newsletter synchronization records",
     tag: "Admin Operations",
     plane: "admin",
-    auth: "admin_key",
-    requiredAdminScope: "newsletter",
+    auth: "admin_session",
+    requiredAdminScope: null,
+    humanOnly: true,
     capability: "newsletter",
-    responseSchema: z.object({ failures: z.array(newsletterSyncRowSchema) }),
+    responseSchema: z.object({ entries: z.array(newsletterSyncRowSchema) }),
   },
   newsletterSyncRetry: {
     summary: "Retry a failed newsletter synchronization record",
@@ -913,7 +944,7 @@ export const API_ROUTE_SPECS: Record<keyof typeof API_ROUTES, RouteOpenApiMeta> 
     summary: "Admin JSON-RPC MCP endpoint for scoped machine keys",
     tag: "Admin Governance",
     plane: "admin",
-    auth: "admin_key",
+    auth: "admin_bearer",
     requiredAdminScope: null,
     requestSchema: jsonRecordSchema,
     responseSchema: jsonRecordSchema,
@@ -984,6 +1015,8 @@ function buildSecurity(auth: RouteAuth, plane: RoutePlane): Record<string, strin
       return [{ cookieAuth: [] }];
     case "user_api_key":
       return [{ cookieAuth: [] }, { bearerUserKey: [] }];
+    case "user_bearer":
+      return [{ bearerUserKey: [] }];
     case "ops_token":
       return [{ opsToken: [] }];
     case "admin_session":
@@ -992,6 +1025,8 @@ function buildSecurity(auth: RouteAuth, plane: RoutePlane): Record<string, strin
       return plane === "admin"
         ? [{ cookieAuth: [] }, { bearerAdminKey: [] }]
         : [{ bearerAdminKey: [] }];
+    case "admin_bearer":
+      return [{ bearerAdminKey: [] }];
   }
 }
 
@@ -1048,6 +1083,9 @@ function buildOperation(
     tags: [spec.tag],
   };
 
+  if (spec.deprecated) {
+    operation.deprecated = true;
+  }
   if (spec.description) {
     operation.description = spec.description;
   }
@@ -1127,7 +1165,7 @@ function buildOperation(
   const errorSchema = toOpenApiSchema(apiErrorSchema);
   const responses: Record<string, unknown> = {
     [statusCode]: {
-      description: "Success",
+      description: statusCode === "410" ? "Gone" : "Success",
       content: responseContent,
     },
     "400": {

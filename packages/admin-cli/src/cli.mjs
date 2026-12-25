@@ -1,9 +1,11 @@
+import { writeFileSync } from "node:fs";
 import { Command, CommanderError } from "commander";
 import { CliError, createAdminClient, EXIT_CODES } from "./client.mjs";
 import { formatOutput } from "./format.mjs";
 import { listProfiles, resolveConfig } from "./profiles.mjs";
 
 const ALLOWED_FORMATS = new Set(["json", "table"]);
+const ALLOWED_EXPORT_FORMATS = new Set(["csv", "json"]);
 const ALLOWED_OVERVIEW_DAYS = new Set([7, 30, 90]);
 const ALLOWED_NOTIFICATION_TYPES = new Set(["info", "success", "warning", "billing", "system"]);
 
@@ -309,30 +311,111 @@ export async function runCli(argv, deps = {}) {
       emit(res.data, opts, res.exitCode);
     });
 
+  // Helper to register report groups supporting both `<report> --id ...` and `<report> list`
+  function registerReportGroup(
+    name,
+    description,
+    filterOpts = {},
+    { listSubcommand = "list", listDescription = `List ${name} rows` } = {},
+  ) {
+    const cmd = addReportFilterOptions(program.command(name).description(description), filterOpts);
+    cmd.action(async (localOpts, command) => {
+      const opts = { ...command.optsWithGlobals(), ...localOpts };
+      const { client } = makeClient(opts);
+      const res = await client.request("GET", `/api/admin/reports/${name}`, {
+        query: buildReportQuery(opts),
+      });
+      emit(res.data, opts, res.exitCode);
+    });
+    addReportFilterOptions(
+      cmd.command(listSubcommand).description(listDescription),
+      filterOpts,
+    ).action(async (localOpts, command) => {
+      const opts = { ...command.optsWithGlobals(), ...localOpts };
+      const { client } = makeClient(opts);
+      const res = await client.request("GET", `/api/admin/reports/${name}`, {
+        query: buildReportQuery(opts),
+      });
+      emit(res.data, opts, res.exitCode);
+    });
+    return cmd;
+  }
+
+  // `export <report>` -> GET /api/admin/reports/:name/export
+  addReportFilterOptions(
+    program
+      .command("export <report>")
+      .description("Export bounded CSV or JSON rows for an operational report")
+      .option("--export-format <format>", "Export format (csv|json)", "csv")
+      .option("--out <file>", "Write exported payload to a local file instead of stdout"),
+    { includeStatus: true, includeKind: true, includeCurrency: true },
+  ).action(async (report, localOpts, command) => {
+    const opts = { ...command.optsWithGlobals(), ...localOpts };
+    const exportFormat = String(localOpts.exportFormat ?? "csv").toLowerCase();
+    if (!ALLOWED_EXPORT_FORMATS.has(exportFormat)) {
+      throw new CliError(
+        `Unsupported --export-format "${localOpts.exportFormat}". Use "csv" or "json".`,
+        EXIT_CODES.VALIDATION,
+      );
+    }
+    const { client } = makeClient(opts);
+    const query = { ...buildReportQuery(opts), format: exportFormat };
+    const accept = exportFormat === "csv" ? "text/csv, application/json" : "application/json";
+    const res = await client.request(
+      "GET",
+      `/api/admin/reports/${encodeURIComponent(report)}/export`,
+      {
+        query,
+        accept,
+      },
+    );
+    if (exportFormat === "csv") {
+      const csvText = typeof res.data === "string" ? res.data : String(res.data ?? "");
+      if (localOpts.out) {
+        writeFileSync(localOpts.out, csvText, "utf8");
+        emit(
+          {
+            ok: true,
+            report,
+            format: exportFormat,
+            out: localOpts.out,
+            bytes: Buffer.byteLength(csvText, "utf8"),
+          },
+          opts,
+          res.exitCode,
+        );
+        return;
+      }
+      stdout.write(csvText.length > 0 && !csvText.endsWith("\n") ? `${csvText}\n` : csvText);
+      exitCode = res.exitCode;
+      return;
+    }
+    if (localOpts.out) {
+      const jsonText = `${JSON.stringify(res.data, null, 2)}\n`;
+      writeFileSync(localOpts.out, jsonText, "utf8");
+      emit(
+        {
+          ok: true,
+          report,
+          format: exportFormat,
+          out: localOpts.out,
+          bytes: Buffer.byteLength(jsonText, "utf8"),
+        },
+        opts,
+        res.exitCode,
+      );
+      return;
+    }
+    emit(res.data, opts, res.exitCode);
+  });
+
   // `orders` (direct shorthand + `list` + `get <id>`)
-  const ordersCmd = addReportFilterOptions(
-    program.command("orders").description("Inspect billing orders"),
+  const ordersCmd = registerReportGroup(
+    "orders",
+    "Inspect billing orders",
     { includeStatus: true, includeCurrency: true },
+    { listDescription: "List billing orders" },
   );
-  ordersCmd.action(async (localOpts, command) => {
-    const opts = { ...command.optsWithGlobals(), ...localOpts };
-    const { client } = makeClient(opts);
-    const res = await client.request("GET", "/api/admin/reports/orders", {
-      query: buildReportQuery(opts),
-    });
-    emit(res.data, opts, res.exitCode);
-  });
-  addReportFilterOptions(ordersCmd.command("list").description("List billing orders"), {
-    includeStatus: true,
-    includeCurrency: true,
-  }).action(async (localOpts, command) => {
-    const opts = { ...command.optsWithGlobals(), ...localOpts };
-    const { client } = makeClient(opts);
-    const res = await client.request("GET", "/api/admin/reports/orders", {
-      query: buildReportQuery(opts),
-    });
-    emit(res.data, opts, res.exitCode);
-  });
   ordersCmd
     .command("get <id>")
     .description("Inspect a single order by ID")
@@ -347,53 +430,20 @@ export async function runCli(argv, deps = {}) {
     });
 
   // `subscriptions` (direct shorthand + `list`)
-  const subsCmd = addReportFilterOptions(
-    program.command("subscriptions").description("Inspect billing subscriptions"),
+  registerReportGroup(
+    "subscriptions",
+    "Inspect billing subscriptions",
     { includeStatus: true, includeCurrency: true },
+    { listDescription: "List billing subscriptions" },
   );
-  subsCmd.action(async (localOpts, command) => {
-    const opts = { ...command.optsWithGlobals(), ...localOpts };
-    const { client } = makeClient(opts);
-    const res = await client.request("GET", "/api/admin/reports/subscriptions", {
-      query: buildReportQuery(opts),
-    });
-    emit(res.data, opts, res.exitCode);
-  });
-  addReportFilterOptions(subsCmd.command("list").description("List billing subscriptions"), {
-    includeStatus: true,
-    includeCurrency: true,
-  }).action(async (localOpts, command) => {
-    const opts = { ...command.optsWithGlobals(), ...localOpts };
-    const { client } = makeClient(opts);
-    const res = await client.request("GET", "/api/admin/reports/subscriptions", {
-      query: buildReportQuery(opts),
-    });
-    emit(res.data, opts, res.exitCode);
-  });
 
   // `revenue` (direct shorthand + `summary`)
-  const revCmd = addReportFilterOptions(
-    program.command("revenue").description("Inspect receipts by currency"),
+  registerReportGroup(
+    "revenue",
+    "Inspect receipts by currency",
     { includeCurrency: true },
+    { listSubcommand: "summary", listDescription: "Summarize receipts by currency" },
   );
-  revCmd.action(async (localOpts, command) => {
-    const opts = { ...command.optsWithGlobals(), ...localOpts };
-    const { client } = makeClient(opts);
-    const res = await client.request("GET", "/api/admin/reports/revenue", {
-      query: buildReportQuery(opts),
-    });
-    emit(res.data, opts, res.exitCode);
-  });
-  addReportFilterOptions(revCmd.command("summary").description("Summarize receipts by currency"), {
-    includeCurrency: true,
-  }).action(async (localOpts, command) => {
-    const opts = { ...command.optsWithGlobals(), ...localOpts };
-    const { client } = makeClient(opts);
-    const res = await client.request("GET", "/api/admin/reports/revenue", {
-      query: buildReportQuery(opts),
-    });
-    emit(res.data, opts, res.exitCode);
-  });
 
   // `credits` group (`ledger`, `lots <userId>`, `adjust`)
   const creditsCmd = program
@@ -535,29 +585,7 @@ export async function runCli(argv, deps = {}) {
       emit(res.data, opts, res.exitCode);
     });
 
-  // Helper to register report groups supporting both `<report> --id ...` and `<report> list`
-  function registerReportGroup(name, description, filterOpts = {}) {
-    const cmd = addReportFilterOptions(program.command(name).description(description), filterOpts);
-    cmd.action(async (localOpts, command) => {
-      const opts = { ...command.optsWithGlobals(), ...localOpts };
-      const { client } = makeClient(opts);
-      const res = await client.request("GET", `/api/admin/reports/${name}`, {
-        query: buildReportQuery(opts),
-      });
-      emit(res.data, opts, res.exitCode);
-    });
-    addReportFilterOptions(cmd.command("list").description(`List ${name} rows`), filterOpts).action(
-      async (localOpts, command) => {
-        const opts = { ...command.optsWithGlobals(), ...localOpts };
-        const { client } = makeClient(opts);
-        const res = await client.request("GET", `/api/admin/reports/${name}`, {
-          query: buildReportQuery(opts),
-        });
-        emit(res.data, opts, res.exitCode);
-      },
-    );
-    return cmd;
-  }
+  // Standard operational report groups
 
   registerReportGroup("ledger", "Read credit ledger report", { includeKind: true });
   registerReportGroup("usage", "Read credit usage report", { includeKind: true });
@@ -797,6 +825,17 @@ export async function runCli(argv, deps = {}) {
     }
     if (err instanceof CliError) {
       stderr.write(`${err.message}\n`);
+      const idempotencyKey =
+        err.payload &&
+        typeof err.payload === "object" &&
+        typeof err.payload.idempotencyKey === "string"
+          ? err.payload.idempotencyKey
+          : null;
+      if (idempotencyKey) {
+        stderr.write(
+          `Idempotency-Key: ${idempotencyKey} (retry safely with --idempotency-key ${idempotencyKey})\n`,
+        );
+      }
       return err.exitCode;
     }
     stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);

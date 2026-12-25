@@ -47,15 +47,15 @@ Environment variables (`SEXTANT_ADMIN_URL`, `SEXTANT_ADMIN_KEY`) override profil
 
 ### Global Flags
 
-| Flag                      | Description                                                                                                                         |
-| :------------------------ | :---------------------------------------------------------------------------------------------------------------------------------- |
-| `--format <json\|table>`  | Output format. Defaults to aligned `table` on interactive TTYs and automatically switches to `json` when stdout is piped or non-TTY |
-| `--profile <name>`        | Select a named profile from `~/.config/sextant/admin.json`                                                                          |
-| `--dry-run`               | Preview a mutation without applying side effects (`dryRun: true`)                                                                   |
-| `--idempotency-key <key>` | Supply an explicit `Idempotency-Key` header (auto-generated for mutations when omitted)                                             |
-| `--reason <text>`         | Audit reason recorded on mutating requests                                                                                          |
-| `--limit <n>`             | Page size (`1`–`100`)                                                                                                               |
-| `--cursor <token>`        | Opaque or offset continuation cursor from the previous response                                                                     |
+| Flag                      | Description                                                                                                                                               |
+| :------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--format <json\|table>`  | Output format. Defaults to aligned `table` on interactive TTYs and automatically switches to `json` when stdout is piped or non-TTY                       |
+| `--profile <name>`        | Select a named profile from `~/.config/sextant/admin.json` (explicit `--profile` takes precedence over ambient `SEXTANT_ADMIN_URL` / `SEXTANT_ADMIN_KEY`) |
+| `--dry-run`               | Preview a mutation without applying side effects (`dryRun: true`)                                                                                         |
+| `--idempotency-key <key>` | Supply an explicit `Idempotency-Key` header (auto-generated for mutations when omitted)                                                                   |
+| `--reason <text>`         | Audit reason recorded on mutating requests                                                                                                                |
+| `--limit <n>`             | Page size (`1`–`100`)                                                                                                                                     |
+| `--cursor <token>`        | Opaque or offset continuation cursor from the previous response                                                                                           |
 
 ### Command Tree
 
@@ -80,6 +80,7 @@ pnpm admin orders list [--q <id>] [--status <s>] [--currency <iso>] [--limit <n>
 pnpm admin orders get <orderId>
 pnpm admin subscriptions list [--q <id>] [--status <s>] [--limit <n>] [--cursor <c>]
 pnpm admin revenue summary [--q <id>] [--currency <iso>]
+pnpm admin export <report> [--export-format csv|json] [--out <file>] [--q <id>] [--status <s>] [--limit <n>]
 
 # Credits & Redemption Codes
 pnpm admin credits ledger [--q <id>] [--kind <k>] [--limit <n>] [--cursor <c>]

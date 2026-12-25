@@ -23,6 +23,9 @@ function resolveLegacyViewTarget(view: string | undefined): string | null {
   if (!view) return null;
   if (view === "accounts") return LEGACY_VIEW_ROUTES.accounts;
   if (view === "access") return LEGACY_VIEW_ROUTES.access;
+  if (view === "approvals") return LEGACY_VIEW_ROUTES.approvals;
+  if (view === "settings") return LEGACY_VIEW_ROUTES.settings;
+  if (view === "redemptions") return capabilities.credits ? LEGACY_VIEW_ROUTES.redemptions : null;
   const parsed = reportName.safeParse(view);
   if (!parsed.success) return null;
   if (!visibleReports(capabilities).includes(parsed.data)) return null;
