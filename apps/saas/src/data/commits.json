@@ -1,5 +1,10 @@
 [
   {
+    "hash": "c5c2b25",
+    "message": "refactor: deduplicate admin control plane, prune dead code and unused deps, and consolidate docs (#300)",
+    "date": "2026-12-25T11:23:27+08:00"
+  },
+  {
     "hash": "de30282",
     "message": "fix: harden WeChat/Creem refunds, Admin CLI profiles, CSRF origins, redirects, and OpenAPI (#298)",
     "date": "2026-12-25T10:33:51+08:00"
@@ -93,10 +98,5 @@
     "hash": "7f102a4",
     "message": "feat: add shared email layout, verification template, and Better Auth magic link (#268)",
     "date": "2026-12-10T13:06:08+08:00"
-  },
-  {
-    "hash": "bb145ae",
-    "message": "chore: add workspace doctor, schema parity check, monitor cadence, and agent discovery audit (#267)",
-    "date": "2026-12-10T13:06:00+08:00"
   }
 ]

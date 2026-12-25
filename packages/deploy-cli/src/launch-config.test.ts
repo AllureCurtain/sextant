@@ -300,3 +300,57 @@ test("public provider options require their corresponding validated identifiers"
     }),
   ).toThrow(/HTTPS/);
 });
+
+test("supports PostHog public build keys and validates tokens and origins", () => {
+  const plan = planLaunch({
+    ...inputs(),
+    publicEnv: {
+      PUBLIC_BROWSER_ANALYTICS_PROVIDER: "posthog",
+      PUBLIC_POSTHOG_PROJECT_TOKEN: "phc_valid_content_token_1234",
+      PUBLIC_POSTHOG_HOST: "https://us.i.posthog.test",
+      PUBLIC_POSTHOG_HANDOFF_ORIGIN: "https://app.product.test",
+      VITE_BROWSER_ANALYTICS_PROVIDER: "posthog",
+      VITE_POSTHOG_PROJECT_TOKEN: "phc_valid_saas_token_5678",
+      VITE_POSTHOG_HOST: "https://eu.i.posthog.test",
+    },
+  });
+  expect(plan.variables.PUBLIC_BROWSER_ANALYTICS_PROVIDER).toBe("posthog");
+  expect(plan.variables.PUBLIC_POSTHOG_PROJECT_TOKEN).toBe("phc_valid_content_token_1234");
+  expect(plan.variables.PUBLIC_POSTHOG_HOST).toBe("https://us.i.posthog.test");
+  expect(plan.variables.PUBLIC_POSTHOG_HANDOFF_ORIGIN).toBe("https://app.product.test");
+  expect(plan.variables.VITE_POSTHOG_PROJECT_TOKEN).toBe("phc_valid_saas_token_5678");
+  expect(plan.variables.VITE_POSTHOG_HOST).toBe("https://eu.i.posthog.test");
+
+  expect(() =>
+    planLaunch({ ...inputs(), publicEnv: { PUBLIC_BROWSER_ANALYTICS_PROVIDER: "posthog" } }),
+  ).toThrow(/POSTHOG_PROJECT_TOKEN/);
+  expect(() =>
+    planLaunch({
+      ...inputs(),
+      publicEnv: {
+        PUBLIC_BROWSER_ANALYTICS_PROVIDER: "posthog",
+        PUBLIC_POSTHOG_PROJECT_TOKEN: "invalid_token",
+      },
+    }),
+  ).toThrow(/identifier/);
+  expect(() =>
+    planLaunch({
+      ...inputs(),
+      publicEnv: {
+        PUBLIC_BROWSER_ANALYTICS_PROVIDER: "posthog",
+        PUBLIC_POSTHOG_PROJECT_TOKEN: "phc_valid_token_1234",
+        PUBLIC_POSTHOG_HOST: "http://us.i.posthog.test",
+      },
+    }),
+  ).toThrow(/HTTPS/);
+  expect(() =>
+    planLaunch({
+      ...inputs(),
+      publicEnv: {
+        PUBLIC_BROWSER_ANALYTICS_PROVIDER: "posthog",
+        PUBLIC_POSTHOG_PROJECT_TOKEN: "phc_valid_token_1234",
+        PUBLIC_POSTHOG_HANDOFF_ORIGIN: "https://app.product.test/handoff",
+      },
+    }),
+  ).toThrow(/HTTPS/);
+});

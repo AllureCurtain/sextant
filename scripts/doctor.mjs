@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 import { checkWorkspaceSchemaParity } from "./check-schema-parity.mjs";
 
 /**
@@ -14,20 +15,7 @@ import { checkWorkspaceSchemaParity } from "./check-schema-parity.mjs";
  */
 
 export function parseDotEnv(raw) {
-  const vars = {};
-  for (const rawLine of raw.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
-    const eq = line.indexOf("=");
-    if (eq <= 0) continue;
-    const key = line.slice(0, eq).trim();
-    let val = line.slice(eq + 1).trim();
-    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-      val = val.slice(1, -1);
-    }
-    vars[key] = val;
-  }
-  return vars;
+  return { ...parseEnv(raw) };
 }
 
 export function stripJsoncComments(raw) {

@@ -269,5 +269,14 @@ test("product choices require individual review during template updates", () => 
     "deploy/studio-staging.json",
   ])
     expect(protectedUpdateReason(path)).toBe("Project identity and public configuration");
+  for (const path of [
+    "apps/saas/wrangler.jsonc",
+    "packages/content-trigger/wrangler.toml",
+    "packages/guides-search/wrangler.toml",
+    "packages/monitor/wrangler.json",
+  ])
+    expect(protectedUpdateReason(path)).toBe(
+      "Cloudflare resources, bindings and environment configuration",
+    );
   expect(protectedUpdateReason("packages/site-config/src/capability-schema.ts")).toBeNull();
 });

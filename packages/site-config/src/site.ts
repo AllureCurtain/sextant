@@ -17,7 +17,7 @@ export const siteConfig = defineSiteConfig({
   seo: {
     allowAiRetrieval: true,
     saasDescription:
-      "MIT-licensed open-source TanStack Start + Hono SaaS starter for Cloudflare Workers with Better Auth, Stripe or Creem, Workers AI, D1 or PostgreSQL, and an independent Astro SEO/GEO site.",
+      "MIT-licensed open-source TanStack Start + Hono SaaS starter for Cloudflare Workers with Better Auth, Stripe or Paykeel (Creem, Alipay V3, WeChat Pay V3), FIFO credits, Admin Control Plane, Dual MCP, OpenAPI 3.1, Workers AI, D1 or PostgreSQL, and an independent Astro SEO/GEO site.",
     contentDescription:
       "Compare Cloudflare SaaS starters, choose D1 or PostgreSQL, deploy TanStack Start and Astro independently on Workers, and set up optional Ghost publishing and search discovery.",
     saasImage: "/og-image.png",

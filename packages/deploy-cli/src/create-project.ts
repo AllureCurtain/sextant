@@ -34,7 +34,7 @@ export interface CreateOptions {
   name: string;
   brand: string;
   preset?: ProjectPreset;
-  payment?: "stripe" | "creem";
+  payment?: "stripe" | "creem" | "alipay" | "wechat";
   tagline: string;
   install: boolean;
   git: boolean;
@@ -93,11 +93,12 @@ interface State {
 }
 const STATE = ".sextant.local/create-state.json";
 const MANIFEST = "sextant.project.json";
+const PAYMENT_PROVIDERS = ["stripe", "creem", "alipay", "wechat"] as const;
 
 export function validateOptions(options: CreateOptions) {
   if (!presetNames.includes(options.preset ?? "full")) throw new Error("Unknown project preset");
-  if (options.payment !== undefined && !["stripe", "creem"].includes(options.payment))
-    throw new Error("Choose --payment stripe or creem.");
+  if (options.payment !== undefined && !PAYMENT_PROVIDERS.includes(options.payment))
+    throw new Error("Choose --payment stripe, creem, alipay or wechat.");
   if (!/^[a-z0-9][a-z0-9-]{0,49}$/.test(options.name))
     throw new Error("Use a project name of 1–50 lowercase letters, digits or hyphens.");
   for (const [value, max] of [
@@ -180,6 +181,8 @@ export function allowedTemplatePath(path: string) {
         ".git",
         ".worktrees",
         ".sextant.local",
+        ".gemini-task",
+        "tmp",
         "node_modules",
         "dist",
         ".astro",
@@ -429,13 +432,30 @@ export function prepareFiles(
       `name = "${options.name}-trigger"\nmain = "src/index.ts"\ncompatibility_date = "2026-11-20"\n\n[[durable_objects.bindings]]\nname = "REBUILD"\nclass_name = "ContentRebuild"\n\n[[migrations]]\ntag = "v1"\nnew_sqlite_classes = ["ContentRebuild"]\n`,
     );
   }
+  if (files.has("packages/guides-search/wrangler.toml")) {
+    set(
+      "packages/guides-search/wrangler.toml",
+      `name = "${options.name}-guides-search"\nmain = "src/index.ts"\ncompatibility_date = "2026-11-01"\nworkers_dev = false\npreview_urls = false\n\n# [[routes]]\n# pattern = "guides.your-domain/.well-known/search*"\n# zone_name = "your-domain"\n\n[vars]\nGUIDE_ORIGIN = "http://localhost:4321"\n\n# [[ai_search]]\n# binding = "GUIDES_SEARCH"\n# instance_name = "${options.name}-public-guides"\n\n# [[ratelimits]]\n# name = "GUIDES_QUERY_LIMIT"\n# namespace_id = "000000000000000"\n# simple = { limit = 30, period = 60 }\n`,
+    );
+  }
+  if (files.has("packages/monitor/wrangler.json")) {
+    const monitorConfig = JSON.parse(
+      files.get("packages/monitor/wrangler.json")!.toString(),
+    ) as Record<string, unknown>;
+    monitorConfig.name = `${options.name}-monitor`;
+    set("packages/monitor/wrangler.json", JSON.stringify(monitorConfig, null, 2) + "\n");
+  }
   const selectedPayment = caps.billing ? (options.payment ?? "stripe") : "none";
   const paymentNotes =
     selectedPayment === "creem"
       ? "\nPAYMENT_PROVIDER=creem\n# CREEM_MODE=test\n# CREEM_API_KEY=creem_test_...\n# CREEM_WEBHOOK_SECRET=whsec_creem_...\n# CREEM_PRO_PRODUCT_ID=prod_...\n"
-      : selectedPayment === "stripe"
-        ? "\n# STRIPE_MODE=test\n# STRIPE_SECRET_KEY=sk_test_...\n# STRIPE_WEBHOOK_SECRET=whsec_...\n# STRIPE_PRICE_ID=price_...\n# STRIPE_ALLOW_PROMOTION_CODES=true\n# STRIPE_INVOICE_CREATION=true\n"
-        : "";
+      : selectedPayment === "alipay"
+        ? "\nPAYMENT_PROVIDER=alipay\n# ALIPAY_MODE=test\n# ALIPAY_APP_ID=...\n# ALIPAY_PRIVATE_KEY=...\n# ALIPAY_PUBLIC_KEY=...\n# ALIPAY_SELLER_ID=\n# ALIPAY_CHECKOUT_MODE=redirect\n"
+        : selectedPayment === "wechat"
+          ? "\nPAYMENT_PROVIDER=wechat\n# WECHAT_MODE=test\n# WECHAT_APP_ID=...\n# WECHAT_MCH_ID=...\n# WECHAT_MCH_SERIAL_NO=...\n# WECHAT_PRIVATE_KEY=...\n# WECHAT_API_V3_KEY=...\n# WECHAT_PUBLIC_KEY=...\n# WECHAT_PUBLIC_KEY_ID=...\n# WECHAT_CHECKOUT_MODE=qrcode\n"
+          : selectedPayment === "stripe"
+            ? "\n# STRIPE_MODE=test\n# STRIPE_SECRET_KEY=sk_test_...\n# STRIPE_WEBHOOK_SECRET=whsec_...\n# STRIPE_PRICE_ID=price_...\n# STRIPE_ALLOW_PROMOTION_CODES=true\n# STRIPE_INVOICE_CREATION=true\n"
+            : "";
   set(
     "apps/saas/.dev.vars",
     `APP_ENV=development\nPUBLIC_SITE_URL=http://localhost:3000\nDATABASE_PROVIDER=d1\nEMAIL_PROVIDER=test\nBETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}\n${paymentNotes}`,
@@ -469,7 +489,7 @@ export function prepareFiles(
   );
   set(
     "GETTING-STARTED.md",
-    `# ${options.brand}\n\nCreated from Sextant revision \`${revision}\`.\n\nRun \`pnpm doctor\` to inspect your workspace readiness, then run \`pnpm dev:saas\` and \`pnpm dev:content\` in separate terminals.\nThe SaaS app uses a disposable local D1 database and private test mailbox.\nNo cloud resources or provider credentials are inherited from the template.\n\nEdit \`packages/site-config/src/site.ts\` for public settings. Review sample\neditorial/legal content, replace brand assets, and configure payment/email/OAuth\nproviders before launch. See \`docs/CUSTOMIZATION.md\` and \`docs/PROJECT-CREATION.md\`.\n\nProduction deployment uses \`pnpm deploy:setup\`. Local PostgreSQL setup is a\nseparate choice; a requested PostgreSQL deployment does not copy hosted credentials\nto local development. GitHub CI deployment is off until the documented repository\nsecrets/variables and \`SEXTANT_DEPLOY_ENABLED=true\` are configured.\n`,
+    `# ${options.brand}\n\nCreated from Sextant revision \`${revision}\`.\n\nRun \`pnpm doctor\` to inspect your workspace readiness, then run \`pnpm dev:saas\` and \`pnpm dev:content\` in separate terminals.\nThe SaaS app uses a disposable local D1 database and private test mailbox.\nNo cloud resources or provider credentials are inherited from the template.\n\nEdit \`packages/site-config/src/site.ts\` for public settings. Review sample\neditorial/legal content, replace brand assets, and configure payment/email/OAuth\nproviders before launch. See \`START.md\`, \`docs/CUSTOMIZATION.md\` and \`docs/PROJECT-CREATION.md\`.\nExplore the interactive OpenAPI docs at \`/docs/api\`, manage operations with \`pnpm admin\`,\nand inspect MCP agent integration at \`/api/mcp\`.\n\nProduction deployment uses \`pnpm deploy:setup\`. Local PostgreSQL setup is a\nseparate choice; a requested PostgreSQL deployment does not copy hosted credentials\nto local development. GitHub CI deployment is off until the documented repository\nsecrets/variables and \`SEXTANT_DEPLOY_ENABLED=true\` are configured.\n`,
   );
   // Format the two rewritten source files through stdin, before the target exists.
   const prettier = createRequire(import.meta.url).resolve("prettier/bin/prettier.cjs");
@@ -551,8 +571,7 @@ function loadState(target: string): State {
     state.options?.target !== state.target ||
     state.options?.name !== manifest.name ||
     (state.options?.preset ?? "full") !== (manifest.preset ?? "full") ||
-    (state.options?.payment !== undefined &&
-      !["stripe", "creem"].includes(state.options.payment)) ||
+    (state.options?.payment !== undefined && !PAYMENT_PROVIDERS.includes(state.options.payment)) ||
     [state.options?.install, state.options?.git, state.options?.deploy].some(
       (value) => typeof value !== "boolean",
     )
