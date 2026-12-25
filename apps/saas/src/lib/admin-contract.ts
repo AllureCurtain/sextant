@@ -209,7 +209,7 @@ export type Report = keyof typeof reports;
 export const reportNames = Object.keys(reports) as Report[];
 export const reportName = z.enum(reportNames);
 
-export const adminMachineReportScopes = [
+const adminMachineReportScopes = [
   "orders",
   "revenue",
   "subscriptions",
@@ -224,7 +224,7 @@ export const adminMachineReportScopes = [
   "jobs",
 ] as const;
 
-export const adminExtraScopes = [
+const adminExtraScopes = [
   "overview",
   "users:read",
   "users:write",
@@ -306,7 +306,7 @@ export function visibleAdminKeyScopes(
   });
 }
 
-export const reportProjectionSchema = z.enum(["redacted", "full"]);
+const reportProjectionSchema = z.enum(["redacted", "full"]);
 export type ReportProjection = z.infer<typeof reportProjectionSchema>;
 
 export const reportQuery = z.strictObject({
@@ -345,7 +345,6 @@ export type ReportQuery = z.infer<typeof reportQuery>;
 export const reportExportQuery = reportQuery.extend({
   format: z.enum(["csv", "json"]).default("csv"),
 });
-export type ReportExportQuery = z.infer<typeof reportExportQuery>;
 
 export const reportPage = z.strictObject({
   rows: z.array(z.record(z.string(), z.union([z.string(), z.number().int(), z.null()]))).max(100),
@@ -465,7 +464,6 @@ export const adminSettingUpdateSchema = z.strictObject({
   reason: z.string().trim().min(1).max(240),
   dryRun: z.boolean().optional().default(false),
 });
-export type AdminSettingUpdate = z.infer<typeof adminSettingUpdateSchema>;
 
 // ── Control-plane mutations, approvals & Overview KPIs ─────────────────────
 
@@ -548,7 +546,6 @@ export const adminApprovalListQuerySchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   cursor: z.string().min(1).max(2048).optional(),
 });
-export type AdminApprovalListQuery = z.infer<typeof adminApprovalListQuerySchema>;
 
 export const adminApprovalApproveSchema = z.strictObject({
   note: z.string().trim().max(240).optional(),
@@ -565,7 +562,6 @@ export const adminPendingApprovalResponseSchema = z.object({
   expiresAt: z.number().int(),
   reviewPath: z.string(),
 });
-export type AdminPendingApprovalResponse = z.infer<typeof adminPendingApprovalResponseSchema>;
 
 export const adminOverviewQuerySchema = z.strictObject({
   days: z.coerce
@@ -574,7 +570,6 @@ export const adminOverviewQuerySchema = z.strictObject({
     .refine((value) => value === 7 || value === 30 || value === 90, "days must be 7, 30, or 90")
     .default(30),
 });
-export type AdminOverviewQuery = z.infer<typeof adminOverviewQuerySchema>;
 
 export const adminOverviewResponseSchema = z.object({
   window: z.object({

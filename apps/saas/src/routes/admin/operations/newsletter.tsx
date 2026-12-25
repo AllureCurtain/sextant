@@ -1,23 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { AdminReportView } from "#/components/admin/admin-report-view";
 import { NewsletterSyncPanel } from "#/components/newsletter-sync-panel";
 import { adminProfile } from "#/lib/admin-contract";
-import { useSessionQuery } from "#/lib/api";
+import { validateReportSearch } from "#/lib/admin-nav";
 
 export const Route = createFileRoute("/admin/operations/newsletter")({
-  validateSearch: (search: Record<string, unknown>): { q?: string } => {
-    const raw = search.q;
-    if (typeof raw !== "string") return {};
-    const q = raw.slice(0, 180);
-    return q.length > 0 ? { q } : {};
-  },
+  validateSearch: validateReportSearch,
   component: AdminOperationsNewsletterRoute,
 });
 
 function AdminOperationsNewsletterRoute() {
   const { q } = Route.useSearch();
-  const { data: session } = useSessionQuery();
-  const full = adminProfile(session?.user.role) === "admin";
+  const { role } = useRouteContext({ from: "/admin" });
+  const full = adminProfile(role) === "admin";
 
   return (
     <AdminReportView

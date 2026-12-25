@@ -1,6 +1,6 @@
-# Admin investigations
+# Admin console, investigations & governance
 
-Apply the pending database migration using the [development guide](development.md). Open **Admin** with a current administrator session. Use **All sections** or Ctrl/Command + K to find a report. Each page returns up to 20 rows. Direct links use `/admin?view=orders` or another enabled report name.
+Apply pending database migrations using the [development guide](development.md). Open the modular `/admin/*` console (such as `/admin/overview`, `/admin/orders`, `/admin/users`, `/admin/approvals`, and `/admin/audit`) with a current administrator session. Use the sidebar navigation or `Ctrl`/`Cmd` + `K` to jump across sections. Each report page returns up to 20 rows by default (configurable up to 100 via API).
 
 ## Check a credit purchase
 
@@ -22,7 +22,7 @@ An administrator can assign a profile under **Users → View → Change role**. 
 | Billing reader     | Orders, subscriptions, receipts, ledger and payment alerts                         |
 | All reports reader | All enabled operational reports except audit                                       |
 
-**Agent keys** creates an expiring read-only credential for a subset of reports. Choose a name, 1–90 days and the smallest relevant selection. Choose both Orders and Credit ledger to include grant and reversal details. Copy the key once. The database stores its SHA-256 digest. Use **Revoke** to end access. Direct report requests and MCP discovery check current authority and expiry. Key management and account changes require a human administrator session. The audit log records the operator ID, key ID, channel, operation, outcome, request ID and timestamp for report reads and key changes. Search by an exact actor, key or request ID.
+**Agent keys** (`sk_admin_*`) creates an expiring scoped credential for reports, L1/L2 safe writes, and L3 approval-queued operations. Choose a name, 1–90 day TTL, and the smallest set of scopes needed (for example, `orders:read` + `ledger:read` to inspect grant and reversal details, or `redemptions:write` / `credits:write` for governed writes). Copy the key once; the database stores only its SHA-256 digest. Use **Revoke** to end access immediately. Direct API requests and MCP discovery re-verify current authority and expiry on every call. `HUMAN_ONLY` operations (key management, role changes, and approval decisions) always require a live human administrator browser session. The audit log records the operator ID, key ID, channel, operation, outcome, request ID, and timestamp; search by exact actor, key, or request ID.
 
 ## CLI and MCP
 
@@ -32,7 +32,7 @@ Set `SEXTANT_ADMIN_URL` to the HTTPS app origin or a loopback development origin
 pnpm admin schema
 pnpm admin overview --days 30
 pnpm admin orders list --q ORDER_ID
-pnpm admin credits adjust --user-id USER_ID --delta 50 --reason "Support goodwill" --dry-run
+pnpm admin credits adjust --user USER_ID --delta 50 --reason "Support goodwill" --dry-run
 pnpm admin list
 ```
 
@@ -40,24 +40,30 @@ The stateless Streamable HTTP MCP server at `POST /api/admin/mcp` exposes scoped
 
 ## Redemption codes
 
-When the `credits` capability is enabled, full administrators can manage
-bounded credit redemption codes from a human browser session only:
+When the `credits` capability is enabled, bounded credit redemption codes are
+managed by full human administrators or scoped `sk_admin_*` agent keys
+(`redemptions:read` / `redemptions:write`):
 
 - `GET /api/admin/redemption-codes` lists code metadata (name, credit grant,
   claim caps, claimed count, lot TTL, expiry, revocation status, creator, and
-  timestamps) using `?cursor=<offset>` pagination.
+  timestamps) using `?cursor=<offset>` pagination. Accessible to full human
+  admins and agent keys with `redemptions:read`.
 - `POST /api/admin/redemption-codes` mints a new high-entropy code
   (`SXT-XXXX-XXXX-XXXX`), stores only its normalized SHA-256 digest, records an
   `admin_audit_log` entry (`operation: "redemption_code.create"`), and returns
-  the raw code once in the `201` response.
+  the raw code once in the `201` response. Agent calls with `redemptions:write`
+  require an `Idempotency-Key` header and support `dryRun: true`; high-value
+  mints exceeding the L2 budget threshold escalate to an L3 approval queue
+  (`202 pending_approval`) for human review.
 - `POST /api/admin/redemption-codes/revoke` revokes an active code by UUID and
   records an `admin_audit_log` entry (`operation: "redemption_code.revoke"`).
+  Accessible to full human admins and agent keys with `redemptions:write`
+  (requiring `Idempotency-Key`).
 
-All three endpoints reject `Authorization` headers (agent keys and MCP tokens
-cannot access them) and require a full `admin` human session; mutating endpoints
-also enforce `Origin === PUBLIC_SITE_URL` CSRF validation. Raw redemption codes
-and their SHA-256 hashes are strictly excluded from list responses, user
-receipts, operator reports, MCP tools, audit logs, and server logs.
+Human browser mutations enforce `Origin === PUBLIC_SITE_URL` CSRF validation.
+Raw redemption codes and their SHA-256 hashes are strictly excluded from list
+responses, user receipts, operator reports, `admin_idempotency` snapshots,
+`admin_audit_log`, and server logs.
 
 ## Control plane operations, idempotency, and L3 approvals
 

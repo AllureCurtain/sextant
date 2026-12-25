@@ -27,3 +27,7 @@ test-results/
 # Local git worktrees — one per task, created inside the repo (see AGENTS.md)
 .worktrees/
 .sextant.local/
+
+# Local task briefs/results and scratch temp files
+.gemini-task/
+tmp/

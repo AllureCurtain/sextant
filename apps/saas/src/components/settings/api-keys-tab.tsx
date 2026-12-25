@@ -20,6 +20,14 @@ const SCOPE_LABELS: Record<UserApiScope, string> = {
   credits: capabilities.credits ? "Credits & lots" : "Credits & lots (disabled)",
 };
 
+const ENABLED_SCOPES: UserApiScope[] = userApiScopes.filter((scope) => {
+  if (scope === "read") return true;
+  if (scope === "ai") return capabilities.ai;
+  if (scope === "files") return capabilities.files;
+  if (scope === "credits") return capabilities.credits;
+  return true;
+});
+
 export function ApiKeysTab() {
   const ownerId = useAccountId();
   const queryClient = useQueryClient();
@@ -29,17 +37,18 @@ export function ApiKeysTab() {
   const [copyStatus, setCopyStatus] = useState("");
   const [copiedCurl, setCopiedCurl] = useState(false);
   const [name, setName] = useState("");
-  const [selectedScopes, setSelectedScopes] = useState<UserApiScope[]>([...userApiScopes]);
+  const [selectedScopes, setSelectedScopes] = useState<UserApiScope[]>([...ENABLED_SCOPES]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [newKey, setNewKey] = useState<CreateKeyResponse | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
 
   function toggleScope(scope: UserApiScope) {
+    if (!ENABLED_SCOPES.includes(scope)) return;
     setSelectedScopes((prev) =>
       prev.includes(scope)
         ? prev.filter((item) => item !== scope)
-        : userApiScopes.filter((item) => item === scope || prev.includes(item)),
+        : ENABLED_SCOPES.filter((item) => item === scope || prev.includes(item)),
     );
   }
 
@@ -66,7 +75,7 @@ export function ApiKeysTab() {
       setCopyStatus("");
       setNewKey(data);
       setName("");
-      setSelectedScopes([...userApiScopes]);
+      setSelectedScopes([...ENABLED_SCOPES]);
       await refreshPrivateQuery(queryClient, "api-keys", ownerId);
     } finally {
       setBusy(false);
@@ -221,7 +230,7 @@ export function ApiKeysTab() {
               <span className="font-normal text-ink-3">(select all for full account access)</span>
             </legend>
             <div className="flex flex-wrap gap-2">
-              {userApiScopes.map((scope) => {
+              {ENABLED_SCOPES.map((scope) => {
                 const checked = selectedScopes.includes(scope);
                 return (
                   <label

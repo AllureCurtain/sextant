@@ -1,4 +1,4 @@
-# Payment modes (Stripe and Creem)
+# Payment modes (Stripe, Creem, Alipay V3, and WeChat Pay V3)
 
 Payment mode is an explicit server deployment choice. `STRIPE_MODE=test` is the
 default, including when the variable is absent. Both secret and restricted keys
@@ -66,10 +66,6 @@ valid, invalid and mixed-mode webhook envelopes for test and live fixtures.
 Worker integration verifies a rejected signed live-mode event leaves no event
 marker or credit grant in a test deployment and that a subsequent matching event
 settles once. These fixtures initiate no live API requests or charges.
-
-On 2026-11-26, 312 unit tests and both complete Worker integration suites passed
-(93 passed / 8 environment-specific skips per adapter). Format, lint, typecheck
-and SaaS build passed; lint retains two unrelated pre-existing warnings.
 
 ## Creem Merchant-of-Record modes
 

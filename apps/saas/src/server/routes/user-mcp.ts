@@ -28,6 +28,7 @@ import {
   type ApiApp,
   type VerifiedApiKey,
 } from "../http-context";
+import { toolError, toolOk } from "../mcp-shared";
 import { listOrders, publicOrder } from "../payments/orders";
 
 const sizeLimit = bodyLimit({
@@ -49,27 +50,6 @@ const aiTaskCreateMcpInputSchema = z.strictObject({
   sourceLang: sourceLanguageSchema.optional(),
   idempotencyKey: z.uuid(),
 });
-
-function toStructuredObject(value: unknown): Record<string, unknown> {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-  return { result: value };
-}
-
-function toolOk(body: unknown) {
-  return {
-    content: [{ type: "text" as const, text: JSON.stringify(body) }],
-    structuredContent: toStructuredObject(body),
-  };
-}
-
-function toolError(message: string) {
-  return {
-    isError: true,
-    content: [{ type: "text" as const, text: message }],
-  };
-}
 
 function keyHasScope(
   key: VerifiedApiKey,

@@ -3,15 +3,11 @@ import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { AdminReportView, type ReportRow } from "#/components/admin/admin-report-view";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import { validateReportSearch } from "#/lib/admin-nav";
 import { cn } from "#/lib/utils";
 
 export const Route = createFileRoute("/admin/security/audit")({
-  validateSearch: (search: Record<string, unknown>): { q?: string } => {
-    const raw = search.q;
-    if (typeof raw !== "string") return {};
-    const q = raw.slice(0, 180);
-    return q.length > 0 ? { q } : {};
-  },
+  validateSearch: validateReportSearch,
   component: AdminSecurityAuditRoute,
 });
 

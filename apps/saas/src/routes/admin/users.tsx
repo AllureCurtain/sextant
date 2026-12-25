@@ -1,7 +1,7 @@
 import { capabilities } from "@sextant/site-config";
 import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
 import { getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
-import { Coins } from "lucide-react";
+import { Coins, Terminal } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AdminPageHeader } from "#/components/admin/admin-header";
 import { CreditAdjustDialog } from "#/components/admin/credit-adjust-dialog";
@@ -9,6 +9,7 @@ import { UserDetailSheet } from "#/components/admin/user-detail-sheet";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
+import { TriModeCodeWell } from "#/components/ui/code-well";
 import { DataTable } from "#/components/ui/data-table/data-table";
 import { exportRowsToCsv, exportRowsToJson } from "#/components/ui/data-table/data-table-export";
 import { DataTablePagination } from "#/components/ui/data-table/data-table-pagination";
@@ -20,6 +21,60 @@ import type { AdminUserRow, AdminUsersQuery } from "#/server/api";
 export const Route = createFileRoute("/admin/users")({
   component: AdminUsersPage,
 });
+
+function buildUsersSnippets(query: AdminUsersQuery) {
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "https://your-saas.workers.dev";
+  const params = new URLSearchParams();
+  if (query.q) params.set("q", query.q);
+  if (query.role !== "all") params.set("role", query.role);
+  if (query.status !== "all") params.set("status", query.status);
+  params.set("limit", String(query.limit));
+  if (query.offset > 0) params.set("offset", String(query.offset));
+  const qs = params.toString();
+
+  const rest = [
+    `curl -sS "${origin}/api/admin/users${qs ? `?${qs}` : ""}" \\`,
+    `  -H "Authorization: Bearer $SEXTANT_ADMIN_KEY" \\`,
+    `  -H "Accept: application/json"`,
+  ].join("\n");
+
+  const cliParts = ["pnpm admin users list"];
+  if (query.q) cliParts.push(`--q ${JSON.stringify(query.q)}`);
+  if (query.role !== "all") cliParts.push(`--role ${query.role}`);
+  if (query.status !== "all") cliParts.push(`--status ${query.status}`);
+  cliParts.push(`--limit ${query.limit}`);
+  if (query.offset > 0) cliParts.push(`--offset ${query.offset}`);
+  const cli = cliParts.join(" ");
+
+  const mcpArgs: Record<string, unknown> = { limit: query.limit };
+  if (query.q) mcpArgs.q = query.q;
+  if (query.role !== "all") mcpArgs.role = query.role;
+  if (query.status !== "all") mcpArgs.status = query.status;
+  if (query.offset > 0) mcpArgs.offset = query.offset;
+  const mcpBody = JSON.stringify(
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: "admin_users_list",
+        arguments: mcpArgs,
+      },
+    },
+    null,
+    2,
+  );
+  const mcp = [
+    `curl -sS -X POST "${origin}/api/admin/mcp" \\`,
+    `  -H "Authorization: Bearer $SEXTANT_ADMIN_KEY" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -H "Accept: application/json, text/event-stream" \\`,
+    `  -d '${mcpBody}'`,
+  ].join("\n");
+
+  return { rest, cli, mcp };
+}
 
 function AdminUsersPage() {
   const parentContext = useRouteContext({ from: "/admin" });
@@ -37,11 +92,14 @@ function AdminUsersPage() {
   });
   const [searchInput, setSearchInput] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [showCodeWell, setShowCodeWell] = useState(false);
   const [creditDialog, setCreditDialog] = useState<{
     open: boolean;
     userId?: string;
     email?: string;
   }>({ open: false });
+
+  const codeSnippets = useMemo(() => buildUsersSnippets(query), [query]);
 
   const { data, isLoading, isFetching, error, refetch } = useAdminUsers(full, query);
 
@@ -191,14 +249,36 @@ function AdminUsersPage() {
           ...(data ? [{ label: `${rows.length} shown`, tone: "brass" as const }] : []),
         ]}
         actions={
-          capabilities.credits ? (
-            <Button type="button" size="sm" onClick={() => setCreditDialog({ open: true })}>
-              <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-              Adjust credits
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant={showCodeWell ? "primary" : "outline"}
+              size="sm"
+              className="h-9"
+              aria-expanded={showCodeWell}
+              onClick={() => setShowCodeWell((prev) => !prev)}
+            >
+              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>API / CLI / MCP</span>
             </Button>
-          ) : undefined
+            {capabilities.credits && (
+              <Button type="button" size="sm" onClick={() => setCreditDialog({ open: true })}>
+                <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+                Adjust credits
+              </Button>
+            )}
+          </div>
         }
       />
+
+      {showCodeWell && (
+        <TriModeCodeWell
+          title="Users · list query"
+          rest={codeSnippets.rest}
+          cli={codeSnippets.cli}
+          mcp={codeSnippets.mcp}
+        />
+      )}
 
       <DataTableToolbar
         table={table}

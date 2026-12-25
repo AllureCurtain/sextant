@@ -152,16 +152,7 @@ export async function verifyApiKeyDetails(request: Request): Promise<VerifiedApi
   };
 }
 
-/**
- * Legacy helper returning only the owning user id for callers that do not need
- * scope metadata.
- */
-export async function verifyApiKey(request: Request): Promise<string | null> {
-  const verified = await verifyApiKeyDetails(request);
-  return verified ? verified.userId : null;
-}
-
-export type AuthenticatedActor = {
+type AuthenticatedActor = {
   userId: string;
   authType: "session" | "api_key";
   keyId?: string;

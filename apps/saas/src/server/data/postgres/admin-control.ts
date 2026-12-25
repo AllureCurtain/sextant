@@ -1,75 +1,19 @@
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import * as s from "../../../db/postgres-schema";
-import type {
-  AdminApprovalRecord,
-  AdminApprovalStatus,
-  AdminOverviewResponse,
-  AppSettingKey,
-  AppSettingRecord,
-} from "../../../lib/admin-contract";
+import { adminProfile, appSettingDefaults, appSettingKeys } from "../../../lib/admin-contract";
 import {
-  adminProfile,
-  appSettingDefaults,
-  appSettingHighRiskKeys,
-  appSettingKeys,
-} from "../../../lib/admin-contract";
-import type { AdminAuditInput, AdminControlStore, AdminIdempotencyRecord } from "../contracts";
+  SEVEN_DAYS_MS,
+  assembleOverviewResponse,
+  mapApprovalRow,
+  mapIdempotencyRow,
+  mapSettingRow,
+  type RawApprovalRow,
+  type RawIdempotencyRow,
+  type RawSettingRow,
+} from "../admin-control-shared";
+import type { AdminAuditInput, AdminControlStore } from "../contracts";
 import { getDb, type PostgresTransaction } from "./client";
 import { ensureCredits } from "./credits";
-
-const SEVEN_DAYS_MS = 7 * 86_400_000;
-
-type RawIdempotencyRow = {
-  id: string;
-  actor_id: string;
-  operation: string;
-  idempotency_key: string;
-  payload_hash: string;
-  status: "in_progress" | "completed" | "failed";
-  response_status: string | number | null;
-  response_json: string | null;
-  created_at: string | number;
-  updated_at: string | number;
-  expires_at: string | number;
-};
-
-type RawApprovalRow = {
-  id: string;
-  operation: string;
-  risk_tier: "L2" | "L3";
-  target_type: string;
-  target_id: string;
-  payload_json: string;
-  payload_hash: string;
-  reason: string;
-  status: AdminApprovalStatus;
-  requester_id: string;
-  requester_key_id: string | null;
-  requester_channel: "session" | "api" | "mcp";
-  idempotency_key: string | null;
-  reviewer_id: string | null;
-  review_note: string | null;
-  reviewed_at: string | number | null;
-  executed_at: string | number | null;
-  result_json: string | null;
-  error_text: string | null;
-  expires_at: string | number;
-  created_at: string | number;
-  updated_at: string | number;
-};
-
-type RawSettingRow = {
-  key: string;
-  value_json: string;
-  version: string | number;
-  description: string | null;
-  updated_by: string | null;
-  updated_at: string | number | null;
-};
-
-function toNullableNumber(value: string | number | null | undefined): number | null {
-  return value === null || value === undefined ? null : Number(value);
-}
 
 async function insertAudit(tx: PostgresTransaction, audit: AdminAuditInput, now: number) {
   await tx.execute(
@@ -95,73 +39,6 @@ async function insertAudit(tx: PostgresTransaction, audit: AdminAuditInput, now:
       ${now}
     )`,
   );
-}
-
-function mapIdempotencyRow(row: RawIdempotencyRow): AdminIdempotencyRecord {
-  return {
-    id: row.id,
-    actorId: row.actor_id,
-    operation: row.operation,
-    idempotencyKey: row.idempotency_key,
-    payloadHash: row.payload_hash,
-    status: row.status,
-    responseStatus: toNullableNumber(row.response_status),
-    responseJson: row.response_json ?? null,
-    createdAt: Number(row.created_at),
-    updatedAt: Number(row.updated_at),
-    expiresAt: Number(row.expires_at),
-  };
-}
-
-function mapApprovalRow(row: RawApprovalRow): AdminApprovalRecord {
-  return {
-    id: row.id,
-    operation: row.operation,
-    riskTier: row.risk_tier,
-    targetType: row.target_type,
-    targetId: row.target_id,
-    payloadJson: row.payload_json,
-    payloadHash: row.payload_hash,
-    reason: row.reason,
-    status: row.status,
-    requesterId: row.requester_id,
-    requesterKeyId: row.requester_key_id ?? null,
-    requesterChannel: row.requester_channel,
-    idempotencyKey: row.idempotency_key ?? null,
-    reviewerId: row.reviewer_id ?? null,
-    reviewNote: row.review_note ?? null,
-    reviewedAt: toNullableNumber(row.reviewed_at),
-    executedAt: toNullableNumber(row.executed_at),
-    resultJson: row.result_json ?? null,
-    errorText: row.error_text ?? null,
-    expiresAt: Number(row.expires_at),
-    createdAt: Number(row.created_at),
-    updatedAt: Number(row.updated_at),
-  };
-}
-
-function mapSettingRow(key: AppSettingKey, row?: RawSettingRow): AppSettingRecord {
-  const riskTier = appSettingHighRiskKeys.has(key) ? "L3" : "L2";
-  if (!row) {
-    return {
-      key,
-      value: appSettingDefaults[key].value,
-      version: 0,
-      description: appSettingDefaults[key].description,
-      updatedBy: null,
-      updatedAt: null,
-      riskTier,
-    };
-  }
-  return {
-    key,
-    value: JSON.parse(row.value_json),
-    version: Number(row.version),
-    description: row.description ?? appSettingDefaults[key].description,
-    updatedBy: row.updated_by ?? null,
-    updatedAt: toNullableNumber(row.updated_at),
-    riskTier,
-  };
 }
 
 export function adminControlStore(): AdminControlStore {
@@ -746,110 +623,30 @@ export function adminControlStore(): AdminControlStore {
           : Promise.resolve(null),
       ]);
 
-      const userRow = userKpiResult.rows[0];
-      const attentionRow = attentionResult.rows[0];
-      const failedPaymentAlerts = billingResults
-        ? Number(billingResults[3].rows[0]?.failedPaymentAlerts ?? 0)
-        : 0;
-
-      const response: Omit<AdminOverviewResponse, "attention"> & {
-        attention: Omit<AdminOverviewResponse["attention"], "failedMailJobs">;
-      } = {
-        window: { days, fromMs, toMs },
-        users: {
-          total: Number(userRow?.total ?? 0),
-          newInWindow: Number(userRow?.newInWindow ?? 0),
-          verified: Number(userRow?.verified ?? 0),
-          banned: Number(userRow?.banned ?? 0),
-          dailySignups: dailySignupsResult.rows.map((r) => ({
-            day: r.day,
-            count: Number(r.count),
-          })),
-        },
-        attention: {
-          pendingApprovals: Number(attentionRow?.pendingApprovals ?? 0),
-          failedPaymentAlerts,
-          failedNewsletterSyncs: Number(attentionRow?.failedNewsletterSyncs ?? 0),
-        },
-      };
-
-      if (billingResults) {
-        const [subsRes, revByCurrRes, revDailyRes] = billingResults;
-        response.subscriptions = subsRes.rows.map((r) => ({
-          currency: r.currency,
-          activeCount: Number(r.activeCount),
-          contractedListMrrCents: Number(r.contractedListMrrCents),
-          cancelScheduledCount: Number(r.cancelScheduledCount),
-        }));
-        response.revenue = {
-          byCurrency: revByCurrRes.rows.map((r) => ({
-            currency: r.currency,
-            payments: Number(r.payments),
-            grossCents: Number(r.grossCents),
-            refundedCents: Number(r.refundedCents),
-            netCents: Number(r.netCents),
-          })),
-          daily: revDailyRes.rows.map((r) => ({
-            day: r.day,
-            currency: r.currency,
-            grossCents: Number(r.grossCents),
-            netCents: Number(r.netCents),
-          })),
-        };
-      }
-
-      if (creditsResults) {
-        const [flowRes, dailyRes, liabilityRes] = creditsResults;
-        const flowRow = flowRes.rows[0];
-        const granted = Number(flowRow?.granted ?? 0);
-        const directConsumed = Number(flowRow?.directConsumed ?? 0);
-        const aiReserved = Number(flowRow?.aiReserved ?? 0);
-        const aiReleased = Number(flowRow?.aiReleased ?? 0);
-        const aiNetConsumed = aiReserved - aiReleased;
-        const totalNetConsumed = directConsumed + aiNetConsumed;
-
-        const liabilityRow = liabilityRes.rows[0];
-        response.credits = {
-          flow: {
-            granted,
-            directConsumed,
-            aiReserved,
-            aiReleased,
-            aiNetConsumed,
-            totalNetConsumed,
-            expired: Number(flowRow?.expired ?? 0),
-            refunded: Number(flowRow?.refunded ?? 0),
-            netAdminAdjustments: Number(flowRow?.netAdminAdjustments ?? 0),
-          },
-          liability: {
-            activeSpendable: Number(liabilityRow?.activeSpendable ?? 0),
-            expiringNext7d: Number(liabilityRow?.expiringNext7d ?? 0),
-            totalDebt: Number(liabilityRow?.totalDebt ?? 0),
-          },
-          dailyFlow: dailyRes.rows.map((r) => ({
-            day: r.day,
-            granted: Number(r.granted),
-            consumed: Number(r.consumed),
-            expired: Number(r.expired),
-          })),
-        };
-      }
-
-      if (aiResult) {
-        const aiRow = aiResult.rows[0];
-        const succeeded = Number(aiRow?.succeeded ?? 0);
-        const failed = Number(aiRow?.failed ?? 0);
-        const terminal = succeeded + failed;
-        response.ai = {
-          totalTasks: Number(aiRow?.totalTasks ?? 0),
-          succeeded,
-          failed,
-          inFlight: Number(aiRow?.inFlight ?? 0),
-          successRate: terminal > 0 ? succeeded / terminal : null,
-        };
-      }
-
-      return response;
+      return assembleOverviewResponse({
+        days,
+        fromMs,
+        toMs,
+        userRow: userKpiResult.rows[0],
+        dailySignups: dailySignupsResult.rows,
+        attentionRow: attentionResult.rows[0],
+        billing: billingResults
+          ? {
+              subscriptions: billingResults[0].rows,
+              revenueByCurrency: billingResults[1].rows,
+              revenueDaily: billingResults[2].rows,
+              failedPaymentAlerts: billingResults[3].rows[0]?.failedPaymentAlerts,
+            }
+          : undefined,
+        credits: creditsResults
+          ? {
+              flowRow: creditsResults[0].rows[0],
+              dailyFlow: creditsResults[1].rows,
+              liabilityRow: creditsResults[2].rows[0],
+            }
+          : undefined,
+        ai: aiResult ? { row: aiResult.rows[0] } : undefined,
+      });
     },
   };
 }

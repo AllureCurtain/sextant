@@ -46,6 +46,16 @@ const SETTING_TITLES: Record<AppSettingKey, string> = {
   welcome_credits_daily_cap: "Welcome credits daily cap",
 };
 
+const CREDIT_SETTING_KEYS = new Set<AppSettingKey>([
+  "welcome_credits_enabled",
+  "welcome_credits_amount",
+  "welcome_credits_daily_cap",
+]);
+
+const VISIBLE_SETTING_KEYS: AppSettingKey[] = capabilities.credits
+  ? [...appSettingKeys]
+  : appSettingKeys.filter((key) => !CREDIT_SETTING_KEYS.has(key));
+
 const CAPABILITY_METADATA: Array<{ key: Capability; title: string; description: string }> = [
   {
     key: "billing",
@@ -265,7 +275,7 @@ function AdminSettingsRoute() {
   const settings = useMemo(() => {
     const incoming = query.data?.settings ?? [];
     const byKey = new Map(incoming.map((item) => [item.key, item]));
-    return appSettingKeys.map(
+    return VISIBLE_SETTING_KEYS.map(
       (key): AppSettingRecord =>
         byKey.get(key) ?? {
           key,
@@ -306,7 +316,7 @@ function AdminSettingsRoute() {
 
   const dirtyKeys = useMemo(() => {
     if (!query.data?.settings) return [] as AppSettingKey[];
-    return appSettingKeys.filter((key) => {
+    return VISIBLE_SETTING_KEYS.filter((key) => {
       const record = recordsByKey.get(key);
       if (!record) return false;
       const normalizedDraft = normalizeForApi(key, drafts);
@@ -443,7 +453,7 @@ function AdminSettingsRoute() {
   }
 
   const headerBadges: AdminHeaderBadge[] = [
-    { label: `${appSettingKeys.length} controls`, tone: "brass" },
+    { label: `${VISIBLE_SETTING_KEYS.length} controls`, tone: "brass" },
   ];
   if (dirtyKeys.length > 0) {
     headerBadges.push({ label: `${dirtyKeys.length} modified`, tone: "warn" });
@@ -532,7 +542,7 @@ function AdminSettingsRoute() {
 
       {query.isPending ? (
         <div className="grid gap-4 md:grid-cols-2">
-          {appSettingKeys.map((key) => (
+          {VISIBLE_SETTING_KEYS.map((key) => (
             <Card key={key} className="glass-surface">
               <CardHeader>
                 <Skeleton className="h-5 w-40" />

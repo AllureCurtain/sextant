@@ -169,4 +169,4 @@ save the rendered insight with a synthetic-data label. HTTP ingestion responses
 alone are insufficient. Keep raw provider metadata private; the provider can add
 network metadata such as source IP even though the client requests no GeoIP enrichment.
 
-Browser events include the bare `site_origin` to separate deployed sites from local acceptance. Template events record click intent, not successful cloning, creation or deployment. See [adoption measurement](ADOPTION-MEASUREMENT.md) for coverage, local reports and production filters.
+Browser events include the bare `site_origin` to separate deployed sites from local acceptance. Template events record click intent, not successful cloning, creation or deployment. See [adoption measurement](archive/ADOPTION-MEASUREMENT.md) for coverage, local reports and production filters.

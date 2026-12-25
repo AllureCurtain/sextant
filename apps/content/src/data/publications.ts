@@ -16,7 +16,7 @@ export const publications = [
     sources: [
       {
         title: "Harbor Notes: dated method and acceptance evidence",
-        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/LOCAL-ADOPTION-CASE.md",
+        url: "https://github.com/AllureCurtain/sextant/blob/main/docs/archive/LOCAL-ADOPTION-CASE.md",
       },
       {
         title: "Tested project creator at the measured revision",

@@ -1,6 +1,11 @@
 import { bodyLimit } from "hono/body-limit";
-import { z } from "zod";
 import { executeAdminMutation, hasAdminScope, resolveAdminActor } from "../admin-engine";
+import {
+  buildRedemptionCreateSpec,
+  buildRedemptionRevokeSpec,
+  extractControlFields,
+  pageOffset,
+} from "../admin-handlers";
 import {
   adminCreateRedemptionCodeSchema,
   adminRedemptionCodeSchema,
@@ -17,29 +22,6 @@ import { actorHasScope, hashApiKey, requireActor, requireUser, type ApiApp } fro
 import { generateRedemptionCode, normalizeRedemptionCode } from "../redemption-code";
 
 export { generateRedemptionCode, normalizeRedemptionCode };
-
-const pageOffset = z
-  .string()
-  .regex(/^[0-9]{1,7}$/)
-  .default("0")
-  .transform(Number);
-
-function extractControlFields(raw: unknown): {
-  dryRun: boolean;
-  reason?: string;
-  rest: unknown;
-} {
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    const record = raw as Record<string, unknown>;
-    const { dryRun, reason, ...rest } = record;
-    return {
-      dryRun: dryRun === true,
-      reason: typeof reason === "string" && reason.trim().length > 0 ? reason.trim() : undefined,
-      rest,
-    };
-  }
-  return { dryRun: false, rest: raw };
-}
 
 export function registerRedemptionRoutes(app: ApiApp) {
   app.get("/api/credits/lots", async (c) => {
@@ -146,61 +128,11 @@ export function registerRedemptionRoutes(app: ApiApp) {
         return c.json({ error: "Invalid redemption code parameters" }, 400);
       }
 
-      const store = getStore();
-      return executeAdminMutation(c, actor, {
-        operation: "redemptions.create",
-        capability: "credits",
-        requiredScope: "redemptions:write",
-        riskContext: {
-          credits: parsed.data.credits,
-          maxTotalClaims: parsed.data.maxTotalClaims,
-        },
-        targetType: "redemption_code",
-        targetId: parsed.data.name,
-        reason: reason ?? `create_redemption_code:${parsed.data.name}`,
-        payload: parsed.data,
-        dryRun,
-        preview: async () => ({
-          name: parsed.data.name,
-          credits: parsed.data.credits,
-          maxTotalClaims: parsed.data.maxTotalClaims,
-          totalCreditsExposure: parsed.data.credits * parsed.data.maxTotalClaims,
-          maxPerUser: parsed.data.maxPerUser,
-          lotTtlDays: parsed.data.lotTtlDays ?? null,
-          expiresInDays: parsed.data.expiresInDays ?? null,
-        }),
-        // Never persist the raw redemption code in admin_idempotency cache.
-        redactForCache: (res) => ({
-          record: (res as { record?: unknown }).record,
-          codeRedacted: true,
-        }),
-        execute: async () => {
-          const rawCode = generateRedemptionCode();
-          const codeHash = await hashApiKey(normalizeRedemptionCode(rawCode));
-          const expiresAt =
-            parsed.data.expiresInDays != null
-              ? Date.now() + parsed.data.expiresInDays * 86_400_000
-              : null;
-          const lotTtlDays = parsed.data.lotTtlDays ?? null;
-          const record = await store.redemptions.createCode({
-            id: crypto.randomUUID(),
-            name: parsed.data.name,
-            codeHash,
-            credits: parsed.data.credits,
-            maxTotalClaims: parsed.data.maxTotalClaims,
-            maxPerUser: parsed.data.maxPerUser,
-            lotTtlDays,
-            expiresAt,
-            createdBy: actor.actorId,
-          });
-          const publicRecord = adminRedemptionCodeSchema.parse(record);
-          return {
-            status: 201,
-            body: { code: rawCode, record: publicRecord },
-            afterJson: JSON.stringify({ record: publicRecord }),
-          };
-        },
-      });
+      return executeAdminMutation(
+        c,
+        actor,
+        buildRedemptionCreateSpec({ actor, input: parsed.data, reason, dryRun }),
+      );
     },
   );
 
@@ -223,26 +155,11 @@ export function registerRedemptionRoutes(app: ApiApp) {
         return c.json({ error: "Invalid redemption code identifier" }, 400);
       }
 
-      const store = getStore();
-      return executeAdminMutation(c, actor, {
-        operation: "redemptions.revoke",
-        capability: "credits",
-        requiredScope: "redemptions:write",
-        targetType: "redemption_code",
-        targetId: parsed.data.id,
-        reason: reason ?? "revoke_redemption_code",
-        payload: parsed.data,
-        dryRun,
-        preview: async () => ({ id: parsed.data.id }),
-        execute: async () => {
-          const revoked = await store.redemptions.revokeCode(parsed.data.id);
-          return {
-            status: 200,
-            body: { ok: true, revoked },
-            afterJson: JSON.stringify({ id: parsed.data.id, revoked }),
-          };
-        },
-      });
+      return executeAdminMutation(
+        c,
+        actor,
+        buildRedemptionRevokeSpec({ id: parsed.data.id, reason, dryRun }),
+      );
     },
   );
 }

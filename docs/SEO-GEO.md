@@ -50,18 +50,18 @@ search presentation. Google explains that its AI search features rely on the
 usual search fundamentals and require no special AI markup or machine-readable
 AI file in its [AI features guidance](https://developers.google.com/search/docs/appearance/ai-features).
 
-The [Harbor Notes case](LOCAL-ADOPTION-CASE.md) supplies a reproducible maintainer-run local setup example with exact revision, warm-cache timing and explicit cloud/adoption limits.
+The [Harbor Notes case](archive/LOCAL-ADOPTION-CASE.md) supplies a reproducible maintainer-run local setup example with exact revision, warm-cache timing and explicit cloud/adoption limits.
 
 ## Publish useful material
 
 For the reference template's adoption path, see the
-[selection review](TEMPLATE-SELECTION-REVIEW.md). It maps natural selection
+[selection review](archive/TEMPLATE-SELECTION-REVIEW.md). It maps natural selection
 questions to implementation evidence and uses external diagnostic tools without
 adding template dependencies. Lexical/structural checks are manual-review inputs,
 not recommendation scores. Keep product adoption, demo registrations and AI
 answer observations separate.
 
-The [acquisition review](ACQUISITION-REVIEW.md) adds dated search-intent samples,
+The [acquisition review](archive/ACQUISITION-REVIEW.md) adds dated search-intent samples,
 primary-source alternative comparisons, a canonical page map and ten prioritized
 actions. Missing query, backlink or indexing data remain explicit; a completed
 technical audit does not complete the acquisition strategy or its outcomes.
@@ -96,7 +96,7 @@ Chatwoot is support chat and has no role in generating SEO pages.
 
 ## Template adoption measurement
 
-[Adoption measurement](ADOPTION-MEASUREMENT.md) defines consented source/setup events and local project evidence. Search exposure, article reading, template entry intent, project creation, deployment and demo conversion are separate observations. Browser identities are not linked to CLI reports.
+[Adoption measurement](archive/ADOPTION-MEASUREMENT.md) defines consented source/setup events and local project evidence. Search exposure, article reading, template entry intent, project creation, deployment and demo conversion are separate observations. Browser identities are not linked to CLI reports.
 
 ## Indexing controls
 
@@ -147,7 +147,7 @@ For each real product:
   representative URLs, then record dated indexing, impressions and clicks. These
   external account actions belong to the deployed site owner; see the dated
   project rollout record below.
-- Follow the [sample-content review inventory](CONTENT-REVIEW.md) before adoption.
+- Follow the [sample-content review inventory](archive/CONTENT-REVIEW.md) before adoption.
   Review crawl errors, duplicates and thin pages. Fix the content and links before
   increasing page count. Measure performance on real pages; the framework choice
   alone does not establish Core Web Vitals results.
@@ -226,7 +226,7 @@ Template adopters must configure their own properties.
 
 ## Deployed checks and optional operator tools
 
-The November 29 [OpenSEO, SEOnaut and GEOInflow operator record](SEO-TOOL-OPERATIONS.md)
+The November 29 [OpenSEO, SEOnaut and GEOInflow operator record](archive/SEO-TOOL-OPERATIONS.md)
 contains real two-origin audits, saved page-planning context, canonical inventories
 and a bounded check of actual crawler security events. It documents accepted fixes,
 heuristic warnings and missing log/provider inputs separately from search outcomes.

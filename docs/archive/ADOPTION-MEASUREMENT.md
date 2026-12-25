@@ -23,7 +23,7 @@ template presentation. Product-mode signup links remain product actions.
 
 ## Browser configuration and reports
 
-Use the existing [PostHog configuration](POSTHOG.md); the template defaults remain
+Use the existing [PostHog configuration](../POSTHOG.md); the template defaults remain
 opt-out. Events contain only allowlisted properties. Template intent records the
 referring path, `surface`, bare `site_origin` and any established guide campaign,
 not the external destination, link text, query, fragment or form contents.
