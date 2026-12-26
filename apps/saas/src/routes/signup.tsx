@@ -75,7 +75,7 @@ function Signup() {
       return;
     }
     await refreshSession();
-    navigate({ to: "/dashboard" });
+    await navigate({ to: "/dashboard" });
   }
 
   async function signInWithGoogle() {
@@ -184,7 +184,12 @@ function Signup() {
               <VerificationResend email={watch("email") ?? ""} />
             </CardContent>
           ) : (
-            <form method="post" onSubmit={handleSubmit(onSubmit)}>
+            <form
+              method="post"
+              onSubmit={(event) => {
+                void handleSubmit(onSubmit)(event);
+              }}
+            >
               <CardContent className="space-y-4">
                 {credentialEnabled && (
                   <>
@@ -240,7 +245,9 @@ function Signup() {
                   type="button"
                   variant="outline"
                   className="w-full"
-                  onClick={signInWithGoogle}
+                  onClick={() => {
+                    void signInWithGoogle();
+                  }}
                   disabled={googleLoading || !googleEnabled}
                   title={googleEnabled ? undefined : "Google sign-in is currently unavailable"}
                 >
@@ -250,7 +257,9 @@ function Signup() {
                   type="button"
                   variant="outline"
                   className="w-full"
-                  onClick={signInWithGithub}
+                  onClick={() => {
+                    void signInWithGithub();
+                  }}
                   disabled={githubLoading || !githubEnabled}
                   title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
                 >

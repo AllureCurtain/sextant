@@ -1,10 +1,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-const { env, store, provider } = vi.hoisted(() => ({
-  env: {} as Record<string, string>,
-  store: vi.fn(),
-  provider: vi.fn(),
-}));
+const { env, store, provider } = vi.hoisted(() => {
+  const env: Record<string, string> = {};
+  return {
+    env,
+    store: vi.fn(),
+    provider: vi.fn(),
+  };
+});
 vi.mock("../env", () => ({ getEnv: () => env }));
 vi.mock("../data", () => ({ getStore: store }));
 vi.mock("./index", () => ({ getProvider: provider }));

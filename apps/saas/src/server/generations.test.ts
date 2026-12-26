@@ -7,20 +7,23 @@ import { ownedImage } from "./generation-image-input";
 import { generationModel } from "./generation-models";
 import { SPEECH_MODEL } from "./generation-audio";
 import { uploadFile, deleteFile } from "./files";
-const { env, tasks, users, queue, inference } = vi.hoisted(() => ({
-  env: {} as Record<string, unknown>,
-  tasks: {
-    reserve: vi.fn(),
-    claim: vi.fn(),
-    settle: vi.fn(),
-    find: vi.fn(),
-    remove: vi.fn(),
-    maintain: vi.fn(),
-  },
-  users: { find: vi.fn() },
-  queue: vi.fn(),
-  inference: vi.fn(),
-}));
+const { env, tasks, users, queue, inference } = vi.hoisted(() => {
+  const env: Record<string, unknown> = {};
+  return {
+    env,
+    tasks: {
+      reserve: vi.fn(),
+      claim: vi.fn(),
+      settle: vi.fn(),
+      find: vi.fn(),
+      remove: vi.fn(),
+      maintain: vi.fn(),
+    },
+    users: { find: vi.fn() },
+    queue: vi.fn(),
+    inference: vi.fn(),
+  };
+});
 vi.mock("./env", () => ({ getEnv: () => env }));
 vi.mock("./data", () => ({ getStore: () => ({ tasks, users }) }));
 vi.mock("./data/context", () => ({

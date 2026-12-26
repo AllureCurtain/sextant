@@ -40,7 +40,7 @@ export function generationAvailable() {
   const env = getEnv();
   if (!env.JOBS && !localRateLimits(env)) return false;
   return Boolean(
-    env.AI?.run ||
+    typeof env.AI?.run === "function" ||
     (env.APP_ENV === "test" &&
       localRateLimits(env) &&
       env.AI_TEST_BASE_URL === "http://127.0.0.1:3402"),

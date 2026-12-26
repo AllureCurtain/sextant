@@ -415,7 +415,7 @@ function VideoIntroTool() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), source: "tool-video-intro" }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = await res.json<{ ok?: boolean; error?: string }>();
       if (!res.ok) {
         setWaitlistError(data.error ?? "Something went wrong");
         setWaitlistState("error");
@@ -642,7 +642,12 @@ function VideoIntroTool() {
                         Leave your email to register interest with the site owner.
                       </p>
                     </div>
-                    <form onSubmit={saveInterest} className="flex gap-2">
+                    <form
+                      onSubmit={(e) => {
+                        void saveInterest(e);
+                      }}
+                      className="flex gap-2"
+                    >
                       <label htmlFor="video-interest-email" className="sr-only">
                         Email address
                       </label>

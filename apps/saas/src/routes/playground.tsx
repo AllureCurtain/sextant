@@ -111,11 +111,11 @@ function Playground() {
     const input: GenerationRequest = {
       kind,
       text: text.trim() || "Describe this image.",
-      ...(kind === "caption" ? { fileId: fileId!, captionStyle } : {}),
+      ...(kind === "caption" && fileId ? { fileId, captionStyle } : {}),
       ...(kind === "image" ? { imageModel } : {}),
-      ...(kind === "edit-image"
+      ...(kind === "edit-image" && fileId
         ? {
-            fileId: fileId!,
+            fileId,
             editStyle,
             imageModel: imageModel === "schnell" ? "klein-4b" : imageModel,
           }

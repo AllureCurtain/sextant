@@ -113,7 +113,7 @@ function Dashboard() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isPending && !session) navigate({ to: "/login" });
+    if (!isPending && !session) void navigate({ to: "/login" });
   }, [isPending, session, navigate]);
 
   useEffect(() => {
@@ -130,7 +130,7 @@ function Dashboard() {
     setMessage(null);
     try {
       const res = await fetch("/api/credits/consume", { method: "POST" });
-      const data = (await res.json()) as { ok?: boolean; credits?: number; error?: string };
+      const data = await res.json<{ ok?: boolean; credits?: number; error?: string }>();
       if (!res.ok) {
         setMessage(
           data.error === "insufficient credits"
@@ -139,11 +139,11 @@ function Dashboard() {
         );
       } else {
         setMessage(`Action used. ${data.credits} credit${data.credits === 1 ? "" : "s"} left.`);
-        refetch();
-        queryClient.invalidateQueries({ queryKey: ["entitlement"] });
-        queryClient.invalidateQueries({ queryKey: ["usage-events"] });
-        queryClient.invalidateQueries({ queryKey: ["credit-ledger"] });
-        queryClient.invalidateQueries({ queryKey: ["credit-lots"] });
+        void refetch();
+        void queryClient.invalidateQueries({ queryKey: ["entitlement"] });
+        void queryClient.invalidateQueries({ queryKey: ["usage-events"] });
+        void queryClient.invalidateQueries({ queryKey: ["credit-ledger"] });
+        void queryClient.invalidateQueries({ queryKey: ["credit-lots"] });
       }
     } finally {
       setBusy(null);
@@ -155,7 +155,7 @@ function Dashboard() {
     setMessage(null);
     try {
       const res = await fetch("/api/billing-portal", { method: "POST" });
-      const data = (await res.json()) as { url?: string; error?: string };
+      const data = await res.json<{ url?: string; error?: string }>();
       if (!res.ok || !data.url) {
         setMessage(data.error ?? "No billing account yet");
         setBusy(null);
@@ -227,7 +227,13 @@ function Dashboard() {
               <CardDescription>Consumes 1 credit per run</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button variant="primary" onClick={consumeCredit} disabled={busy === "consume"}>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  void consumeCredit();
+                }}
+                disabled={busy === "consume"}
+              >
                 <Sparkles className="h-4 w-4 text-coral-500" />
                 {busy === "consume" ? "Working…" : "Run action"}
               </Button>
@@ -243,7 +249,13 @@ function Dashboard() {
               <CardDescription>{portalDescription}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button variant="outline" onClick={openBillingPortal} disabled={busy === "portal"}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void openBillingPortal();
+                }}
+                disabled={busy === "portal"}
+              >
                 <CreditCard className="h-4 w-4" />
                 {busy === "portal" ? t("dashboard.openingPortal") : t("dashboard.manageBilling")}
               </Button>

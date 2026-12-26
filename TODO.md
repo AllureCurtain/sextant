@@ -159,6 +159,7 @@ Issue index — one row per task, retaining completed milestones. Add a row when
 | 151 | Parallelize CI workflow, make product CI database-aware, and exclude template archives from downstream exports (#310)                                 | done                                                                                                                                           |
 | 152 | Align in-app SaaS `/docs` and `/docs/billing` pages with current capabilities (#311)                                                                  | done                                                                                                                                           |
 | 153 | Trim unused vendored Paykeel tarballs and depend directly on consumed `@paykeel/*` sub-packages (#309)                                                | done                                                                                                                                           |
+| 154 | Enforce Google TS Style Guide rules via type-aware ESLint, erasable TS, unified package typechecks, and native TS `admin-cli` (#312)                  | done                                                                                                                                           |
 
 ## Historical acceptance & boundary notes
 

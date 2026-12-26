@@ -28,7 +28,7 @@ import type {
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(path, { signal, headers: { Accept: "application/json" } });
-  const body = (await res.json()) as T & { error?: string };
+  const body = await res.json<T & { error?: string }>();
   if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
   return body;
 }

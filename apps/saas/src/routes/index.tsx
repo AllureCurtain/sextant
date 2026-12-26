@@ -511,7 +511,7 @@ function WaitlistForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), source: "homepage" }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = await res.json<{ ok?: boolean; error?: string }>();
       if (!res.ok) {
         setError(data.error ?? "Something went wrong");
         setState("error");
@@ -531,7 +531,12 @@ function WaitlistForm() {
   return (
     <div className="mx-auto mt-10 max-w-md border-t border-border pt-8">
       <p className="text-sm text-ink-3">Follow template updates by email.</p>
-      <form onSubmit={join} className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <form
+        onSubmit={(e) => {
+          void join(e);
+        }}
+        className="mt-4 flex flex-col gap-2 sm:flex-row"
+      >
         <label htmlFor="template-updates-email" className="sr-only">
           Email address
         </label>

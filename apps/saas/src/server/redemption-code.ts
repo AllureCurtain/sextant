@@ -21,7 +21,7 @@ export function generateRedemptionCode(): string {
   crypto.getRandomValues(bytes);
   let chars = "";
   for (const byte of bytes) {
-    chars += REDEMPTION_ALPHABET[byte & 31]!;
+    chars += REDEMPTION_ALPHABET[byte & 31];
   }
   return `SXT-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
 }

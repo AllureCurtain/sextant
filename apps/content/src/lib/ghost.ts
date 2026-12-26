@@ -33,17 +33,22 @@ export type GhostSettings = {
   testUrl?: string;
 };
 
+function envString(value: unknown, fallback = ""): string {
+  return typeof value === "string" && value.length > 0 ? value : fallback;
+}
+
 export function ghostSettings(env: Record<string, unknown>): GhostSettings | null {
-  const source = String(env.CONTENT_SOURCE || "local");
+  const source = envString(env.CONTENT_SOURCE, "local");
   if (source === "local") return null;
   if (!["ghost", "both"].includes(source))
     throw new Error("CONTENT_SOURCE must be local, ghost or both");
-  const url = siteOrigin(String(env.GHOST_URL || ""), false);
-  const key = String(env.GHOST_CONTENT_API_KEY || "");
+  const url = siteOrigin(envString(env.GHOST_URL), false);
+  const key = envString(env.GHOST_CONTENT_API_KEY);
   if (!/^[a-f0-9]{20,100}$/i.test(key)) throw new Error("Configure a Ghost Content API key");
   let testUrl: string | undefined;
-  if (env.GHOST_TEST_BASE_URL) {
-    const local = new URL(String(env.GHOST_TEST_BASE_URL));
+  const rawTestUrl = envString(env.GHOST_TEST_BASE_URL);
+  if (rawTestUrl) {
+    const local = new URL(rawTestUrl);
     if (
       env.SEXTANT_CONTENT_TEST !== "true" ||
       local.protocol !== "http:" ||
@@ -61,7 +66,7 @@ export function ghostSettings(env: Record<string, unknown>): GhostSettings | nul
     url,
     key,
     allowEmpty: env.GHOST_ALLOW_EMPTY === "true",
-    contentOrigin: siteOrigin(String(env.PUBLIC_SITE_URL || "https://example.com")),
+    contentOrigin: siteOrigin(envString(env.PUBLIC_SITE_URL, "https://example.com")),
     testUrl,
   };
 }

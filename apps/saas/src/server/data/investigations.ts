@@ -94,7 +94,7 @@ function encodeBase64Url(input: string): string {
   const bytes = new TextEncoder().encode(input);
   let binary = "";
   for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]!);
+    binary += String.fromCharCode(bytes[i]);
   }
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -459,7 +459,7 @@ function buildNextCursor(
 ): string | null {
   if (!hasMore || pageRows.length === 0) return null;
   if (KEYSET_REPORTS.has(name) && (parsedCursor.mode === "keyset" || parsedCursor.offset === 0)) {
-    const last = pageRows[pageRows.length - 1]!;
+    const last = pageRows[pageRows.length - 1];
     const rawTs = name === "subscriptions" ? last.updatedAt : last.createdAt;
     const rawId = name === "audit" ? (last.id ?? last._cursorId) : last.id;
     const ts = Number(rawTs);

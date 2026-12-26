@@ -295,7 +295,7 @@ export function GenerationControls({
             >
               {speechVoices.map((name) => (
                 <option key={name} value={name}>
-                  {name[0]!.toUpperCase() + name.slice(1)}
+                  {name[0].toUpperCase() + name.slice(1)}
                 </option>
               ))}
             </select>

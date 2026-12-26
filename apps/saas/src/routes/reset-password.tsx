@@ -63,7 +63,7 @@ function ResetPassword() {
       setError(error.message ?? "Could not reset password");
       return;
     }
-    navigate({ to: "/login" });
+    await navigate({ to: "/login" });
   }
 
   const invalid = Boolean(linkError) || !token;
@@ -99,7 +99,12 @@ function ResetPassword() {
             </p>
           </CardContent>
         ) : (
-          <form method="post" onSubmit={handleSubmit(onSubmit)}>
+          <form
+            method="post"
+            onSubmit={(event) => {
+              void handleSubmit(onSubmit)(event);
+            }}
+          >
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="password">New password</Label>

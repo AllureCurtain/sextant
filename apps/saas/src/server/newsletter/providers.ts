@@ -1,11 +1,13 @@
 import { z } from "zod";
 
 export class NewsletterError extends Error {
-  constructor(
-    public permanent = false,
-    public code = "provider_unavailable",
-  ) {
+  permanent: boolean;
+  code: string;
+
+  constructor(permanent = false, code = "provider_unavailable") {
     super("Newsletter synchronization unavailable");
+    this.permanent = permanent;
+    this.code = code;
   }
 }
 export interface NewsletterConfig {

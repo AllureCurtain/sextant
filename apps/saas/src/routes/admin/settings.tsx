@@ -314,8 +314,8 @@ function AdminSettingsRoute() {
     }
   }, [query.data?.settings, serverSignature]);
 
-  const dirtyKeys = useMemo(() => {
-    if (!query.data?.settings) return [] as AppSettingKey[];
+  const dirtyKeys = useMemo<AppSettingKey[]>(() => {
+    if (!query.data?.settings) return [];
     return VISIBLE_SETTING_KEYS.filter((key) => {
       const record = recordsByKey.get(key);
       if (!record) return false;

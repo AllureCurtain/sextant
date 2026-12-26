@@ -64,7 +64,7 @@ export async function readiness() {
     features: {
       ai: !capabilities.ai
         ? "disabled"
-        : Boolean(env.AI?.run) ||
+        : typeof env.AI?.run === "function" ||
             (env.APP_ENV === "test" &&
               localRateLimits(env) &&
               env.AI_TEST_BASE_URL === "http://127.0.0.1:3402")

@@ -45,7 +45,7 @@ export function googleTestPlugins(env: Env): BetterAuthPlugin[] {
     jwks: async (header) => {
       const response = await fetch(`${base.origin}/jwks`);
       if (!response.ok) throw new Error("Controlled provider keys unavailable");
-      const { keys } = (await response.json()) as { keys: (JsonWebKey & { kid: string })[] };
+      const { keys } = await response.json<{ keys: (JsonWebKey & { kid: string })[] }>();
       const key = keys.find((item) => item.kid === header.kid);
       if (!key) throw new Error("Controlled provider signing key unavailable");
       return crypto.subtle.importKey(

@@ -277,7 +277,7 @@ export function CreditAdjustDialog({
 
       const applied = data as AdjustSuccessPayload;
       const predicate = (q: { queryKey: readonly unknown[] }) =>
-        INVALIDATED_SCOPES.has(String(q.queryKey[0]));
+        typeof q.queryKey[0] === "string" && INVALIDATED_SCOPES.has(q.queryKey[0]);
       await queryClient.cancelQueries({ predicate });
       await queryClient.invalidateQueries({ predicate });
 

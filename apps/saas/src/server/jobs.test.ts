@@ -1,9 +1,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
-const { env, send, records } = vi.hoisted(() => ({
-  env: {} as Record<string, unknown>,
-  send: vi.fn(),
-  records: new Map<string, { body: string; etag: string }>(),
-}));
+const { env, send, records } = vi.hoisted(() => {
+  const env: Record<string, unknown> = {};
+  return {
+    env,
+    send: vi.fn(),
+    records: new Map<string, { body: string; etag: string }>(),
+  };
+});
 vi.mock("./env", () => ({ getEnv: () => env }));
 vi.mock("cloudflare:workers", () => ({ waitUntil: vi.fn() }));
 vi.mock("@sextant/email", () => ({ send }));

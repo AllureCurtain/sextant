@@ -26,7 +26,7 @@ export function StorageMaintenancePanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(cursor ? { cursor } : {}),
       });
-      const payload = (await response.json().catch(() => null)) as unknown;
+      const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
         const message =
           payload &&

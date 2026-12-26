@@ -216,7 +216,11 @@ function Login() {
           </CardHeader>
           <form
             method="post"
-            onSubmit={authMode === "magic-link" ? sendMagicLink : handleSubmit(onSubmit)}
+            onSubmit={(event) => {
+              void (authMode === "magic-link"
+                ? sendMagicLink(event)
+                : handleSubmit(onSubmit)(event));
+            }}
           >
             <CardContent className="space-y-4">
               {credentialEnabled && (
@@ -363,7 +367,9 @@ function Login() {
                 type="button"
                 variant="outline"
                 className="w-full"
-                onClick={signInWithGoogle}
+                onClick={() => {
+                  void signInWithGoogle();
+                }}
                 disabled={googleLoading || !googleEnabled}
                 title={googleEnabled ? undefined : "Google sign-in is currently unavailable"}
               >
@@ -373,7 +379,9 @@ function Login() {
                 type="button"
                 variant="outline"
                 className="w-full"
-                onClick={signInWithGithub}
+                onClick={() => {
+                  void signInWithGithub();
+                }}
                 disabled={githubLoading || !githubEnabled}
                 title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
               >

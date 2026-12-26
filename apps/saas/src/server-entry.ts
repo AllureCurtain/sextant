@@ -43,11 +43,11 @@ const entry = createServerEntry({
       if (url.pathname === "/agent.md") {
         const env = getEnv();
         const origin = configuredOrigin(env.PUBLIC_SITE_URL) ?? url.origin;
-        const enabledModules = (Object.entries(capabilities) as [string, boolean][])
+        const enabledModules = Object.entries<boolean>(capabilities)
           .filter(([, enabled]) => enabled)
           .map(([key]) => `- \`${key}\`: enabled`)
           .join("\n");
-        const disabledModules = (Object.entries(capabilities) as [string, boolean][])
+        const disabledModules = Object.entries<boolean>(capabilities)
           .filter(([, enabled]) => !enabled)
           .map(([key]) => `- \`${key}\`: disabled`)
           .join("\n");

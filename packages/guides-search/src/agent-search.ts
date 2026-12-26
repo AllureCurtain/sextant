@@ -51,11 +51,11 @@ export async function guideSearch(
       return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
     const manifest = await fetchManifest(new Request(new URL("/content-manifest.json", origin)));
     if (!manifest.ok) return new Response(null, { status: 503 });
-    const inventory = (await manifest.json()) as {
+    const inventory: {
       origin: string;
       noIndex: boolean;
       pages: { path: string }[];
-    };
+    } = await manifest.json();
     if (inventory.origin !== origin || inventory.noIndex)
       return new Response(null, { status: 404 });
     const published = new Set(

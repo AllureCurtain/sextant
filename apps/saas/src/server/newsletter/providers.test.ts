@@ -28,7 +28,9 @@ test("Resend updates existing contacts and creates only a missing subscription; 
   });
   const calls: { url: string; method: string; body: unknown }[] = [];
   const fetcher: typeof fetch = async (input, init) => {
-    calls.push({ url: String(input), method: init!.method!, body: JSON.parse(String(init?.body)) });
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const body = typeof init?.body === "string" ? JSON.parse(init.body) : null;
+    calls.push({ url, method: init!.method!, body });
     return calls.length === 1 ? response({}, 404) : response({ id: "fixture" });
   };
   expect(await synchronizeNewsletter(config, "person+fixture@example.test", true, fetcher)).toBe(
@@ -53,10 +55,11 @@ test("Beehiiv uses explicit reactivation and remote unsubscribe, preserving prov
   const calls: { url: string; method: string; body: unknown }[] = [];
   const id = "sub_00000000-0000-0000-0000-000000000000";
   const fetcher: typeof fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     calls.push({
-      url: String(input),
+      url,
       method: init!.method!,
-      body: init?.body ? JSON.parse(String(init.body)) : null,
+      body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
     });
     return response({
       data: {

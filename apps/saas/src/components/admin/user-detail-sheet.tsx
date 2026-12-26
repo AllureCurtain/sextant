@@ -183,7 +183,8 @@ export function UserDetailSheet({
       const result = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Action failed. Refresh and try again.");
       const predicate = (q: { queryKey: readonly unknown[] }) =>
-        ["admin-users", "admin-user", "admin-overview"].includes(String(q.queryKey[0]));
+        typeof q.queryKey[0] === "string" &&
+        ["admin-users", "admin-user", "admin-overview"].includes(q.queryKey[0]);
       await client.cancelQueries({ predicate });
       await client.invalidateQueries({ predicate });
       setConfirmed(false);
@@ -294,7 +295,12 @@ export function UserDetailSheet({
                     Your own administrator account is protected from these changes.
                   </p>
                 ) : (
-                  <form className="space-y-4 pt-1" onSubmit={submit}>
+                  <form
+                    className="space-y-4 pt-1"
+                    onSubmit={(event) => {
+                      void submit(event);
+                    }}
+                  >
                     <p className="text-sm text-ink-3">
                       Every action signs this account out of existing sessions. Review the selected
                       account before confirming.
@@ -437,7 +443,7 @@ export function UserDetailSheet({
                       {capabilities.billing && (
                         <Button variant="outline" size="sm" asChild>
                           <Link
-                            to={"/admin/billing/orders" as never}
+                            to={"/admin/billing/orders"}
                             search={{ q: user.id } as never}
                             onClick={onClose}
                           >
@@ -449,7 +455,7 @@ export function UserDetailSheet({
                       {capabilities.credits && (
                         <Button variant="outline" size="sm" asChild>
                           <Link
-                            to={"/admin/credits/ledger" as never}
+                            to={"/admin/credits/ledger"}
                             search={{ q: user.id } as never}
                             onClick={onClose}
                           >
@@ -538,7 +544,7 @@ export function UserDetailSheet({
                     <div>
                       <Button variant="outline" size="sm" asChild>
                         <Link
-                          to={"/admin/billing/orders" as never}
+                          to={"/admin/billing/orders"}
                           search={{ q: user.id } as never}
                           onClick={onClose}
                         >
@@ -637,7 +643,7 @@ export function UserDetailSheet({
                     <div>
                       <Button variant="outline" size="sm" asChild>
                         <Link
-                          to={"/admin/operations/user-keys" as never}
+                          to={"/admin/operations/user-keys"}
                           search={{ q: user.id } as never}
                           onClick={onClose}
                         >

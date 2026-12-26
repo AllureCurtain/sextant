@@ -83,7 +83,9 @@ it("coalesces signed events and deduplicates redelivery across reconstructed con
   await recovered.alarm();
   await controller.alarm();
   expect(dispatch).toHaveBeenCalledTimes(1);
-  const payload = JSON.parse(String(dispatch.mock.calls[0][1]?.body));
+  const body = dispatch.mock.calls[0][1]?.body;
+  if (typeof body !== "string") throw new Error("Expected string request body");
+  const payload = JSON.parse(body);
   expect(payload.ref).toBe("main");
   expect(payload.inputs.source_event).toMatch(/^[a-f0-9]{64}$/);
   expect(JSON.stringify(payload)).not.toContain("fixture");

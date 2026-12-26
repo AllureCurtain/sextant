@@ -47,7 +47,7 @@ export function newsletterStore(): NewsletterStore {
             ),
           ),
         });
-      return (await db.select().from(n).where(eq(n.email, email)).limit(1))[0]!;
+      return (await db.select().from(n).where(eq(n.email, email)).limit(1))[0];
     },
     async find(id) {
       return (await db.select().from(n).where(eq(n.id, id)).limit(1))[0];

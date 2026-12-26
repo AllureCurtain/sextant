@@ -975,7 +975,7 @@ export function toOpenApiSchema(schema: z.ZodType): Record<string, unknown> {
 }
 
 function toOpenApiPath(rawPath: string): { path: string; pathParams: string[] } {
-  const withoutQuery = rawPath.split("?")[0]!;
+  const withoutQuery = rawPath.split("?")[0];
   const pathParams: string[] = [];
   const converted = withoutQuery.replace(/:([A-Za-z0-9_]+)/g, (_match, name: string) => {
     pathParams.push(name);
@@ -1032,7 +1032,7 @@ function buildSecurity(auth: RouteAuth, plane: RoutePlane): Record<string, strin
 
 function resolveRouteCapability(rawPath: string, spec: RouteOpenApiMeta): Capability | null {
   if (spec.capability !== undefined) return spec.capability;
-  return apiCapability(rawPath.split("?")[0]!);
+  return apiCapability(rawPath.split("?")[0]);
 }
 
 function buildOperation(

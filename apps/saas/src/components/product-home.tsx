@@ -107,7 +107,7 @@ export function ProductHome() {
   ];
 
   const [activeStage, setActiveStage] = useState<PreviewStageKey>("account");
-  const currentStage = stageTabs.find((tab) => tab.key === activeStage) ?? stageTabs[0]!;
+  const currentStage = stageTabs.find((tab) => tab.key === activeStage) ?? stageTabs[0];
 
   const features = [
     {
@@ -458,7 +458,7 @@ function ProductWaitlistForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), source: "homepage" }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = await res.json<{ ok?: boolean; error?: string }>();
       if (!res.ok) {
         setError(data.error ?? "Something went wrong");
         setState("error");
@@ -478,7 +478,12 @@ function ProductWaitlistForm() {
   return (
     <div className="mt-10 max-w-md border-t border-border pt-8">
       <p className="text-sm text-ink-3">{t("productHome.waitlistPrompt")}</p>
-      <form onSubmit={join} className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <form
+        onSubmit={(event) => {
+          void join(event);
+        }}
+        className="mt-4 flex flex-col gap-2 sm:flex-row"
+      >
         <label htmlFor="product-updates-email" className="sr-only">
           Email address
         </label>

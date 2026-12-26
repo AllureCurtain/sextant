@@ -7,10 +7,48 @@ export const EXIT_CODES = {
   AUTH: 3,
   PENDING_APPROVAL: 4,
   CONFLICT: 5,
-};
+} as const;
+
+export type ExitCode = (typeof EXIT_CODES)[keyof typeof EXIT_CODES];
+
+export type QueryValue = string | number | boolean | null | undefined;
+
+export interface AdminRequestOptions {
+  query?: Record<string, QueryValue>;
+  body?: unknown;
+  idempotencyKey?: string;
+  isMutation?: boolean;
+  accept?: string;
+}
+
+export interface AdminResponse {
+  status: number;
+  data: unknown;
+  contentType: string;
+  exitCode: ExitCode;
+  idempotencyKey: string | null;
+}
+
+export interface AdminClient {
+  request(method: string, path: string, options?: AdminRequestOptions): Promise<AdminResponse>;
+}
+
+export interface CreateAdminClientOptions {
+  baseUrl: string;
+  apiKey: string;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 export class CliError extends Error {
-  constructor(message, exitCode = EXIT_CODES.ERROR, payload = undefined) {
+  readonly exitCode: ExitCode;
+  readonly payload: unknown;
+
+  constructor(message: string, exitCode: ExitCode = EXIT_CODES.ERROR, payload?: unknown) {
     super(message);
     this.name = "CliError";
     this.exitCode = exitCode;
@@ -18,8 +56,8 @@ export class CliError extends Error {
   }
 }
 
-function extractErrorMessage(data, status) {
-  if (data && typeof data === "object" && typeof data.error === "string" && data.error.length > 0) {
+function extractErrorMessage(data: unknown, status: number): string {
+  if (isRecord(data) && typeof data.error === "string" && data.error.length > 0) {
     return data.error;
   }
   if (typeof data === "string" && data.trim().length > 0) {
@@ -28,23 +66,32 @@ function extractErrorMessage(data, status) {
   return `Admin request failed (HTTP ${status})`;
 }
 
-function withIdempotencyContext(data, idempotencyKey) {
+function withIdempotencyContext(data: unknown, idempotencyKey: string | null): unknown {
   if (!idempotencyKey) return data;
-  if (data && typeof data === "object" && !Array.isArray(data)) {
+  if (isRecord(data)) {
     return { ...data, idempotencyKey };
   }
   return { error: data ?? null, idempotencyKey };
 }
 
-export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutMs = 20_000 }) {
+export function createAdminClient({
+  baseUrl,
+  apiKey,
+  fetchImpl = fetch,
+  timeoutMs = 20_000,
+}: CreateAdminClientOptions): AdminClient {
   return {
-    async request(method, path, options = {}) {
+    async request(
+      method: string,
+      path: string,
+      options: AdminRequestOptions = {},
+    ): Promise<AdminResponse> {
       const { query, body, idempotencyKey, isMutation, accept = "application/json" } = options;
       const upperMethod = method.toUpperCase();
       const mutation = isMutation ?? upperMethod !== "GET";
 
       const url = new URL(path, baseUrl);
-      if (query && typeof query === "object") {
+      if (query) {
         for (const [key, value] of Object.entries(query)) {
           if (value !== undefined && value !== null && value !== "") {
             url.searchParams.set(key, String(value));
@@ -52,7 +99,7 @@ export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutM
         }
       }
 
-      const headers = {
+      const headers: Record<string, string> = {
         Authorization: `Bearer ${apiKey}`,
         Accept: accept,
       };
@@ -62,7 +109,7 @@ export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutM
       }
 
       let usedIdempotencyKey = idempotencyKey ?? null;
-      const isDryRun = Boolean(body && typeof body === "object" && body.dryRun === true);
+      const isDryRun = isRecord(body) && body.dryRun === true;
       if (mutation && !usedIdempotencyKey && !isDryRun) {
         usedIdempotencyKey = crypto.randomUUID();
       }
@@ -70,7 +117,7 @@ export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutM
         headers["Idempotency-Key"] = usedIdempotencyKey;
       }
 
-      let response;
+      let response: Response;
       try {
         response = await fetchImpl(url, {
           method: upperMethod,
@@ -79,7 +126,7 @@ export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutM
           redirect: "error",
           signal: AbortSignal.timeout(timeoutMs),
         });
-      } catch (err) {
+      } catch (err: unknown) {
         const message =
           err instanceof TypeError
             ? "Check the app origin and connection"
@@ -95,10 +142,10 @@ export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutM
 
       const contentType = response.headers.get("content-type") ?? "";
       const rawText = await response.text();
-      let data;
+      let data: unknown;
       if (contentType.includes("application/json")) {
         try {
-          data = rawText.length > 0 ? JSON.parse(rawText) : null;
+          data = rawText.length > 0 ? (JSON.parse(rawText) as unknown) : null;
         } catch {
           data = rawText;
         }
@@ -106,12 +153,7 @@ export function createAdminClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutM
         data = rawText;
       }
 
-      if (
-        response.status === 202 &&
-        data &&
-        typeof data === "object" &&
-        data.status === "pending_approval"
-      ) {
+      if (response.status === 202 && isRecord(data) && data.status === "pending_approval") {
         return {
           status: 202,
           data,

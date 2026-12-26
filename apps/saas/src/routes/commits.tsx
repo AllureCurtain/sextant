@@ -10,10 +10,10 @@ type Commit = {
   date: string;
 };
 
-const files = import.meta.glob("../data/commits.json", {
+const files = import.meta.glob<Commit[]>("../data/commits.json", {
   eager: true,
   import: "default",
-}) as Record<string, Commit[]>;
+});
 
 const COMMITS: Commit[] = Object.values(files)[0] ?? [];
 

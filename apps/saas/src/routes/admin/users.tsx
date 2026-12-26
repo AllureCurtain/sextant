@@ -186,7 +186,7 @@ function AdminUsersPage() {
             </Button>
             {capabilities.billing && (
               <Link
-                to={"/admin/billing/orders" as never}
+                to={"/admin/billing/orders"}
                 search={{ q: row.original.id } as never}
                 className="inline-flex h-8 items-center rounded-full px-2 text-xs font-medium text-ink-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
               >
@@ -216,7 +216,7 @@ function AdminUsersPage() {
             User account management requires a full administrator role.
           </p>
           <Button asChild>
-            <Link to={"/admin" as never}>Back to Overview</Link>
+            <Link to={"/admin"}>Back to Overview</Link>
           </Button>
         </CardContent>
       </Card>

@@ -44,6 +44,7 @@ describe("llmsTxt / llmsFullTxt", () => {
 describe("jsonLd", () => {
   it("faqJsonLd emits Question entities", () => {
     const ld = faqJsonLd([{ question: "Q", answer: "A" }]) as {
+      "@type": string;
       mainEntity: { name: string }[];
     };
     expect(ld["@type"]).toBe("FAQPage");

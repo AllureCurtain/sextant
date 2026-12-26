@@ -88,11 +88,11 @@ function Pricing() {
     setError(null);
     if (!checkoutReady) return;
     if (!session) {
-      navigate({ to: "/signup" });
+      await navigate({ to: "/signup" });
       return;
     }
     if (!plan.stripePriceId) {
-      navigate({ to: plan.cta.to });
+      await navigate({ to: plan.cta.to });
       return;
     }
     setLoadingPlan(plan.id);
@@ -106,11 +106,11 @@ function Pricing() {
         },
         body: JSON.stringify({ productCode: plan.id }),
       });
-      const data = (await res.json()) as {
+      const data = await res.json<{
         url?: string;
         error?: string;
         retryWithNewKey?: boolean;
-      };
+      }>();
       if (res.status === 409 && data.retryWithNewKey === true)
         sessionStorage.removeItem(`checkout:${plan.id}`);
       if (!res.ok || !data.url) throw new Error(data.error ?? "Checkout failed");
@@ -200,7 +200,9 @@ function Pricing() {
                 loading={loadingPlan === plan.id}
                 ready={checkoutReady}
                 loggedIn={Boolean(session)}
-                onCheckout={() => checkout(plan)}
+                onCheckout={() => {
+                  void checkout(plan);
+                }}
               />
             ))}
           </div>
@@ -217,7 +219,9 @@ function Pricing() {
                     loading={loadingPlan === plan.id}
                     ready={checkoutReady}
                     loggedIn={Boolean(session)}
-                    onCheckout={() => checkout(plan)}
+                    onCheckout={() => {
+                      void checkout(plan);
+                    }}
                   />
                 ))}
               </div>

@@ -116,9 +116,9 @@ test("start heals a stale past-due alarm and status reports #217 three-receipt c
     await monitor.alarm();
   }
   const statusRes = await monitor.fetch(new Request("https://monitor.test/status"));
-  const statusJson = (await statusRes.json()) as {
+  const statusJson: {
     cadence: ReturnType<typeof summarizeMonitorCadence>;
-  };
+  } = await statusRes.json();
   expect(statusJson.cadence).toMatchObject({
     receipts: 3,
     missedSlots: 0,

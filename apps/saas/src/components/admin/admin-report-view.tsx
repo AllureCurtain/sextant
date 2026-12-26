@@ -1037,7 +1037,7 @@ export function AdminReportView({
                   options={facets.currency.options}
                   selected={selectedCurrency ? [selectedCurrency] : []}
                   onChange={(next) => {
-                    setSelectedCurrency(next.length > 0 ? next[next.length - 1]! : null);
+                    setSelectedCurrency(next.length > 0 ? next[next.length - 1] : null);
                     setCursorHistory([]);
                   }}
                 />

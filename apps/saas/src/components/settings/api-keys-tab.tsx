@@ -67,7 +67,7 @@ export function ApiKeysTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = (await res.json()) as CreateKeyResponse & { error?: string };
+      const data = await res.json<CreateKeyResponse & { error?: string }>();
       if (!res.ok) {
         setMessage(data.error ?? "Failed to create key");
         return;
@@ -88,7 +88,7 @@ export function ApiKeysTab() {
     try {
       const res = await fetch(`/api/keys/${id}`, { method: "DELETE" });
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
+        const data = await res.json<{ error?: string }>();
         setMessage(data.error ?? "Failed to revoke key");
         return;
       }
@@ -201,7 +201,12 @@ export function ApiKeysTab() {
             keys. Revoking a key releases its slot.
           </p>
         )}
-        <form onSubmit={createKey} className="space-y-3.5">
+        <form
+          onSubmit={(e) => {
+            void createKey(e);
+          }}
+          className="space-y-3.5"
+        >
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-52 flex-1 space-y-1.5">
               <Label htmlFor="key-name">Key name</Label>
@@ -352,7 +357,9 @@ export function ApiKeysTab() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => revokeKey(k.id)}
+                          onClick={() => {
+                            void revokeKey(k.id);
+                          }}
                           disabled={revoking === k.id}
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

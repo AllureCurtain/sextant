@@ -38,7 +38,9 @@ export function VerificationResend({ email }: { email: string }) {
       <Button
         type="button"
         variant="outline"
-        onClick={resend}
+        onClick={() => {
+          void resend();
+        }}
         disabled={busy || seconds > 0 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
       >
         {busy ? "Sending…" : seconds ? `Resend in ${seconds}s` : "Resend verification email"}

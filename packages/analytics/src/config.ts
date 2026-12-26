@@ -40,7 +40,12 @@ export function browserAnalyticsConfig(
   prefix: "PUBLIC" | "VITE",
   { production, enabled = true }: { production: boolean; enabled?: boolean },
 ): BrowserAnalyticsConfig {
-  const value = (key: string) => String(env[`${prefix}_${key}`] ?? "").trim();
+  const value = (key: string) => {
+    const raw = env[`${prefix}_${key}`];
+    if (typeof raw === "string") return raw.trim();
+    if (typeof raw === "number" || typeof raw === "boolean") return String(raw).trim();
+    return "";
+  };
   if (!enabled || (!production && value("ANALYTICS_IN_DEVELOPMENT") !== "true")) {
     return { provider: "none" };
   }

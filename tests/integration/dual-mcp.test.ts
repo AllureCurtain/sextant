@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { runCli } from "../../packages/admin-cli/src/cli.mjs";
+import { runCli } from "../../packages/admin-cli/src/cli.ts";
 import { api, balance, origin, register, sql, type Account } from "./helpers";
 
 async function operator() {

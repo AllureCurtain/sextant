@@ -113,7 +113,12 @@ export function RedeemCodeCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(e);
+          }}
+          className="space-y-3"
+        >
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-52 flex-1 space-y-1.5">
               <Label htmlFor="redemption-code-input">Redemption code</Label>

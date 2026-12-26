@@ -24,6 +24,12 @@ function foreignOrigin(metadata: Record<string, unknown> | null | undefined): bo
   return Boolean((app && app !== "sextant") || (origin && origin !== getEnv().PUBLIC_SITE_URL));
 }
 
+function asString(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return undefined;
+}
+
 function stringOrId(value: unknown): string {
   if (typeof value === "string") return value;
   if (value && typeof value === "object" && "id" in value && typeof value.id === "string") {
@@ -61,7 +67,7 @@ function toSubscriptionSnapshot(obj: Record<string, unknown>): SubscriptionSnaps
   const rawStatus = typeof obj.status === "string" ? obj.status : "active";
   const normalizedStatus = rawStatus === "scheduled_cancel" ? "active" : rawStatus;
   return {
-    id: String(obj.id ?? ""),
+    id: asString(obj.id) ?? "",
     orderId:
       typeof metadata?.orderId === "string"
         ? metadata.orderId
@@ -190,14 +196,18 @@ export const creemProvider: PaymentProvider = {
             if (!orderId) return { ...base, action: "ignore" };
             const subscriptionId = stringOrId(object.subscription) || null;
             const amountCents = Number(orderObj.amount ?? object.amount ?? 0);
-            const currency = String(orderObj.currency ?? object.currency ?? "usd").toLowerCase();
+            const currency = (
+              asString(orderObj.currency) ??
+              asString(object.currency) ??
+              "usd"
+            ).toLowerCase();
             return {
               ...base,
               action: "checkout",
               orderId,
               userId: typeof metadata.userId === "string" ? metadata.userId : undefined,
               customerId: stringOrId(object.customer),
-              sessionId: String(object.id ?? id),
+              sessionId: asString(object.id) ?? id,
               priceId: stringOrId(object.product),
               quantity: Number(object.units ?? 1),
               mode: "subscription",
@@ -234,7 +244,10 @@ export const creemProvider: PaymentProvider = {
       const currency = (verified.currency ?? "USD").toLowerCase();
       const txId =
         verified.providerOrderId ??
-        String(orderObj.transaction ?? orderObj.id ?? object.id ?? verified.eventId);
+        asString(orderObj.transaction) ??
+        asString(orderObj.id) ??
+        asString(object.id) ??
+        verified.eventId;
       return {
         ...base,
         action: "checkout",
@@ -243,7 +256,7 @@ export const creemProvider: PaymentProvider = {
           verified.metadata.userId ??
           (typeof metadata.userId === "string" ? metadata.userId : undefined),
         customerId: verified.customerId ?? stringOrId(object.customer),
-        sessionId: String(object.id ?? verified.eventId),
+        sessionId: asString(object.id) ?? verified.eventId,
         priceId: stringOrId(object.product),
         quantity: Number(object.units ?? 1),
         mode: "payment",
@@ -267,9 +280,11 @@ export const creemProvider: PaymentProvider = {
       const txObj = asRecord(object.last_transaction);
       const txId =
         verified.providerOrderId ??
-        String(txObj.id ?? object.last_transaction_id ?? `${subscription.id}:${verified.eventId}`);
+        asString(txObj.id) ??
+        asString(object.last_transaction_id) ??
+        `${subscription.id}:${verified.eventId}`;
       const amountCents = verified.amount ?? Number(txObj.amount_paid ?? txObj.amount ?? 0);
-      const currency = (verified.currency ?? String(txObj.currency ?? "USD")).toLowerCase();
+      const currency = (verified.currency ?? asString(txObj.currency) ?? "USD").toLowerCase();
       return {
         ...base,
         action: "invoice",
@@ -313,7 +328,7 @@ export const creemProvider: PaymentProvider = {
     if (eventType === "refund.created") {
       const txObj = asRecord(object.transaction);
       const paymentIntentId =
-        verified.providerOrderId ?? String(txObj.id ?? object.transaction_id ?? "");
+        verified.providerOrderId ?? asString(txObj.id) ?? asString(object.transaction_id) ?? "";
       if (!paymentIntentId) return { ...base, action: "ignore" };
       const hasCumulativeRefunded =
         typeof txObj.refunded_amount === "number" &&
@@ -330,7 +345,10 @@ export const creemProvider: PaymentProvider = {
         customerId: verified.customerId ?? stringOrId(object.customer),
         amountCents: totalAmount,
         currency: (
-          verified.currency ?? String(object.refund_currency ?? txObj.currency ?? "USD")
+          verified.currency ??
+          asString(object.refund_currency) ??
+          asString(txObj.currency) ??
+          "USD"
         ).toLowerCase(),
         refundedCents: refundAmount,
         ...(hasCumulativeRefunded ? {} : { incrementalRefund: true }),

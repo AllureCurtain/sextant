@@ -213,7 +213,13 @@ function LogoIconTool() {
               <Button type="button" variant="outline" onClick={downloadSvg} className="flex-1">
                 <Download className="h-4 w-4" /> SVG
               </Button>
-              <Button type="button" onClick={downloadPng} className="flex-1">
+              <Button
+                type="button"
+                onClick={() => {
+                  void downloadPng();
+                }}
+                className="flex-1"
+              >
                 <Download className="h-4 w-4" /> PNG
               </Button>
             </div>

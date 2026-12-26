@@ -35,7 +35,7 @@ export function ProfileAvatarSettings() {
         const form = new FormData();
         form.set("file", file);
         const upload = await fetch("/api/files/upload", { method: "POST", body: form });
-        const result = (await upload.json()) as { id?: string; error?: string };
+        const result = await upload.json<{ id?: string; error?: string }>();
         if (!upload.ok || !result.id)
           throw new Error(result.error ?? "Upload failed. Please retry.");
         fileId = result.id;
@@ -47,7 +47,7 @@ export function ProfileAvatarSettings() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fileId: remove ? null : fileId }),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = await response.json<{ error?: string }>();
       if (!response.ok) throw new Error(result.error ?? "Could not update avatar. Please retry.");
       await refreshPrivateQuery(queryClient, "avatar", ownerId);
       setFile(undefined);

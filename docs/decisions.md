@@ -20,6 +20,7 @@ Append-only log of technical decisions. Read before overturning an existing choi
 - 2026-12-24 — Commander-based Admin CLI and dual-plane Remote MCP (#291)
 - 2026-12-24 — Modular `/admin/*` Console UI, locked MIT UI primitives, and zero-dependency SVG charts (#293)
 - 2026-12-24 — Governance UI, L3 approvals, audit diff inspection, dynamic settings, and user credit lots UI (#295)
+- 2026-12-26 — Enforce type-aware ESLint, erasable TypeScript, unified package typechecking, and native TS `admin-cli` (#312)
 
 ## 2026-12-01 — Scope public AI retrieval in each application's robots policy (#243)
 
@@ -230,3 +231,17 @@ top of the unified admin control plane:
   with member-facing `CreditLotsCard` (FIFO expiration order across `/dashboard`
   and `/settings?tab=usage`) and `RedeemCodeCard` (UUID idempotency keys,
   generic failure alerts, and recent campaign receipts).
+
+## 2026-12-26 — Enforce type-aware ESLint, erasable TypeScript, unified package typechecking, and native TS `admin-cli` (#312)
+
+- **Unified strict TypeScript baseline**: Add `erasableSyntaxOnly`,
+  `noImplicitOverride`, and `noFallthroughCasesInSwitch` to
+  `tsconfig.base.json`, extend it from `apps/saas` and all Worker packages,
+  remove the unused `@/*` alias in `apps/saas`, add `tsconfig.json` +
+  `typecheck` scripts to `site-config`, `seo`, `analytics`, `email`, and
+  `admin-cli`, and migrate `packages/admin-cli` to Node 22 native `.ts`.
+- **Type-aware ESLint (`projectService`)**: Enable `projectService: true` across
+  `apps/*/src` and `packages/*/src` with `no-floating-promises`,
+  `no-misused-promises`, `no-unnecessary-type-assertion`, `no-base-to-string`,
+  `switch-exhaustiveness-check`, `unbound-method`, `eqeqeq` (`smart`), `no-var`,
+  and `no-explicit-any` aligned with the Google TypeScript Style Guide.

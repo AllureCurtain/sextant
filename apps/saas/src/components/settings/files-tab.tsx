@@ -35,7 +35,7 @@ export function FilesTab() {
       form.append("file", file);
       if (folder) form.append("folder", folder);
       const res = await fetch("/api/files/upload", { method: "POST", body: form });
-      const data = (await res.json()) as { id?: string; error?: string };
+      const data = await res.json<{ id?: string; error?: string }>();
       if (!res.ok) {
         setMessage(data.error ?? "Upload failed");
         return;
@@ -57,7 +57,7 @@ export function FilesTab() {
     try {
       const res = await fetch(`/api/files/${id}`, { method: "DELETE" });
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
+        const data = await res.json<{ error?: string }>();
         setMessage(data.error ?? "Failed to delete file");
         return;
       }
@@ -105,7 +105,9 @@ export function FilesTab() {
             <input
               type="file"
               className="hidden"
-              onChange={uploadFile}
+              onChange={(e) => {
+                void uploadFile(e);
+              }}
               disabled={uploading || !filesData}
               accept={
                 filesData?.policy.extensions.map((extension) => `.${extension}`).join(",") ||
@@ -178,7 +180,9 @@ export function FilesTab() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => deleteFile(f.id)}
+                          onClick={() => {
+                            void deleteFile(f.id);
+                          }}
                           disabled={deleting === f.id}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -205,7 +209,8 @@ export function FilesTab() {
             variant="outline"
             disabled={!filesData?.nextCursor || isFetching}
             onClick={() => {
-              if (filesData?.nextCursor) setPages((current) => [...current, filesData.nextCursor!]);
+              const nextCursor = filesData?.nextCursor;
+              if (nextCursor) setPages((current) => [...current, nextCursor]);
             }}
           >
             Next files

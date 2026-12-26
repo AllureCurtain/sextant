@@ -11,7 +11,6 @@ import {
   reportExportQuery,
   reportQuery,
   type AdminKeyScope,
-  type AppSettingKey,
 } from "./admin-contract";
 
 export type AdminOperationKind = "read" | "safe_write" | "high_risk_write" | "human_only";
@@ -347,7 +346,7 @@ export function resolveOperationRisk(
 ): AdminOperationKind {
   if (operation === "settings.update" && payload?.key) {
     const parsedKey = appSettingKeySchema.safeParse(payload.key);
-    if (parsedKey.success && appSettingHighRiskKeys.has(parsedKey.data as AppSettingKey)) {
+    if (parsedKey.success && appSettingHighRiskKeys.has(parsedKey.data)) {
       return "high_risk_write";
     }
     return "safe_write";

@@ -1,6 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Env } from "./env";
-const { runtime } = vi.hoisted(() => ({ runtime: {} as Partial<Env> }));
+const { runtime } = vi.hoisted(() => {
+  const runtime: Partial<Env> = {};
+  return { runtime };
+});
 vi.mock("./env", () => ({ getEnv: () => runtime }));
 import { clientIp, rateLimit } from "./rate-limit";
 beforeEach(() => {

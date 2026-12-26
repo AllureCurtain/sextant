@@ -37,7 +37,7 @@ function memoryCheck(key: string, limit: number, windowMs: number): RateLimitRes
   if (counter.hits.length >= limit)
     return {
       status: 429,
-      retryAfter: Math.max(1, Math.ceil((counter.hits[0]! + windowMs - now) / 1000)),
+      retryAfter: Math.max(1, Math.ceil((counter.hits[0] + windowMs - now) / 1000)),
     };
   counter.hits.push(now);
   counter.expires = now + windowMs;

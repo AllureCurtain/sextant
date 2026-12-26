@@ -219,7 +219,7 @@ function AdminOverviewPage() {
             ? [
                 {
                   label: totalAttention > 0 ? `${totalAttention} attention` : "All queues healthy",
-                  tone: (totalAttention > 0 ? "warn" : "up") as "warn" | "up",
+                  tone: totalAttention > 0 ? ("warn" as const) : ("up" as const),
                 },
               ]
             : []),
@@ -340,7 +340,7 @@ function AdminOverviewPage() {
                 </div>
                 <div className="pt-1">
                   <Link
-                    to={"/admin/users" as never}
+                    to={"/admin/users"}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
                   >
                     Manage users
@@ -550,7 +550,7 @@ function AdminOverviewPage() {
 
             <div className="flex flex-wrap items-center gap-2">
               <Link
-                to={"/admin/security/approvals" as never}
+                to={"/admin/security/approvals"}
                 className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors hover:border-border-strong hover:bg-panel-2"
               >
                 <ShieldAlert className="h-3.5 w-3.5 text-coral-500" aria-hidden="true" />
@@ -565,7 +565,7 @@ function AdminOverviewPage() {
 
               {capabilities.billing && (
                 <Link
-                  to={"/admin/billing/alerts" as never}
+                  to={"/admin/billing/alerts"}
                   className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors hover:border-border-strong hover:bg-panel-2"
                 >
                   <TriangleAlert className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
@@ -580,7 +580,7 @@ function AdminOverviewPage() {
               )}
 
               <Link
-                to={"/admin/operations/jobs" as never}
+                to={"/admin/operations/jobs"}
                 className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors hover:border-border-strong hover:bg-panel-2"
               >
                 <Activity className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
@@ -595,7 +595,7 @@ function AdminOverviewPage() {
 
               {capabilities.newsletter && (
                 <Link
-                  to={"/admin/operations/newsletter" as never}
+                  to={"/admin/operations/newsletter"}
                   className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors hover:border-border-strong hover:bg-panel-2"
                 >
                   <Mail className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />

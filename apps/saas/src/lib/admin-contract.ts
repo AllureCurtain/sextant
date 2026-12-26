@@ -703,7 +703,7 @@ export function operatorReports(role: string | null | undefined, capabilities: C
       ]);
     case "readonly_admin":
       return visibleReports(capabilities, adminMachineReportScopes);
-    default:
+    case null:
       return [];
   }
 }

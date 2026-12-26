@@ -49,7 +49,7 @@ export function TriModeCodeWell({
 
   const handleCopy = React.useCallback(async () => {
     try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
         await navigator.clipboard.writeText(activeCode);
       }
       setCopied(true);
