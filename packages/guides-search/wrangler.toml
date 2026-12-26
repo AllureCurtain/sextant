@@ -5,11 +5,11 @@ workers_dev = false
 preview_urls = false
 
 [[routes]]
-pattern = "guides.sextant.785777.xyz/.well-known/search*"
-zone_name = "785777.xyz"
+pattern = "guides.sextant.ofyao.com/.well-known/search*"
+zone_name = "ofyao.com"
 
 [vars]
-GUIDE_ORIGIN = "https://guides.sextant.785777.xyz"
+GUIDE_ORIGIN = "https://guides.sextant.ofyao.com"
 
 [[ai_search]]
 binding = "GUIDES_SEARCH"

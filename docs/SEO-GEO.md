@@ -210,6 +210,12 @@ link. These changes improve intent matching and navigation; they do not prove
 Google indexing, ranking, conversions or AI citations. The unresolved Google
 sitemap reports remain tracked in issue #194.
 
+## Domain migration — December 26, 2026
+
+The public demo origins migrated from `https://sextant.785777.xyz` and
+`https://guides.sextant.785777.xyz` to `https://sextant.ofyao.com` and
+`https://guides.sextant.ofyao.com` (with 301 redirects from the legacy hosts).
+
 ## Project rollout record — November 28, 2026
 
 The Sextant demo uses `https://sextant.785777.xyz` and

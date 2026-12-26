@@ -106,7 +106,7 @@ test("presentation defaults remain optional and logo paths cannot load remote as
 
 test("content origin accepts an HTTPS origin and rejects paths or insecure URLs", () => {
   const next = structuredClone(siteConfig);
-  expect(defineSiteConfig(next).content?.origin).toBe("https://guides.sextant.785777.xyz");
+  expect(defineSiteConfig(next).content?.origin).toBe("https://guides.sextant.ofyao.com");
   for (const origin of [
     "http://guides.example.test",
     "https://guides.example.test/path",

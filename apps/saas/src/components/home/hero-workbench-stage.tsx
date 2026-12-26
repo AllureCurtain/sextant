@@ -24,10 +24,10 @@ const PRESETS: { key: PresetKey; label: string }[] = [
 ];
 
 const PRESET_URLS: Record<PresetKey, string> = {
-  "subscription-saas": "sextant.785777.xyz/dashboard",
-  "ai-credit": "sextant.785777.xyz/playground",
-  "free-tool": "sextant.785777.xyz/tools/og-image",
-  "agent-ops": "sextant.785777.xyz/admin/security/approvals",
+  "subscription-saas": "sextant.ofyao.com/dashboard",
+  "ai-credit": "sextant.ofyao.com/playground",
+  "free-tool": "sextant.ofyao.com/tools/og-image",
+  "agent-ops": "sextant.ofyao.com/admin/security/approvals",
 };
 
 const OG_SWATCHES: Record<

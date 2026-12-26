@@ -39,5 +39,5 @@ pnpm create sextant my-ai   --preset ai-credit
 ## Links
 
 - [GitHub Repository](https://github.com/AllureCurtain/sextant)
-- [Live SaaS Demo](https://sextant.785777.xyz)
+- [Live SaaS Demo](https://sextant.ofyao.com)
 - [Project Creation Guide](https://github.com/AllureCurtain/sextant/blob/main/docs/PROJECT-CREATION.md)
