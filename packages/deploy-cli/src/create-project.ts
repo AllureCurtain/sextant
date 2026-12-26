@@ -206,6 +206,7 @@ export function allowedTemplatePath(path: string) {
   if (/\.(?:pem|key|p12|pfx|sqlite|sqlite3|db|log|local)$/.test(file)) return false;
   if (path === "CHANGELOG.md" || path === "TODO.md") return false;
   if (path === "docs/archive" || path.startsWith("docs/archive/")) return false;
+  if (path === "docs/assets" || path.startsWith("docs/assets/")) return false;
   return path !== MANIFEST;
 }
 
@@ -492,11 +493,26 @@ export function prepareFiles(
       2,
     ) + "\n",
   );
+  const selectedPreset = options.preset ?? "full";
+  const enabledCapabilities = Object.entries(caps)
+    .filter(([, enabled]) => Boolean(enabled))
+    .map(([key]) => key);
+  const capabilitySummary = enabledCapabilities.length
+    ? enabledCapabilities.map((key) => `\`${key}\``).join(", ")
+    : "none";
+  set(
+    "README.md",
+    `# ${options.brand}\n\n${options.tagline}\n\n## Project Configuration\n\n- **Preset**: \`${selectedPreset}\`\n- **Enabled capabilities**: ${capabilitySummary}\n- **Payment provider**: \`${selectedPayment}\`\n- **Hosted database**: \`${options.database}\` (local development uses disposable D1)\n\n## Quickstart\n\n\`\`\`bash\npnpm doctor\npnpm dev\n\`\`\`\n\n\`pnpm dev\` starts both the SaaS app (\`http://localhost:3000\`) and the Content site (\`http://localhost:4321\`) with prefixed logs. You can also run \`pnpm dev:saas\` and \`pnpm dev:content\` separately.\n\n## Everyday Commands\n\n| Command | Purpose |\n| --- | --- |\n| \`pnpm dev\` | Start SaaS app and Content site concurrently |\n| \`pnpm dev:saas\` | Start only the SaaS app (\`http://localhost:3000\`) |\n| \`pnpm dev:content\` | Start only the Content site (\`http://localhost:4321\`) |\n| \`pnpm doctor\` | Check local configuration, secrets, and schema parity |\n| \`pnpm db:migrate:local\` | Apply local D1 database migrations |\n| \`pnpm typecheck\` | Run workspace TypeScript typechecks |\n| \`pnpm lint\` | Run ESLint across the workspace |\n| \`pnpm check:boundaries\` | Verify package import boundaries |\n| \`pnpm test\` | Run Vitest unit tests |\n| \`pnpm build\` | Build SaaS, Content, and Monitor bundles |\n| \`pnpm deploy:setup\` | Provision and configure Cloudflare deployment |\n\n## Key Customization Files\n\n- \`packages/site-config/src/site.ts\` — public brand identity, navigation, SEO defaults, and social links\n- \`apps/saas/src/config/commerce.ts\` — pricing plans, credit packs, and billing catalog\n- \`apps/saas/src/server/routes/custom.ts\` — custom product API routes\n- \`apps/content/src/data/publications.ts\` — content site publications and guide feeds\n\n## Next Steps & References\n\n- Read \`START.md\` and \`GETTING-STARTED.md\` for onboarding and pre-launch checks.\n- Browse \`docs/README.md\` for architecture, billing, auth, and deployment guides.\n- Inspect interactive API docs at \`/docs/api\` and MCP integration at \`/api/mcp\`.\n`,
+  );
+  set(
+    "AGENTS.md",
+    `# Agent Engineering Guide — ${options.brand}\n\nThis repository is the standalone product workspace for **${options.brand}**.\n\n## Workspace Architecture\n\n- \`apps/saas\` — Cloudflare Worker + TanStack Start SaaS application (auth, billing, credits, API, admin)\n- \`apps/content\` — Astro static/edge content and marketing site\n- \`packages/site-config\` — shared public brand config, navigation, and capability flags\n\n## Adding API Endpoints\n\n1. Declare request/response schemas and operation metadata in \`apps/saas/src/server/api.ts\`.\n2. Implement product-specific route handlers in \`apps/saas/src/server/routes/custom.ts\`.\n3. Keep \`/docs/api\` OpenAPI specs and \`/api/mcp\` tool contracts aligned with server handlers.\n\n## Key Commands\n\n- \`pnpm dev\` — run SaaS (\`:3000\`) and Content (\`:4321\`) dev servers together\n- \`pnpm typecheck\` — run strict TypeScript checks across all packages\n- \`pnpm lint\` — run type-aware ESLint\n- \`pnpm check:boundaries\` — enforce workspace import boundaries\n- \`pnpm test\` — run unit test suite\n- \`pnpm build\` — verify production builds\n\n## Hard Rules\n\n- **Never commit secrets**: keep provider keys and auth secrets in \`apps/saas/.dev.vars\` locally and Worker secrets in production; never expose secrets to client bundles.\n- **Integer money and credits**: store and compute all currency amounts (minor units) and credit balances as integers; never use floating-point arithmetic for balances or prices.\n- **API contract first**: define schemas and validation before implementing handlers; reject malformed payloads early.\n- **Verify webhooks**: always verify cryptographic signatures and enforce idempotency on payment and external webhooks.\n- **Respect boundaries**: keep \`apps/saas\`, \`apps/content\`, and \`packages/*\` decoupled according to \`pnpm check:boundaries\`.\n`,
+  );
   set(
     "GETTING-STARTED.md",
-    `# ${options.brand}\n\nCreated from Sextant revision \`${revision}\`.\n\nRun \`pnpm doctor\` to inspect your workspace readiness, then run \`pnpm dev:saas\` and \`pnpm dev:content\` in separate terminals.\nThe SaaS app uses a disposable local D1 database and private test mailbox.\nNo cloud resources or provider credentials are inherited from the template.\n\nEdit \`packages/site-config/src/site.ts\` for public settings. Review sample\neditorial/legal content, replace brand assets, and configure payment/email/OAuth\nproviders before launch. See \`START.md\`, \`docs/CUSTOMIZATION.md\` and \`docs/PROJECT-CREATION.md\`.\nExplore the interactive OpenAPI docs at \`/docs/api\`, manage operations with \`pnpm admin\`,\nand inspect MCP agent integration at \`/api/mcp\`.\n\nProduction deployment uses \`pnpm deploy:setup\`. Local PostgreSQL setup is a\nseparate choice; a requested PostgreSQL deployment does not copy hosted credentials\nto local development. GitHub CI deployment is off until the documented repository\nsecrets/variables and \`SEXTANT_DEPLOY_ENABLED=true\` are configured.\n`,
+    `# ${options.brand}\n\nCreated from Sextant revision \`${revision}\`.\n\nRun \`pnpm doctor\` to inspect your workspace readiness, then run \`pnpm dev\` to start both apps together (or \`pnpm dev:saas\` and \`pnpm dev:content\` in separate terminals).\nThe SaaS app uses a disposable local D1 database and private test mailbox.\nNo cloud resources or provider credentials are inherited from the template.\n\nEdit \`packages/site-config/src/site.ts\` for public settings. Review sample\neditorial/legal content, replace brand assets, and configure payment/email/OAuth\nproviders before launch. See \`START.md\`, \`docs/CUSTOMIZATION.md\` and \`docs/PROJECT-CREATION.md\`.\nExplore the interactive OpenAPI docs at \`/docs/api\`, manage operations with \`pnpm admin\`,\nand inspect MCP agent integration at \`/api/mcp\`.\n\nProduction deployment uses \`pnpm deploy:setup\`. Local PostgreSQL setup is a\nseparate choice; a requested PostgreSQL deployment does not copy hosted credentials\nto local development. GitHub CI deployment is off until the documented repository\nsecrets/variables and \`SEXTANT_DEPLOY_ENABLED=true\` are configured.\n`,
   );
-  // Format the two rewritten source files through stdin, before the target exists.
+  // Format rewritten source and markdown files through stdin, before the target exists.
   const prettier = createRequire(import.meta.url).resolve("prettier/bin/prettier.cjs");
   const creatorRoot = resolve(import.meta.dirname, "../../..");
   for (const path of [
@@ -504,6 +520,9 @@ export function prepareFiles(
     "packages/site-config/src/capabilities.ts",
     "apps/saas/src/config/commerce.ts",
     "apps/saas/wrangler.jsonc",
+    "README.md",
+    "AGENTS.md",
+    "GETTING-STARTED.md",
   ].filter((path) => files.has(path)))
     set(
       path,
@@ -750,7 +769,7 @@ export function createProject(options: CreateOptions, run: Command = command, lo
       });
     }
     log(
-      `Project ready: ${target}\n${options.install ? "Run pnpm dev:saas and pnpm dev:content in separate terminals." : "Run pnpm install and pnpm db:migrate:local before development."}\nRead GETTING-STARTED.md before publishing.`,
+      `Project ready: ${target}\n${options.install ? "Run pnpm dev to start both apps (or pnpm dev:saas and pnpm dev:content separately)." : "Run pnpm install and pnpm db:migrate:local before development."}\nRead GETTING-STARTED.md before publishing.`,
     );
     return state;
   } catch (error) {

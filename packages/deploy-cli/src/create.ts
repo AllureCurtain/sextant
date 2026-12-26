@@ -65,6 +65,10 @@ async function ask(label: string, fallback = "") {
   return (await rl.question(`${label}${fallback ? ` [${fallback}]` : ""}: `)).trim() || fallback;
 }
 try {
+  if (rl && !values.resume) {
+    console.log("Create a new Sextant project");
+    console.log("Press Enter to accept the default value in [brackets].\n");
+  }
   const target = values.target ?? (rl ? await ask("Project directory", "../my-sextant-app") : "");
   if (!target) throw new Error("Provide --target for non-interactive creation.");
   if (values.resume) {
@@ -87,7 +91,20 @@ try {
     const brand = values.brand ?? (await ask("Public brand", name));
     const tagline =
       values.tagline ?? (await ask("Public tagline", "Build something worth sharing"));
-    const selectedPreset = (values.preset ?? "full") as CreateOptions["preset"];
+    if (rl && !values.preset) {
+      console.log(
+        "Presets: full (all modules), subscription-saas (auth + billing), ai-credit (AI + credits), free-tool (no billing)",
+      );
+    }
+    const selectedPreset = (values.preset ??
+      (rl
+        ? await ask("Project preset (full/subscription-saas/ai-credit/free-tool)", "full")
+        : "full")) as CreateOptions["preset"];
+    if (rl && selectedPreset !== "free-tool" && !values.payment) {
+      console.log(
+        "Payments: stripe (global cards), creem (Merchant of Record), alipay (CNY), wechat (CNY)",
+      );
+    }
     const payment =
       selectedPreset === "free-tool"
         ? undefined
@@ -95,6 +112,11 @@ try {
             (rl
               ? await ask("Payment provider (stripe/creem/alipay/wechat)", "stripe")
               : "stripe")) as CreateOptions["payment"]);
+    if (rl && !values.database) {
+      console.log("Hosted database: d1 (Cloudflare D1 SQLite) or postgres (Hyperdrive/PostgreSQL)");
+    }
+    const database = (values.database ??
+      (rl ? await ask("Hosted database (d1/postgres)", "d1") : "d1")) as CreateOptions["database"];
     const options: CreateOptions = {
       source,
       target: resolve(target),
@@ -111,7 +133,7 @@ try {
       deploy: values.deploy ?? false,
       subdomain: values.subdomain,
       accountId: values["account-id"] ?? process.env.CLOUDFLARE_ACCOUNT_ID,
-      database: (values.database ?? "d1") as CreateOptions["database"],
+      database,
       hyperdrive: values["hyperdrive-id"] ?? process.env.HYPERDRIVE_ID,
       dryRun: values["dry-run"] ?? false,
       resume: false,

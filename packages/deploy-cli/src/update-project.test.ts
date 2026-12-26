@@ -278,6 +278,13 @@ test("product choices require individual review during template updates", () => 
     expect(protectedUpdateReason(path)).toBe(
       "Cloudflare resources, bindings and environment configuration",
     );
+  for (const path of [
+    "README.md",
+    "AGENTS.md",
+    "GETTING-STARTED.md",
+    "apps/saas/src/data/commits.json",
+  ])
+    expect(protectedUpdateReason(path)).toBe("Generated project-specific content");
   expect(protectedUpdateReason("packages/site-config/src/capability-schema.ts")).toBeNull();
 });
 

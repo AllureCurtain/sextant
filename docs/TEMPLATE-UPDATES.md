@@ -83,7 +83,8 @@ Protected files include:
   gate; review new checks and build variables deliberately.
 - D1 and PostgreSQL migration directories, including snapshots/journals. Review
   included migrations for the selected database before applying them locally.
-- Generated project content such as the commit feed and getting-started page.
+- Generated project content such as `README.md`, `AGENTS.md`, `GETTING-STARTED.md`,
+  and the commit feed.
 
 The revision manifest is never automatically advanced. Even an update with no
 ordinary source changes can still require protected-file decisions.

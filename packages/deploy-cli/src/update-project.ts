@@ -86,7 +86,11 @@ export function protectedUpdateReason(path: string): string | null {
   if (path.startsWith(".github/")) return "Repository workflows, permissions and deployment gates";
   if (/^apps\/saas\/drizzle(?:-postgres)?\//.test(path))
     return "Database migration history; review and apply locally first";
-  if (["GETTING-STARTED.md", "apps/saas/src/data/commits.json"].includes(path))
+  if (
+    ["README.md", "AGENTS.md", "GETTING-STARTED.md", "apps/saas/src/data/commits.json"].includes(
+      path,
+    )
+  )
     return "Generated project-specific content";
   return null;
 }

@@ -1,5 +1,30 @@
 [
   {
+    "hash": "969a75d",
+    "message": "chore: migrate public demo domains from 785777.xyz to ofyao.com (#317)",
+    "date": "2026-12-26T19:01:45+08:00"
+  },
+  {
+    "hash": "9553e18",
+    "message": "refactor: enforce type-aware ESLint, erasable TS, unified package typechecks, and native TS admin-cli (#316)",
+    "date": "2026-12-26T12:34:52+08:00"
+  },
+  {
+    "hash": "ddd407d",
+    "message": "chore: trim unused vendored Paykeel tarballs and depend directly on consumed @paykeel sub-packages (#313)",
+    "date": "2026-12-26T12:02:06+08:00"
+  },
+  {
+    "hash": "e791796",
+    "message": "docs: align in-app SaaS /docs and /docs/billing pages with current capabilities (#315)",
+    "date": "2026-12-26T11:41:34+08:00"
+  },
+  {
+    "hash": "f1cc98c",
+    "message": "ci: parallelize workflow jobs, make product CI database-aware, and exclude template archives from exports (#314)",
+    "date": "2026-12-26T11:11:00+08:00"
+  },
+  {
     "hash": "c517daf",
     "message": "feat: reposition Sextant as Agent-Native Cloudflare SaaS Starter with Agent Ops stage and flagship guide (#308)",
     "date": "2026-12-25T22:41:18+08:00"
@@ -73,30 +98,5 @@
     "hash": "1bf0bd7",
     "message": "fix: reconcile Stripe promotions and refund actual settlements (#284)",
     "date": "2026-12-23T22:44:48+08:00"
-  },
-  {
-    "hash": "ddd7777",
-    "message": "chore: bump create-sextant to 0.2.0 pinned to v0.2.0 (#279)",
-    "date": "2026-12-23T22:10:50+08:00"
-  },
-  {
-    "hash": "c3119db",
-    "message": "docs: align Round 8 guides, TODO index, and README preview screenshots (#277)",
-    "date": "2026-12-17T19:02:45+08:00"
-  },
-  {
-    "hash": "04897de",
-    "message": "test: retain sanitized reset-mail timeout evidence (#275)",
-    "date": "2026-12-17T18:26:43+08:00"
-  },
-  {
-    "hash": "bf7526c",
-    "message": "feat: apply Alabaster Ceramic and Pure Obsidian design system across SaaS UI with check:design CI gate (#274)",
-    "date": "2026-12-13T10:03:08+08:00"
-  },
-  {
-    "hash": "25a4667",
-    "message": "feat: add SSE streaming chat, task deletion, and modular Hono API routes (#272)",
-    "date": "2026-12-13T09:25:15+08:00"
   }
 ]

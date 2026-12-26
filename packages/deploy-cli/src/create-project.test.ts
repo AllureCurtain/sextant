@@ -538,11 +538,24 @@ test("sanitizes guides-search and monitor Wrangler configs and excludes internal
   expect(allowedTemplatePath("TODO.md")).toBe(false);
   expect(allowedTemplatePath("docs/archive")).toBe(false);
   expect(allowedTemplatePath("docs/archive/PLAN.md")).toBe(false);
+  expect(allowedTemplatePath("docs/assets")).toBe(false);
+  expect(allowedTemplatePath("docs/assets/preview.png")).toBe(false);
   const f = fixture();
   f.put("CHANGELOG.md", "# Upstream changelog\n");
   f.put("TODO.md", "# Upstream task index\n");
   f.put("docs/archive/PLAN.md", "# Archived plan\n");
-  f.git(["add", "CHANGELOG.md", "TODO.md", "docs/archive/PLAN.md"]);
+  f.put("docs/assets/preview.png", "fake-png");
+  f.put("README.md", "# Sextant\nhttps://sextant.ofyao.com\nAllureCurtain/sextant\n");
+  f.put("AGENTS.md", "# Upstream AGENTS\nUpdate TODO.md on every PR.\n");
+  f.git([
+    "add",
+    "CHANGELOG.md",
+    "TODO.md",
+    "docs/archive/PLAN.md",
+    "docs/assets/preview.png",
+    "README.md",
+    "AGENTS.md",
+  ]);
   f.git([
     "-c",
     "user.name=Fixture",
@@ -556,20 +569,39 @@ test("sanitizes guides-search and monitor Wrangler configs and excludes internal
   expect(existsSync(resolve(f.options.target, "CHANGELOG.md"))).toBe(false);
   expect(existsSync(resolve(f.options.target, "TODO.md"))).toBe(false);
   expect(existsSync(resolve(f.options.target, "docs/archive/PLAN.md"))).toBe(false);
+  expect(existsSync(resolve(f.options.target, "docs/assets/preview.png"))).toBe(false);
   const read = (path: string) => readFileSync(resolve(f.options.target, path), "utf8");
   const guidesSearch = read("packages/guides-search/wrangler.toml");
   expect(guidesSearch).toContain('name = "northstar-guides-search"');
   expect(guidesSearch).toContain('GUIDE_ORIGIN = "http://localhost:4321"');
-  expect(guidesSearch).not.toMatch(/785777\.xyz|sextant-|134577430493460/);
+  expect(guidesSearch).not.toMatch(/785777\.xyz|ofyao\.com|sextant-|134577430493460/);
   const monitorRaw = read("packages/monitor/wrangler.json");
-  expect(monitorRaw).not.toMatch(/785777\.xyz|sextant-|134577430493460/);
+  expect(monitorRaw).not.toMatch(/785777\.xyz|ofyao\.com|sextant-|134577430493460/);
   const monitor = JSON.parse(monitorRaw) as {
     name: string;
     durable_objects: { bindings: unknown[] };
   };
   expect(monitor.name).toBe("northstar-monitor");
   expect(monitor.durable_objects.bindings).toHaveLength(1);
+
+  const readme = read("README.md");
+  expect(readme).toContain("# Northstar & Co");
+  expect(readme).toContain("Plan a better week");
+  expect(readme).toContain("pnpm dev");
+  expect(readme).toContain("pnpm doctor");
+  expect(readme).toContain("packages/site-config/src/site.ts");
+  expect(readme).toContain("/docs/api");
+  expect(readme).toContain("/api/mcp");
+  expect(readme).not.toMatch(/AllureCurtain\/sextant|785777\.xyz|ofyao\.com/);
+
+  const agents = read("AGENTS.md");
+  expect(agents).toContain("Northstar & Co");
+  expect(agents).toContain("apps/saas/src/server/routes/custom.ts");
+  expect(agents).toContain("pnpm check:boundaries");
+  expect(agents).not.toMatch(/TODO\.md|785777\.xyz|ofyao\.com/);
+
   const gettingStarted = read("GETTING-STARTED.md");
+  expect(gettingStarted).toContain("pnpm dev");
   expect(gettingStarted).toContain("START.md");
   expect(gettingStarted).toContain("/docs/api");
   expect(gettingStarted).toContain("pnpm admin");
