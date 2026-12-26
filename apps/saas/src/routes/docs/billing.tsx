@@ -11,7 +11,7 @@ function DocsBilling() {
       <DocsPageIntro
         kicker="Documentation"
         title="Billing"
-        blurb="Stripe Checkout (promo codes & tax invoices), Creem Merchant-of-Record checkout, and how verified webhook events reconcile into entitlements and integer credits."
+        blurb="Stripe Checkout (promo codes & tax invoices), Paykeel adapters (Creem MoR, Alipay V3, WeChat Pay V3), FIFO expiring credit lots, and bounded SXT-* redemption codes."
       />
 
       <section className="mt-14">
@@ -97,6 +97,42 @@ pnpm creem:catalog`}</Code>
       </section>
 
       <section className="mt-14">
+        <SectionHeading id="domestic-setup">
+          Option C: Alipay V3 &amp; WeChat Pay V3 (Paykeel)
+        </SectionHeading>
+        <p className="mt-3 text-sm leading-relaxed text-ink-2">
+          For direct CNY one-time credit packs, set{" "}
+          <code className="font-mono text-xs">PAYMENT_PROVIDER=alipay</code> or{" "}
+          <code className="font-mono text-xs">PAYMENT_PROVIDER=wechat</code> (or pass{" "}
+          <code className="font-mono text-xs">--payment alipay|wechat</code> when scaffolding).
+          Because these direct gateways target one-time purchases, recurring subscriptions and the
+          hosted billing portal are disabled automatically.
+        </p>
+        <div className="mt-4">
+          <Code>{`# Alipay OpenAPI V3 (RSA2)
+PAYMENT_PROVIDER=alipay
+ALIPAY_MODE=test
+ALIPAY_APP_ID=...
+ALIPAY_PRIVATE_KEY=...
+ALIPAY_PUBLIC_KEY=...
+
+# WeChat Pay API V3 (RSA + AEAD_AES_256_GCM)
+PAYMENT_PROVIDER=wechat
+WECHAT_MODE=test
+WECHAT_APP_ID=...
+WECHAT_MCH_ID=...
+WECHAT_API_V3_KEY=...`}</Code>
+        </div>
+        <p className="mt-3 text-sm leading-relaxed text-ink-2">
+          Configure your gateway notifications to POST to{" "}
+          <code className="font-mono text-xs">/api/webhooks/alipay</code> or{" "}
+          <code className="font-mono text-xs">/api/webhooks/wechat</code>. Paykeel verifies every
+          signed callback (including rotated keys and WeChat AEAD payloads) before reconciling the
+          settlement into the shared credit ledger.
+        </p>
+      </section>
+
+      <section className="mt-14">
         <SectionHeading id="webhook-to-entitlement">
           Orders, settled payments and credit ledger
         </SectionHeading>
@@ -108,11 +144,17 @@ pnpm creem:catalog`}</Code>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
           <li>
             One-time credit packs grant 100 credits only after settlement is confirmed by the
-            provider.
+            provider. Credits are tracked in FIFO expiring credit lots so usage always draws from
+            the earliest-expiring active lot first.
           </li>
           <li>
             The first paid Pro cycle and each paid renewal grant 1,000 credits. Unpaid subscription
             state changes never grant subscription credits.
+          </li>
+          <li>
+            Admins can also mint bounded <code className="font-mono text-xs">SXT-*</code> redemption
+            codes (stored only as normalized SHA-256 digests with per-code claim caps and lot TTLs)
+            that users redeem directly into credit lots.
           </li>
           <li>
             Signatures are checked against the raw body. Event IDs, payment IDs, and invoice/order
@@ -130,7 +172,7 @@ pnpm creem:catalog`}</Code>
       <section className="mt-14">
         <SectionHeading id="payment-provider">Payment provider registry</SectionHeading>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-          <code className="font-mono text-xs">src/server/payments/index.ts</code> registers both
+          <code className="font-mono text-xs">src/server/payments/index.ts</code> registers all four
           production adapters behind the shared{" "}
           <code className="font-mono text-xs">PaymentProvider</code> contract:
         </p>
@@ -139,6 +181,8 @@ pnpm creem:catalog`}</Code>
 const providers: Record<string, PaymentProvider> = {
   stripe: stripeProvider,
   creem: creemProvider,
+  alipay: alipayProvider,
+  wechat: wechatProvider,
 };`}</Code>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
