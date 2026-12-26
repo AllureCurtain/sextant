@@ -1,40 +1,57 @@
-# Sextant
+<div align="center">
 
-**The open-source (MIT) Agent-Native SaaS starter for Cloudflare Workers — Dual-Plane Remote MCP, governed L3 approvals, TanStack Start + Hono, and an independent Astro SEO/GEO site.**
+<h1>Sextant</h1>
 
-Ship accounts, Stripe + Paykeel global/Asia billing (Creem MoR, Alipay V3, WeChat Pay V3), FIFO expiring credits, R2 storage, Workers AI, D1 or PostgreSQL (Hyperdrive with 31-table full RLS parity), zero-CDN OpenAPI 3.1, and a governed `/admin` control plane — paired with a separate Astro content site that publishes and deploys without touching your app.
+<p>
+  <strong>The open-source (MIT) Agent-Native SaaS starter for Cloudflare Workers.</strong><br />
+  Ship an edge SaaS app (TanStack Start + Hono + governed Agent Ops) paired with an independent Astro SEO/GEO site.
+</p>
 
-[![CI](https://github.com/AllureCurtain/sextant/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AllureCurtain/sextant/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![npm create-sextant](https://img.shields.io/npm/v/create-sextant?label=create-sextant)](https://www.npmjs.com/package/create-sextant)
+<p>
+  <a href="https://github.com/AllureCurtain/sextant/actions/workflows/ci.yml"><img src="https://github.com/AllureCurtain/sextant/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="https://www.npmjs.com/package/create-sextant"><img src="https://img.shields.io/npm/v/create-sextant?label=create-sextant" alt="npm create-sextant" /></a>
+</p>
 
-[Quickstart](#quickstart) · [Start Guide](START.md) · [Live SaaS Demo](https://sextant.ofyao.com) · [Live Guides Demo](https://guides.sextant.ofyao.com) · [Comparison](#how-sextant-compares) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
+<p>
+  <a href="https://sextant.ofyao.com"><strong>Live SaaS Demo</strong></a> ·
+  <a href="https://guides.sextant.ofyao.com"><strong>Live Guides</strong></a> ·
+  <a href="https://sextant.ofyao.com/docs/api"><strong>API Explorer</strong></a> ·
+  <a href="https://github.com/AllureCurtain/sextant/discussions"><strong>Discussions</strong></a>
+</p>
 
-| SaaS App (`apps/saas`)                                                                                                     | Content Site (`apps/content`)                                                                                                     | Self-Hosted API Explorer (`/docs/api`)                                                                                                                            |
-| -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [![SaaS landing page with product navigation and signup actions](docs/assets/saas-preview.png)](https://sextant.ofyao.com) | [![Content homepage with topic navigation, guides and search](docs/assets/content-preview.png)](https://guides.sextant.ofyao.com) | [![Self-hosted OpenAPI 3.1.0 explorer with live cURL, TypeScript, CLI, and MCP code wells](docs/assets/api-docs-preview.png)](https://sextant.ofyao.com/docs/api) |
+<p>
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#agent-native-governance-in-15-seconds">Agent Ops</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#how-sextant-compares">Comparison</a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+</div>
+
+| SaaS Landing & Workbench (`apps/saas`)                                                                                                       | Agent Ops Control Plane & L3 Approvals (`/admin`)                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![SaaS landing page with product navigation and interactive workbench](docs/assets/saas-preview.png)](https://sextant.ofyao.com)            | [![Agent Ops control plane and L3 high-risk approval queue](docs/assets/agent-ops-preview.png)](https://sextant.ofyao.com)                                |
+| **Independent Astro SEO/GEO Guidebook (`apps/content`)**                                                                                     | **Zero-CDN OpenAPI 3.1.0 Explorer (`/docs/api`)**                                                                                                         |
+| [![Independent Astro SEO/GEO guidebook with topic navigation and search](docs/assets/content-preview.png)](https://guides.sextant.ofyao.com) | [![Zero-CDN OpenAPI 3.1.0 explorer with cURL, TypeScript, CLI, and MCP code wells](docs/assets/api-docs-preview.png)](https://sextant.ofyao.com/docs/api) |
 
 ## Quickstart
 
-Requires **Node 22.23.4+**, **Git**, and **pnpm 12.16.1** (`npm i -g pnpm@12.16.1`).
+Requires **Node 22.23.4+**, **Git**, and `corepack enable` (activates the pinned `pnpm@12.16.1` automatically; alternatively install with `npm i -g pnpm@12.16.1`).
 
 ```bash
 pnpm create sextant my-saas --yes
 cd my-saas
-pnpm dev:saas      # SaaS app at http://localhost:3000
-pnpm dev:content   # Content site at http://localhost:4321 (run in a second terminal)
+pnpm dev
 ```
+
+`pnpm dev` starts both Workers together — the SaaS app at `http://localhost:3000` and the Astro content site at `http://localhost:4321`. You can also run `pnpm dev:saas` and `pnpm dev:content` independently in separate terminals.
 
 Local startup installs dependencies, generates a fresh auth secret, applies local D1 migrations, and uses a built-in test email provider — **no Cloudflare account or external API keys required** to explore locally.
 
-### 3-minute local tour
-
-Try four workflows immediately with zero cloud credentials:
-
-1. **Sign up & inspect `/dashboard`** — create a local account at `http://localhost:3000/signup` (emails are captured by the built-in test mailbox), inspect FIFO credit lots, and try the streaming Workers AI playground.
-2. **Explore live OpenAPI 3.1 & `/agent.md`** — open `http://localhost:3000/docs/api` for the zero-CDN interactive Try-It explorer, and inspect `http://localhost:3000/agent.md`.
-3. **Inspect the CLI & governed `/admin` console** — run `pnpm admin --help` immediately with zero credentials; to unlock `/admin` locally, promote your local user in D1 (`role = 'admin'`), mint a scoped `sk_admin_*` key at `/admin/security/keys`, and run `SEXTANT_ADMIN_URL=http://localhost:3000 SEXTANT_ADMIN_KEY=sk_admin_... pnpm admin schema`.
-4. **Browse the paired Astro guidebook** — open `http://localhost:4321` to inspect local guides, Pagefind search, `sitemap.xml`, and `llms.txt`.
+### Presets
 
 Pick a focused starting preset when creating your project:
 
@@ -44,9 +61,39 @@ pnpm create sextant my-app  --preset subscription-saas   # Auth, Stripe subscrip
 pnpm create sextant my-ai   --preset ai-credit           # Full AI credit packs + Workers AI playground
 ```
 
-See [Project Creation](docs/PROJECT-CREATION.md) for `--dry-run`, `--resume`, and custom branding flags.
+See [Start Guide](START.md) and [Project Creation](docs/PROJECT-CREATION.md) for `--dry-run`, `--resume`, `--payment`, and custom branding flags.
+
+<details>
+<summary><strong>3-minute local tour (zero cloud credentials required)</strong></summary>
+
+1. **Sign up & inspect `/dashboard`** — create a local account at `http://localhost:3000/signup` (emails are captured by the built-in test mailbox), inspect FIFO credit lots, and try the streaming Workers AI playground.
+2. **Explore live OpenAPI 3.1 & `/agent.md`** — open `http://localhost:3000/docs/api` for the zero-CDN interactive Try-It explorer, and inspect `http://localhost:3000/agent.md`.
+3. **Inspect the CLI & governed `/admin` console** — run `pnpm admin --help` immediately with zero credentials; to unlock `/admin` locally, promote your local user in D1 (`role = 'admin'`), mint a scoped `sk_admin_*` key at `/admin/security/keys`, and run `SEXTANT_ADMIN_URL=http://localhost:3000 SEXTANT_ADMIN_KEY=sk_admin_... pnpm admin schema`.
+4. **Browse the paired Astro guidebook** — open `http://localhost:4321` to inspect local guides, Pagefind search, `sitemap.xml`, and `llms.txt`.
+
+</details>
 
 > **Contributor note:** A plain `git clone` retains the template's demo configuration and deployment identifiers. Always use `pnpm create sextant` when starting a real product.
+
+## Agent-Native Governance in 15 Seconds
+
+Sextant separates **end-user product automation** from **operator control-plane automation** so AI agents can ship real work without bypassing financial or security boundaries:
+
+```mermaid
+flowchart LR
+  UserAgent["End-User Agent<br/>/api/mcp · sk_live_*"] -->|Scoped product tools| ProductAPI["Capability-Filtered<br/>Product API"]
+  OpsAgent["Operator Agent<br/>/api/admin/mcp · sextant-admin CLI · sk_admin_*"] -->|Idempotency-Key & dryRun| Gate{"Risk Tier Gate"}
+  Gate -->|"Read / L1-L2 Safe Write"| Exec["Execute & Audit"]
+  Gate -->|"L3 High-Risk Write"| Queue["202 Pending Approval Queue<br/>/admin/security/approvals"]
+  Queue -->|"Side-by-side diff"| Human["Human Full Admin<br/>Approve / Reject"]
+  Gate -->|"HUMAN_ONLY Red Line"| Deny["403 Human Session Required<br/>(roles · admin keys · approvals)"]
+```
+
+- **Read & L1/L2 Safe Writes:** Agents inspect reports, retry jobs, update low-risk settings, or run `dryRun: true` previews with mandatory `Idempotency-Key` headers.
+- **L3 High-Risk Writes:** Credit adjustments, user bans, session revocations, high-risk settings, and large redemption campaigns automatically queue as `202 pending_approval` until a human admin reviews the diff in `/admin`.
+- **HUMAN_ONLY Red Lines:** Role promotions (`users.set-role`), `sk_admin_*` key management, and approval decisions always require an authenticated human browser session with same-origin CSRF protection.
+
+See [Admin Console & Governance](docs/ADMIN.md) and [CLI & Dual-Plane MCP](docs/MCP-CLI.md) for the complete reference.
 
 ## Why Sextant?
 
@@ -55,7 +102,7 @@ See [Project Creation](docs/PROJECT-CREATION.md) for `--dry-run`, `--resume`, an
 - **Production Commerce & Dual DB:** Choose Cloudflare D1 (SQLite) or PostgreSQL via Hyperdrive with 31-table full RLS parity behind one typed `AppStore` contract, backed by FIFO expiring credit lots, bounded `SXT-*` redemption codes, atomic R2 quota enforcement, durable Queues, and Stripe + Paykeel multi-provider global/Asia billing (Creem MoR, Alipay V3, WeChat Pay V3).
 - **Zero-Tracking Optional Growth & MIT Ownership:** Local content and zero tracking by default. Opt into Ghost CMS import, consent-gated PostHog conversion tracking, Chatwoot/Crisp chat, or Cloudflare/GA4/Plausible/Umami analytics via config — all 100% MIT-licensed with 3-way reviewed upstream template updates (`pnpm project:update`) and zero vendor lock-in.
 
-## How Sextant compares
+## How Sextant Compares
 
 | Starter                                                | License / Price   | Stack                         | Content & SEO                                              | Database                          | Agent Ops & API                                                       | Key Strength                                                            |
 | ------------------------------------------------------ | ----------------- | ----------------------------- | ---------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -67,7 +114,7 @@ See [Project Creation](docs/PROJECT-CREATION.md) for `--dry-run`, `--resume`, an
 
 Read the sourced breakdown in [the starter selection guide](https://guides.sextant.ofyao.com/guides/choose-sextant/) and [TanStarter alignment notes](docs/archive/TANSTARTER-ALIGNMENT.md).
 
-## What's included
+## What's Included
 
 | Area                       | Capabilities                                                                                                                                                                                                        | Guide                                            |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
@@ -116,21 +163,22 @@ packages/
 
 Each app builds and deploys independently. See [Architecture and Boundaries](docs/ARCHITECTURE.md) for dependency rules enforced by `pnpm check:boundaries`.
 
-## Make it yours
+## Make It Yours
 
 1. **Brand & capabilities:** Edit [`packages/site-config/src/site.ts`](packages/site-config/src/site.ts) for your app name, tagline, domains, navigation, and enabled modules.
 2. **Plans & content:** Define pricing, plans, and credit packs (Stripe, Creem, Alipay, or WeChat Pay) in [`apps/saas/src/config/commerce.ts`](apps/saas/src/config/commerce.ts), and author guides in [`apps/content/src/data/publications.ts`](apps/content/src/data/publications.ts) (or connect Ghost).
 3. **Provision & deploy:** Follow [Deployment Profiles](docs/DEPLOYMENT-PROFILES.md) and [Launch Configuration](docs/LAUNCH-CONFIGURATION.md) to provision Cloudflare resources, set custom domains, and switch Stripe from test mode to live mode.
 
-## Validation
+## Validation & Trust
 
-CI runs formatting, ESLint, license verification, workspace import-boundary checks, TypeScript checks, Vitest unit tests, Worker integration tests (D1 & PostgreSQL), and Playwright E2E acceptance suites.
+CI runs formatting, type-aware ESLint, license and supply-chain verification, workspace import-boundary checks, TypeScript checks, Vitest unit tests, Worker integration tests (D1 & PostgreSQL), and Playwright E2E acceptance suites.
 
 ```bash
-pnpm format:check && pnpm lint && pnpm check:boundaries && pnpm typecheck && pnpm test && pnpm build
+pnpm format:check && pnpm lint && pnpm check:licenses && pnpm check:boundaries && pnpm typecheck && pnpm test && pnpm build
 ```
 
-See [Start Guide](START.md), [Documentation Index](docs/README.md), [Operator Guide](docs/ADMIN.md), [CLI & MCP Guide](docs/MCP-CLI.md), and [docs/archive/](docs/archive/) for historical verification records.
+- **Security & supply chain:** See [SECURITY.md](SECURITY.md) for private vulnerability reporting and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for dependency licenses and SHA-256 provenance of vendored `@paykeel/*` tarballs.
+- **Documentation & evidence:** Start with [START.md](START.md), browse the [Documentation Index](docs/README.md), or inspect dated acceptance records in [docs/archive/](docs/archive/).
 
 ## Contributing & License
 

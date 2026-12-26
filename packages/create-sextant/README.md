@@ -7,6 +7,12 @@ Create an independent Cloudflare SaaS + Astro content project from the [Sextant]
 ```bash
 pnpm create sextant my-saas --yes
 cd my-saas
+pnpm dev
+```
+
+`pnpm dev` starts both Workers together — the SaaS app at `http://localhost:3000` and the Astro content site at `http://localhost:4321`. You can also run them independently in separate terminals:
+
+```bash
 pnpm dev:saas      # SaaS app at http://localhost:3000
 pnpm dev:content   # Content site at http://localhost:4321
 ```
@@ -25,7 +31,7 @@ pnpm create sextant my-ai   --preset ai-credit
 
 - Node.js `>=22.23.4`
 - Git
-- pnpm `12.16.1` (`npm install -g pnpm@12.16.1`)
+- `corepack enable` (activates the pinned `pnpm@12.16.1` automatically; or `npm install -g pnpm@12.16.1`)
 
 ## Useful flags
 

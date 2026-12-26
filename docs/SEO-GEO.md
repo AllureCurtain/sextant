@@ -218,16 +218,17 @@ The public demo origins migrated from `https://sextant.785777.xyz` and
 
 ## Project rollout record — November 28, 2026
 
-The Sextant demo uses `https://sextant.785777.xyz` and
-`https://guides.sextant.785777.xyz`. Cloudflare Custom Domains provide HTTPS;
-the deployed canonical URLs and sitemap origins match those hosts. The domain
-property `sextant.785777.xyz` is verified in Google Search Console using a dedicated
-subdomain TXT record. Both sitemap submissions were accepted, but the initial
-report shows "Couldn't fetch" and the content homepage is not indexed. A separate
+At initial rollout on November 28, 2026, the Sextant demo used `https://sextant.785777.xyz` and
+`https://guides.sextant.785777.xyz` (before migrating to `https://sextant.ofyao.com` and
+`https://guides.sextant.ofyao.com` on December 26, 2026). Cloudflare Custom Domains provided HTTPS,
+and the deployed canonical URLs and sitemap origins matched those hosts. The domain
+property `sextant.785777.xyz` was verified in Google Search Console using a dedicated
+subdomain TXT record. Both sitemap submissions were accepted, though the initial
+report showed "Couldn't fetch" and the content homepage was not yet indexed. A separate
 Google live inspection of the content homepage at 11:00 CST successfully fetched
 the page and reported it eligible for indexing. A successful live test or sitemap
-submission is not proof of indexing. The deployment progress note tracks later
-observations; no search traffic or AI citation outcome has been established.
+submission is not proof of indexing. The deployment progress note tracked later
+observations; no search traffic or AI citation outcome was established at rollout.
 Template adopters must configure their own properties.
 
 ## Deployed checks and optional operator tools

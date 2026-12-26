@@ -30,5 +30,9 @@ unsafe content handling and secret exposure are examples of security-sensitive
 areas. Configuration questions and ordinary bugs belong in [SUPPORT.md](SUPPORT.md).
 Test coverage and historical acceptance reports are not a security audit guarantee.
 
+## Supply-chain & Vendored Packages
+
+Dependency licenses and approved exceptions are audited in CI via `pnpm check:licenses`. Pre-npm vendored `@paykeel/*` tarballs in `vendor/paykeel/` are MIT-licensed, zero-runtime-dependency packages whose upstream source repository, exact SHA-256 checksums, and npm migration plan are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#vendored-packages--provenance-vendorpaykeel).
+
 When adopting this repository, replace this reporting destination with your own
 product's private security contact before publishing your fork or export.
