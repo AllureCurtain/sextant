@@ -40,6 +40,7 @@ cp apps/saas/.dev.vars.example apps/saas/.dev.vars   # fill in your own values; 
 
 | Command                                      | What it does                                                                                                 |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                                   | Start both SaaS (`http://localhost:3000`) and Content (`http://localhost:4321`) with prefixed logs           |
 | `pnpm dev:content`                           | Content site at http://localhost:4321                                                                        |
 | `pnpm dev:saas`                              | SaaS app at http://localhost:3000                                                                            |
 | `pnpm build`                                 | Build both apps                                                                                              |

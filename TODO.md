@@ -160,6 +160,7 @@ Issue index — one row per task, retaining completed milestones. Add a row when
 | 152 | Align in-app SaaS `/docs` and `/docs/billing` pages with current capabilities (#311)                                                                  | done                                                                                                                                           |
 | 153 | Trim unused vendored Paykeel tarballs and depend directly on consumed `@paykeel/*` sub-packages (#309)                                                | done                                                                                                                                           |
 | 154 | Enforce Google TS Style Guide rules via type-aware ESLint, erasable TS, unified package typechecks, and native TS `admin-cli` (#312)                  | done                                                                                                                                           |
+| 155 | Unified `pnpm dev` launcher, tailored downstream README/AGENTS export, and guided `project:create` UX (#318)                                          | done                                                                                                                                           |
 
 ## Historical acceptance & boundary notes
 

@@ -26,8 +26,9 @@ pnpm install --frozen-lockfile
 pnpm project:create
 ```
 
-The terminal prompts for an empty/new destination, project slug, brand and
-tagline. Explicit flags support noninteractive use:
+The terminal prompts for an empty/new destination, project slug, brand,
+tagline, preset, payment provider, and hosted database (with defaults in brackets).
+Explicit flags support noninteractive use:
 
 ```bash
 pnpm project:create --target ../northstar --name northstar --brand "Northstar" --tagline "Plan a better week" --yes
@@ -35,7 +36,8 @@ pnpm project:create --target ../northstar --name northstar --brand "Northstar" -
 
 The slug uses 1–50 lowercase letters, digits or hyphens and also names the new
 Workers and resources. Brand/tagline are single-line public text. Then run
-`pnpm dev:saas` and `pnpm dev:content` from the new project, in separate terminals.
+`pnpm dev` from the new project to start both apps together (or run
+`pnpm dev:saas` and `pnpm dev:content` in separate terminals).
 The apps open at localhost ports 3000 and 4321. Sign up with a disposable account;
 local email is captured by the test provider and sends no external messages.
 Billing, hosted AI and external identity providers still require configuration.
@@ -67,8 +69,11 @@ template dependency installation is a separate prerequisite.
   named staging environments, credentials or local database are copied.
 - No inherited Git history or upstream commit feed. Local state stays inside
   the new project even when its parent directory is another Git repository.
-- A public revision manifest and `GETTING-STARTED.md`; ignored private progress
-  at `.sextant.local/create-state.json`.
+- Tailored product-owned `README.md`, `AGENTS.md`, `GETTING-STARTED.md`, and a
+  public revision manifest (`sextant.project.json`); ignored private progress
+  at `.sextant.local/create-state.json`. Upstream storefront screenshots under
+  `docs/assets/` and internal template logs (`CHANGELOG.md`, `TODO.md`,
+  `docs/archive/`) are excluded.
 - CI checks retained, with deployment gated by `SEXTANT_DEPLOY_ENABLED=true`.
 
 Only tracked regular source files are exported. Symlinks/submodules are rejected;

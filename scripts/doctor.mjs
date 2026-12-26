@@ -373,7 +373,7 @@ function formatReport(result) {
   lines.push("");
   lines.push(
     result.ok
-      ? "Workspace passed readiness checks. Run `pnpm dev:saas` and `pnpm dev:content` to start building."
+      ? "Workspace passed readiness checks. Run `pnpm dev` (or `pnpm dev:saas` and `pnpm dev:content` separately) to start building."
       : "Resolve the [FAIL] items above and re-run `pnpm doctor`.",
   );
   return lines.join("\n");
