@@ -162,6 +162,7 @@ Issue index — one row per task, retaining completed milestones. Add a row when
 | 154 | Enforce Google TS Style Guide rules via type-aware ESLint, erasable TS, unified package typechecks, and native TS `admin-cli` (#312)                  | done                                                                                                                                           |
 | 155 | Unified `pnpm dev` launcher, tailored downstream README/AGENTS export, and guided `project:create` UX (#318)                                          | done                                                                                                                                           |
 | 156 | Productize README, unify onboarding docs, organize docs index, and document Paykeel provenance (#319)                                                 | done                                                                                                                                           |
+| 157 | Add release parity check script and automated GitHub release workflow (#320)                                                                          | done                                                                                                                                           |
 
 ## Historical acceptance & boundary notes
 
