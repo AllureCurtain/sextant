@@ -93,7 +93,8 @@
     "build:monitor": "pnpm --filter @sextant/monitor build",
     "doctor": "node scripts/doctor.mjs",
     "creem:catalog": "node scripts/creem-catalog.mjs",
-    "check:schema": "node scripts/check-schema-parity.mjs"
+    "check:schema": "node scripts/check-schema-parity.mjs",
+    "check:release": "node scripts/check-release.mjs"
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "0.5.3",

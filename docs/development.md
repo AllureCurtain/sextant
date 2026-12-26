@@ -52,6 +52,7 @@ cp apps/saas/.dev.vars.example apps/saas/.dev.vars   # fill in your own values; 
 | `pnpm check:boundaries`                      | Enforce app and shared-package import boundaries                                                             |
 | `pnpm check:schema`                          | Verify D1 and PostgreSQL Drizzle schema table/column parity                                                  |
 | `pnpm check:design`                          | Verify design-token discipline across both apps                                                              |
+| `pnpm check:release`                         | Verify CHANGELOG.md, create-sextant launcher pin, and storefront domain parity                               |
 | `pnpm doctor`                                | Run pre-flight workspace diagnostics (site config, auth secret, DB, payment mode/webhooks, localized blog)   |
 | `pnpm stripe:catalog` / `pnpm creem:catalog` | Validate configured Stripe or Creem catalog IDs against the selected mode                                    |
 | `pnpm test`                                  | Vitest unit tests                                                                                            |
@@ -292,7 +293,26 @@ isolation, internal configuration integrity and invalid inputs.
 
 ## Release
 
-Releases are GitHub releases cut from main. Before a release: full test suite green, both apps deployed and returning 200, `CHANGELOG.md` updated for the release, and `docs/archive/BUILD-REPORT.md` updated if behavior changed.
+Sextant cuts releases from `main` in two steps so `packages/create-sextant` can pin the immutable template commit SHA without creating a Git SHA cycle:
+
+1. **Cut the template release (`vX.Y.Z`)**: Move release notes under `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` (keeping `## [Unreleased]` at the top), confirm the full test suite is green and both apps are deployed and returning 200, run `pnpm check:release -- --tag vX.Y.Z`, merge to `main`, and push tag `vX.Y.Z`.
+2. **Pin and publish `create-sextant`**: In a follow-up commit on `main`, bump `packages/create-sextant/package.json` to `X.Y.Z` and set `const revision = "<40-char-sha-of-vX.Y.Z>";` in `packages/create-sextant/index.mjs`. Validate locally with `pnpm check:release -- --verify-launcher --expected-revision <sha>` and `npm pack --dry-run` inside `packages/create-sextant`.
+
+### Release parity script (`pnpm check:release`)
+
+`scripts/check-release.mjs` validates:
+
+- `CHANGELOG.md` includes `## [Unreleased]` and valid `## [X.Y.Z] - YYYY-MM-DD` release headings.
+- `packages/create-sextant/package.json` declares a valid semver version and `packages/create-sextant/index.mjs` pins a 40-character lowercase hex Git SHA.
+- Active storefront and Wrangler configuration files (`README.md`, `START.md`, `packages/site-config/src/site.ts`, `packages/create-sextant/README.md`, `apps/saas/wrangler.jsonc`, `apps/content/wrangler.toml`, `packages/guides-search/wrangler.toml`) contain no legacy domain leaks.
+- `--tag vX.Y.Z` verifies a non-empty changelog section exists, and `--extract-notes` prints it for GitHub Release notes.
+- `--verify-launcher` enforces `create-sextant` version parity with the latest `CHANGELOG.md` release and optionally verifies `--expected-revision <sha>`.
+
+### Automated workflow (`.github/workflows/release.yml`)
+
+- **`github-release` job**: Runs automatically on `v*` tag pushes (or via `workflow_dispatch` with `mode: github-release` and `tag: vX.Y.Z`). Runs the fast verification tier (`format:check`, `lint`, `check:licenses`, `check:boundaries`, `check:schema`, `check:design`, `typecheck`, `test`, `build`), extracts release notes with `node scripts/check-release.mjs --tag "$TAG" --extract-notes`, and creates or updates the GitHub Release via `gh release` when `dry_run` is false.
+- **`publish-create-sextant` job**: Triggered manually via `workflow_dispatch` with `mode: publish-create-sextant` (`dry_run` defaults to `true`). Runs `node scripts/check-release.mjs --verify-launcher`, confirms the pinned SHA exists in repository history via `git cat-file -e`, previews the package with `npm pack --dry-run`, and publishes with `npm publish --provenance --access public` when `dry_run` is false.
+- **npm authentication**: Configure a repository secret `NPM_TOKEN` (granular automation token for `create-sextant`) or npm Trusted Publishing (OIDC, supported via `id-token: write`). If `NPM_TOKEN` is absent during a non-dry-run publish, the workflow fails cleanly with setup instructions.
 
 ## Application data access
 
