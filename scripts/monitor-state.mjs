@@ -53,7 +53,12 @@ export function advanceMonitor(previous, healthy, now, identity, alertsEnabled) 
   }
   return state;
 }
-export async function deliverMonitorAlert(state, config, fetcher = fetch, persist = () => {}) {
+export async function deliverMonitorAlert(
+  state,
+  config,
+  fetcher = fetch,
+  persist = async () => {},
+) {
   if (!state.pending) return false;
   if (!config.apiKey || !config.from || !config.to) throw new Error("Missing alert configuration");
   const pending = state.pending;

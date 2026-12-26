@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const { env } = vi.hoisted(() => ({ env: {} as Record<string, string> }));
+const { env } = vi.hoisted(() => {
+  const env: Record<string, string> = {};
+  return { env };
+});
 vi.mock("./env", () => ({ getEnv: () => env }));
 import { getProvider } from "./payments";
 import { mailProvider } from "./email-delivery";

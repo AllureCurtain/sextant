@@ -17,7 +17,7 @@ import {
 } from "./openapi";
 
 function normalizeContractPath(path: string): string {
-  return path.split("?")[0]!;
+  return path.split("?")[0];
 }
 
 function toOpenApiPath(path: string): string {

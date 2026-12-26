@@ -63,7 +63,7 @@ export function ProfileTab() {
     queryFn: async () => {
       const response = await authClient.listAccounts();
       if (response.error || !Array.isArray(response.data)) return null;
-      return response.data as Array<{ id: string; providerId: string }>;
+      return response.data;
     },
   });
 
@@ -178,7 +178,7 @@ export function ProfileTab() {
         }),
       });
       if (!response.ok) {
-        const body = (await response.json()) as { error?: string };
+        const body = await response.json<{ error?: string }>();
         setDeleteMessage(body.error ?? "Account cleanup could not finish. Please retry.");
         setDeleteBusy(false);
         return;
@@ -246,7 +246,9 @@ export function ProfileTab() {
           {capabilities.files && <ProfileAvatarSettings />}
 
           <form
-            onSubmit={saveName}
+            onSubmit={(e) => {
+              void saveName(e);
+            }}
             className="flex flex-wrap items-end gap-3 border-t border-border pt-5"
           >
             <div className="min-w-52 flex-1 space-y-1.5">
@@ -281,7 +283,12 @@ export function ProfileTab() {
         </CardHeader>
         <CardContent>
           {hasPasswordCredential ? (
-            <form onSubmit={changePassword} className="space-y-4">
+            <form
+              onSubmit={(e) => {
+                void changePassword(e);
+              }}
+              className="space-y-4"
+            >
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="current-password">Current password</Label>
@@ -434,7 +441,13 @@ export function ProfileTab() {
                 blocked.
               </p>
               <div className="flex flex-wrap gap-2.5">
-                <Button variant="destructive" onClick={deleteAccount} disabled={deleteBusy}>
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    void deleteAccount();
+                  }}
+                  disabled={deleteBusy}
+                >
                   {deleteBusy ? "Deleting…" : "Yes, delete my account"}
                 </Button>
                 <Button variant="outline" onClick={() => setConfirmDelete(false)}>

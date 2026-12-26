@@ -638,7 +638,9 @@ function EndpointCard({
               </div>
               <button
                 type="button"
-                onClick={handleCopy}
+                onClick={() => {
+                  void handleCopy();
+                }}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-white/10"
               >
                 {copied ? (
@@ -766,7 +768,9 @@ function EndpointCard({
               <button
                 type="button"
                 disabled={sending}
-                onClick={handleSendRequest}
+                onClick={() => {
+                  void handleSendRequest();
+                }}
                 className="inline-flex h-9 items-center gap-2 rounded-full bg-ink-1 px-4 text-xs font-semibold text-page transition-colors hover:opacity-90 disabled:opacity-50"
               >
                 {sending ? (
@@ -829,7 +833,7 @@ function ApiDocsPage() {
     queryFn: async ({ signal }) => {
       const res = await fetch(specUrl, { signal, headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error(`Failed to load ${specUrl} (HTTP ${res.status})`);
-      return (await res.json()) as OpenApiDocument;
+      return await res.json<OpenApiDocument>();
     },
     staleTime: 60_000,
     retry: false,

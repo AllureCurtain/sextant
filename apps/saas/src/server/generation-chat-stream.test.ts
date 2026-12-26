@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  env: {} as Record<string, unknown>,
+  env: {},
   tasks: {
     reserve: vi.fn(),
     claim: vi.fn(),

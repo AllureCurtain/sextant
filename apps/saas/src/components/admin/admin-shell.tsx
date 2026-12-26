@@ -109,7 +109,7 @@ function AdminRailContent({
         {!collapsed && (
           <div className="flex min-w-0 items-center gap-2">
             <Link
-              to={"/admin" as never}
+              to={"/admin"}
               onClick={onNavigateItem}
               className="truncate text-base font-bold tracking-[-0.03em] text-white transition-opacity duration-200 hover:opacity-85"
             >

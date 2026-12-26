@@ -49,11 +49,11 @@ export function summarizeMonitorCadence(
   const toleranceMs = Math.round(intervalMs * 1.5);
   let maxGapMs: number | null = null;
   let missedSlots = 0;
-  let consecutiveHealthySlots = history[0]!.healthy ? 1 : 0;
+  let consecutiveHealthySlots = history[0].healthy ? 1 : 0;
 
   for (let i = 1; i < history.length; i++) {
-    const prev = history[i - 1]!;
-    const curr = history[i]!;
+    const prev = history[i - 1];
+    const curr = history[i];
     const gap = Math.max(0, curr.at - prev.at);
     maxGapMs = maxGapMs === null ? gap : Math.max(maxGapMs, gap);
     const prevSlot = Math.floor(prev.at / intervalMs);
@@ -79,10 +79,13 @@ export function summarizeMonitorCadence(
 
 /** A separately deployed monitor. Its Cloudflare failure domain is explicit. */
 export class Monitor {
-  constructor(
-    private ctx: DurableObjectState,
-    private env: Env,
-  ) {}
+  private ctx: DurableObjectState;
+  private env: Env;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    this.ctx = ctx;
+    this.env = env;
+  }
 
   async fetch(request: Request) {
     const path = new URL(request.url).pathname;

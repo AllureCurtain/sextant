@@ -8,26 +8,45 @@ const COLLECTION_KEYS = [
   "operations",
   "profiles",
   "reports",
-];
+] as const;
 
-function stringifyCell(value) {
+export type OutputFormat = "json" | "table";
+
+export interface FormatOutputOptions {
+  format?: OutputFormat;
+  isTTY?: boolean;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function stringifyCell(value: unknown): string {
   if (value === null || value === undefined) return "";
-  const raw =
-    typeof value === "object" ? JSON.stringify(value) : String(value).replace(/\r?\n/g, " ");
+  let raw: string;
+  if (typeof value === "string") {
+    raw = value.replace(/\r?\n/g, " ");
+  } else if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
+    raw = String(value);
+  } else if (typeof value === "object") {
+    raw = JSON.stringify(value) ?? "";
+  } else {
+    raw = "";
+  }
   if (raw.length <= MAX_CELL_WIDTH) return raw;
   return `${raw.slice(0, MAX_CELL_WIDTH - 1)}…`;
 }
 
-function renderTable(rows, next) {
+function renderTable(rows: readonly unknown[], next: string | null): string {
   if (rows.length === 0) {
     return next ? `(empty)\nnext: ${next}` : "(empty)";
   }
 
-  const normalized = rows.map((row) =>
-    row && typeof row === "object" && !Array.isArray(row) ? row : { value: row },
+  const normalized: Record<string, unknown>[] = rows.map((row) =>
+    isRecord(row) ? row : { value: row },
   );
-  const columns = [];
-  const seen = new Set();
+  const columns: string[] = [];
+  const seen = new Set<string>();
   for (const row of normalized) {
     for (const key of Object.keys(row)) {
       if (!seen.has(key)) {
@@ -54,23 +73,32 @@ function renderTable(rows, next) {
   return lines.join("\n");
 }
 
-export function formatOutput(data, { format, isTTY = false } = {}) {
+export function formatOutput(
+  data: unknown,
+  { format, isTTY = false }: FormatOutputOptions = {},
+): string {
   if (typeof data === "string") return data;
-  const effectiveFormat = format ?? (isTTY ? "table" : "json");
+  const effectiveFormat: OutputFormat = format ?? (isTTY ? "table" : "json");
   if (effectiveFormat === "json") {
     return JSON.stringify(data, null, 2);
   }
   if (Array.isArray(data)) {
     return renderTable(data, null);
   }
-  if (data && typeof data === "object") {
+  if (isRecord(data)) {
     for (const key of COLLECTION_KEYS) {
-      if (Array.isArray(data[key])) {
-        return renderTable(data[key], typeof data.next === "string" ? data.next : null);
+      const collection = data[key];
+      if (Array.isArray(collection)) {
+        return renderTable(collection, typeof data.next === "string" ? data.next : null);
       }
     }
     const kvRows = Object.entries(data).map(([key, value]) => ({ key, value }));
     return renderTable(kvRows, null);
   }
-  return String(data);
+  if (data === null) return "null";
+  if (data === undefined) return "undefined";
+  if (typeof data === "number" || typeof data === "boolean" || typeof data === "bigint") {
+    return String(data);
+  }
+  return JSON.stringify(data) ?? "";
 }

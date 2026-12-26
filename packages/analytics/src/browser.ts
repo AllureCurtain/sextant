@@ -132,8 +132,8 @@ export function startBrowserAnalytics(config: BrowserAnalyticsConfig): Controlle
         formSubmissions: false,
         transformRequest: (payload: Record<string, unknown>) => ({
           ...payload,
-          u: analyticsUrl(String(payload.u ?? "")),
-          r: analyticsReferrer(String(payload.r ?? "")),
+          u: analyticsUrl(typeof payload.u === "string" ? payload.u : ""),
+          r: analyticsReferrer(typeof payload.r === "string" ? payload.r : ""),
         }),
       });
       script.src = config.scriptUrl;

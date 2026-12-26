@@ -43,7 +43,7 @@ export function NotificationBell() {
   }, [open]);
 
   function refresh() {
-    queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    void queryClient.invalidateQueries({ queryKey: ["notifications"] });
   }
 
   async function markRead(id: string) {
@@ -117,7 +117,9 @@ export function NotificationBell() {
                     {n.readAt === null && (
                       <button
                         type="button"
-                        onClick={() => markRead(n.id)}
+                        onClick={() => {
+                          void markRead(n.id);
+                        }}
                         title="Mark as read"
                         className="mt-0.5 shrink-0 cursor-pointer rounded-full p-1.5 text-ink-3 transition-colors hover:bg-panel hover:text-coral-500"
                       >
@@ -132,7 +134,9 @@ export function NotificationBell() {
             {items.length > 0 && (
               <button
                 type="button"
-                onClick={markAllRead}
+                onClick={() => {
+                  void markAllRead();
+                }}
                 className="w-full cursor-pointer border-t border-border px-4 py-2.5 text-center text-xs font-semibold text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
               >
                 Mark all read

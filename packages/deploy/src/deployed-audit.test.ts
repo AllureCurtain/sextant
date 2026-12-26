@@ -229,7 +229,7 @@ test("audits explicit pages, bounded sitemap indexes and crawler purposes withou
   expect(report.findings).toEqual([
     { severity: "warning", code: "synthetic-PerplexityBot-needs-review", url: origin + "/" },
   ]);
-  expect(report.sites[0]!.probes.find((row) => row.token === "GPTBot")).toMatchObject({
+  expect(report.sites[0].probes.find((row) => row.token === "GPTBot")).toMatchObject({
     status: 403,
     robotsAllowed: false,
     identity: "synthetic-unverified",
@@ -260,7 +260,7 @@ test("retains partial failures and never probes out-of-origin sitemap entries", 
     return response("<title>Just a moment</title>", url);
   });
   expect(report.status).toBe("failed");
-  expect(report.sites[0]!.sitemaps).toHaveLength(3);
+  expect(report.sites[0].sitemaps).toHaveLength(3);
   expect(visited.every((url) => url.startsWith(origin))).toBe(true);
   expect(report.findings.map((row) => row.code)).toContain("sitemap-sample-incomplete");
 });

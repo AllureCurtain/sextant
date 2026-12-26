@@ -290,7 +290,7 @@ test("wechat H5 checkout forwards real clientIp and falls back to 127.0.0.1 when
   env.WECHAT_CHECKOUT_MODE = "h5";
   const seenClientIps: string[] = [];
   const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body ?? "{}")) as {
+    const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as {
       scene_info?: { payer_client_ip?: string };
     };
     seenClientIps.push(body.scene_info?.payer_client_ip ?? "");

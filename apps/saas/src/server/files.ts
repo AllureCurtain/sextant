@@ -11,11 +11,11 @@ import { uploadMetadataSchema } from "./api";
 import type { Env } from "./env";
 
 export class FileError extends Error {
-  constructor(
-    public status: 400 | 409 | 413 | 503,
-    message: string,
-  ) {
+  status: 400 | 409 | 413 | 503;
+
+  constructor(status: 400 | 409 | 413 | 503, message: string) {
     super(message);
+    this.status = status;
   }
 }
 export function uploadPolicy(

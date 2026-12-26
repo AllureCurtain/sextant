@@ -31,7 +31,7 @@ test("remounts keep one document widget and failed loads permit a later retry", 
   installCrisp(id, target, document);
   expect(scripts).toHaveLength(1);
   expect(target.$crisp).toEqual([["fixture"]]);
-  scripts[0]!.onerror!();
+  scripts[0].onerror!();
   expect(scripts).toHaveLength(0);
   installCrisp(id, target, document);
   expect(scripts).toHaveLength(1);

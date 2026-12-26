@@ -84,11 +84,11 @@ export function blocksIndex(value: string, token: string): boolean {
     if (
       match &&
       !["unavailable_after", "max-snippet", "max-image-preview", "max-video-preview"].includes(
-        match[1]!.toLowerCase(),
+        match[1].toLowerCase(),
       )
     ) {
-      scope = match[1]!.toLowerCase();
-      part = match[2]!;
+      scope = match[1].toLowerCase();
+      part = match[2];
     }
     return (
       (!scope || scope === token.toLowerCase()) &&
@@ -120,7 +120,7 @@ export function inspectHtml(response: AuditResponse, token = "Googlebot") {
   let canonicalMatches = false;
   try {
     canonicalMatches =
-      canonical.length === 1 && publicUrl(canonical[0]!, pageOrigin).href === response.url;
+      canonical.length === 1 && publicUrl(canonical[0], pageOrigin).href === response.url;
   } catch {
     /* Report a mismatch without echoing fetched URLs. */
   }
@@ -143,25 +143,19 @@ export function inspectHtml(response: AuditResponse, token = "Googlebot") {
   const agentEndpointNodes = metas.filter(
     (node) => attr(node, "name").toLowerCase() === "agent:endpoint",
   );
-  const agentMethod = metas.find((node) => attr(node, "name").toLowerCase() === "agent:method")
-    ? attr(
-        metas.find((node) => attr(node, "name").toLowerCase() === "agent:method")!,
-        "content",
-      ).toUpperCase()
-    : "";
-  const agentInstructions = metas.find(
+  const agentMethodNode = metas.find((node) => attr(node, "name").toLowerCase() === "agent:method");
+  const agentMethod = agentMethodNode ? attr(agentMethodNode, "content").toUpperCase() : "";
+  const agentInstructionsNode = metas.find(
     (node) => attr(node, "name").toLowerCase() === "agent:instructions",
-  )
-    ? attr(
-        metas.find((node) => attr(node, "name").toLowerCase() === "agent:instructions")!,
-        "content",
-      ).trim()
+  );
+  const agentInstructions = agentInstructionsNode
+    ? attr(agentInstructionsNode, "content").trim()
     : "";
   const agentDiscoveryPresent = agentEndpointNodes.length > 0;
   const agentDiscoveryValid = agentDiscoveryPresent
     ? !noindex &&
       agentEndpointNodes.length === 1 &&
-      attr(agentEndpointNodes[0]!, "content") === `${pageOrigin}/.well-known/search?q={query}` &&
+      attr(agentEndpointNodes[0], "content") === `${pageOrigin}/.well-known/search?q={query}` &&
       (agentMethod === "GET" || agentMethod === "QUERY") &&
       Boolean(agentInstructions)
     : null;

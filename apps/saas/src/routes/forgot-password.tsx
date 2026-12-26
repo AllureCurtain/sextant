@@ -70,7 +70,12 @@ function ForgotPassword() {
             </p>
           </CardContent>
         ) : (
-          <form method="post" onSubmit={handleSubmit(onSubmit)}>
+          <form
+            method="post"
+            onSubmit={(event) => {
+              void handleSubmit(onSubmit)(event);
+            }}
+          >
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>

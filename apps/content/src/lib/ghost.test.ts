@@ -138,8 +138,9 @@ it("bounds hung requests and does not disclose credentials in timeout errors", a
     await vi.advanceTimersByTimeAsync(20_001);
     const result = await pending;
     expect(result).toBeInstanceOf(Error);
-    expect(String(result)).toContain("snapshot failed");
-    expect(String(result)).not.toContain(settings.key);
+    const message = result instanceof Error ? result.message : "";
+    expect(message).toContain("snapshot failed");
+    expect(message).not.toContain(settings.key);
     expect(fetcher).toHaveBeenCalledTimes(2);
     timeout.mockRestore();
   } finally {

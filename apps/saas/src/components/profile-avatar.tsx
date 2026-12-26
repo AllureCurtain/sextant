@@ -6,12 +6,13 @@ export function ProfileAvatar({ large = false }: { large?: boolean }) {
   const { data } = useAvatar();
   const [failed, setFailed] = useState<string>();
   const size = large ? "h-16 w-16" : "h-6 w-6";
-  return data?.url && failed !== data.url ? (
+  const avatarUrl = data?.url;
+  return avatarUrl && failed !== avatarUrl ? (
     <img
-      src={data.url}
+      src={avatarUrl}
       alt={large ? "Profile avatar" : ""}
       className={`${size} rounded-full object-cover`}
-      onError={() => setFailed(data.url!)}
+      onError={() => setFailed(avatarUrl)}
     />
   ) : (
     <span

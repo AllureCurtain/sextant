@@ -96,7 +96,7 @@ async function* iterateUpstreamTokens(
       timed.dispose();
     }
     if (!response.ok) throw new Error("Inference unavailable");
-    const data = (await response.json()) as { response?: unknown };
+    const data = await response.json<{ response?: unknown }>();
     const text = typeof data.response === "string" ? data.response : "";
     const parts = text.match(/\S+\s*/g) ?? [];
     for (const part of parts) {

@@ -1,14 +1,51 @@
 import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { CliError, EXIT_CODES } from "./client.mjs";
+import { CliError, EXIT_CODES } from "./client.ts";
 
-export function defaultConfigPath() {
+export interface ResolvedAdminConfig {
+  url: string;
+  key: string;
+  profile: string | null;
+}
+
+export interface ProfileSummary {
+  name: string;
+  url: string;
+  default: boolean;
+}
+
+export interface ProfileListResult {
+  defaultProfile: string | null;
+  profiles: ProfileSummary[];
+}
+
+export interface ResolveConfigOptions {
+  profileName?: string;
+  env?: NodeJS.ProcessEnv;
+  configPath?: string;
+}
+
+export interface ListProfilesOptions {
+  env?: NodeJS.ProcessEnv;
+  configPath?: string;
+}
+
+interface ProfileStore {
+  defaultProfile: string | null;
+  profiles: Record<string, unknown>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function defaultConfigPath(): string {
   return path.join(os.homedir(), ".config", "sextant", "admin.json");
 }
 
-export function validateAdminUrl(rawUrl) {
-  let base;
+export function validateAdminUrl(rawUrl: string): string {
+  let base: URL;
   try {
     base = new URL(rawUrl);
   } catch {
@@ -35,59 +72,56 @@ export function validateAdminUrl(rawUrl) {
   return base.origin;
 }
 
-function readProfileStore(resolvedPath) {
-  let raw;
+function readProfileStore(resolvedPath: string): ProfileStore {
+  let raw: string;
   try {
     raw = readFileSync(resolvedPath, "utf8");
-  } catch (err) {
-    if (err && typeof err === "object" && err.code === "ENOENT") {
+  } catch (err: unknown) {
+    if (isRecord(err) && err.code === "ENOENT") {
       return { defaultProfile: null, profiles: {} };
     }
     throw new CliError(`Unable to read config file: ${resolvedPath}`, EXIT_CODES.VALIDATION);
   }
 
-  let parsed;
+  let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(raw) as unknown;
   } catch {
     throw new CliError(`Invalid JSON in config file: ${resolvedPath}`, EXIT_CODES.VALIDATION);
   }
 
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+  if (!isRecord(parsed)) {
     throw new CliError(`Invalid config structure in: ${resolvedPath}`, EXIT_CODES.VALIDATION);
   }
 
-  const profiles =
-    parsed.profiles && typeof parsed.profiles === "object" && !Array.isArray(parsed.profiles)
-      ? parsed.profiles
-      : {};
+  const profiles = isRecord(parsed.profiles) ? parsed.profiles : {};
   const defaultProfile = typeof parsed.defaultProfile === "string" ? parsed.defaultProfile : null;
   return { defaultProfile, profiles };
 }
 
-export function resolveConfig({ profileName, env = process.env, configPath } = {}) {
+export function resolveConfig({
+  profileName,
+  env = process.env,
+  configPath,
+}: ResolveConfigOptions = {}): ResolvedAdminConfig {
   const resolvedPath = configPath ?? env.SEXTANT_ADMIN_CONFIG ?? defaultConfigPath();
   const store = readProfileStore(resolvedPath);
 
-  const isExplicitProfile = Boolean(profileName);
-  const selectedName = profileName ?? store.defaultProfile ?? null;
-  if (isExplicitProfile && !Object.prototype.hasOwnProperty.call(store.profiles, profileName)) {
+  const hasExplicitProfile = typeof profileName === "string" && profileName.length > 0;
+  const selectedName = hasExplicitProfile ? profileName : (store.defaultProfile ?? null);
+  if (hasExplicitProfile && !Object.prototype.hasOwnProperty.call(store.profiles, profileName)) {
     throw new CliError(`Profile "${profileName}" not found`, EXIT_CODES.VALIDATION);
   }
 
   const profileEntry = selectedName ? store.profiles[selectedName] : undefined;
   const profileUrl =
-    profileEntry && typeof profileEntry === "object" && typeof profileEntry.url === "string"
-      ? profileEntry.url
-      : "";
+    isRecord(profileEntry) && typeof profileEntry.url === "string" ? profileEntry.url : "";
   const profileKey =
-    profileEntry && typeof profileEntry === "object" && typeof profileEntry.key === "string"
-      ? profileEntry.key
-      : "";
+    isRecord(profileEntry) && typeof profileEntry.key === "string" ? profileEntry.key : "";
 
-  let rawUrl;
-  let apiKey;
-  if (isExplicitProfile) {
+  let rawUrl: string;
+  let apiKey: string;
+  if (hasExplicitProfile) {
     rawUrl = profileUrl;
     apiKey = profileKey;
     if (!rawUrl || !apiKey) {
@@ -115,12 +149,15 @@ export function resolveConfig({ profileName, env = process.env, configPath } = {
   };
 }
 
-export function listProfiles({ env = process.env, configPath } = {}) {
+export function listProfiles({
+  env = process.env,
+  configPath,
+}: ListProfilesOptions = {}): ProfileListResult {
   const resolvedPath = configPath ?? env.SEXTANT_ADMIN_CONFIG ?? defaultConfigPath();
   const store = readProfileStore(resolvedPath);
-  const profiles = Object.entries(store.profiles).map(([name, entry]) => ({
+  const profiles: ProfileSummary[] = Object.entries(store.profiles).map(([name, entry]) => ({
     name,
-    url: entry && typeof entry === "object" && typeof entry.url === "string" ? entry.url : "",
+    url: isRecord(entry) && typeof entry.url === "string" ? entry.url : "",
     default: name === store.defaultProfile,
   }));
   return {

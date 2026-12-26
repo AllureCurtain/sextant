@@ -4,11 +4,11 @@ import { parseBlogSources, blogPage, type BlogSource } from "./blog-content";
 import { getActiveLocales, SUPPORTED_LOCALES, type Locale } from "./i18n";
 
 export type BlogPost = BlogSource & { html: string };
-const files = import.meta.glob("../content/blog/*.md", {
+const files = import.meta.glob<string>("../content/blog/*.md", {
   eager: true,
   query: "?raw",
   import: "default",
-}) as Record<string, string>;
+});
 
 const postsByLocale: Record<Locale, BlogPost[]> = Object.fromEntries(
   SUPPORTED_LOCALES.map((loc) => [

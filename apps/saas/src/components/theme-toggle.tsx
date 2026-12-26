@@ -41,16 +41,11 @@ export function ThemeToggle({ className }: { className?: string }) {
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const startVT =
-      typeof document !== "undefined"
-        ? (
-            document as Document & {
-              startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-            }
-          ).startViewTransition
-        : undefined;
-
-    if (!reduced && typeof startVT === "function") {
+    if (
+      !reduced &&
+      typeof document !== "undefined" &&
+      typeof Reflect.get(document, "startViewTransition") === "function"
+    ) {
       const rect = e.currentTarget.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
       const y = rect.top + rect.height / 2;
@@ -58,10 +53,10 @@ export function ThemeToggle({ className }: { className?: string }) {
       root.style.setProperty("--vt-x", `${x}px`);
       root.style.setProperty("--vt-y", `${y}px`);
       root.classList.add("theme-transitioning");
-      const transition = startVT.call(document, () => {
+      const transition = document.startViewTransition(() => {
         applyTheme(next);
       });
-      transition.finished.finally(() => {
+      void transition.finished.finally(() => {
         root.classList.remove("theme-transitioning");
       });
       return;

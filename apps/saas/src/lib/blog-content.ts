@@ -48,7 +48,7 @@ function deriveSlugAndLocale(filename: string): { baseSlug: string; fileLocale?:
   const baseName = filename.split("/").at(-1)?.replace(/\.md$/, "") ?? "";
   const suffixMatch = baseName.match(/^(.+)\.(en|es|fr)$/);
   if (suffixMatch) {
-    return { baseSlug: suffixMatch[1]!, fileLocale: suffixMatch[2] as Locale };
+    return { baseSlug: suffixMatch[1], fileLocale: suffixMatch[2] as Locale };
   }
   return { baseSlug: baseName };
 }
@@ -58,13 +58,13 @@ export function parseBlogSource(raw: string, filename: string): BlogSource {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
   if (!match) throw new Error(`Missing blog frontmatter: ${filename}`);
   const values: Record<string, unknown> = {};
-  for (const line of match[1]!.split(/\r?\n/)) {
+  for (const line of match[1].split(/\r?\n/)) {
     if (!line.trim() || line.trimStart().startsWith("#")) continue;
     const entry = line.match(/^(\w+):\s*(.+)$/);
-    if (!entry || Object.hasOwn(values, entry[1]!))
+    if (!entry || Object.hasOwn(values, entry[1]))
       throw new Error(`Invalid or duplicate blog field: ${filename}`);
     const [, key, rawValue] = entry;
-    const value = rawValue!.trim();
+    const value = rawValue.trim();
     const scalar = (item: string) => {
       const trimmed = item.trim();
       if (trimmed.startsWith('"')) return JSON.parse(trimmed) as unknown;
@@ -74,7 +74,7 @@ export function parseBlogSource(raw: string, filename: string): BlogSource {
       }
       return trimmed;
     };
-    values[key!] =
+    values[key] =
       value.startsWith("[") && value.endsWith("]")
         ? value.slice(1, -1).trim()
           ? value.slice(1, -1).split(",").map(scalar)

@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { runCli } from "./cli.mjs";
-import { EXIT_CODES } from "./client.mjs";
+import { runCli } from "./cli.ts";
+import { EXIT_CODES } from "./client.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -15,6 +15,11 @@ afterEach(() => {
     if (dir) rmSync(dir, { recursive: true, force: true });
   }
 });
+
+function toRequestUrl(input: string | URL | Request): URL {
+  if (input instanceof URL) return input;
+  return new URL(typeof input === "string" ? input : input.url);
+}
 
 function createCapture() {
   let out = "";
@@ -65,7 +70,7 @@ describe("admin-cli", () => {
   test("supports legacy shorthands `list` and `orders --id ... --cursor ...`", async () => {
     const calls: Array<{ url: URL; method: string; headers: Headers }> = [];
     const fetchImpl: typeof fetch = async (input, init) => {
-      const url = input instanceof URL ? input : new URL(String(input));
+      const url = toRequestUrl(input);
       calls.push({ url, method: init?.method ?? "GET", headers: new Headers(init?.headers) });
       if (url.pathname === "/api/admin/reports") {
         return jsonResponse({ reports: ["orders", "ledger"] });
@@ -83,8 +88,8 @@ describe("admin-cli", () => {
     });
     expect(listCode).toBe(EXIT_CODES.OK);
     expect(JSON.parse(listCap.out)).toEqual({ reports: ["orders", "ledger"] });
-    expect(calls[0]!.url.pathname).toBe("/api/admin/reports");
-    expect(calls[0]!.headers.get("authorization")).toBe(`Bearer ${DEFAULT_ENV.SEXTANT_ADMIN_KEY}`);
+    expect(calls[0].url.pathname).toBe("/api/admin/reports");
+    expect(calls[0].headers.get("authorization")).toBe(`Bearer ${DEFAULT_ENV.SEXTANT_ADMIN_KEY}`);
 
     const ordersCap = createCapture();
     const ordersCode = await runCli(["orders", "--id", "ord_1", "--cursor", "c1"], {
@@ -99,9 +104,9 @@ describe("admin-cli", () => {
       rows: [{ orderId: "ord_1", status: "paid" }],
       next: null,
     });
-    expect(calls[1]!.url.pathname).toBe("/api/admin/reports/orders");
-    expect(calls[1]!.url.searchParams.get("q")).toBe("ord_1");
-    expect(calls[1]!.url.searchParams.get("cursor")).toBe("c1");
+    expect(calls[1].url.pathname).toBe("/api/admin/reports/orders");
+    expect(calls[1].url.searchParams.get("q")).toBe("ord_1");
+    expect(calls[1].url.searchParams.get("cursor")).toBe("c1");
   });
 
   test("handles schema, schema --op, auth status, and auth profiles without exposing keys", async () => {
@@ -115,7 +120,7 @@ describe("admin-cli", () => {
     });
 
     const fetchImpl: typeof fetch = async (input) => {
-      const url = input instanceof URL ? input : new URL(String(input));
+      const url = toRequestUrl(input);
       expect(url.pathname).toBe("/api/admin/schema");
       return jsonResponse({
         actor: { actorId: "usr_1", channel: "api", scopes: ["overview", "credits:adjust"] },
@@ -199,8 +204,8 @@ describe("admin-cli", () => {
   test("executes overview, orders list, users list, and users ban --dry-run", async () => {
     const requests: Array<{ method: string; url: URL; body: unknown; headers: Headers }> = [];
     const fetchImpl: typeof fetch = async (input, init) => {
-      const url = input instanceof URL ? input : new URL(String(input));
-      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      const url = toRequestUrl(input);
+      const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
       requests.push({
         method: init?.method ?? "GET",
         url,
@@ -223,31 +228,31 @@ describe("admin-cli", () => {
     };
 
     expect((await run(["overview", "--days", "7"])).code).toBe(EXIT_CODES.OK);
-    expect(requests[0]!.url.pathname).toBe("/api/admin/overview");
-    expect(requests[0]!.url.searchParams.get("days")).toBe("7");
+    expect(requests[0].url.pathname).toBe("/api/admin/overview");
+    expect(requests[0].url.searchParams.get("days")).toBe("7");
 
     expect(
       (await run(["orders", "list", "--status", "paid", "--currency", "usd", "--limit", "10"]))
         .code,
     ).toBe(EXIT_CODES.OK);
-    expect(requests[1]!.url.pathname).toBe("/api/admin/reports/orders");
-    expect(requests[1]!.url.searchParams.get("status")).toBe("paid");
-    expect(requests[1]!.url.searchParams.get("currency")).toBe("usd");
-    expect(requests[1]!.url.searchParams.get("limit")).toBe("10");
+    expect(requests[1].url.pathname).toBe("/api/admin/reports/orders");
+    expect(requests[1].url.searchParams.get("status")).toBe("paid");
+    expect(requests[1].url.searchParams.get("currency")).toBe("usd");
+    expect(requests[1].url.searchParams.get("limit")).toBe("10");
 
     expect((await run(["users", "list", "--role", "admin", "--status", "active"])).code).toBe(
       EXIT_CODES.OK,
     );
-    expect(requests[2]!.url.pathname).toBe("/api/admin/users");
-    expect(requests[2]!.url.searchParams.get("role")).toBe("admin");
-    expect(requests[2]!.url.searchParams.get("status")).toBe("active");
+    expect(requests[2].url.pathname).toBe("/api/admin/users");
+    expect(requests[2].url.searchParams.get("role")).toBe("admin");
+    expect(requests[2].url.searchParams.get("status")).toBe("active");
 
     expect((await run(["users", "ban", "usr_99", "--reason", "fraud", "--dry-run"])).code).toBe(
       EXIT_CODES.OK,
     );
-    expect(requests[3]!.method).toBe("POST");
-    expect(requests[3]!.url.pathname).toBe("/api/admin/users/usr_99/actions");
-    expect(requests[3]!.body).toEqual({
+    expect(requests[3].method).toBe("POST");
+    expect(requests[3].url.pathname).toBe("/api/admin/users/usr_99/actions");
+    expect(requests[3].body).toEqual({
       action: "ban",
       reason: "fraud",
       expiresInDays: null,
@@ -255,7 +260,7 @@ describe("admin-cli", () => {
       dryRun: true,
     });
     // Dry run does not need an auto-generated idempotency key
-    expect(requests[3]!.headers.get("idempotency-key")).toBeNull();
+    expect(requests[3].headers.get("idempotency-key")).toBeNull();
   });
 
   test("returns EXIT_CODES.PENDING_APPROVAL (4) and auto-attaches UUID Idempotency-Key on 202 pending_approval", async () => {
@@ -263,7 +268,7 @@ describe("admin-cli", () => {
     let seenBody: unknown = null;
     const fetchImpl: typeof fetch = async (_input, init) => {
       seenIdemKey = new Headers(init?.headers).get("idempotency-key");
-      seenBody = init?.body ? JSON.parse(String(init.body)) : null;
+      seenBody = typeof init?.body === "string" ? JSON.parse(init.body) : null;
       return jsonResponse(
         {
           status: "pending_approval",
@@ -449,7 +454,7 @@ describe("admin-cli", () => {
     let seenUrl = "";
     let seenAuth = "";
     const fetchImpl: typeof fetch = async (input, init) => {
-      const url = input instanceof URL ? input : new URL(String(input));
+      const url = toRequestUrl(input);
       seenUrl = url.origin;
       seenAuth = new Headers(init?.headers).get("authorization") ?? "";
       return jsonResponse({ reports: ["orders"] });
@@ -515,7 +520,7 @@ describe("admin-cli", () => {
     const jsonPayload = { rows: [{ orderId: "ord_1", status: "paid", paidCents: 900 }] };
 
     const fetchImpl: typeof fetch = async (input, init) => {
-      const url = input instanceof URL ? input : new URL(String(input));
+      const url = toRequestUrl(input);
       const headers = new Headers(init?.headers);
       requests.push({ url, accept: headers.get("accept") });
       if (url.searchParams.get("format") === "json") {
@@ -554,12 +559,12 @@ describe("admin-cli", () => {
     );
     expect(csvCode).toBe(EXIT_CODES.OK);
     expect(csvCap.out).toBe(csvPayload);
-    expect(requests[0]!.url.pathname).toBe("/api/admin/reports/orders/export");
-    expect(requests[0]!.url.searchParams.get("format")).toBe("csv");
-    expect(requests[0]!.url.searchParams.get("status")).toBe("paid");
-    expect(requests[0]!.url.searchParams.get("currency")).toBe("usd");
-    expect(requests[0]!.url.searchParams.get("projection")).toBe("full");
-    expect(requests[0]!.url.searchParams.get("limit")).toBe("50");
+    expect(requests[0].url.pathname).toBe("/api/admin/reports/orders/export");
+    expect(requests[0].url.searchParams.get("format")).toBe("csv");
+    expect(requests[0].url.searchParams.get("status")).toBe("paid");
+    expect(requests[0].url.searchParams.get("currency")).toBe("usd");
+    expect(requests[0].url.searchParams.get("projection")).toBe("full");
+    expect(requests[0].url.searchParams.get("limit")).toBe("50");
 
     // JSON export to stdout
     const jsonCap = createCapture();
@@ -572,9 +577,9 @@ describe("admin-cli", () => {
     });
     expect(jsonCode).toBe(EXIT_CODES.OK);
     expect(JSON.parse(jsonCap.out)).toEqual(jsonPayload);
-    expect(requests[1]!.url.pathname).toBe("/api/admin/reports/orders/export");
-    expect(requests[1]!.url.searchParams.get("format")).toBe("json");
-    expect(requests[1]!.url.searchParams.get("q")).toBe("ord_1");
+    expect(requests[1].url.pathname).toBe("/api/admin/reports/orders/export");
+    expect(requests[1].url.searchParams.get("format")).toBe("json");
+    expect(requests[1].url.searchParams.get("q")).toBe("ord_1");
 
     // CSV export to --out file
     const outDir = mkdtempSync(path.join(os.tmpdir(), "sextant-admin-export-"));

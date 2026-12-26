@@ -64,7 +64,8 @@ export function tabDescription(kind: GenerationRequest["kind"]): string {
       return "Turn short English text into saved audio. Choose a voice and listen when it is ready.";
     case "chat":
       return "Ask a question. Each request is independent.";
-    default:
+    case "summarize":
+    case "translate":
       return "Paste source text to create a saved result.";
   }
 }
@@ -85,7 +86,9 @@ export function inputLabel(kind: GenerationRequest["kind"]): string {
       return "Support ticket";
     case "speech":
       return "Text to speak";
-    default:
+    case "summarize":
+    case "translate":
+    case "chat":
       return "Source or question";
   }
 }

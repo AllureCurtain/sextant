@@ -20,7 +20,9 @@ function transport(): typeof fetch {
   )
     throw new Error("Invalid test transport");
   return (input, init) => {
-    const url = new URL(String(input));
+    const rawUrl =
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(rawUrl);
     return fetch(
       `${env.PAYMENT_ALERT_TEST_BASE_URL}/${url.hostname}${url.pathname}${url.search}`,
       init,

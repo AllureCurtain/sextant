@@ -14,8 +14,8 @@ export function SupportChat() {
   const [config, setConfig] = useState<ChatConfig>({ provider: "none" });
   const [refreshing, setRefreshing] = useState(false);
   const controller = useRef<ChatController | null>(null);
-  const current = useRef({ path, refetch: session.refetch });
-  current.current = { path, refetch: session.refetch };
+  const current = useRef({ path, refetch: () => session.refetch() });
+  current.current = { path, refetch: () => session.refetch() };
   const previousOwner = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (!enabled) return;
@@ -23,7 +23,7 @@ export function SupportChat() {
     void fetch("/api/config", { signal: abort.signal })
       .then(async (response) => {
         if (!response.ok) return;
-        const data = (await response.json()) as { chat?: unknown; crisp?: unknown };
+        const data = await response.json<{ chat?: unknown; crisp?: unknown }>();
         const parsed = chatConfigSchema.safeParse(data.chat);
         if (!abort.signal.aborted)
           setConfig(

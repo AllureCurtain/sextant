@@ -8,11 +8,11 @@ import { billingConfigured } from "./config";
 import type { ProductCode } from "../../config/products";
 
 export class CheckoutConflict extends Error {
-  constructor(
-    message: string,
-    readonly retryWithNewKey = false,
-  ) {
+  readonly retryWithNewKey: boolean;
+
+  constructor(message: string, retryWithNewKey = false) {
     super(message);
+    this.retryWithNewKey = retryWithNewKey;
   }
 }
 export type OrderRow = OrderRecord;

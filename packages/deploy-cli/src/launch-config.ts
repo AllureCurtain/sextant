@@ -163,7 +163,7 @@ export function planLaunch(input: {
   const database = vars.DATABASE_PROVIDER ?? "d1";
   if (database !== "d1" && database !== "postgres")
     throw new Error("Unsupported deployment database.");
-  const accountId = input.accountId ?? String(saas.account_id ?? "");
+  const accountId = input.accountId ?? (typeof saas.account_id === "string" ? saas.account_id : "");
   if (!/^[a-f0-9]{32}$/i.test(accountId))
     throw new Error("Provide the selected Cloudflare account ID after deploy:setup.");
   for (const config of [saas, content])
@@ -177,7 +177,8 @@ export function planLaunch(input: {
     throw new Error(
       "Run deploy:setup first; the selected database binding is missing or ambiguous.",
     );
-  const bindingId = String(selected[0][database === "d1" ? "database_id" : "id"] ?? "");
+  const rawBindingId = selected[0][database === "d1" ? "database_id" : "id"];
+  const bindingId = typeof rawBindingId === "string" ? rawBindingId : "";
   if (
     !(
       database === "d1" ? /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i : /^[a-f0-9]{32}$/i
@@ -246,7 +247,8 @@ function object(raw: string): Record<string, unknown> {
 function remoteIdentity(plan: LaunchPlan, run: GithubCommand) {
   const repo = object(run(["api", `repos/${plan.repo}`]));
   if (
-    String(repo.full_name).toLowerCase() !== plan.repo.toLowerCase() ||
+    typeof repo.full_name !== "string" ||
+    repo.full_name.toLowerCase() !== plan.repo.toLowerCase() ||
     repo.default_branch !== "main" ||
     repo.archived
   )

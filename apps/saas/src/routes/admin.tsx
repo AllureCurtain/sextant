@@ -124,7 +124,7 @@ function AdminLayout() {
           </CardHeader>
           <CardContent>
             <Button asChild>
-              <Link to={"/admin" as never}>Return to Overview</Link>
+              <Link to={"/admin"}>Return to Overview</Link>
             </Button>
           </CardContent>
         </Card>

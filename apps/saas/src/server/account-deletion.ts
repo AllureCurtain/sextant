@@ -4,11 +4,11 @@ import { deleteFile } from "./files";
 import { userCacheKey } from "./cache";
 
 export class AccountDeletionError extends Error {
-  constructor(
-    public status: 409 | 503,
-    message: string,
-  ) {
+  status: 409 | 503;
+
+  constructor(status: 409 | 503, message: string) {
     super(message);
+    this.status = status;
   }
 }
 

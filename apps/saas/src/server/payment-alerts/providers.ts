@@ -13,11 +13,16 @@ export interface PaymentAlertConfig extends PaymentAlertTarget {
   secret?: string;
 }
 export class AlertDeliveryError extends Error {
+  readonly reason: "configuration" | "rejected" | "rate_limited" | "ambiguous";
+  readonly retryable: boolean;
+
   constructor(
-    readonly reason: "configuration" | "rejected" | "rate_limited" | "ambiguous",
-    readonly retryable = false,
+    reason: "configuration" | "rejected" | "rate_limited" | "ambiguous",
+    retryable = false,
   ) {
     super(reason);
+    this.reason = reason;
+    this.retryable = retryable;
   }
 }
 export function paymentAlertConfig(env: ConfigEnv): PaymentAlertConfig | null {

@@ -28,7 +28,9 @@ function testSearch(env: Env) {
   }
 }
 export function searchAvailable(env: Env) {
-  return Boolean(searchConfiguration(env) && (testSearch(env) || env.AI?.websearch));
+  return Boolean(
+    searchConfiguration(env) && (testSearch(env) || typeof env.AI?.websearch === "function"),
+  );
 }
 
 /** Bound bytes as well as schema fields; provider errors/payloads are never logged. */

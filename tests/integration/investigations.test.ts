@@ -132,7 +132,7 @@ test("session-only key lifecycle, scope intersections, audit, CLI and stateless 
   expect(blocked.error || blocked.result?.isError).toBeTruthy();
   const cli = await promisify(execFile)(
     process.execPath,
-    ["packages/admin-cli/src/index.mjs", "orders", "--id", order.orderId],
+    ["packages/admin-cli/src/index.ts", "orders", "--id", order.orderId],
     { env: { ...process.env, SEXTANT_ADMIN_URL: origin, SEXTANT_ADMIN_KEY: secret } },
   );
   expect(JSON.parse(cli.stdout)).toEqual(page);

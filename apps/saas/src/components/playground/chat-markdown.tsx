@@ -23,7 +23,7 @@ export function parseChatMarkdown(source: string): ChatBlock[] {
   let index = 0;
 
   while (index < lines.length) {
-    const line = lines[index]!;
+    const line = lines[index];
 
     // Fenced code block (handles live unclosed stream cleanly)
     const fenceMatch = line.match(/^```([A-Za-z0-9_+-]*)\s*$/);
@@ -31,8 +31,8 @@ export function parseChatMarkdown(source: string): ChatBlock[] {
       const lang = fenceMatch[1] || "code";
       const codeLines: string[] = [];
       index += 1;
-      while (index < lines.length && !/^```\s*$/.test(lines[index]!)) {
-        codeLines.push(lines[index]!);
+      while (index < lines.length && !/^```\s*$/.test(lines[index])) {
+        codeLines.push(lines[index]);
         index += 1;
       }
       if (index < lines.length) index += 1;
@@ -48,8 +48,8 @@ export function parseChatMarkdown(source: string): ChatBlock[] {
     // Heading (#, ##, ###)
     const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
     if (headingMatch) {
-      const level = Math.min(3, headingMatch[1]!.length) as 1 | 2 | 3;
-      blocks.push({ type: "heading", level, text: headingMatch[2]!.trim() });
+      const level = Math.min(3, headingMatch[1].length) as 1 | 2 | 3;
+      blocks.push({ type: "heading", level, text: headingMatch[2].trim() });
       index += 1;
       continue;
     }
@@ -57,8 +57,8 @@ export function parseChatMarkdown(source: string): ChatBlock[] {
     // Unordered list (- or *)
     if (/^\s*[-*]\s+.+/.test(line)) {
       const items: string[] = [];
-      while (index < lines.length && /^\s*[-*]\s+.+/.test(lines[index]!)) {
-        items.push(lines[index]!.replace(/^\s*[-*]\s+/, "").trim());
+      while (index < lines.length && /^\s*[-*]\s+.+/.test(lines[index])) {
+        items.push(lines[index].replace(/^\s*[-*]\s+/, "").trim());
         index += 1;
       }
       blocks.push({ type: "ul", items });
@@ -68,8 +68,8 @@ export function parseChatMarkdown(source: string): ChatBlock[] {
     // Ordered list (1. 2.)
     if (/^\s*\d+\.\s+.+/.test(line)) {
       const items: string[] = [];
-      while (index < lines.length && /^\s*\d+\.\s+.+/.test(lines[index]!)) {
-        items.push(lines[index]!.replace(/^\s*\d+\.\s+/, "").trim());
+      while (index < lines.length && /^\s*\d+\.\s+.+/.test(lines[index])) {
+        items.push(lines[index].replace(/^\s*\d+\.\s+/, "").trim());
         index += 1;
       }
       blocks.push({ type: "ol", items });
@@ -79,8 +79,8 @@ export function parseChatMarkdown(source: string): ChatBlock[] {
     // Blockquote (> ...)
     if (/^>\s*/.test(line)) {
       const quoteLines: string[] = [];
-      while (index < lines.length && /^>\s*/.test(lines[index]!)) {
-        quoteLines.push(lines[index]!.replace(/^>\s*/, ""));
+      while (index < lines.length && /^>\s*/.test(lines[index])) {
+        quoteLines.push(lines[index].replace(/^>\s*/, ""));
         index += 1;
       }
       blocks.push({ type: "quote", text: quoteLines.join("\n").trim() });
@@ -91,14 +91,14 @@ export function parseChatMarkdown(source: string): ChatBlock[] {
     const paraLines: string[] = [];
     while (
       index < lines.length &&
-      lines[index]!.trim() &&
-      !/^```/.test(lines[index]!) &&
-      !/^#{1,3}\s+/.test(lines[index]!) &&
-      !/^\s*[-*]\s+/.test(lines[index]!) &&
-      !/^\s*\d+\.\s+/.test(lines[index]!) &&
-      !/^>\s*/.test(lines[index]!)
+      lines[index].trim() &&
+      !/^```/.test(lines[index]) &&
+      !/^#{1,3}\s+/.test(lines[index]) &&
+      !/^\s*[-*]\s+/.test(lines[index]) &&
+      !/^\s*\d+\.\s+/.test(lines[index]) &&
+      !/^>\s*/.test(lines[index])
     ) {
-      paraLines.push(lines[index]!);
+      paraLines.push(lines[index]);
       index += 1;
     }
     blocks.push({ type: "paragraph", text: paraLines.join("\n") });

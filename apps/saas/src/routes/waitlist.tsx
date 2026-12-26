@@ -39,7 +39,7 @@ function Waitlist() {
         body: JSON.stringify({ email: values.email, source: "waitlist-page" }),
         signal: AbortSignal.timeout(15000),
       });
-      const data = (await response.json()) as { ok?: boolean };
+      const data = await response.json<{ ok?: boolean }>();
       if (!response.ok || data.ok !== true) throw new Error("Unable to save");
       setSaved(true);
     } catch {
@@ -64,7 +64,7 @@ function Waitlist() {
         body: JSON.stringify({ email: parsed.data.email, source: "waitlist-page" }),
         signal: AbortSignal.timeout(15000),
       });
-      const data = (await response.json()) as { ok?: boolean; status?: string; error?: string };
+      const data = await response.json<{ ok?: boolean; status?: string; error?: string }>();
       if (!response.ok || data.ok !== true) {
         throw new Error(data.error ?? "Newsletter unsubscribe is temporarily unavailable.");
       }
@@ -102,7 +102,12 @@ function Waitlist() {
               Your interest has been recorded. No email was sent.
             </p>
           ) : (
-            <form method="post" onSubmit={handleSubmit(join)}>
+            <form
+              method="post"
+              onSubmit={(event) => {
+                void handleSubmit(join)(event);
+              }}
+            >
               <fieldset disabled={!hydrated || isSubmitting} className="space-y-4">
                 <div>
                   <Label htmlFor="waitlist-email">Email address</Label>
@@ -144,7 +149,12 @@ function Waitlist() {
             <p className="mt-2 text-xs leading-relaxed text-ink-2">
               Remove an address from product &amp; guide dispatches without signing in.
             </p>
-            <form onSubmit={handleUnsubscribe} className="mt-4 space-y-3">
+            <form
+              onSubmit={(event) => {
+                void handleUnsubscribe(event);
+              }}
+              className="mt-4 space-y-3"
+            >
               <fieldset disabled={!hydrated || unsubBusy} className="space-y-3">
                 <div>
                   <Label htmlFor="newsletter-unsubscribe-email">Subscribed email</Label>

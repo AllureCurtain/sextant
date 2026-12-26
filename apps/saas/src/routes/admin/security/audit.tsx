@@ -197,7 +197,7 @@ function AuditDetailExtras({ row, close }: { row: ReportRow; close: () => void }
             </Badge>
           </div>
           <Button asChild variant="outline" size="sm">
-            <Link to={"/admin/security/approvals" as never} onClick={close}>
+            <Link to={"/admin/security/approvals"} onClick={close}>
               <span>Inspect approval queue</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>

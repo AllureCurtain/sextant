@@ -26,11 +26,15 @@ interface Context {
   blockConcurrencyWhile<T>(fn: () => Promise<T>): Promise<T>;
 }
 export class RebuildController {
-  constructor(
-    private ctx: Context,
-    private env: Env,
-    private fetcher: typeof fetch = (...args) => fetch(...args),
-  ) {}
+  private ctx: Context;
+  private env: Env;
+  private fetcher: typeof fetch;
+
+  constructor(ctx: Context, env: Env, fetcher: typeof fetch = (...args) => fetch(...args)) {
+    this.ctx = ctx;
+    this.env = env;
+    this.fetcher = fetcher;
+  }
   async fetch(request: Request) {
     return this.ctx.blockConcurrencyWhile(async () => {
       const state = (await this.ctx.storage.get<State>("state")) ?? {

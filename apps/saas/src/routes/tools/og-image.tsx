@@ -187,7 +187,14 @@ function OgImageTool() {
                 ))}
               </div>
             </div>
-            <Button type="button" onClick={downloadPng} disabled={busy} className="w-full">
+            <Button
+              type="button"
+              onClick={() => {
+                void downloadPng();
+              }}
+              disabled={busy}
+              className="w-full"
+            >
               <Download className="h-4 w-4" />
               {busy ? "Rendering…" : "Download PNG"}
             </Button>

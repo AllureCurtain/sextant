@@ -130,7 +130,7 @@ export function EngineeringProofGrid({
         </div>
         <div className="mt-8 grid gap-5 lg:grid-cols-3">
           {items.map((card, index) => {
-            const Icon = icons[index % icons.length]!;
+            const Icon = icons[index % icons.length];
             return (
               <article
                 key={card.headline}
