@@ -132,6 +132,22 @@ The manual deployment audit also uses `parse5` 8.1.1 (MIT), `saxes` 6.0.0 (ISC) 
 external optional operator tool; no BeatGEO source or runtime dependency is
 vendored into this template.
 
+## Vendored Packages & Provenance (`vendor/paykeel/`)
+
+Sextant vendors four pre-npm `@paykeel/*` tarballs under `vendor/paykeel/`, pinned via `file:` overrides in `pnpm-workspace.yaml`:
+
+- **Source repository:** [`https://github.com/AllureCurtain/paykeel`](https://github.com/AllureCurtain/paykeel) (MIT-licensed, zero runtime dependencies, edge-native WebCrypto payment SDK).
+- **Integrity verification (SHA-256):**
+
+| Tarball                                            | SHA-256                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------ |
+| `vendor/paykeel/paykeel-core-0.1.0.tgz`            | `8a26604f3be5b9c044901e95dbc411035bc2af886e06c42329d8b776cc681f59` |
+| `vendor/paykeel/paykeel-provider-alipay-0.1.0.tgz` | `6b7bca040d1cfd4a1dc1bc5c04b65f8d38948c2b5acdabc5d9eee9bdf68d2c3c` |
+| `vendor/paykeel/paykeel-provider-creem-0.1.0.tgz`  | `64e0d4617797a7d0625636adee1c180dd16950cf88e8c65e2f914dd8384a2293` |
+| `vendor/paykeel/paykeel-provider-wechat-0.1.0.tgz` | `f99db46fdfc4c84cd7dc8f7e99a9a9f4ed2f29180e5fac309596c618bf7bca50` |
+
+- **Migration plan:** Once `@paykeel/*` packages are published to the public npm registry, replace the `file:` overrides in `pnpm-workspace.yaml` with standard registry semver ranges and remove `vendor/paykeel/`.
+
 ## Approved existing dependency exceptions
 
 The owner approved the recorded existing exceptions on November 28, 2026. Exact

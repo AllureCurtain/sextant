@@ -4,21 +4,19 @@ A concise onboarding handbook for engineers and coding agents adopting Sextant o
 
 ## 1. Quickstart & Project Creation
 
-Requirements: **Node 22.23.4+**, **Git**, and the **pnpm** version declared in `package.json`. Local development requires no cloud account.
+Requirements: **Node 22.23.4+**, **Git**, and `corepack enable` (activates the pinned `pnpm@12.16.1` automatically; alternatively install with `npm i -g pnpm@12.16.1`). Local development requires no cloud account.
 
 ```bash
-git clone https://github.com/AllureCurtain/sextant.git sextant-template
-cd sextant-template
-pnpm install --frozen-lockfile
-
-# Scaffold an independent project with a fresh secret, local D1 migrations, and chosen preset
-pnpm project:create --target ../northstar --name northstar --brand "Northstar" --preset subscription-saas --git --yes
-cd ../northstar
-
-# Run either or both independent Workers locally
-pnpm dev:saas     # http://localhost:3000  (TanStack Start + Hono API)
-pnpm dev:content  # http://localhost:4321  (Astro SEO / GEO Guidebook)
+pnpm create sextant my-saas --yes
+cd my-saas
+pnpm dev
 ```
+
+`pnpm dev` starts both Workers together — the SaaS app at `http://localhost:3000` (TanStack Start + Hono API) and the Astro guidebook at `http://localhost:4321`. You can also run `pnpm dev:saas` and `pnpm dev:content` independently in separate terminals.
+
+Choose a focused preset when scaffolding (`--preset free-tool`, `--preset subscription-saas`, or `--preset ai-credit`). See [`docs/PROJECT-CREATION.md`](docs/PROJECT-CREATION.md) for `--brand`, `--payment`, `--dry-run`, and `--resume`.
+
+> **From a local template checkout:** If you already cloned `https://github.com/AllureCurtain/sextant.git` locally, run `pnpm install --frozen-lockfile` and `pnpm project:create --target ../northstar --name northstar --brand "Northstar" --preset subscription-saas --git --yes` to scaffold an independent downstream repository without template credentials or git history.
 
 Key project lifecycle commands:
 
@@ -28,7 +26,7 @@ Key project lifecycle commands:
 
 ### 3-Minute Local Verification Tour
 
-After starting `pnpm dev:saas` and `pnpm dev:content`, verify your local stack with zero cloud credentials:
+After starting `pnpm dev` (or `pnpm dev:saas` and `pnpm dev:content`), verify your local stack with zero cloud credentials:
 
 1. **Sign up locally** at `http://localhost:3000/signup` and confirm `/dashboard` loads your account, starter FIFO credits, and streaming AI playground.
 2. **Open the live API explorer** at `http://localhost:3000/docs/api` to test Zod-generated OpenAPI 3.1.0 schemas and Try-It requests.
