@@ -1,5 +1,5 @@
-import { isPaymentError } from "paykeel";
-import { createWechatPayProvider, WECHATPAY_CAPABILITIES } from "paykeel/wechat";
+import { isPaymentError } from "@paykeel/core";
+import { createWechatPayProvider, WECHATPAY_CAPABILITIES } from "@paykeel/provider-wechat";
 import { getEnv } from "../env";
 import { splitRotatedPemKeys, splitRotatedSecrets, wechatMode } from "./config";
 import type { NormalizedPaymentEvent, PaymentProvider } from "./types";
@@ -50,7 +50,7 @@ function resolveH5ClientIp(ip: string | undefined): string {
 }
 
 /**
- * WeChat Pay API V3 (`PAYMENT_PROVIDER=wechat`) adapter powered by `paykeel/wechat`.
+ * WeChat Pay API V3 (`PAYMENT_PROVIDER=wechat`) adapter powered by `@paykeel/provider-wechat`.
  *
  * Supports direct CNY one-time credit-pack checkouts (`qrcode` Native or `h5` mobile web)
  * and RSA-SHA256 + AEAD_AES_256_GCM verified asynchronous notifications.

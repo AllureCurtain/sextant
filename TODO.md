@@ -158,6 +158,7 @@ Issue index — one row per task, retaining completed milestones. Add a row when
 | 150 | Reposition Sextant as Agent-Native Cloudflare SaaS Starter across README, homepage, Agent Ops workbench, and flagship guide (#307)                    | done                                                                                                                                           |
 | 151 | Parallelize CI workflow, make product CI database-aware, and exclude template archives from downstream exports (#310)                                 | done                                                                                                                                           |
 | 152 | Align in-app SaaS `/docs` and `/docs/billing` pages with current capabilities (#311)                                                                  | done                                                                                                                                           |
+| 153 | Trim unused vendored Paykeel tarballs and depend directly on consumed `@paykeel/*` sub-packages (#309)                                                | done                                                                                                                                           |
 
 ## Historical acceptance & boundary notes
 

@@ -38,7 +38,10 @@ No parser downgrade or license relabeling is used.
 | @hono/mcp                     | 0.4.1             | MIT        | Stateless Streamable HTTP transport                    |
 | @modelcontextprotocol/sdk     | 1.32.3            | MIT        | MCP tool discovery and invocation                      |
 | stripe                        | ^23.1.0           | MIT        | Payments (Stripe Checkout & subscriptions)             |
-| paykeel                       | 0.1.0             | MIT        | Edge-native unified payments (Creem, Alipay, WeChat)   |
+| @paykeel/core                 | 0.1.0             | MIT        | Edge-native payment core types and error contracts     |
+| @paykeel/provider-creem       | 0.1.0             | MIT        | Edge-native Creem Merchant-of-Record adapter           |
+| @paykeel/provider-alipay      | 0.1.0             | MIT        | Edge-native Alipay OpenAPI V3 adapter                  |
+| @paykeel/provider-wechat      | 0.1.0             | MIT        | Edge-native WeChat Pay API V3 adapter                  |
 | resend                        | ^6.5.0            | MIT        | Transactional email                                    |
 | zod                           | ^4.6.7            | MIT        | Validation everywhere                                  |
 | react-hook-form               | ^7.68.0           | MIT        | Forms                                                  |

@@ -1,5 +1,5 @@
-import { isPaymentError } from "paykeel";
-import { ALIPAY_CAPABILITIES, createAlipayProvider, yuanToFen } from "paykeel/alipay";
+import { isPaymentError } from "@paykeel/core";
+import { ALIPAY_CAPABILITIES, createAlipayProvider, yuanToFen } from "@paykeel/provider-alipay";
 import { getEnv } from "../env";
 import { alipayMode, splitRotatedPemKeys } from "./config";
 import type { NormalizedPaymentEvent, PaymentProvider } from "./types";
@@ -33,7 +33,7 @@ function asRecord(value: unknown): Record<string, string> {
 }
 
 /**
- * Alipay OpenAPI V3 (`PAYMENT_PROVIDER=alipay`) adapter powered by `paykeel/alipay`.
+ * Alipay OpenAPI V3 (`PAYMENT_PROVIDER=alipay`) adapter powered by `@paykeel/provider-alipay`.
  *
  * Supports direct CNY one-time credit-pack checkouts (`redirect` PC/WAP or `qrcode` face-to-face)
  * and RSA2-verified asynchronous trade/refund notifications with zero-downtime key rotation.

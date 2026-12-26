@@ -1,6 +1,6 @@
 import { capabilities } from "@sextant/site-config";
-import { ALIPAY_CAPABILITIES } from "paykeel/alipay";
-import { WECHATPAY_CAPABILITIES } from "paykeel/wechat";
+import { ALIPAY_CAPABILITIES } from "@paykeel/provider-alipay";
+import { WECHATPAY_CAPABILITIES } from "@paykeel/provider-wechat";
 import { PRODUCTS } from "../../config/products";
 import { getEnv } from "../env";
 

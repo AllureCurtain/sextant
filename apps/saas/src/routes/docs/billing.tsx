@@ -109,7 +109,8 @@ pnpm creem:catalog`}</Code>
           hosted billing portal are disabled automatically.
         </p>
         <div className="mt-4">
-          <Code>{`# Alipay OpenAPI V3 (RSA2)
+          <Code>{`# Choose one provider in apps/saas/.dev.vars
+# Alipay OpenAPI V3 (RSA2)
 PAYMENT_PROVIDER=alipay
 ALIPAY_MODE=test
 ALIPAY_APP_ID=...
@@ -121,7 +122,11 @@ PAYMENT_PROVIDER=wechat
 WECHAT_MODE=test
 WECHAT_APP_ID=...
 WECHAT_MCH_ID=...
-WECHAT_API_V3_KEY=...`}</Code>
+WECHAT_MCH_SERIAL_NO=...
+WECHAT_PRIVATE_KEY=...
+WECHAT_API_V3_KEY=...  # 32 bytes
+WECHAT_PUBLIC_KEY=...
+WECHAT_PUBLIC_KEY_ID=...`}</Code>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-ink-2">
           Configure your gateway notifications to POST to{" "}

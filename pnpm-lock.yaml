@@ -164,14 +164,10 @@ settings:
 
 overrides:
   astro@7.4.12>svgo: '-'
-  paykeel: file:./vendor/paykeel/paykeel-0.1.0.tgz
   '@paykeel/core': file:./vendor/paykeel/paykeel-core-0.1.0.tgz
-  '@paykeel/adapters': file:./vendor/paykeel/paykeel-adapters-0.1.0.tgz
-  '@paykeel/provider-stripe': file:./vendor/paykeel/paykeel-provider-stripe-0.1.0.tgz
   '@paykeel/provider-creem': file:./vendor/paykeel/paykeel-provider-creem-0.1.0.tgz
   '@paykeel/provider-alipay': file:./vendor/paykeel/paykeel-provider-alipay-0.1.0.tgz
   '@paykeel/provider-wechat': file:./vendor/paykeel/paykeel-provider-wechat-0.1.0.tgz
-  '@paykeel/testing': file:./vendor/paykeel/paykeel-testing-0.1.0.tgz
 
 importers:
 
@@ -274,6 +270,18 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
         version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
+      '@paykeel/core':
+        specifier: file:../../vendor/paykeel/paykeel-core-0.1.0.tgz
+        version: file:vendor/paykeel/paykeel-core-0.1.0.tgz
+      '@paykeel/provider-alipay':
+        specifier: file:../../vendor/paykeel/paykeel-provider-alipay-0.1.0.tgz
+        version: file:vendor/paykeel/paykeel-provider-alipay-0.1.0.tgz
+      '@paykeel/provider-creem':
+        specifier: file:../../vendor/paykeel/paykeel-provider-creem-0.1.0.tgz
+        version: file:vendor/paykeel/paykeel-provider-creem-0.1.0.tgz
+      '@paykeel/provider-wechat':
+        specifier: file:../../vendor/paykeel/paykeel-provider-wechat-0.1.0.tgz
+        version: file:vendor/paykeel/paykeel-provider-wechat-0.1.0.tgz
       '@radix-ui/react-alert-dialog':
         specifier: ^1.2.6
         version: 1.2.6(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -349,9 +357,6 @@ importers:
       marked:
         specifier: ^18.2.0
         version: 18.2.0
-      paykeel:
-        specifier: file:../../vendor/paykeel/paykeel-0.1.0.tgz
-        version: file:vendor/paykeel/paykeel-0.1.0.tgz
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -1879,11 +1884,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@paykeel/adapters@file:vendor/paykeel/paykeel-adapters-0.1.0.tgz':
-    resolution: {integrity: sha512-I2tXJ3IPx5lGCCJ+yM5YeI+4lTgv+T37rFmezg2aXIDw94aaI1p43O2jVJ0VBZ88DgZ7PhRhSJIeLw3+AUlIjA==, tarball: file:vendor/paykeel/paykeel-adapters-0.1.0.tgz}
-    version: 0.1.0
-    engines: {node: '>=20.0.0'}
-
   '@paykeel/core@file:vendor/paykeel/paykeel-core-0.1.0.tgz':
     resolution: {integrity: sha512-AG1U0tjlXkGx+f7t1qHPzx7o1MzvscPpAzb1G7oxBkmG8pURyNXr2MEr4orZ+c1JRYA6mOBWV9xEXXjqZdFRSw==, tarball: file:vendor/paykeel/paykeel-core-0.1.0.tgz}
     version: 0.1.0
@@ -1899,18 +1899,8 @@ packages:
     version: 0.1.0
     engines: {node: '>=20.0.0'}
 
-  '@paykeel/provider-stripe@file:vendor/paykeel/paykeel-provider-stripe-0.1.0.tgz':
-    resolution: {integrity: sha512-o8gWH3aJe8gTEai9lfedcE+bGq2OmMLPFyaOXWSVea/Nzj2CjMqn56UkyRLL0aGg0E+by2UirvnfX1V4Kcwpqw==, tarball: file:vendor/paykeel/paykeel-provider-stripe-0.1.0.tgz}
-    version: 0.1.0
-    engines: {node: '>=20.0.0'}
-
   '@paykeel/provider-wechat@file:vendor/paykeel/paykeel-provider-wechat-0.1.0.tgz':
     resolution: {integrity: sha512-B4CUtPMOC3zXzPmVeQcmUGBcv3yHv25wRqrkoAH2mN0ZKXppIDTc0YRgsFBGnH12rwpim+ins5wsP2T7FYVuww==, tarball: file:vendor/paykeel/paykeel-provider-wechat-0.1.0.tgz}
-    version: 0.1.0
-    engines: {node: '>=20.0.0'}
-
-  '@paykeel/testing@file:vendor/paykeel/paykeel-testing-0.1.0.tgz':
-    resolution: {integrity: sha512-JOWVOQYgyC0ca+o0frNPAM/+dyEqovvpOCgbJ8/PHzwz1/oqCBlixti2A+CIXyMmQMMOP7ZublDmsgsl5rbAAQ==, tarball: file:vendor/paykeel/paykeel-testing-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=20.0.0'}
 
@@ -4458,11 +4448,6 @@ packages:
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
-  paykeel@file:vendor/paykeel/paykeel-0.1.0.tgz:
-    resolution: {integrity: sha512-Wujk0HyYyR3MF+2EaqyvO859H7WXnVSwDLs63Jql+TWhk3xeGSNcrGaSYW29YeMOnc39DNmJ1sHBhNxs2dFK9Q==, tarball: file:vendor/paykeel/paykeel-0.1.0.tgz}
-    version: 0.1.0
-    engines: {node: '>=20.0.0'}
-
   pg-cloudflare@1.4.1:
     resolution: {integrity: sha512-6PQbsFWZcp9EmJEwy5cGQ2La+AMWpP46lgbb8X+U/XsHIUweYDNCpeuKck5RxL2MdVFi7krbbEi5nX4Zh7JhrQ==}
 
@@ -6598,10 +6583,6 @@ snapshots:
   '@pagefind/windows-x64@1.6.0':
     optional: true
 
-  '@paykeel/adapters@file:vendor/paykeel/paykeel-adapters-0.1.0.tgz':
-    dependencies:
-      '@paykeel/core': file:vendor/paykeel/paykeel-core-0.1.0.tgz
-
   '@paykeel/core@file:vendor/paykeel/paykeel-core-0.1.0.tgz': {}
 
   '@paykeel/provider-alipay@file:vendor/paykeel/paykeel-provider-alipay-0.1.0.tgz':
@@ -6612,15 +6593,7 @@ snapshots:
     dependencies:
       '@paykeel/core': file:vendor/paykeel/paykeel-core-0.1.0.tgz
 
-  '@paykeel/provider-stripe@file:vendor/paykeel/paykeel-provider-stripe-0.1.0.tgz':
-    dependencies:
-      '@paykeel/core': file:vendor/paykeel/paykeel-core-0.1.0.tgz
-
   '@paykeel/provider-wechat@file:vendor/paykeel/paykeel-provider-wechat-0.1.0.tgz':
-    dependencies:
-      '@paykeel/core': file:vendor/paykeel/paykeel-core-0.1.0.tgz
-
-  '@paykeel/testing@file:vendor/paykeel/paykeel-testing-0.1.0.tgz':
     dependencies:
       '@paykeel/core': file:vendor/paykeel/paykeel-core-0.1.0.tgz
 
@@ -9130,16 +9103,6 @@ snapshots:
   path-to-regexp@8.4.2: {}
 
   pathe@2.0.3: {}
-
-  paykeel@file:vendor/paykeel/paykeel-0.1.0.tgz:
-    dependencies:
-      '@paykeel/adapters': file:vendor/paykeel/paykeel-adapters-0.1.0.tgz
-      '@paykeel/core': file:vendor/paykeel/paykeel-core-0.1.0.tgz
-      '@paykeel/provider-alipay': file:vendor/paykeel/paykeel-provider-alipay-0.1.0.tgz
-      '@paykeel/provider-creem': file:vendor/paykeel/paykeel-provider-creem-0.1.0.tgz
-      '@paykeel/provider-stripe': file:vendor/paykeel/paykeel-provider-stripe-0.1.0.tgz
-      '@paykeel/provider-wechat': file:vendor/paykeel/paykeel-provider-wechat-0.1.0.tgz
-      '@paykeel/testing': file:vendor/paykeel/paykeel-testing-0.1.0.tgz
 
   pg-cloudflare@1.4.1:
     optional: true
