@@ -1,5 +1,8 @@
 /** Product CI exercises the configured catalog/modules; demo-only suites remain in the template. */
-export function productWorkflow(source: string): string {
+export function productWorkflow(
+  source: string,
+  database: "d1" | "postgres" | "both" = "both",
+): string {
   const deploy = source.indexOf("  deploy:\n");
   const jobs = source.indexOf("  checks:\n");
   if (jobs < 0 || deploy < jobs) return source;
@@ -46,6 +49,14 @@ export function productWorkflow(source: string): string {
           include-hidden-files: true
           retention-days: 7
 `;
+  const needs = database === "d1" ? "needs: [checks]" : "needs: [checks, postgres]";
+  const tail = source.slice(deploy).replace(/^(\s+)needs:\s*\[[^\]]*\]/gm, `$1${needs}`);
+  if (database === "d1") {
+    return `${source.slice(0, jobs)}  checks:
+    runs-on: ubuntu-latest
+${steps(false)}
+${tail}`;
+  }
   return `${source.slice(0, jobs)}  checks:
     runs-on: ubuntu-latest
 ${steps(false)}
@@ -68,5 +79,5 @@ ${steps(false)}
     env:
       SEXTANT_TEST_POSTGRES_URL: postgresql://sextant_test:isolated_ci_only@127.0.0.1:5432/postgres
 ${steps(true)}
-${source.slice(deploy)}`;
+${tail}`;
 }

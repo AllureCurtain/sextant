@@ -156,6 +156,7 @@ Issue index — one row per task, retaining completed milestones. Add a row when
 | 148 | Complete Admin UserDetailSheet tabs, CreditAdjustDialog code well, governance E2E, and harden PostgreSQL test pools (#303)                            | done                                                                                                                                           |
 | 149 | Finalize pre-release documentation, CHANGELOG, deploy-cli exclusions, `/docs/api` polish, and live preview screenshots (#305)                         | done                                                                                                                                           |
 | 150 | Reposition Sextant as Agent-Native Cloudflare SaaS Starter across README, homepage, Agent Ops workbench, and flagship guide (#307)                    | done                                                                                                                                           |
+| 151 | Parallelize CI workflow, make product CI database-aware, and exclude template archives from downstream exports (#310)                                 | done                                                                                                                                           |
 
 ## Historical acceptance & boundary notes
 

@@ -52,11 +52,9 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Growth conversion acceptance
-        run: pnpm test:growth
-
       - name: Durable content trigger runtime
         run: pnpm test:content-trigger
+
       - name: Ghost publication lifecycle
         run: pnpm test:ghost
 
@@ -69,6 +67,27 @@ jobs:
       - name: Disposable D1 backup and restore drill
         run: pnpm test:recovery:d1
 
+  d1-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build both applications
+        run: pnpm build
+
+      - name: Growth conversion acceptance
+        run: pnpm test:growth
+
       - name: Worker integration tests
         run: pnpm test:integration
 
@@ -77,11 +96,39 @@ jobs:
 
       - name: Disabled and missing payment alert configuration
         run: pnpm test:payment-alerts:config
+
       - name: Configured private upload policy
         run: pnpm test:storage
 
       - name: Newsletter provider failure acceptance
         run: pnpm test:newsletter
+
+      - name: Preserve test summaries on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d1-integration-evidence
+          path: .sextant.local/test-runs/*/result.json
+          include-hidden-files: true
+          retention-days: 7
+
+  d1-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build both applications
+        run: pnpm build
 
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
@@ -114,7 +161,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: regression-evidence
+          name: d1-e2e-evidence
           path: .sextant.local/test-runs/*/result.json
           include-hidden-files: true
           retention-days: 7
@@ -183,7 +230,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    needs: [checks, postgres]
+    needs: [checks, d1-integration, d1-e2e, postgres]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     env:
@@ -242,7 +289,7 @@ jobs:
           SAAS_URL: ${{ vars.SAAS_SITE_URL }}
 
   deploy-content:
-    needs: [checks, postgres]
+    needs: [checks, d1-integration, d1-e2e, postgres]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     environment: content-production

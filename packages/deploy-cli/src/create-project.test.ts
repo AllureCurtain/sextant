@@ -531,13 +531,18 @@ test("scaffolds Creem Merchant-of-Record configuration when --payment creem is c
   expect(devVars).toContain("# CREEM_API_KEY=creem_test_...");
 });
 
-test("sanitizes guides-search and monitor Wrangler configs and excludes .gemini-task, tmp, and CHANGELOG.md", () => {
+test("sanitizes guides-search and monitor Wrangler configs and excludes internal template files", () => {
   expect(allowedTemplatePath(".gemini-task/run/brief.md")).toBe(false);
   expect(allowedTemplatePath("tmp/scratch.txt")).toBe(false);
   expect(allowedTemplatePath("CHANGELOG.md")).toBe(false);
+  expect(allowedTemplatePath("TODO.md")).toBe(false);
+  expect(allowedTemplatePath("docs/archive")).toBe(false);
+  expect(allowedTemplatePath("docs/archive/PLAN.md")).toBe(false);
   const f = fixture();
   f.put("CHANGELOG.md", "# Upstream changelog\n");
-  f.git(["add", "CHANGELOG.md"]);
+  f.put("TODO.md", "# Upstream task index\n");
+  f.put("docs/archive/PLAN.md", "# Archived plan\n");
+  f.git(["add", "CHANGELOG.md", "TODO.md", "docs/archive/PLAN.md"]);
   f.git([
     "-c",
     "user.name=Fixture",
@@ -545,10 +550,12 @@ test("sanitizes guides-search and monitor Wrangler configs and excludes .gemini-
     "user.email=fixture@example.test",
     "commit",
     "-m",
-    "add upstream changelog",
+    "add upstream internal files",
   ]);
   createProject(f.options, f.run, () => {});
   expect(existsSync(resolve(f.options.target, "CHANGELOG.md"))).toBe(false);
+  expect(existsSync(resolve(f.options.target, "TODO.md"))).toBe(false);
+  expect(existsSync(resolve(f.options.target, "docs/archive/PLAN.md"))).toBe(false);
   const read = (path: string) => readFileSync(resolve(f.options.target, path), "utf8");
   const guidesSearch = read("packages/guides-search/wrangler.toml");
   expect(guidesSearch).toContain('name = "northstar-guides-search"');
@@ -567,6 +574,31 @@ test("sanitizes guides-search and monitor Wrangler configs and excludes .gemini-
   expect(gettingStarted).toContain("/docs/api");
   expect(gettingStarted).toContain("pnpm admin");
   expect(gettingStarted).toContain("/api/mcp");
+});
+
+test("subscription-saas preset with default d1 database omits postgres CI job and rewrites deploy needs", () => {
+  const f = fixture();
+  f.put(
+    ".github/workflows/ci.yml",
+    readFileSync(resolve(repository, ".github/workflows/ci.yml"), "utf8"),
+  );
+  f.git(["add", ".github/workflows/ci.yml"]);
+  f.git([
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.test",
+    "commit",
+    "-m",
+    "use template ci workflow",
+  ]);
+  createProject({ ...f.options, preset: "subscription-saas" }, f.run, () => {});
+  const ci = readFileSync(resolve(f.options.target, ".github/workflows/ci.yml"), "utf8");
+  expect(ci).not.toContain("  postgres:\n");
+  expect(ci).not.toContain("postgres:17-alpine");
+  expect(ci).not.toContain("d1-integration");
+  expect(ci.match(/needs: \[checks\]/g)).toHaveLength(2);
+  expect(ci.match(/SEXTANT_DEPLOY_ENABLED/g)).toHaveLength(2);
 });
 
 test("scaffolds Alipay and WeChat Pay configuration when --payment alipay or wechat is chosen", () => {

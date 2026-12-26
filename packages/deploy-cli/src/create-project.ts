@@ -204,7 +204,8 @@ export function allowedTemplatePath(path: string) {
   )
     return false;
   if (/\.(?:pem|key|p12|pfx|sqlite|sqlite3|db|log|local)$/.test(file)) return false;
-  if (path === "CHANGELOG.md") return false;
+  if (path === "CHANGELOG.md" || path === "TODO.md") return false;
+  if (path === "docs/archive" || path.startsWith("docs/archive/")) return false;
   return path !== MANIFEST;
 }
 
@@ -466,14 +467,17 @@ export function prepareFiles(
   pkg.name = options.name;
   set("package.json", JSON.stringify(pkg, null, 2) + "\n");
   const ci = files.get(".github/workflows/ci.yml")?.toString();
-  if (ci)
+  if (ci) {
+    const workflow =
+      options.preset && options.preset !== "full" ? productWorkflow(ci, options.database) : ci;
     set(
       ".github/workflows/ci.yml",
-      (options.preset && options.preset !== "full" ? productWorkflow(ci) : ci).replaceAll(
+      workflow.replaceAll(
         "if: github.ref == 'refs/heads/main' && github.event_name == 'push'",
         "if: vars.SEXTANT_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'push'",
       ),
     );
+  }
   set(
     MANIFEST,
     JSON.stringify(
