@@ -86,7 +86,7 @@ boundary:
 
 ## Alipay OpenAPI V3 and WeChat Pay API V3 modes
 
-When `PAYMENT_PROVIDER=alipay` or `PAYMENT_PROVIDER=wechat`, Sextant routes one-time CNY credit-pack checkouts and webhooks through `paykeel/alipay` and `paykeel/wechat`:
+When `PAYMENT_PROVIDER=alipay` or `PAYMENT_PROVIDER=wechat`, Sextant routes one-time CNY credit-pack checkouts and webhooks through `@paykeel/provider-alipay` and `@paykeel/provider-wechat`:
 
 - `ALIPAY_MODE=test` (default) targets the Alipay sandbox gateway (`https://openapi-sandbox.dl.alipaydev.com`); `ALIPAY_MODE=live` targets `https://openapi.alipay.com` and requires `APP_ENV=production`, an HTTPS `PUBLIC_SITE_URL`, and no `ALIPAY_API_BASE_URL`. `ALIPAY_PUBLIC_KEY` accepts `||`-separated RSA2 public keys for zero-downtime key rotation.
 - `WECHAT_MODE=test` (default) is intended for local loopback doubles (`WECHAT_API_BASE_URL` in `APP_ENV=test`) or sandbox testing; `WECHAT_MODE=live` requires `APP_ENV=production`, an HTTPS `PUBLIC_SITE_URL`, no `WECHAT_API_BASE_URL`, a 32-byte `WECHAT_API_V3_KEY`, and `WECHAT_PUBLIC_KEY` + `WECHAT_PUBLIC_KEY_ID`.

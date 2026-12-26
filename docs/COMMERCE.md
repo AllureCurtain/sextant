@@ -38,14 +38,14 @@ before retrying the provider event.
   Stripe promotion codes in Checkout, and `STRIPE_INVOICE_CREATION=true` to enable
   PDF invoice creation on one-time credit-pack checkouts. Run `pnpm stripe:catalog`
   (or `pnpm stripe:catalog --verify`) to check configured Stripe price variables.
-- **Creem Merchant of Record (`PAYMENT_PROVIDER=creem`, powered by `paykeel/creem`):** Map the same catalog
+- **Creem Merchant of Record (`PAYMENT_PROVIDER=creem`, powered by `@paykeel/provider-creem`):** Map the same catalog
   slots to `CREEM_PRO_PRODUCT_ID`, optional `CREEM_PRO_YEARLY_PRODUCT_ID`, and
   `CREEM_CREDIT_PACK_PRODUCT_ID`. Verify product IDs against the Creem API with
   `pnpm creem:catalog`. Signed webhooks land on `/api/webhooks/creem` (HMAC-SHA256
   with `CREEM_WEBHOOK_SECRET`, supporting comma-separated rotated secrets), deduplicate by event ID, and reconcile
   `refund.created` events against the atomic credit ledger. See
   [Payment modes](PAYMENT-MODES.md) for mode and key-prefix rules.
-- **Alipay OpenAPI V3 (`PAYMENT_PROVIDER=alipay`) & WeChat Pay API V3 (`PAYMENT_PROVIDER=wechat`):** Powered by zero-Node-dependency `paykeel/alipay` and `paykeel/wechat` WebCrypto adapters. Both gateways process direct CNY (`currency: "cny"`) one-time credit-pack checkouts (`mode: "payment"`) without external catalog product IDs, automatically mark recurring subscription cards unavailable via `ALIPAY_CAPABILITIES` / `WECHATPAY_CAPABILITIES`, verify raw RSA2 / AEAD_AES_256_GCM notifications at `/api/webhooks/alipay` (plain-text `"success"`) and `/api/webhooks/wechat` (`{ "code": "SUCCESS", "message": "OK" }`), and reconcile full or partial refunds against the credit ledger.
+- **Alipay OpenAPI V3 (`PAYMENT_PROVIDER=alipay`) & WeChat Pay API V3 (`PAYMENT_PROVIDER=wechat`):** Powered by zero-Node-dependency `@paykeel/provider-alipay` and `@paykeel/provider-wechat` WebCrypto adapters. Both gateways process direct CNY (`currency: "cny"`) one-time credit-pack checkouts (`mode: "payment"`) without external catalog product IDs, automatically mark recurring subscription cards unavailable via `ALIPAY_CAPABILITIES` / `WECHATPAY_CAPABILITIES`, verify raw RSA2 / AEAD_AES_256_GCM notifications at `/api/webhooks/alipay` (plain-text `"success"`) and `/api/webhooks/wechat` (`{ "code": "SUCCESS", "message": "OK" }`), and reconcile full or partial refunds against the credit ledger.
 
 ## Alternate business
 

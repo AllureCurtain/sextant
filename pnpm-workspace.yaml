@@ -31,11 +31,7 @@ minimumReleaseAgeExclude:
 # Local pre-npm Paykeel SDK tarballs (zero runtime dependencies, MIT-licensed).
 overrides:
   "astro@7.4.12>svgo": "-"
-  "paykeel": "file:./vendor/paykeel/paykeel-0.1.0.tgz"
   "@paykeel/core": "file:./vendor/paykeel/paykeel-core-0.1.0.tgz"
-  "@paykeel/adapters": "file:./vendor/paykeel/paykeel-adapters-0.1.0.tgz"
-  "@paykeel/provider-stripe": "file:./vendor/paykeel/paykeel-provider-stripe-0.1.0.tgz"
   "@paykeel/provider-creem": "file:./vendor/paykeel/paykeel-provider-creem-0.1.0.tgz"
   "@paykeel/provider-alipay": "file:./vendor/paykeel/paykeel-provider-alipay-0.1.0.tgz"
   "@paykeel/provider-wechat": "file:./vendor/paykeel/paykeel-provider-wechat-0.1.0.tgz"
-  "@paykeel/testing": "file:./vendor/paykeel/paykeel-testing-0.1.0.tgz"

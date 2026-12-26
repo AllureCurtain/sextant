@@ -1,5 +1,5 @@
-import { isPaymentError } from "paykeel";
-import { createCreemProvider } from "paykeel/creem";
+import { isPaymentError } from "@paykeel/core";
+import { createCreemProvider } from "@paykeel/provider-creem";
 import { getEnv } from "../env";
 import { creemMode, splitRotatedSecrets } from "./config";
 import type { NormalizedPaymentEvent, PaymentProvider, SubscriptionSnapshot } from "./types";
@@ -80,7 +80,7 @@ function toSubscriptionSnapshot(obj: Record<string, unknown>): SubscriptionSnaps
 }
 
 /**
- * Creem Merchant-of-Record (`PAYMENT_PROVIDER=creem`) adapter powered by `paykeel/creem`.
+ * Creem Merchant-of-Record (`PAYMENT_PROVIDER=creem`) adapter powered by `@paykeel/provider-creem`.
  *
  * Normalizes Creem checkouts, recurring subscription renewals, portal links,
  * zero-downtime rotated HMAC secrets, and refund events into Sextant's atomic credit ledger.
