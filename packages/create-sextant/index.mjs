@@ -4,12 +4,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 
-const revision = "c3119db20cc3103f94fe581090946d6987fd3ad2";
+const revision = "628b01164c4889395bc0497c81af3dcd074be82f";
 const upstream = "https://github.com/AllureCurtain/sextant.git";
 const [target, ...options] = process.argv.slice(2);
 if (!target || ["--help", "-h"].includes(target)) {
   console.log(
-    "Usage: pnpm create sextant DIRECTORY [creator options]\nExamples: --preset subscription-saas --payment creem, --preset free-tool, --brand NAME, --yes, --resume\nRequires Git, Node 22.23.4+ and pnpm 12.16.1. Downloads the release template from GitHub.\nSee https://github.com/AllureCurtain/sextant/blob/" +
+    "Usage: pnpm create sextant DIRECTORY [creator options]\nExamples: --preset subscription-saas --payment creem|alipay|wechat, --preset free-tool, --brand NAME, --yes, --resume\nRequires Git, Node 22.23.4+ and pnpm 12.16.1. Downloads the release template from GitHub.\nSee https://github.com/AllureCurtain/sextant/blob/" +
       revision +
       "/docs/PROJECT-CREATION.md",
   );
