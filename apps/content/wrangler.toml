@@ -4,7 +4,7 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 [[routes]]
-pattern = "guides.sextant.785777.xyz"
+pattern = "guides.sextant.ofyao.com"
 custom_domain = true
 
 [assets]

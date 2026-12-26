@@ -44,7 +44,7 @@ test("rebranding clears custom social links and still supports revisions before 
   const customized = customizeSite(source, values);
   expect(customized).toContain(`${values.brand} guidebook`);
   expect(customized).toContain("origin: null");
-  expect(customized).not.toContain("guides.sextant.785777.xyz");
+  expect(customized).not.toContain("guides.sextant.ofyao.com");
   expect(customizeSite(source.replace("  social: [],\n", ""), values)).toContain(
     'name: "New product"',
   );

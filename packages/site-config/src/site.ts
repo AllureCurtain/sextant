@@ -36,7 +36,7 @@ export const siteConfig = defineSiteConfig({
   content: {
     title: "Choose and deploy the Sextant Cloudflare SaaS starter",
     metaTitle: "Cloudflare SaaS Starter Guides | Sextant",
-    origin: "https://guides.sextant.785777.xyz",
+    origin: "https://guides.sextant.ofyao.com",
     description:
       "Compare Cloudflare SaaS starters, choose D1 or PostgreSQL, deploy the Astro content site and TanStack app independently, and configure optional services.",
     featuredId: "choose-sextant",

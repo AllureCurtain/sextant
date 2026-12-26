@@ -8,11 +8,11 @@ Ship accounts, Stripe + Paykeel global/Asia billing (Creem MoR, Alipay V3, WeCha
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![npm create-sextant](https://img.shields.io/npm/v/create-sextant?label=create-sextant)](https://www.npmjs.com/package/create-sextant)
 
-[Quickstart](#quickstart) · [Start Guide](START.md) · [Live SaaS Demo](https://sextant.785777.xyz) · [Live Guides Demo](https://guides.sextant.785777.xyz) · [Comparison](#how-sextant-compares) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
+[Quickstart](#quickstart) · [Start Guide](START.md) · [Live SaaS Demo](https://sextant.ofyao.com) · [Live Guides Demo](https://guides.sextant.ofyao.com) · [Comparison](#how-sextant-compares) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
-| SaaS App (`apps/saas`)                                                                                                      | Content Site (`apps/content`)                                                                                                      | Self-Hosted API Explorer (`/docs/api`)                                                                                                                             |
-| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [![SaaS landing page with product navigation and signup actions](docs/assets/saas-preview.png)](https://sextant.785777.xyz) | [![Content homepage with topic navigation, guides and search](docs/assets/content-preview.png)](https://guides.sextant.785777.xyz) | [![Self-hosted OpenAPI 3.1.0 explorer with live cURL, TypeScript, CLI, and MCP code wells](docs/assets/api-docs-preview.png)](https://sextant.785777.xyz/docs/api) |
+| SaaS App (`apps/saas`)                                                                                                     | Content Site (`apps/content`)                                                                                                     | Self-Hosted API Explorer (`/docs/api`)                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![SaaS landing page with product navigation and signup actions](docs/assets/saas-preview.png)](https://sextant.ofyao.com) | [![Content homepage with topic navigation, guides and search](docs/assets/content-preview.png)](https://guides.sextant.ofyao.com) | [![Self-hosted OpenAPI 3.1.0 explorer with live cURL, TypeScript, CLI, and MCP code wells](docs/assets/api-docs-preview.png)](https://sextant.ofyao.com/docs/api) |
 
 ## Quickstart
 
@@ -65,7 +65,7 @@ See [Project Creation](docs/PROJECT-CREATION.md) for `--dry-run`, `--resume`, an
 | [Makerkit Cloudflare](https://makerkit.dev/cloudflare) | Commercial        | React / Vite on Cloudflare    | Built-in marketing pages                                   | PostgreSQL (Hyperdrive)           | None built-in                                                         | Team workspaces & organizations out of the box                          |
 | [Open SaaS](https://opensaas.sh/)                      | MIT (Free)        | Wasp (React + Node/Prisma)    | Integrated blog & docs                                     | PostgreSQL (Node server)          | None built-in                                                         | Mature batteries-included Wasp ecosystem (non-Workers)                  |
 
-Read the sourced breakdown in [the starter selection guide](https://guides.sextant.785777.xyz/guides/choose-sextant/) and [TanStarter alignment notes](docs/archive/TANSTARTER-ALIGNMENT.md).
+Read the sourced breakdown in [the starter selection guide](https://guides.sextant.ofyao.com/guides/choose-sextant/) and [TanStarter alignment notes](docs/archive/TANSTARTER-ALIGNMENT.md).
 
 ## What's included
 
