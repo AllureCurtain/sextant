@@ -280,3 +280,19 @@ test("product choices require individual review during template updates", () => 
     );
   expect(protectedUpdateReason("packages/site-config/src/capability-schema.ts")).toBeNull();
 });
+
+test("excludes upstream TODO.md and docs/archive changes from update bundles", () => {
+  const f = fixture();
+  put(f.source, "TODO.md", "# Internal template tasks\n");
+  put(f.source, "docs/archive/PLAN.md", "# Archived template plan\n");
+  commit(f.source);
+  const plan = prepareUpdate(f.options, () => {});
+  expect(plan.excludedFiles).toBe(2);
+  expect(plan.changes).toEqual([]);
+  expect(readFileSync(resolve(f.options.output!, "source.patch"), "utf8")).not.toMatch(
+    /TODO\.md|docs\/archive/,
+  );
+  expect(readFileSync(resolve(f.options.output!, "protected.patch"), "utf8")).not.toMatch(
+    /TODO\.md|docs\/archive/,
+  );
+});
