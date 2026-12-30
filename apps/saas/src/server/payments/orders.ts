@@ -113,7 +113,9 @@ export async function createOrderCheckout(
   const provider = getProvider(resolvedProvider);
   const isDirectCny = resolvedProvider === "alipay" || resolvedProvider === "wechat";
   const orderCurrency = isDirectCny ? "cny" : item.currency;
-  const orderAmountCents = isDirectCny ? (item.cnyAmountCents ?? item.amountCents) : item.amountCents;
+  const orderAmountCents = isDirectCny
+    ? (item.cnyAmountCents ?? item.amountCents)
+    : item.amountCents;
 
   const now = Date.now();
   const order = await store.orders.create({
@@ -137,7 +139,12 @@ export async function createOrderCheckout(
   if (order.productCode !== productCode)
     throw new CheckoutConflict("Idempotency key belongs to a different product");
   console.log(
-    JSON.stringify({ requestId, orderId: order.id, provider: resolvedProvider, action: "checkout" }),
+    JSON.stringify({
+      requestId,
+      orderId: order.id,
+      provider: resolvedProvider,
+      action: "checkout",
+    }),
   );
   if (order.mode === "subscription") {
     if (!["creating", "pending"].includes(order.status))

@@ -75,6 +75,18 @@ function isSupportedProvider(value: string): value is SupportedPaymentProvider {
  * When `PAYMENT_PROVIDERS` is non-empty, parses comma-separated providers (e.g. "stripe,alipay,wechat");
  * "none" disables all providers. Otherwise falls back to single `PAYMENT_PROVIDER` (default "stripe").
  */
+export function isPaymentDisabled(env: ProviderSelectionEnv): boolean {
+  const multi = env.PAYMENT_PROVIDERS?.trim();
+  if (multi) {
+    const entries = multi
+      .split(",")
+      .map((entry) => entry.trim().toLowerCase())
+      .filter(Boolean);
+    return entries.includes("none");
+  }
+  return env.PAYMENT_PROVIDER === "none";
+}
+
 export function enabledPaymentProviders(env: ProviderSelectionEnv): SupportedPaymentProvider[] {
   const multi = env.PAYMENT_PROVIDERS?.trim();
   if (multi) {
