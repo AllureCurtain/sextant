@@ -7,6 +7,7 @@ export interface Plan {
   name: string;
   description: string;
   priceCents: number;
+  cnyPriceCents?: number;
   currency: string;
   interval: PlanInterval;
   stripePriceId?: string;
@@ -49,6 +50,7 @@ export function buildPlans(prices: PlanPrices): Plan[] {
           name: item.name,
           description: item.description,
           priceCents: item.amountCents,
+          cnyPriceCents: item.currency === "cny" ? item.amountCents : item.cnyAmountCents,
           currency: item.currency,
           interval: item.interval ?? "once",
           highlighted: item.highlighted,
@@ -86,12 +88,15 @@ export function buildPlans(prices: PlanPrices): Plan[] {
       }),
   ];
 }
-export function formatPlanPrice(plan: Plan): string {
+export function formatCurrencyAmount(amountCents: number, currency: string): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: plan.currency,
-    minimumFractionDigits: plan.priceCents % 100 ? 2 : 0,
-  }).format(plan.priceCents / 100);
+    currency,
+    minimumFractionDigits: amountCents % 100 ? 2 : 0,
+  }).format(amountCents / 100);
+}
+export function formatPlanPrice(plan: Plan): string {
+  return formatCurrencyAmount(plan.priceCents, plan.currency);
 }
 export function intervalLabel(interval: PlanInterval): string {
   return interval === "month" ? "/mo" : interval === "year" ? "/yr" : " one-time";

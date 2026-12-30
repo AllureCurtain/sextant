@@ -91,7 +91,9 @@ export interface PaymentProvider {
     email: string;
     name: string;
   }): Promise<{ customerId: string }>;
-  createCheckout(params: CheckoutParams): Promise<{ url: string; sessionId: string }>;
+  createCheckout(
+    params: CheckoutParams,
+  ): Promise<{ url: string; sessionId: string; checkoutMode?: "redirect" | "qrcode" }>;
   inspectCheckout(params: {
     orderId: string;
     userId: string;

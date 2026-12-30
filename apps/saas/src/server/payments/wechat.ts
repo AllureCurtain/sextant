@@ -87,7 +87,11 @@ export const wechatProvider: PaymentProvider = {
     });
     const url = session.checkoutUrl ?? session.qrCodeUrl;
     if (!url) throw new Error("WeChat Pay checkout URL missing");
-    return { url, sessionId: session.providerOrderId ?? session.orderId };
+    return {
+      url,
+      sessionId: session.providerOrderId ?? session.orderId,
+      checkoutMode: checkoutMode === "qrcode" ? "qrcode" : "redirect",
+    };
   },
   async inspectCheckout(params) {
     const order = await wechatClient().getOrder({ orderId: params.orderId });

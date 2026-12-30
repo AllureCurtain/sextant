@@ -6,6 +6,8 @@ export const commerceProductSchema = z.strictObject({
   name: z.string().min(1).max(80),
   description: z.string().max(300),
   amountCents: units.positive(),
+  /** Optional explicit CNY price in fen for concurrent Alipay / WeChat Pay one-time packs. */
+  cnyAmountCents: units.positive().optional(),
   // These currencies use two decimal minor units, matching the template's cents contract.
   currency: z.enum(["usd", "eur", "gbp", "cad", "aud", "nzd", "chf", "sgd", "hkd", "cny"]),
   mode: z.enum(["subscription", "payment"]),
