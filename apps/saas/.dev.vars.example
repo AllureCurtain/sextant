@@ -63,6 +63,9 @@ STRIPE_INVOICE_CREATION=
 
 # Payment provider for the billing API (optional, defaults to "stripe"; also "creem", "alipay", or "wechat")
 PAYMENT_PROVIDER=
+# Optional comma-separated list of concurrent payment providers (e.g. "stripe,alipay,wechat").
+# When set, overrides PAYMENT_PROVIDER; use "none" to disable billing completely.
+PAYMENT_PROVIDERS=
 
 # Creem Merchant-of-Record (only when PAYMENT_PROVIDER=creem; powered by @paykeel/provider-creem)
 CREEM_MODE=test

@@ -12,7 +12,11 @@ import type { ApiApp, AppContext } from "../http-context";
 import { actorHasScope, notifyLater, requireActor, requireUser, track } from "../http-context";
 import { getProvider, WebhookVerificationError } from "../payments";
 import { getCatalog } from "../payments/catalog";
-import { billingConfigured } from "../payments/config";
+import {
+  billingConfigured,
+  configuredPaymentProviders,
+  enabledPaymentProviders,
+} from "../payments/config";
 import {
   CheckoutConflict,
   createOrderCheckout,
@@ -51,13 +55,12 @@ function webhookNack(
 }
 
 async function processProviderWebhook(c: AppContext, expectedProvider: SupportedWebhookProvider) {
-  const active = getEnv().PAYMENT_PROVIDER || "stripe";
-  if (active !== expectedProvider) {
+  if (!enabledPaymentProviders(getEnv()).includes(expectedProvider)) {
     return webhookNack(
       c,
       expectedProvider,
       404,
-      `${expectedProvider} is not the active payment provider`,
+      `${expectedProvider} is not an enabled payment provider`,
     );
   }
   try {
@@ -121,10 +124,12 @@ export function registerBillingRoutes(app: ApiApp) {
       interval: item.interval,
       name: item.name,
       amountCents: item.amountCents,
+      cnyAmountCents: item.cnyAmountCents ?? null,
       currency: item.currency,
       mode: item.mode,
       credits: item.credits,
-      available: Boolean(item.stripePriceId && ready),
+      available: Boolean(ready && (item.channels.length > 0 || item.stripePriceId)),
+      channels: ready ? item.channels : [],
     }));
     return c.json({ products });
   });
@@ -184,6 +189,7 @@ export function registerBillingRoutes(app: ApiApp) {
         key.data,
         c.res.headers.get("X-Request-Id")!,
         clientIp(c.req.raw),
+        parsed.data.provider,
       );
       if (getEnv().POSTHOG_ENABLED === "true")
         deferDataWork(
@@ -211,11 +217,13 @@ export function registerBillingRoutes(app: ApiApp) {
     if (!session) return c.json({ error: "unauthorized" }, 401);
 
     const env = getEnv();
-    const activeProvider = env.PAYMENT_PROVIDER || "stripe";
-    if (activeProvider === "alipay" || activeProvider === "wechat") {
+    const portalProvider = configuredPaymentProviders(env).find(
+      (provider) => provider === "stripe" || provider === "creem",
+    );
+    if (!portalProvider) {
       return c.json({ error: "billing portal unavailable for direct credit-pack provider" }, 400);
     }
-    const payments = getProvider();
+    const payments = getProvider(portalProvider);
     const row = await getOrCreateEntitlement(session.user.id);
     if (!row.stripeCustomerId || isPendingCustomerPlaceholder(row.stripeCustomerId))
       return c.json({ error: "no billing account" }, 400);

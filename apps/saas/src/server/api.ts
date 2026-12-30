@@ -116,16 +116,22 @@ export const sessionPayloadSchema = z.object({
 });
 export type SessionPayload = z.infer<typeof sessionPayloadSchema>;
 
+export const paymentProviderSchema = z.enum(["stripe", "creem", "alipay", "wechat"]);
+
 // Subscription requests resume one pending order; every supplied UUID stays bound
 // to that order. Closed/expired checkout and existing subscriptions return 409.
 export const checkoutRequestSchema = z.strictObject({
   productCode: z.string().refine(enabledProduct, "Unknown or retired product"),
+  provider: paymentProviderSchema.optional(),
 });
 export const idempotencyKeySchema = z.uuid();
 
 export const checkoutResponseSchema = z.object({
   url: z.string().min(1),
   orderId: z.string(),
+  provider: paymentProviderSchema.optional(),
+  checkoutMode: z.enum(["redirect", "qrcode"]).optional(),
+  qrCodeSvg: z.string().optional(),
 });
 
 export const productSchema = z.object({
@@ -134,10 +140,12 @@ export const productSchema = z.object({
   interval: z.enum(["month", "year"]).nullable(),
   name: z.string(),
   amountCents: z.number().int().positive(),
+  cnyAmountCents: z.number().int().positive().nullable().optional(),
   currency: z.string(),
   mode: z.enum(["payment", "subscription"]),
   credits: z.number().int().nonnegative(),
   available: z.boolean(),
+  channels: z.array(paymentProviderSchema).optional(),
 });
 export const orderSchema = z.object({
   id: z.string(),
@@ -703,13 +711,16 @@ export const publicConfigSchema = z.object({
   googleOAuth: z.boolean(),
   githubOAuth: z.boolean(),
   stripe: z.boolean(),
-  paymentProvider: z.enum(["stripe", "creem", "alipay", "wechat"]).nullable().optional(),
+  paymentProvider: paymentProviderSchema.nullable().optional(),
+  paymentProviders: z.array(paymentProviderSchema).default([]),
   paymentMode: z.enum(["test", "live"]).nullable().default(null),
   resend: z.boolean(),
   requireEmailVerification: z.boolean(),
   crisp: z.string().nullable(),
   chat: chatConfigSchema.default({ provider: "none" }),
   prices: z.record(z.string(), z.string().nullable()),
+  productChannels: z.record(z.string(), z.array(paymentProviderSchema)).default({}),
+  cnyPrices: z.record(z.string(), z.number().int().positive().nullable()).default({}),
 });
 
 export const paymentAlertIdSchema = z.string().min(1).max(255);

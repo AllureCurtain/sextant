@@ -120,6 +120,8 @@ export interface Env {
 
   /** Active payment provider for the payments abstraction ("stripe" default, "creem", "alipay", or "wechat"). */
   PAYMENT_PROVIDER?: string;
+  /** Optional comma-separated list of concurrent payment providers (e.g. "stripe,alipay,wechat"). Overrides PAYMENT_PROVIDER when non-empty. */
+  PAYMENT_PROVIDERS?: string;
 
   /** Operator payment alerts are disabled unless a provider is explicitly selected. */
   PAYMENT_ALERT_PROVIDER?: string;

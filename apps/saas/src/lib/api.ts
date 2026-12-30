@@ -100,6 +100,7 @@ export interface AppConfig {
   githubOAuth: boolean;
   stripe: boolean;
   paymentProvider?: "stripe" | "creem" | "alipay" | "wechat" | null;
+  paymentProviders?: ("stripe" | "creem" | "alipay" | "wechat")[];
   paymentMode: "test" | "live" | null;
   resend: boolean;
   crisp: string | null;
@@ -111,6 +112,8 @@ export interface AppConfig {
   };
   /** Public Stripe price ids or Creem product ids keyed by plan, resolved server-side. */
   prices: Record<string, string | null>;
+  productChannels?: Record<string, ("stripe" | "creem" | "alipay" | "wechat")[]>;
+  cnyPrices?: Record<string, number | null>;
 }
 
 export function useAppConfig() {

@@ -4,12 +4,18 @@ import { useT } from "#/lib/i18n";
 import { useHydrated } from "#/lib/use-hydrated";
 import { isTemplateSite } from "#/lib/site-mode";
 import { notFound, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { authClient } from "#/lib/auth-client";
 import { Button } from "#/components/ui/button";
 import { SiteHeader } from "#/components/site-header";
-import { buildPlans, formatPlanPrice, intervalLabel, type Plan } from "#/config/pricing";
+import {
+  buildPlans,
+  formatCurrencyAmount,
+  formatPlanPrice,
+  intervalLabel,
+  type Plan,
+} from "#/config/pricing";
 import { useAppConfig } from "#/lib/api";
 import {
   Card,
@@ -20,6 +26,23 @@ import {
   CardTitle,
 } from "#/components/ui/card";
 
+type PaymentChannel = "stripe" | "creem" | "alipay" | "wechat";
+
+const PROVIDER_LABELS: Record<PaymentChannel, string> = {
+  stripe: "Card",
+  creem: "Creem",
+  alipay: "Alipay",
+  wechat: "WeChat Pay",
+};
+
+interface QrCheckoutModalState {
+  orderId: string;
+  url: string;
+  provider: PaymentChannel;
+  qrCodeSvg: string;
+  status: string;
+}
+
 export const Route = createFileRoute("/pricing")({
   beforeLoad: () => {
     if (!capabilities.billing) throw notFound();
@@ -27,9 +50,7 @@ export const Route = createFileRoute("/pricing")({
   component: Pricing,
 });
 
-function buildPricingFaq(
-  paymentProvider: "stripe" | "creem" | "alipay" | "wechat" | null | undefined,
-) {
+function buildPricingFaq(paymentProvider: PaymentChannel | null | undefined) {
   return [
     {
       q: "Is this a subscription?",
@@ -65,9 +86,13 @@ function buildPricingFaq(
   ];
 }
 
-function createCheckoutKey(productCode: string) {
+function checkoutKeyName(productCode: string, provider: PaymentChannel | null) {
+  return provider ? `checkout:${productCode}:${provider}` : `checkout:${productCode}`;
+}
+
+function createCheckoutKey(productCode: string, provider: PaymentChannel | null) {
   const key = crypto.randomUUID();
-  sessionStorage.setItem(`checkout:${productCode}`, key);
+  sessionStorage.setItem(checkoutKeyName(productCode, provider), key);
   return key;
 }
 
@@ -80,9 +105,85 @@ function Pricing() {
   const navigate = useNavigate();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [chosenProvider, setChosenProvider] = useState<PaymentChannel | null>(null);
+  const [qrModal, setQrModal] = useState<QrCheckoutModalState | null>(null);
+
+  const availableProviders: PaymentChannel[] =
+    config?.paymentProviders && config.paymentProviders.length > 0
+      ? config.paymentProviders
+      : config?.paymentProvider
+        ? [config.paymentProvider]
+        : [];
+  const selectedProvider: PaymentChannel | null =
+    chosenProvider && availableProviders.includes(chosenProvider)
+      ? chosenProvider
+      : (availableProviders[0] ?? null);
+  const isDirectCnyProvider = selectedProvider === "alipay" || selectedProvider === "wechat";
 
   const plans = buildPlans(config?.prices ?? { pro: null, creditPack: null });
-  const pricingFaq = buildPricingFaq(config?.paymentProvider);
+  const pricingFaq = buildPricingFaq(selectedProvider ?? config?.paymentProvider);
+
+  useEffect(() => {
+    if (
+      !qrModal ||
+      qrModal.status === "paid" ||
+      qrModal.status === "failed" ||
+      qrModal.status === "expired"
+    ) {
+      return;
+    }
+    let active = true;
+    const orderId = qrModal.orderId;
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok || !active) return;
+        const body = await res.json<{ order?: { status?: string } }>();
+        const status = body.order?.status;
+        if (!status || !active) return;
+        setQrModal((current) =>
+          current && current.orderId === orderId ? { ...current, status } : current,
+        );
+        if (status === "paid") {
+          window.location.assign(`/dashboard?order=${encodeURIComponent(orderId)}`);
+        }
+      } catch {
+        // Keep polling on transient network errors while the dialog remains open.
+      }
+    };
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 2000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [qrModal]);
+
+  function isPlanAvailable(plan: Plan): boolean {
+    if (plan.id === "free") return true;
+    if (
+      selectedProvider &&
+      config?.productChannels &&
+      Object.hasOwn(config.productChannels, plan.id)
+    ) {
+      return config.productChannels[plan.id].includes(selectedProvider);
+    }
+    if (isDirectCnyProvider && plan.interval !== "once") return false;
+    return Boolean(plan.stripePriceId);
+  }
+
+  function displayPrice(plan: Plan): string {
+    if (isDirectCnyProvider && plan.interval === "once") {
+      const cnyCents = config?.cnyPrices?.[plan.id] ?? plan.cnyPriceCents;
+      if (typeof cnyCents === "number" && cnyCents > 0) {
+        return formatCurrencyAmount(cnyCents, "cny");
+      }
+    }
+    return formatPlanPrice(plan);
+  }
 
   async function checkout(plan: Plan) {
     setError(null);
@@ -91,10 +192,11 @@ function Pricing() {
       await navigate({ to: "/signup" });
       return;
     }
-    if (!plan.stripePriceId) {
+    if (!isPlanAvailable(plan)) {
       await navigate({ to: plan.cta.to });
       return;
     }
+    const keyStorageName = checkoutKeyName(plan.id, selectedProvider);
     setLoadingPlan(plan.id);
     try {
       const res = await fetch("/api/checkout", {
@@ -102,19 +204,37 @@ function Pricing() {
         headers: {
           "Content-Type": "application/json",
           "Idempotency-Key":
-            sessionStorage.getItem(`checkout:${plan.id}`) ?? createCheckoutKey(plan.id),
+            sessionStorage.getItem(keyStorageName) ?? createCheckoutKey(plan.id, selectedProvider),
         },
-        body: JSON.stringify({ productCode: plan.id }),
+        body: JSON.stringify({
+          productCode: plan.id,
+          ...(selectedProvider ? { provider: selectedProvider } : {}),
+        }),
       });
       const data = await res.json<{
         url?: string;
+        orderId?: string;
+        provider?: PaymentChannel;
+        checkoutMode?: "redirect" | "qrcode";
+        qrCodeSvg?: string;
         error?: string;
         retryWithNewKey?: boolean;
       }>();
       if (res.status === 409 && data.retryWithNewKey === true)
-        sessionStorage.removeItem(`checkout:${plan.id}`);
+        sessionStorage.removeItem(keyStorageName);
       if (!res.ok || !data.url) throw new Error(data.error ?? "Checkout failed");
-      sessionStorage.removeItem(`checkout:${plan.id}`);
+      sessionStorage.removeItem(keyStorageName);
+      if ((data.checkoutMode === "qrcode" || data.url.startsWith("weixin://")) && data.orderId) {
+        setQrModal({
+          orderId: data.orderId,
+          url: data.url,
+          provider: data.provider ?? selectedProvider ?? "wechat",
+          qrCodeSvg: data.qrCodeSvg ?? "",
+          status: "pending",
+        });
+        setLoadingPlan(null);
+        return;
+      }
       window.location.href = data.url;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed");
@@ -153,11 +273,11 @@ function Pricing() {
             {config?.paymentMode === "test" && (
               <p className="rise stagger-2 hb-ink-3 mt-4 inline-flex items-center gap-2 text-xs font-medium">
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-coral-500" />
-                {config.paymentProvider === "creem"
+                {(selectedProvider ?? config.paymentProvider) === "creem"
                   ? t("pricing.creemTestBanner")
-                  : config.paymentProvider === "alipay"
+                  : (selectedProvider ?? config.paymentProvider) === "alipay"
                     ? t("pricing.alipayTestBanner")
-                    : config.paymentProvider === "wechat"
+                    : (selectedProvider ?? config.paymentProvider) === "wechat"
                       ? t("pricing.wechatTestBanner")
                       : t("pricing.stripeTestBanner")}
               </p>
@@ -189,12 +309,52 @@ function Pricing() {
             </p>
           )}
 
+          {availableProviders.length > 1 && (
+            <div className="mx-auto mb-8 flex flex-col items-center gap-2">
+              <div
+                role="group"
+                aria-label="Payment method"
+                className="glass-surface inline-flex flex-wrap items-center justify-center gap-1 rounded-full p-1"
+              >
+                {availableProviders.map((provider) => {
+                  const active = selectedProvider === provider;
+                  return (
+                    <button
+                      key={provider}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setError(null);
+                        setChosenProvider(provider);
+                      }}
+                      className={
+                        active
+                          ? "rounded-full bg-coral-500 px-4 py-1.5 text-sm font-semibold text-white shadow-xs transition-colors dark:text-zinc-950"
+                          : "rounded-full px-4 py-1.5 text-sm font-medium text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
+                      }
+                    >
+                      {PROVIDER_LABELS[provider]}
+                    </button>
+                  );
+                })}
+              </div>
+              {isDirectCnyProvider && selectedProvider && (
+                <p className="text-xs text-ink-3">
+                  {PROVIDER_LABELS[selectedProvider]} supports one-time credit packs in CNY.
+                </p>
+              )}
+            </div>
+          )}
+
           <h2 className="sr-only">Subscription plans</h2>
           <div className="mx-auto grid max-w-3xl items-stretch gap-6 sm:grid-cols-2">
             {subscriptionPlans.map((plan) => (
               <PlanCard
                 key={plan.id}
                 plan={plan}
+                priceLabel={displayPrice(plan)}
+                available={isPlanAvailable(plan)}
+                unavailableLabel={isDirectCnyProvider ? "One-time packs only" : "Unavailable"}
                 highlighted={plan.highlighted}
                 mostPopularLabel={t("pricing.mostPopular")}
                 loading={loadingPlan === plan.id}
@@ -216,6 +376,9 @@ function Pricing() {
                   <CreditPackCard
                     key={plan.id}
                     plan={plan}
+                    priceLabel={displayPrice(plan)}
+                    available={isPlanAvailable(plan)}
+                    unavailableLabel="Unavailable"
                     loading={loadingPlan === plan.id}
                     ready={checkoutReady}
                     loggedIn={Boolean(session)}
@@ -256,12 +419,63 @@ function Pricing() {
           </section>
         </div>
       </main>
+
+      {qrModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="qr-checkout-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div className="glass-surface w-full max-w-sm rounded-[24px] p-6 text-center shadow-xl">
+            <h2 id="qr-checkout-title" className="display-type text-xl font-bold text-ink-1">
+              Scan with {PROVIDER_LABELS[qrModal.provider]}
+            </h2>
+            <p className="mt-1.5 text-sm text-ink-2">
+              Open {PROVIDER_LABELS[qrModal.provider]} on your phone and scan the QR code to
+              complete your order.
+            </p>
+            <div className="mx-auto mt-5 flex h-60 w-60 items-center justify-center rounded-2xl border border-border bg-white p-3">
+              {qrModal.qrCodeSvg ? (
+                <img
+                  src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrModal.qrCodeSvg)}`}
+                  alt="Payment QR code"
+                  className="h-full w-full"
+                />
+              ) : (
+                <p className="text-xs break-all text-zinc-700">{qrModal.url}</p>
+              )}
+            </div>
+            <p role="status" className="mt-4 text-sm font-medium text-ink-2">
+              {qrModal.status === "paid"
+                ? "Payment confirmed. Redirecting to dashboard…"
+                : qrModal.status === "failed" || qrModal.status === "expired"
+                  ? `Order ${qrModal.status}. Close this dialog to try again.`
+                  : "Waiting for payment confirmation…"}
+            </p>
+            <div className="mt-5 flex justify-center">
+              <Button
+                variant="outline"
+                className="h-10 px-6"
+                onClick={() => {
+                  setQrModal(null);
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 interface PlanCardProps {
   plan: Plan;
+  priceLabel: string;
+  available: boolean;
+  unavailableLabel: string;
   highlighted?: boolean;
   mostPopularLabel?: string;
   loading: boolean;
@@ -272,6 +486,9 @@ interface PlanCardProps {
 
 function PlanCard({
   plan,
+  priceLabel,
+  available,
+  unavailableLabel,
   highlighted,
   mostPopularLabel = "Most popular",
   loading,
@@ -300,7 +517,7 @@ function PlanCard({
         </CardHeader>
         <CardContent>
           <p className="display-type text-4xl font-extrabold text-ink-1 tabular-nums">
-            {formatPlanPrice(plan)}
+            {priceLabel}
             <span className="ml-1 font-sans text-base font-normal text-ink-3">
               {intervalLabel(plan.interval)}
             </span>
@@ -321,12 +538,12 @@ function PlanCard({
             variant="primary"
             className="h-11 w-full"
             onClick={onCheckout}
-            disabled={loading || !ready || !plan.stripePriceId}
+            disabled={loading || !ready || !available}
           >
             {loading
               ? "Redirecting…"
-              : !plan.stripePriceId
-                ? "Unavailable"
+              : !available
+                ? unavailableLabel
                 : loggedIn
                   ? plan.cta.label
                   : `Sign up & ${plan.cta.label.toLowerCase()}`}
@@ -345,7 +562,16 @@ function PlanCard({
 }
 
 /** Sculpted horizontal card for one-time purchases (e.g. credit packs). */
-function CreditPackCard({ plan, loading, ready, loggedIn, onCheckout }: PlanCardProps) {
+function CreditPackCard({
+  plan,
+  priceLabel,
+  available,
+  unavailableLabel,
+  loading,
+  ready,
+  loggedIn,
+  onCheckout,
+}: PlanCardProps) {
   const paid = plan.id !== "free";
   return (
     <Card className="glass-surface rounded-[24px]">
@@ -356,7 +582,7 @@ function CreditPackCard({ plan, loading, ready, loggedIn, onCheckout }: PlanCard
             <p className="text-sm text-ink-3">{plan.description}</p>
           </div>
           <p className="display-type mt-1.5 text-3xl font-extrabold text-ink-1 tabular-nums">
-            {formatPlanPrice(plan)}
+            {priceLabel}
             <span className="ml-1 font-sans text-sm font-normal text-ink-3">
               {intervalLabel(plan.interval)}
             </span>
@@ -376,12 +602,12 @@ function CreditPackCard({ plan, loading, ready, loggedIn, onCheckout }: PlanCard
               variant="outline"
               className="h-11 px-6"
               onClick={onCheckout}
-              disabled={loading || !ready || !plan.stripePriceId}
+              disabled={loading || !ready || !available}
             >
               {loading
                 ? "Redirecting…"
-                : !plan.stripePriceId
-                  ? "Unavailable"
+                : !available
+                  ? unavailableLabel
                   : loggedIn
                     ? plan.cta.label
                     : `Sign up & buy`}

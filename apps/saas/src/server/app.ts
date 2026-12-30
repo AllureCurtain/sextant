@@ -5,6 +5,7 @@ import type { Env } from "./env";
 import { getEnv, getRevision } from "./env";
 import type { AppBindings } from "./http-context";
 import { hashApiKey, limitOrReply, requireActor } from "./http-context";
+import { enabledPaymentProviders } from "./payments/config";
 import { clientIp } from "./rate-limit";
 import { requestLogEntry } from "./request-log";
 import { registerAuthAccountRoutes } from "./routes/auth-account";
@@ -127,7 +128,7 @@ const RATE_LIMIT_RULES = [
 app.use("/api/*", async (c, next) => {
   const module = apiCapability(c.req.path);
   if (module && !capabilities[module]) return c.json({ error: "feature unavailable" }, 404);
-  if (module === "billing" && getEnv().PAYMENT_PROVIDER === "none")
+  if (module === "billing" && enabledPaymentProviders(getEnv()).length === 0)
     return c.json({ error: "payments unavailable" }, 503);
   const matched = RATE_LIMIT_RULES.find((r) => r.match(new URL(c.req.raw.url).pathname));
   // Searching/paging and mutation protection use separate bounded counters.

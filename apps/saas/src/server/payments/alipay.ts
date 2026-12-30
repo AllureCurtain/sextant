@@ -72,7 +72,7 @@ export const alipayProvider: PaymentProvider = {
     });
     const url = session.checkoutUrl ?? session.qrCodeUrl;
     if (!url) throw new Error("Alipay checkout URL missing");
-    return { url, sessionId: session.providerOrderId ?? session.orderId };
+    return { url, sessionId: session.providerOrderId ?? session.orderId, checkoutMode };
   },
   async inspectCheckout(params) {
     const order = await alipayClient().getOrder({ orderId: params.orderId });

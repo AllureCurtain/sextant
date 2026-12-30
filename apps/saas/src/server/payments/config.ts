@@ -1,8 +1,18 @@
 import type { Env } from "../env";
 
+export const SUPPORTED_PAYMENT_PROVIDERS = ["stripe", "creem", "alipay", "wechat"] as const;
+export type SupportedPaymentProvider = (typeof SUPPORTED_PAYMENT_PROVIDERS)[number];
+
+type ProviderSelectionEnv = Pick<Env, "PAYMENT_PROVIDER" | "PAYMENT_PROVIDERS">;
+
 type StripeEnvironment = Pick<
   Env,
-  "STRIPE_MODE" | "STRIPE_API_BASE_URL" | "APP_ENV" | "PUBLIC_SITE_URL" | "PAYMENT_PROVIDER"
+  | "STRIPE_MODE"
+  | "STRIPE_API_BASE_URL"
+  | "APP_ENV"
+  | "PUBLIC_SITE_URL"
+  | "PAYMENT_PROVIDER"
+  | "PAYMENT_PROVIDERS"
 > & { STRIPE_SECRET_KEY?: string; STRIPE_WEBHOOK_SECRET?: string };
 
 type CreemEnvironment = Pick<
@@ -14,6 +24,7 @@ type CreemEnvironment = Pick<
   | "APP_ENV"
   | "PUBLIC_SITE_URL"
   | "PAYMENT_PROVIDER"
+  | "PAYMENT_PROVIDERS"
 >;
 
 type AlipayEnvironment = Pick<
@@ -29,6 +40,7 @@ type AlipayEnvironment = Pick<
   | "APP_ENV"
   | "PUBLIC_SITE_URL"
   | "PAYMENT_PROVIDER"
+  | "PAYMENT_PROVIDERS"
 >;
 
 type WechatEnvironment = Pick<
@@ -46,12 +58,46 @@ type WechatEnvironment = Pick<
   | "APP_ENV"
   | "PUBLIC_SITE_URL"
   | "PAYMENT_PROVIDER"
+  | "PAYMENT_PROVIDERS"
 >;
 
 export type BillingEnvironment = StripeEnvironment &
   CreemEnvironment &
   AlipayEnvironment &
   WechatEnvironment;
+
+function isSupportedProvider(value: string): value is SupportedPaymentProvider {
+  return (SUPPORTED_PAYMENT_PROVIDERS as readonly string[]).includes(value);
+}
+
+/**
+ * Resolve enabled payment providers in priority order.
+ * When `PAYMENT_PROVIDERS` is non-empty, parses comma-separated providers (e.g. "stripe,alipay,wechat");
+ * "none" disables all providers. Otherwise falls back to single `PAYMENT_PROVIDER` (default "stripe").
+ */
+export function enabledPaymentProviders(env: ProviderSelectionEnv): SupportedPaymentProvider[] {
+  const multi = env.PAYMENT_PROVIDERS?.trim();
+  if (multi) {
+    const entries = multi
+      .split(",")
+      .map((entry) => entry.trim().toLowerCase())
+      .filter(Boolean);
+    if (entries.length === 0 || entries.includes("none")) return [];
+    const unique: SupportedPaymentProvider[] = [];
+    for (const entry of entries) {
+      if (isSupportedProvider(entry) && !unique.includes(entry)) {
+        unique.push(entry);
+      }
+    }
+    return unique;
+  }
+  const single =
+    env.PAYMENT_PROVIDER === undefined || env.PAYMENT_PROVIDER === ""
+      ? "stripe"
+      : env.PAYMENT_PROVIDER;
+  if (single === "none") return [];
+  return isSupportedProvider(single) ? [single] : [];
+}
 
 export function splitRotatedSecrets(raw: string | undefined): string[] {
   if (!raw) return [];
@@ -124,7 +170,7 @@ export function stripeMode(env: StripeEnvironment): "test" | "live" {
 
 export function stripeConfigured(env: StripeEnvironment): boolean {
   if (
-    (env.PAYMENT_PROVIDER || "stripe") !== "stripe" ||
+    !enabledPaymentProviders(env).includes("stripe") ||
     !/^whsec_\S+$/.test(env.STRIPE_WEBHOOK_SECRET ?? "")
   )
     return false;
@@ -155,7 +201,7 @@ export function creemMode(env: CreemEnvironment): "test" | "live" {
 }
 
 export function creemConfigured(env: CreemEnvironment): boolean {
-  if (env.PAYMENT_PROVIDER !== "creem") return false;
+  if (!enabledPaymentProviders(env).includes("creem")) return false;
   const secrets = splitRotatedSecrets(env.CREEM_WEBHOOK_SECRET);
   if (secrets.length === 0 || !secrets.every((secret) => /^\S{12,}$/.test(secret))) return false;
   try {
@@ -193,7 +239,7 @@ export function alipayMode(env: AlipayEnvironment): "test" | "live" {
 }
 
 export function alipayConfigured(env: AlipayEnvironment): boolean {
-  if (env.PAYMENT_PROVIDER !== "alipay") return false;
+  if (!enabledPaymentProviders(env).includes("alipay")) return false;
   const publicKeys = splitRotatedPemKeys(env.ALIPAY_PUBLIC_KEY);
   if (publicKeys.length === 0 || publicKeys.some((key) => key.length < 32)) return false;
   try {
@@ -230,7 +276,7 @@ export function wechatMode(env: WechatEnvironment): "test" | "live" {
 }
 
 export function wechatConfigured(env: WechatEnvironment): boolean {
-  if (env.PAYMENT_PROVIDER !== "wechat") return false;
+  if (!enabledPaymentProviders(env).includes("wechat")) return false;
   const apiV3Key = env.WECHAT_API_V3_KEY ?? "";
   if (new TextEncoder().encode(apiV3Key).byteLength !== 32 || /\s/.test(apiV3Key)) return false;
   if (!(env.WECHAT_PUBLIC_KEY ?? "").trim() || !/^\S{4,128}$/.test(env.WECHAT_PUBLIC_KEY_ID ?? ""))
@@ -243,21 +289,32 @@ export function wechatConfigured(env: WechatEnvironment): boolean {
   }
 }
 
-/** Provider-agnostic billing readiness check covering Stripe, Creem MoR, Alipay V3, and WeChat Pay V3. */
-export function billingConfigured(env: BillingEnvironment): boolean {
-  const active = env.PAYMENT_PROVIDER || "stripe";
-  if (active === "stripe") return stripeConfigured(env);
-  if (active === "creem") return creemConfigured(env);
-  if (active === "alipay") return alipayConfigured(env);
-  if (active === "wechat") return wechatConfigured(env);
-  return false;
+function isProviderConfigured(
+  env: BillingEnvironment,
+  provider: SupportedPaymentProvider,
+): boolean {
+  if (provider === "stripe") return stripeConfigured(env);
+  if (provider === "creem") return creemConfigured(env);
+  if (provider === "alipay") return alipayConfigured(env);
+  return wechatConfigured(env);
 }
 
+/** Returns every enabled payment provider whose credentials and mode validate cleanly. */
+export function configuredPaymentProviders(env: BillingEnvironment): SupportedPaymentProvider[] {
+  return enabledPaymentProviders(env).filter((provider) => isProviderConfigured(env, provider));
+}
+
+/** Provider-agnostic billing readiness check covering Stripe, Creem MoR, Alipay V3, and WeChat Pay V3. */
+export function billingConfigured(env: BillingEnvironment): boolean {
+  return configuredPaymentProviders(env).length > 0;
+}
+
+/** Returns the mode ("test" or "live") of the primary configured provider, or null when unconfigured. */
 export function billingMode(env: BillingEnvironment): "test" | "live" | null {
-  const active = env.PAYMENT_PROVIDER || "stripe";
-  if (active === "stripe" && stripeConfigured(env)) return stripeMode(env);
-  if (active === "creem" && creemConfigured(env)) return creemMode(env);
-  if (active === "alipay" && alipayConfigured(env)) return alipayMode(env);
-  if (active === "wechat" && wechatConfigured(env)) return wechatMode(env);
+  const primary = configuredPaymentProviders(env)[0];
+  if (primary === "stripe") return stripeMode(env);
+  if (primary === "creem") return creemMode(env);
+  if (primary === "alipay") return alipayMode(env);
+  if (primary === "wechat") return wechatMode(env);
   return null;
 }

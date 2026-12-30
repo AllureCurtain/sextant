@@ -9,8 +9,8 @@ import { searchAvailable } from "../generation-search";
 import { generationAvailable } from "../generations";
 import type { ApiApp } from "../http-context";
 import { actorHasScope, requireActor } from "../http-context";
-import { catalogPrices } from "../payments/catalog";
-import { billingConfigured, billingMode } from "../payments/config";
+import { catalogChannels, catalogCnyPrices, catalogPrices } from "../payments/catalog";
+import { billingMode, configuredPaymentProviders } from "../payments/config";
 import { authorizedMonitor, readiness } from "../readiness";
 import { CACHE_TTL, createCacheKey, getOrSetCache } from "../server-cache";
 
@@ -44,17 +44,12 @@ export function registerSystemRoutes(app: ApiApp) {
   // Cached in KV for 60s when the binding is present.
   app.get("/api/config", async (c) => {
     const env = getEnv();
-    const billingReady = capabilities.billing && billingConfigured(env);
-    const activePaymentProvider =
-      billingReady &&
-      (!env.PAYMENT_PROVIDER ||
-        env.PAYMENT_PROVIDER === "stripe" ||
-        env.PAYMENT_PROVIDER === "creem" ||
-        env.PAYMENT_PROVIDER === "alipay" ||
-        env.PAYMENT_PROVIDER === "wechat")
-        ? ((env.PAYMENT_PROVIDER || "stripe") as "stripe" | "creem" | "alipay" | "wechat")
-        : null;
+    const paymentProviders = capabilities.billing ? configuredPaymentProviders(env) : [];
+    const billingReady = paymentProviders.length > 0;
+    const activePaymentProvider = paymentProviders[0] ?? null;
     const prices = capabilities.billing ? catalogPrices(env) : {};
+    const productChannels = billingReady ? catalogChannels(env) : {};
+    const cnyPrices = capabilities.billing ? catalogCnyPrices() : {};
     const config = {
       capabilities,
       ai: capabilities.ai && generationAvailable(),
@@ -62,6 +57,7 @@ export function registerSystemRoutes(app: ApiApp) {
       ...authMethods(env),
       stripe: billingReady,
       paymentProvider: activePaymentProvider,
+      paymentProviders,
       paymentMode: billingReady ? billingMode(env) : null,
       resend: Boolean(env.RESEND_API_KEY),
       requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === "true",
@@ -70,6 +66,8 @@ export function registerSystemRoutes(app: ApiApp) {
       chat: resolveChatConfig(env),
       // Availability information for marketing; checkout accepts product codes only.
       prices: capabilities.billing ? { ...prices, creditPack: prices["credit-pack"] ?? null } : {},
+      productChannels,
+      cnyPrices,
     };
     const key = createCacheKey("public-config", getRevision());
     const cached = await getOrSetCache({
