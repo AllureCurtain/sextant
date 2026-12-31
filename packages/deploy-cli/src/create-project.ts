@@ -535,7 +535,7 @@ Keep the server running in a dedicated terminal. Open the app at http://localhos
 ## Connect the primary action
 
 1. ${homepageStep} Check the brand, tagline, navigation and SEO descriptions there.
-2. Follow \`/\` from \`apps/saas/src/routes/index.tsx\` to \`ProductHome\` in \`apps/saas/src/components/product-home.tsx\`. Find \`productHome.getStarted\`. Its primary link leads to \`/signup\`. Replace it with a button that submits a labeled form or links directly to the task. Keep account creation available separately.
+2. Follow \`/\` from \`apps/saas/src/routes/index.tsx\` to \`ProductHome\` in \`apps/saas/src/components/product-home.tsx\`. Find \`productHome.getStarted\`. Its primary link leads to \`/signup\`. Replace it with a button that submits a labeled form or links directly to the task. Keep account creation available separately. For a client-side form, use \`useHydrated\` from \`apps/saas/src/lib/use-hydrated.ts\` to disable submission until the handler is ready.
 3. Validate the input, perform the operation locally and show a visible result. Provide a useful error and let the visitor correct and retry. Use integer minor units for money. If a provider is essential, label any local simulation and describe what still needs live verification.
 
 ## Review both sites

@@ -612,6 +612,7 @@ test("sanitizes guides-search and monitor Wrangler configs and excludes internal
   expect(gettingStarted).toContain("apps/saas/src/routes/index.tsx");
   expect(gettingStarted).toContain("apps/saas/src/components/product-home.tsx");
   expect(gettingStarted).toContain("productHome.getStarted");
+  expect(gettingStarted).toContain("useHydrated");
   expect(gettingStarted).toContain("/signup");
   expect(gettingStarted).toContain("apps/content/src/data/publications.ts");
   expect(gettingStarted).toContain("content.featuredId");
