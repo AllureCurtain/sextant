@@ -21,6 +21,7 @@ Append-only log of technical decisions. Read before overturning an existing choi
 - 2026-12-24 — Modular `/admin/*` Console UI, locked MIT UI primitives, and zero-dependency SVG charts (#293)
 - 2026-12-24 — Governance UI, L3 approvals, audit diff inspection, dynamic settings, and user credit lots UI (#295)
 - 2026-12-26 — Enforce type-aware ESLint, erasable TypeScript, unified package typechecking, and native TS `admin-cli` (#312)
+- 2026-12-31 — Publish the launcher template revision in npm metadata (#328)
 
 ## 2026-12-01 — Scope public AI retrieval in each application's robots policy (#243)
 
@@ -245,3 +246,7 @@ top of the unified admin control plane:
   `no-misused-promises`, `no-unnecessary-type-assertion`, `no-base-to-string`,
   `switch-exhaustiveness-check`, `unbound-method`, `eqeqeq` (`smart`), `no-var`,
   and `no-explicit-any` aligned with the Google TypeScript Style Guide.
+
+## 2026-12-31 — Publish the launcher template revision in npm metadata (#328)
+
+Keep the launcher version and immutable templateRevision in the same package manifest. The launcher reads this pin directly so registry metadata, release checks and generated manifests can be compared without executing a downloaded package. GitHub tags and manually approved npm publication remain separate steps.

@@ -17,6 +17,12 @@ Local creation works without a cloud account, payment key or email provider.
 pnpm create sextant my-product --yes
 ```
 
+### Choose a version
+
+Check `npm view create-sextant@latest version templateRevision`. Versions before 0.3.0 show only the package version. The GitHub release and the npm launcher are published separately. For repeatable creation and resume, substitute the published version in `pnpm create sextant@X.Y.Z my-product --yes`. Compare `templateRevision` in the generated `sextant.project.json` with the commit behind the release tag.
+
+If npm is behind, use the checkout below and run `git checkout --detach vX.Y.Z` with the desired release tag before installing. Run `pnpm project:create --target ../my-product --yes` from that checkout.
+
 To work from a contributor checkout, install its dependencies and run the creator locally.
 
 ```bash
