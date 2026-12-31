@@ -1,4 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { existsSync } from "node:fs";
+
+// Even a full export clears the upstream repository link. A missing link in
+// Sextant itself must still fail the storefront tests.
+const generatedProject = existsSync(new URL("../../sextant.project.json", import.meta.url));
+
 test.skip(process.env.SEXTANT_ANALYTICS_TEST !== "posthog", "Dedicated PostHog fixture only");
 test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
@@ -235,6 +241,7 @@ test("content click requires product consent and links signup to the original vi
 
 test("declining product consent never redeems the content identity", async ({ page, context }) => {
   const actions: string[] = [];
+  const preferences = page.getByRole("complementary", { name: "Analytics preferences" });
   await context.route("https://analytics.example.test/**", (route) =>
     route.fulfill({ json: { status: 1 } }),
   );
@@ -244,10 +251,10 @@ test("declining product consent never redeems the content identity", async ({ pa
   });
   await page.goto(process.env.CONTENT_SITE_URL! + "/guides/content-site-and-product-blog/");
   await page.getByRole("button", { name: "Allow analytics" }).click();
-  await expect(page.getByRole("status")).toContainText("Product analytics on");
+  await expect(preferences.getByRole("status")).toContainText("Product analytics on");
   await page.locator("a[data-product-entry]").click();
   await page.getByRole("button", { name: "Keep analytics off" }).click();
-  await expect(page.getByRole("status")).toContainText("Product analytics off");
+  await expect(preferences.getByRole("status")).toContainText("Product analytics off");
   expect(actions).toEqual(["create"]);
   expect(await page.evaluate(() => document.cookie)).not.toContain("sextant_growth");
 });
@@ -284,6 +291,7 @@ for (const surface of ["content", "product"] as const) {
     page,
     context,
   }) => {
+    test.skip(generatedProject, "Sextant storefront source link");
     await delayPreferenceWrite(page);
     const captured: Array<{ event: string; properties: Record<string, unknown> }> = [];
     await context.route("https://analytics.example.test/**", async (route) => {
@@ -333,6 +341,7 @@ test("template setup clicks retain SPA navigation and modified source clicks ope
   page,
   context,
 }) => {
+  test.skip(generatedProject, "Sextant storefront setup and source links");
   await delayPreferenceWrite(page);
   const events: string[] = [];
   await context.route("https://analytics.example.test/**", async (route) => {
@@ -363,6 +372,7 @@ test("template setup clicks retain SPA navigation and modified source clicks ope
 });
 
 test("expired consent does not capture template entry intent", async ({ page, context }) => {
+  test.skip(generatedProject, "Sextant storefront source link");
   const events: string[] = [];
   await context.route("https://analytics.example.test/**", async (route) => {
     events.push(route.request().postDataJSON().event);

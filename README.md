@@ -181,6 +181,7 @@ CI runs formatting, type-aware ESLint, license and supply-chain verification, wo
 pnpm format:check && pnpm lint && pnpm check:licenses && pnpm check:boundaries && pnpm typecheck && pnpm test && pnpm build
 ```
 
+- `pnpm test:growth:browser` runs [local browser checks](docs/development.md#testing) for consent and the guide-to-product journey. Generated projects skip the four Sextant storefront link cases.
 - **Security & supply chain:** See [SECURITY.md](SECURITY.md) for private vulnerability reporting and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for dependency licenses and SHA-256 provenance of vendored `@paykeel/*` tarballs.
 - **Documentation & evidence:** Start with [START.md](START.md), browse the [Documentation Index](docs/README.md), or inspect dated acceptance records in [docs/archive/](docs/archive/).
 
