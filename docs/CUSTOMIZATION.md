@@ -210,7 +210,7 @@ The integration does not send account identifiers or messages. Local acceptance 
 
 ## 15-Minute Product Customization Playbook
 
-When adopting Sextant for a new product, you only need to touch five focused files:
+Follow the generated `GETTING-STARTED.md` for the first interactive preview. Then review these five areas for your product.
 
 1. **Brand, Navigation & Multi-Language (`packages/site-config/src/site.ts`)**
    - Set `homepage: "product"` (automatic when using a non-`full` preset in `pnpm create sextant`).
@@ -228,5 +228,5 @@ When adopting Sextant for a new product, you only need to touch five focused fil
 4. **Localized Markdown Blog (`apps/saas/src/content/blog/`)**
    - Author default posts as `<slug>.md` and optional translations as `<slug>.es.md` or `<slug>.fr.md`. Missing translations fall back seamlessly to the English article with an automatic reader notice.
 
-5. **Pre-Flight Workspace Diagnostic (`pnpm doctor`)**
-   - Run `pnpm doctor` anytime during local setup or before deploying to verify your `site.ts` mode, `BETTER_AUTH_SECRET` entropy, database settings, Stripe/Creem key-mode alignment, webhook secrets, and localized blog files.
+5. **Pre-Flight Workspace Diagnostic (`pnpm run doctor`)**
+   - Run `pnpm run doctor` anytime during local setup or before deploying to verify your `site.ts` mode, `BETTER_AUTH_SECRET` entropy, database settings, Stripe/Creem key-mode alignment, webhook secrets, and localized blog files.

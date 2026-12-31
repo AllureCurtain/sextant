@@ -446,6 +446,9 @@ test.each(["free-tool", "subscription-saas", "ai-credit"] as const)(
     const site = readFileSync(resolve(target, "packages/site-config/src/site.ts"), "utf8");
     const config = parseJsonc(readFileSync(resolve(target, "apps/saas/wrangler.jsonc"), "utf8"));
     expect(site).toContain('homepage: "product"');
+    const guide = readFileSync(resolve(target, "GETTING-STARTED.md"), "utf8");
+    expect(guide).toContain("The creator set");
+    expect(guide).toContain(preset);
     expect(caps).toContain(`ai: ${preset === "ai-credit"}`);
     expect(Boolean(config.ai)).toBe(preset === "ai-credit");
     expect(config.triggers.crons).toEqual([]);
@@ -588,7 +591,8 @@ test("sanitizes guides-search and monitor Wrangler configs and excludes internal
   expect(readme).toContain("# Northstar & Co");
   expect(readme).toContain("Plan a better week");
   expect(readme).toContain("pnpm dev");
-  expect(readme).toContain("pnpm doctor");
+  expect(readme).toContain("pnpm run doctor");
+  expect(readme).toContain("(GETTING-STARTED.md)");
   expect(readme).toContain("packages/site-config/src/site.ts");
   expect(readme).toContain("/docs/api");
   expect(readme).toContain("/api/mcp");
@@ -596,12 +600,23 @@ test("sanitizes guides-search and monitor Wrangler configs and excludes internal
 
   const agents = read("AGENTS.md");
   expect(agents).toContain("Northstar & Co");
+  expect(agents).toContain("(GETTING-STARTED.md)");
   expect(agents).toContain("apps/saas/src/server/routes/custom.ts");
   expect(agents).toContain("pnpm check:boundaries");
   expect(agents).not.toMatch(/TODO\.md|785777\.xyz|ofyao\.com/);
 
   const gettingStarted = read("GETTING-STARTED.md");
+  expect(gettingStarted).toContain("The full preset opens");
+  expect(gettingStarted).toContain("pnpm run doctor");
   expect(gettingStarted).toContain("pnpm dev");
+  expect(gettingStarted).toContain("apps/saas/src/routes/index.tsx");
+  expect(gettingStarted).toContain("apps/saas/src/components/product-home.tsx");
+  expect(gettingStarted).toContain("productHome.getStarted");
+  expect(gettingStarted).toContain("/signup");
+  expect(gettingStarted).toContain("apps/content/src/data/publications.ts");
+  expect(gettingStarted).toContain("content.featuredId");
+  expect(gettingStarted).toContain("desktop and a phone viewport");
+  expect(gettingStarted).toContain("expected and observed results");
   expect(gettingStarted).toContain("START.md");
   expect(gettingStarted).toContain("/docs/api");
   expect(gettingStarted).toContain("pnpm admin");
