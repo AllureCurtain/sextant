@@ -166,6 +166,7 @@ Issue index — one row per task, retaining completed milestones. Add a row when
 | 158 | Release v0.3.0 and bump create-sextant to 0.3.0 pinned to v0.3.0 (#324)                                                                               | done                                                                                                                                           |
 | 159 | Verify public create-sextant version and pinned template (#328)                                                                                       | in progress                                                                                                                                    |
 | 160 | Guide generated projects to a working first local product preview (#329)                                                                              | in progress                                                                                                                                    |
+| 161 | Scope growth browser acceptance to generated products (#330)                                                                                          | in progress                                                                                                                                    |
 
 ## Historical acceptance & boundary notes
 

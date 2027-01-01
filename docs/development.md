@@ -276,6 +276,8 @@ verification. After merging the PR (or rerunning a failed deploy), confirm
 
 ## Testing
 
+Run `pnpm build` and `pnpm exec playwright install chromium` before `pnpm test:growth:browser`. The local PostHog fixture exercises seven consent, navigation and identity handoff scenarios. They use the sample guide at `/guides/content-site-and-product-blog/` and its campaign. Update that fixture path and expected campaign together if you replace the guide. A generated project carries `sextant.project.json`, so Playwright skips the four Sextant source and setup link cases. The template runs all eleven.
+
 - Vitest for unit tests. While iterating, run the affected app's suite only.
 - Full Playwright regression suite: pages return 200; sign-up, login, and a paywalled action consuming 1 credit (Stripe test mode).
 - Run the full suite before a release, not on every iteration.
