@@ -53,7 +53,7 @@ cp apps/saas/.dev.vars.example apps/saas/.dev.vars   # fill in your own values; 
 | `pnpm check:schema`                          | Verify D1 and PostgreSQL Drizzle schema table/column parity                                                  |
 | `pnpm check:design`                          | Verify design-token discipline across both apps                                                              |
 | `pnpm check:release`                         | Verify CHANGELOG.md, create-sextant launcher pin, and storefront domain parity                               |
-| `pnpm doctor`                                | Run pre-flight workspace diagnostics (site config, auth secret, DB, payment mode/webhooks, localized blog)   |
+| `pnpm run doctor`                            | Run pre-flight workspace diagnostics (site config, auth secret, DB, payment mode/webhooks, localized blog)   |
 | `pnpm stripe:catalog` / `pnpm creem:catalog` | Validate configured Stripe or Creem catalog IDs against the selected mode                                    |
 | `pnpm test`                                  | Vitest unit tests                                                                                            |
 | `pnpm test:e2e`                              | Full Playwright regression suite                                                                             |

@@ -24,6 +24,8 @@ Key project lifecycle commands:
 - `pnpm project:update` — Pulls upstream template improvements while preserving your product files.
 - `pnpm project:launch` — Prepares reviewed Cloudflare origins, bindings, and GitHub deployment configuration.
 
+For a first product preview, open the generated `GETTING-STARTED.md`. Follow the homepage route to `ProductHome`, connect a real task and verify the result in desktop and mobile browsers. The default `full` preset starts in showcase mode. Choose a focused preset to start in product mode.
+
 ### 3-Minute Local Verification Tour
 
 After starting `pnpm dev` (or `pnpm dev:saas` and `pnpm dev:content`), verify your local stack with zero cloud credentials:

@@ -167,6 +167,8 @@ Each app builds and deploys independently. See [Architecture and Boundaries](doc
 
 ## Make It Yours
 
+Open `GETTING-STARTED.md` in the generated project. It shows how to replace the default homepage action, adapt the featured guide and verify a complete task on desktop and mobile.
+
 1. **Brand & capabilities:** Edit [`packages/site-config/src/site.ts`](packages/site-config/src/site.ts) for your app name, tagline, domains, navigation, and enabled modules.
 2. **Plans & content:** Define pricing, plans, and credit packs (Stripe, Creem, Alipay, or WeChat Pay) in [`apps/saas/src/config/commerce.ts`](apps/saas/src/config/commerce.ts), and author guides in [`apps/content/src/data/publications.ts`](apps/content/src/data/publications.ts) (or connect Ghost).
 3. **Provision & deploy:** Follow [Deployment Profiles](docs/DEPLOYMENT-PROFILES.md) and [Launch Configuration](docs/LAUNCH-CONFIGURATION.md) to provision Cloudflare resources, set custom domains, and switch Stripe from test mode to live mode.

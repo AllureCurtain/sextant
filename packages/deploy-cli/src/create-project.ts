@@ -502,15 +502,56 @@ export function prepareFiles(
     : "none";
   set(
     "README.md",
-    `# ${options.brand}\n\n${options.tagline}\n\n## Project Configuration\n\n- **Preset**: \`${selectedPreset}\`\n- **Enabled capabilities**: ${capabilitySummary}\n- **Payment provider**: \`${selectedPayment}\`\n- **Hosted database**: \`${options.database}\` (local development uses disposable D1)\n\n## Quickstart\n\n\`\`\`bash\npnpm doctor\npnpm dev\n\`\`\`\n\n\`pnpm dev\` starts both the SaaS app (\`http://localhost:3000\`) and the Content site (\`http://localhost:4321\`) with prefixed logs. You can also run \`pnpm dev:saas\` and \`pnpm dev:content\` separately.\n\n## Everyday Commands\n\n| Command | Purpose |\n| --- | --- |\n| \`pnpm dev\` | Start SaaS app and Content site concurrently |\n| \`pnpm dev:saas\` | Start only the SaaS app (\`http://localhost:3000\`) |\n| \`pnpm dev:content\` | Start only the Content site (\`http://localhost:4321\`) |\n| \`pnpm doctor\` | Check local configuration, secrets, and schema parity |\n| \`pnpm db:migrate:local\` | Apply local D1 database migrations |\n| \`pnpm typecheck\` | Run workspace TypeScript typechecks |\n| \`pnpm lint\` | Run ESLint across the workspace |\n| \`pnpm check:boundaries\` | Verify package import boundaries |\n| \`pnpm test\` | Run Vitest unit tests |\n| \`pnpm build\` | Build SaaS, Content, and Monitor bundles |\n| \`pnpm deploy:setup\` | Provision and configure Cloudflare deployment |\n\n## Key Customization Files\n\n- \`packages/site-config/src/site.ts\` — public brand identity, navigation, SEO defaults, and social links\n- \`apps/saas/src/config/commerce.ts\` — pricing plans, credit packs, and billing catalog\n- \`apps/saas/src/server/routes/custom.ts\` — custom product API routes\n- \`apps/content/src/data/publications.ts\` — content site publications and guide feeds\n\n## Next Steps & References\n\n- Read \`START.md\` and \`GETTING-STARTED.md\` for onboarding and pre-launch checks.\n- Browse \`docs/README.md\` for architecture, billing, auth, and deployment guides.\n- Inspect interactive API docs at \`/docs/api\` and MCP integration at \`/api/mcp\`.\n`,
+    `# ${options.brand}\n\n${options.tagline}\n\n## Project Configuration\n\n- **Preset**: \`${selectedPreset}\`\n- **Enabled capabilities**: ${capabilitySummary}\n- **Payment provider**: \`${selectedPayment}\`\n- **Hosted database**: \`${options.database}\` (local development uses disposable D1)\n\n## Quickstart\n\nFollow [the first local preview](GETTING-STARTED.md) to connect your homepage to a working product action.\n\n\`\`\`bash\npnpm run doctor\npnpm dev\n\`\`\`\n\n\`pnpm dev\` starts both the SaaS app (\`http://localhost:3000\`) and the Content site (\`http://localhost:4321\`) with prefixed logs. You can also run \`pnpm dev:saas\` and \`pnpm dev:content\` separately.\n\n## Everyday Commands\n\n| Command | Purpose |\n| --- | --- |\n| \`pnpm dev\` | Start SaaS app and Content site concurrently |\n| \`pnpm dev:saas\` | Start only the SaaS app (\`http://localhost:3000\`) |\n| \`pnpm dev:content\` | Start only the Content site (\`http://localhost:4321\`) |\n| \`pnpm run doctor\` | Check local configuration, secrets, and schema parity |\n| \`pnpm db:migrate:local\` | Apply local D1 database migrations |\n| \`pnpm typecheck\` | Run workspace TypeScript typechecks |\n| \`pnpm lint\` | Run ESLint across the workspace |\n| \`pnpm check:boundaries\` | Verify package import boundaries |\n| \`pnpm test\` | Run Vitest unit tests |\n| \`pnpm build\` | Build SaaS, Content, and Monitor bundles |\n| \`pnpm deploy:setup\` | Provision and configure Cloudflare deployment |\n\n## Key Customization Files\n\n- \`packages/site-config/src/site.ts\` — public brand identity, navigation, SEO defaults, and social links\n- \`apps/saas/src/config/commerce.ts\` — pricing plans, credit packs, and billing catalog\n- \`apps/saas/src/server/routes/custom.ts\` — custom product API routes\n- \`apps/content/src/data/publications.ts\` — content site publications and guide feeds\n\n## Next Steps & References\n\n- Read \`START.md\` and \`GETTING-STARTED.md\` for onboarding and pre-launch checks.\n- Browse \`docs/README.md\` for architecture, billing, auth, and deployment guides.\n- Inspect interactive API docs at \`/docs/api\` and MCP integration at \`/api/mcp\`.\n`,
   );
   set(
     "AGENTS.md",
-    `# Agent Engineering Guide — ${options.brand}\n\nThis repository is the standalone product workspace for **${options.brand}**.\n\n## Workspace Architecture\n\n- \`apps/saas\` — Cloudflare Worker + TanStack Start SaaS application (auth, billing, credits, API, admin)\n- \`apps/content\` — Astro static/edge content and marketing site\n- \`packages/site-config\` — shared public brand config, navigation, and capability flags\n\n## Adding API Endpoints\n\n1. Declare request/response schemas and operation metadata in \`apps/saas/src/server/api.ts\`.\n2. Implement product-specific route handlers in \`apps/saas/src/server/routes/custom.ts\`.\n3. Keep \`/docs/api\` OpenAPI specs and \`/api/mcp\` tool contracts aligned with server handlers.\n\n## Key Commands\n\n- \`pnpm dev\` — run SaaS (\`:3000\`) and Content (\`:4321\`) dev servers together\n- \`pnpm typecheck\` — run strict TypeScript checks across all packages\n- \`pnpm lint\` — run type-aware ESLint\n- \`pnpm check:boundaries\` — enforce workspace import boundaries\n- \`pnpm test\` — run unit test suite\n- \`pnpm build\` — verify production builds\n\n## Hard Rules\n\n- **Never commit secrets**: keep provider keys and auth secrets in \`apps/saas/.dev.vars\` locally and Worker secrets in production; never expose secrets to client bundles.\n- **Integer money and credits**: store and compute all currency amounts (minor units) and credit balances as integers; never use floating-point arithmetic for balances or prices.\n- **API contract first**: define schemas and validation before implementing handlers; reject malformed payloads early.\n- **Verify webhooks**: always verify cryptographic signatures and enforce idempotency on payment and external webhooks.\n- **Respect boundaries**: keep \`apps/saas\`, \`apps/content\`, and \`packages/*\` decoupled according to \`pnpm check:boundaries\`.\n`,
+    `# Agent Engineering Guide — ${options.brand}\n\nThis repository is the standalone product workspace for **${options.brand}**.\n\nStart with [GETTING-STARTED.md](GETTING-STARTED.md) to build and verify the first product workflow locally.\n\n## Workspace Architecture\n\n- \`apps/saas\` — Cloudflare Worker + TanStack Start SaaS application (auth, billing, credits, API, admin)\n- \`apps/content\` — Astro static/edge content and marketing site\n- \`packages/site-config\` — shared public brand config, navigation, and capability flags\n\n## Adding API Endpoints\n\n1. Declare request/response schemas and operation metadata in \`apps/saas/src/server/api.ts\`.\n2. Implement product-specific route handlers in \`apps/saas/src/server/routes/custom.ts\`.\n3. Keep \`/docs/api\` OpenAPI specs and \`/api/mcp\` tool contracts aligned with server handlers.\n\n## Key Commands\n\n- \`pnpm dev\` — run SaaS (\`:3000\`) and Content (\`:4321\`) dev servers together\n- \`pnpm typecheck\` — run strict TypeScript checks across all packages\n- \`pnpm lint\` — run type-aware ESLint\n- \`pnpm check:boundaries\` — enforce workspace import boundaries\n- \`pnpm test\` — run unit test suite\n- \`pnpm build\` — verify production builds\n\n## Hard Rules\n\n- **Never commit secrets**: keep provider keys and auth secrets in \`apps/saas/.dev.vars\` locally and Worker secrets in production; never expose secrets to client bundles.\n- **Integer money and credits**: store and compute all currency amounts (minor units) and credit balances as integers; never use floating-point arithmetic for balances or prices.\n- **API contract first**: define schemas and validation before implementing handlers; reject malformed payloads early.\n- **Verify webhooks**: always verify cryptographic signatures and enforce idempotency on payment and external webhooks.\n- **Respect boundaries**: keep \`apps/saas\`, \`apps/content\`, and \`packages/*\` decoupled according to \`pnpm check:boundaries\`.\n`,
   );
+  const homepageStep =
+    selectedPreset === "full"
+      ? 'The full preset opens the Sextant showcase. Set `homepage: "product"` in `packages/site-config/src/site.ts` to use the product homepage.'
+      : 'The creator set `homepage: "product"` in `packages/site-config/src/site.ts`.';
   set(
     "GETTING-STARTED.md",
-    `# ${options.brand}\n\nCreated from Sextant revision \`${revision}\`.\n\nRun \`pnpm doctor\` to inspect your workspace readiness, then run \`pnpm dev\` to start both apps together (or \`pnpm dev:saas\` and \`pnpm dev:content\` in separate terminals).\nThe SaaS app uses a disposable local D1 database and private test mailbox.\nNo cloud resources or provider credentials are inherited from the template.\n\nEdit \`packages/site-config/src/site.ts\` for public settings. Review sample\neditorial/legal content, replace brand assets, and configure payment/email/OAuth\nproviders before launch. See \`START.md\`, \`docs/CUSTOMIZATION.md\` and \`docs/PROJECT-CREATION.md\`.\nExplore the interactive OpenAPI docs at \`/docs/api\`, manage operations with \`pnpm admin\`,\nand inspect MCP agent integration at \`/api/mcp\`.\n\nProduction deployment uses \`pnpm deploy:setup\`. Local PostgreSQL setup is a\nseparate choice; a requested PostgreSQL deployment does not copy hosted credentials\nto local development. GitHub CI deployment is off until the documented repository\nsecrets/variables and \`SEXTANT_DEPLOY_ENABLED=true\` are configured.\n`,
+    `# ${options.brand} — first local preview
+
+Created from Sextant revision \`${revision}\` with the \`${selectedPreset}\` preset.
+
+Choose one task a visitor can finish. Write down a sample input and the exact result you expect before changing the page.
+
+## Run locally
+
+${options.install ? "The creator installs dependencies and applies local migrations." : "You chose `--skip-install`. Run `pnpm install --frozen-lockfile` and `pnpm db:migrate:local` first."}
+Use local D1 and the test mailbox, even if you chose PostgreSQL for hosting. This preview needs no cloud resources, paid accounts or model keys. Provider setup messages can wait.
+
+\`\`\`bash
+pnpm run doctor
+pnpm dev
+\`\`\`
+
+Keep the server running in a dedicated terminal. Open the app at http://localhost:3000 and the guides at http://localhost:4321. Check the printed URLs if a port changes.
+
+## Connect the primary action
+
+1. ${homepageStep} Check the brand, tagline, navigation and SEO descriptions there.
+2. Follow \`/\` from \`apps/saas/src/routes/index.tsx\` to \`ProductHome\` in \`apps/saas/src/components/product-home.tsx\`. Find \`productHome.getStarted\`. Its primary link leads to \`/signup\`. Replace it with a button that submits a labeled form or links directly to the task. Keep account creation available separately. For a client-side form, use \`useHydrated\` from \`apps/saas/src/lib/use-hydrated.ts\` to disable submission until the handler is ready.
+3. Validate the input, perform the operation locally and show a visible result. Provide a useful error and let the visitor correct and retry. Use integer minor units for money. If a provider is essential, label any local simulation and describe what still needs live verification.
+
+## Review both sites
+
+Check the homepage examples, pricing, legal copy and \`apps/saas/src/content/blog/\`. Open \`apps/content/src/pages/index.astro\` and follow the featured guide. Replace the sample tutorial with a product walkthrough in \`apps/content/src/data/publications.ts\` and set \`content.featuredId\` in the shared site config to its published ID. Review \`apps/content/src/data/keywords.ts\` and the guide's product link. List any remaining sample material before handoff.
+
+## Verify in a browser
+
+- On desktop and a phone viewport (390 × 844), start at the homepage as a new visitor. Use the primary action, enter the sample input and compare the visible result with your expected value.
+- Try invalid input, correct it and change the input again. Verify the result updates, the controls stay reachable and the page has no horizontal overflow or console errors.
+- Open the featured guide and follow its link back to the product. Share both local URLs, the steps you tried, expected and observed results, and any unfinished content.
+
+## Later launch steps
+
+Review \`START.md\`, \`docs/CUSTOMIZATION.md\` and \`docs/PROJECT-CREATION.md\` before configuring providers or running \`pnpm deploy:setup\`. GitHub deployment requires repository secrets, variables and \`SEXTANT_DEPLOY_ENABLED=true\`. Explore \`/docs/api\`, \`pnpm admin\` and \`/api/mcp\` for API and agent operations.
+`,
   );
   // Format rewritten source and markdown files through stdin, before the target exists.
   const prettier = createRequire(import.meta.url).resolve("prettier/bin/prettier.cjs");
@@ -769,7 +810,7 @@ export function createProject(options: CreateOptions, run: Command = command, lo
       });
     }
     log(
-      `Project ready: ${target}\n${options.install ? "Run pnpm dev to start both apps (or pnpm dev:saas and pnpm dev:content separately)." : "Run pnpm install and pnpm db:migrate:local before development."}\nRead GETTING-STARTED.md before publishing.`,
+      `Project ready: ${target}\n${options.install ? "Run pnpm dev to start both apps (or pnpm dev:saas and pnpm dev:content separately)." : "Run pnpm install and pnpm db:migrate:local before development."}\nFollow GETTING-STARTED.md to build and verify your first local product preview.`,
     );
     return state;
   } catch (error) {
