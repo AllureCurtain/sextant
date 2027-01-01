@@ -22,6 +22,26 @@ credits. Annual credits are granted once per paid annual invoice; there is no
 monthly installment grant. Public prices use product codes, with `creditPack`
 retained as a compatibility alias.
 
+## Provider selection and concurrent checkout
+
+For backward-compatible single-provider billing, set `PAYMENT_PROVIDER` to
+`stripe`, `creem`, `alipay`, or `wechat`. To offer multiple configured
+providers at once, set `PAYMENT_PROVIDERS` to a comma-separated priority list,
+for example `stripe,alipay,wechat`. The list overrides `PAYMENT_PROVIDER`. Set
+it to `none` to disable billing. `GET /api/config` exposes configured providers
+and the provider channels available for each product. The pricing page lets the
+customer choose a channel. `POST /api/checkout` accepts that choice in its
+`provider` field and continues to accept requests without it.
+
+Alipay and WeChat Pay are direct CNY channels for one-time credit packs. Set
+each product's optional `cnyAmountCents` to its explicit price in fen when its
+catalog price uses another currency. A product with an existing CNY price can
+use that price directly. Direct CNY channels do not offer recurring
+subscriptions. Alipay can use redirect or QR mode through
+`ALIPAY_CHECKOUT_MODE`; WeChat Pay uses QR by default and accepts H5 checkout
+through `WECHAT_CHECKOUT_MODE=h5`. QR checkout appears in a page dialog and
+checks the existing order status every two seconds until settlement.
+
 ## Stripe checkout flags and Creem Merchant of Record
 
 A verified promotion on a single Stripe price grants the full advertised credits
@@ -38,7 +58,7 @@ before retrying the provider event.
   Stripe promotion codes in Checkout, and `STRIPE_INVOICE_CREATION=true` to enable
   PDF invoice creation on one-time credit-pack checkouts. Run `pnpm stripe:catalog`
   (or `pnpm stripe:catalog --verify`) to check configured Stripe price variables.
-- **Creem Merchant of Record (`PAYMENT_PROVIDER=creem`, powered by `@paykeel/provider-creem`):** Map the same catalog
+- **Creem Merchant of Record (powered by `@paykeel/provider-creem`):** Map the same catalog
   slots to `CREEM_PRO_PRODUCT_ID`, optional `CREEM_PRO_YEARLY_PRODUCT_ID`, and
   `CREEM_CREDIT_PACK_PRODUCT_ID`. Verify product IDs against the Creem API with
   `pnpm creem:catalog`. Signed webhooks land on `/api/webhooks/creem` (HMAC-SHA256
