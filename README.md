@@ -65,6 +65,11 @@ pnpm create sextant my-ai   --preset ai-credit           # Full AI credit packs 
 
 See [Start Guide](START.md) and [Project Creation](docs/PROJECT-CREATION.md) for `--dry-run`, `--resume`, `--payment`, and custom branding flags.
 
+Billing can offer Stripe, Creem, Alipay and WeChat Pay concurrently. Configure
+`PAYMENT_PROVIDERS` and each channel's settings in the SaaS Worker. See
+[Commerce](docs/COMMERCE.md#provider-selection-and-concurrent-checkout) for
+product availability, CNY pricing and QR checkout.
+
 <details>
 <summary><strong>3-minute local tour (zero cloud credentials required)</strong></summary>
 

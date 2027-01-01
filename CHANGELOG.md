@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Concurrent payment channels and QR checkout (#327)**: Configure multiple providers with `PAYMENT_PROVIDERS`, select a provider per checkout, publish provider-specific product availability and CNY prices, and show Alipay/WeChat QR checkout with order settlement polling.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
