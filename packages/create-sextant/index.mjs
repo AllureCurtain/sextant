@@ -3,8 +3,13 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
+import manifest from "./package.json" with { type: "json" };
 
-const revision = "628b01164c4889395bc0497c81af3dcd074be82f";
+const revision = manifest.templateRevision;
+if (process.argv[2] === "--version" || process.argv[2] === "-v") {
+  console.log(`create-sextant ${manifest.version} (template ${revision})`);
+  process.exit(0);
+}
 const upstream = "https://github.com/AllureCurtain/sextant.git";
 const [target, ...options] = process.argv.slice(2);
 if (!target || ["--help", "-h"].includes(target)) {

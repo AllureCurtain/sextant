@@ -17,6 +17,8 @@ pnpm dev:saas      # SaaS app at http://localhost:3000
 pnpm dev:content   # Content site at http://localhost:4321
 ```
 
+`pnpm create sextant` uses npm’s `latest` tag. Check `npm view create-sextant@latest version templateRevision` before starting. To reproduce a published version, use `pnpm create sextant@X.Y.Z my-saas --yes` and compare `sextant.project.json` → `templateRevision` with the release commit. `pnpm create sextant@X.Y.Z --version` prints the version and pin starting with 0.3.0.
+
 ## Presets
 
 Choose a focused starting configuration:

@@ -51,6 +51,8 @@ pnpm dev
 
 Local startup installs dependencies, generates a fresh auth secret, applies local D1 migrations, and uses a built-in test email provider — **no Cloudflare account or external API keys required** to explore locally.
 
+`pnpm create sextant` uses npm’s `latest` tag. Check `npm view create-sextant@latest version templateRevision` before starting. To reproduce a published version, use `pnpm create sextant@X.Y.Z my-saas --yes` and compare `sextant.project.json` → `templateRevision` with the release commit. See the [version check and tagged checkout fallback](docs/PROJECT-CREATION.md#choose-a-version).
+
 ### Presets
 
 Pick a focused starting preset when creating your project:

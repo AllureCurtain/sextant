@@ -20,13 +20,13 @@ const SHA40_PATTERN = /^[0-9a-f]{40}$/;
 const RELEASE_HEADING_PATTERN =
   /^## \[(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\] - (\d{4}-\d{2}-\d{2})$/;
 const LINK_REF_PATTERN = /^\[[^\]]+\]:\s+https?:\/\//;
-const REVISION_LINE_PATTERN = /const\s+revision\s*=\s*"([^"]*)";/;
 
 export function parseReleaseArgs(argv) {
   const options = {
     tag: null,
     extractNotes: false,
     verifyLauncher: false,
+    verifyPublic: false,
     expectedRevision: null,
     root: null,
     help: false,
@@ -40,6 +40,10 @@ export function parseReleaseArgs(argv) {
     }
     if (arg === "--extract-notes") {
       options.extractNotes = true;
+      continue;
+    }
+    if (arg === "--verify-public") {
+      options.verifyPublic = true;
       continue;
     }
     if (arg === "--verify-launcher") {
@@ -222,31 +226,22 @@ export async function validateReleaseWorkspace(rootDir, options = {}) {
     } else {
       launcherVersion = pkg.version;
     }
+    if (typeof pkg.templateRevision !== "string" || !SHA40_PATTERN.test(pkg.templateRevision)) {
+      failures.push("create-sextant has invalid revision (expected 40-char lowercase hex SHA)");
+    } else {
+      pinnedRevision = pkg.templateRevision;
+    }
   } catch {
     failures.push("Missing or invalid packages/create-sextant/package.json");
   }
 
-  // 3. Validate packages/create-sextant/index.mjs pinned revision SHA
-  const launcherEntryPath = resolve(rootDir, "packages/create-sextant/index.mjs");
   try {
-    const entryRaw = await readFile(launcherEntryPath, "utf8");
-    const match = REVISION_LINE_PATTERN.exec(entryRaw);
-    if (!match) {
-      failures.push(
-        'packages/create-sextant/index.mjs must declare `const revision = "<40-char-sha>";`',
-      );
-    } else if (!SHA40_PATTERN.test(match[1])) {
-      failures.push(
-        `packages/create-sextant/index.mjs pins invalid revision '${match[1]}' (expected 40-char lowercase hex SHA)`,
-      );
-    } else {
-      pinnedRevision = match[1];
-    }
+    await readFile(resolve(rootDir, "packages/create-sextant/index.mjs"));
   } catch {
     failures.push("Missing packages/create-sextant/index.mjs");
   }
 
-  // 4. Verify active runtime/storefront config files do not leak legacy domain
+  // 3. Verify active runtime/storefront config files do not leak legacy domain
   for (const relPath of ACTIVE_CONFIG_FILES) {
     const fullPath = resolve(rootDir, relPath);
     try {
@@ -259,8 +254,11 @@ export async function validateReleaseWorkspace(rootDir, options = {}) {
     }
   }
 
-  // 5. Optional launcher parity check (--verify-launcher)
-  if (options.verifyLauncher) {
+  // 4. Release cuts precede the launcher pin, so enforce parity only on request.
+  if (options.verifyLauncher || options.verifyPublic) {
+    if (options.tag && launcherVersion && options.tag !== `v${launcherVersion}`) {
+      failures.push(`Tag ${options.tag} does not match create-sextant ${launcherVersion}`);
+    }
     if (latestVersion && launcherVersion && launcherVersion !== latestVersion) {
       failures.push(
         `packages/create-sextant/package.json version (${launcherVersion}) does not match latest CHANGELOG.md release (${latestVersion})`,
@@ -273,9 +271,26 @@ export async function validateReleaseWorkspace(rootDir, options = {}) {
         );
       } else if (pinnedRevision && pinnedRevision !== options.expectedRevision) {
         failures.push(
-          `packages/create-sextant/index.mjs revision (${pinnedRevision}) does not match expected revision (${options.expectedRevision})`,
+          `create-sextant templateRevision (${pinnedRevision}) does not match expected revision (${options.expectedRevision})`,
         );
       }
+    }
+  }
+
+  if (options.verifyPublic && failures.length === 0) {
+    try {
+      const response = await fetch("https://registry.npmjs.org/create-sextant/latest", {
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const published = await response.json();
+      if (published.version !== launcherVersion || published.templateRevision !== pinnedRevision) {
+        failures.push(
+          `npm create-sextant@latest is ${published.version} (template ${published.templateRevision ?? "unreported"}), expected ${launcherVersion} (template ${pinnedRevision})`,
+        );
+      }
+    } catch (error) {
+      failures.push(`Cannot verify npm create-sextant@latest: ${error.message}`);
     }
   }
 
@@ -297,6 +312,7 @@ function printUsage() {
       "  --tag vX.Y.Z                 Verify CHANGELOG.md contains non-empty notes for vX.Y.Z",
       "  --extract-notes              Print the extracted CHANGELOG.md section for --tag",
       "  --verify-launcher            Verify create-sextant version matches latest CHANGELOG.md release",
+      "  --verify-public              Also compare npm latest version and template revision (online)",
       "  --expected-revision <sha>    Verify create-sextant pins the given 40-char lowercase hex SHA",
       "  --root <dir>                 Override repository root directory",
       "  -h, --help                   Show this help message",
@@ -328,6 +344,7 @@ if (isMain) {
   const result = await validateReleaseWorkspace(rootDir, {
     tag: args.tag,
     verifyLauncher: args.verifyLauncher,
+    verifyPublic: args.verifyPublic,
     expectedRevision: args.expectedRevision,
   });
 

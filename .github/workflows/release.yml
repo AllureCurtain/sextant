@@ -15,10 +15,9 @@ on:
           - github-release
           - publish-create-sextant
       tag:
-        description: "Template release tag (e.g. v0.3.0; optional for publish-create-sextant)"
+        description: "Template release tag (e.g. v0.3.0)"
         type: string
-        required: false
-        default: ""
+        required: true
       dry_run:
         description: "Validate and preview without creating a GitHub Release or publishing to npm"
         type: boolean
@@ -30,7 +29,7 @@ permissions:
 
 jobs:
   github-release:
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'github-release')
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'github-release')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -111,6 +110,17 @@ jobs:
             gh release create "$TAG" --title "Sextant $TAG" --notes-file release-notes.md
           fi
 
+      - name: Report public launcher status
+        if: github.event_name == 'push' || !inputs.dry_run
+        env:
+          TAG: ${{ steps.release-notes.outputs.tag }}
+        run: |
+          PUBLIC_VERSION="$(npm view create-sextant@latest version --registry=https://registry.npmjs.org)"
+          echo "GitHub $TAG / npm create-sextant@$PUBLIC_VERSION" >> "$GITHUB_STEP_SUMMARY"
+          if [ "v$PUBLIC_VERSION" != "$TAG" ]; then
+            echo "::warning::Public installer still serves $PUBLIC_VERSION. Review the launcher pin and dispatch publish-create-sextant for $TAG with dry_run=true."
+          fi
+
   publish-create-sextant:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish-create-sextant'
     runs-on: ubuntu-latest
@@ -136,20 +146,22 @@ jobs:
       - name: Verify create-sextant parity and pinned revision
         env:
           INPUT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$INPUT_TAG" ]; then
-            EXPECTED_REVISION="$(git rev-list -n 1 "$INPUT_TAG")"
-            node scripts/check-release.mjs --verify-launcher --expected-revision "$EXPECTED_REVISION"
-          else
-            node scripts/check-release.mjs --verify-launcher
+          LATEST_TAG="$(gh release view --json tagName --jq .tagName)"
+          if [ "$INPUT_TAG" != "$LATEST_TAG" ]; then
+            echo "Expected latest GitHub release $LATEST_TAG, got $INPUT_TAG" >&2
+            exit 1
           fi
-          REVISION="$(node -e 'const fs = require("node:fs"); const text = fs.readFileSync("packages/create-sextant/index.mjs", "utf8"); const m = /const\s+revision\s*=\s*"([0-9a-f]{40})";/.exec(text); if (!m) process.exit(1); process.stdout.write(m[1]);')"
-          git cat-file -e "${REVISION}^{commit}"
-          echo "Verified pinned template revision ${REVISION} exists in repository history."
+          EXPECTED_REVISION="$(git rev-parse --verify "refs/tags/${INPUT_TAG}^{commit}")"
+          node scripts/check-release.mjs --tag "$INPUT_TAG" --verify-launcher --expected-revision "$EXPECTED_REVISION"
+          npm view create-sextant@latest version --registry=https://registry.npmjs.org
 
-      - name: Dry-run npm tarball inspection
+      - name: Pack and inspect the candidate
         working-directory: packages/create-sextant
-        run: npm pack --dry-run
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          node index.mjs --version
 
       - name: Skip publish during dry run
         if: inputs.dry_run
@@ -159,10 +171,20 @@ jobs:
         if: "!inputs.dry_run"
         working-directory: packages/create-sextant
         env:
+          TAG: ${{ inputs.tag }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "NPM_TOKEN secret is not configured. Add an npm automation token as repository secret NPM_TOKEN or configure npm Trusted Publishing (OIDC) for create-sextant before running with dry_run=false." >&2
+            echo "NPM_TOKEN secret is not configured. Add an npm automation token as repository secret NPM_TOKEN before running with dry_run=false." >&2
             exit 1
           fi
-          npm publish --provenance --access public
+          npm publish "$RUNNER_TEMP/create-sextant-${TAG#v}.tgz" --provenance --access public
+
+      - name: Verify public npm version and template pin
+        if: "!inputs.dry_run"
+        run: |
+          for delay in 0 5 15 30; do
+            sleep "$delay"
+            if node scripts/check-release.mjs --verify-public; then exit 0; fi
+          done
+          exit 1

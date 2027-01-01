@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ACTIVE_CONFIG_FILES,
   LEGACY_DOMAIN,
@@ -47,7 +47,7 @@ async function createFixtureWorkspace(overrides: Record<string, string | null> =
   const files: Record<string, string | null> = {
     "CHANGELOG.md": SAMPLE_CHANGELOG,
     "packages/create-sextant/package.json": JSON.stringify(
-      { name: "create-sextant", version: "0.2.0" },
+      { name: "create-sextant", version: "0.2.0", templateRevision: VALID_SHA },
       null,
       2,
     ),
@@ -67,6 +67,34 @@ async function createFixtureWorkspace(overrides: Record<string, string | null> =
 }
 
 describe("release parity check", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("checks the public version and pin only on request", async () => {
+    const root = await createFixtureWorkspace();
+    const registry = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ version: "0.1.0" }))
+      .mockResolvedValueOnce(Response.json({ version: "0.2.0", templateRevision: OTHER_SHA }))
+      .mockResolvedValueOnce(Response.json({ version: "0.2.0", templateRevision: VALID_SHA }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", registry);
+    try {
+      const wrongTag = await validateReleaseWorkspace(root, {
+        tag: "v0.1.0",
+        verifyLauncher: true,
+      });
+      expect(wrongTag.failures).toContain("Tag v0.1.0 does not match create-sextant 0.2.0");
+      expect(registry).not.toHaveBeenCalled();
+      const check = () => validateReleaseWorkspace(root, parseReleaseArgs(["--verify-public"]));
+      expect((await check()).failures[0]).toContain("@latest is 0.1.0");
+      expect((await check()).failures[0]).toContain(OTHER_SHA);
+      expect((await check()).failures).toEqual([]);
+      expect((await check()).failures[0]).toContain("HTTP 503");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("passes on the live repository workspace", async () => {
     const repoRoot = resolve(import.meta.dirname, "..");
     // Live CI allows CHANGELOG.md to cut a new tag before the follow-up create-sextant pin PR.
@@ -132,6 +160,7 @@ describe("release parity check", () => {
       "packages/create-sextant/package.json": JSON.stringify({
         name: "create-sextant",
         version: "not-a-semver",
+        templateRevision: "ABCDEF1234",
       }),
       "packages/create-sextant/index.mjs": 'const revision = "ABCDEF1234";\n',
     });
@@ -169,6 +198,7 @@ describe("release parity check", () => {
       "packages/create-sextant/package.json": JSON.stringify({
         name: "create-sextant",
         version: "0.1.0",
+        templateRevision: VALID_SHA,
       }),
     });
     const matchedRoot = await createFixtureWorkspace();
@@ -209,6 +239,7 @@ describe("release parity check", () => {
       tag: "v0.2.0",
       extractNotes: true,
       verifyLauncher: true,
+      verifyPublic: false,
       expectedRevision: VALID_SHA,
       root: null,
       help: false,
