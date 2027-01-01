@@ -85,7 +85,13 @@ test("guide filters survive refresh and return through browser history", async (
 test("mobile menu and article outline work with a keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  // Exercise the available space after a downstream rename, including unbroken names.
+  await page.locator(".brand-label").evaluate((label) => {
+    label.firstChild!.textContent = "NorthstarInternationalStudio";
+  });
   const menu = page.locator(".mobile-menu summary");
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("navigation", { name: "Mobile content navigation" })).toBeVisible();

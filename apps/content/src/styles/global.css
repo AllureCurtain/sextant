@@ -245,12 +245,14 @@ h1 {
 
 .header-controls {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 16px;
 }
 
 .brand-link {
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: 11px;
   font-family: var(--font-sans);
@@ -259,6 +261,16 @@ h1 {
   letter-spacing: -0.025em;
   white-space: nowrap;
   color: var(--color-ink);
+}
+
+.brand-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-emblem,
+.brand-logo {
+  flex-shrink: 0;
 }
 
 .brand-emblem {
@@ -1214,8 +1226,9 @@ html.dark .theme-toggle .icon-moon {
   .guide-grid {
     grid-template-columns: 1fr;
   }
+  .brand-divider,
   .brand-section {
-    font-size: 14px;
+    display: none;
   }
   .newsletter form {
     flex-direction: column;
