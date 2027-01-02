@@ -1,4 +1,4 @@
-import { type Capabilities, type Capability } from "@sextant/site-config";
+import type { Capabilities, Capability } from "@sextant/site-config";
 import { adminProfile, operatorReports, type Report } from "./admin-contract";
 
 export interface AdminNavItem {
@@ -33,6 +33,7 @@ export interface AdminNavItem {
 export interface AdminNavGroup {
   id: string;
   label: string;
+  defaultCollapsed?: boolean;
   items: AdminNavItem[];
 }
 
@@ -63,8 +64,8 @@ export const LEGACY_VIEW_ROUTES: Record<string, string> = {
 
 const ALL_ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
-    id: "overview",
-    label: "Overview",
+    id: "core",
+    label: "Core",
     items: [
       {
         id: "overview",
@@ -73,17 +74,19 @@ const ALL_ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: "overview",
         capability: null,
       },
-    ],
-  },
-  {
-    id: "people",
-    label: "People",
-    items: [
       {
         id: "users",
         label: "Users",
         to: "/admin/users",
         icon: "users",
+        capability: null,
+        fullAdminOnly: true,
+      },
+      {
+        id: "approvals",
+        label: "Approvals queue",
+        to: "/admin/security/approvals",
+        icon: "approvals",
         capability: null,
         fullAdminOnly: true,
       },
@@ -160,6 +163,7 @@ const ALL_ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     id: "operations",
     label: "Operations",
+    defaultCollapsed: true,
     items: [
       {
         id: "tasks",
@@ -215,14 +219,6 @@ const ALL_ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     id: "governance",
     label: "Governance",
     items: [
-      {
-        id: "approvals",
-        label: "Approvals queue",
-        to: "/admin/security/approvals",
-        icon: "approvals",
-        capability: null,
-        fullAdminOnly: true,
-      },
       {
         id: "audit",
         label: "Audit log",

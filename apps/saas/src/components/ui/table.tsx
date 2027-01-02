@@ -16,7 +16,7 @@ export const TableHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <thead
     ref={ref}
-    className={cn("bg-panel-2/60 [&_tr]:border-b [&_tr]:border-border", className)}
+    className={cn("bg-panel-2/50 [&_tr]:border-b [&_tr]:border-border", className)}
     {...props}
   />
 ));
@@ -52,7 +52,7 @@ export const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b border-border transition-colors duration-150 hover:bg-panel-2/50 data-[state=selected]:bg-coral-100/40",
+      "border-b border-border transition-colors duration-150 hover:bg-ink-1/[0.025] dark:hover:bg-white/[0.03] data-[state=selected]:bg-coral-100/40",
       className,
     )}
     {...props}
@@ -67,7 +67,7 @@ export const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "label-caps h-10 px-4 text-left align-middle text-ink-3 [&:has([role=checkbox])]:pr-0",
+      "h-9 px-3.5 text-left align-middle text-[11px] font-medium text-ink-3 select-none [&:has([role=checkbox])]:pr-0",
       className,
     )}
     {...props}
@@ -81,7 +81,10 @@ export const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("px-4 py-3 align-middle text-ink-1 [&:has([role=checkbox])]:pr-0", className)}
+    className={cn(
+      "px-3.5 py-2.5 align-middle text-sm text-ink-1 [&:has([role=checkbox])]:pr-0",
+      className,
+    )}
     {...props}
   />
 ));
