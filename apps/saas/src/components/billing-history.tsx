@@ -66,7 +66,7 @@ export function BillingHistory({
   return (
     <>
       {capabilities.billing && currentOrder && (
-        <Card className="glass-surface mt-6 border-coral-500/35" aria-label="Current order">
+        <Card className="mt-5 border-coral-500/35" aria-label="Current order">
           <CardHeader>
             <CardTitle>Current order</CardTitle>
           </CardHeader>
@@ -84,7 +84,7 @@ export function BillingHistory({
                   {status ? labels[status] : "Loading order…"}
                 </p>
                 {order.data && (
-                  <p className="text-ink-2 tabular-nums">
+                  <p className="font-mono text-xs text-ink-2 tabular-nums">
                     {order.data.order.productName} · List price {money(order.data.order)}
                     {capabilities.credits
                       ? ` · ${order.data.order.credits.toLocaleString("en-US")} credits`
@@ -104,7 +104,9 @@ export function BillingHistory({
                     order updates automatically.
                   </p>
                 )}
-                <p className="font-mono text-xs break-all text-ink-3">Order {currentOrder}</p>
+                <p className="font-mono text-xs break-all text-ink-3 select-text">
+                  Order {currentOrder}
+                </p>
               </>
             )}
           </CardContent>
@@ -112,7 +114,7 @@ export function BillingHistory({
       )}
 
       {capabilities.billing && (
-        <Card className="glass-surface mt-6">
+        <Card className="mt-5">
           <CardHeader>
             <CardTitle>Orders</CardTitle>
           </CardHeader>
@@ -126,37 +128,40 @@ export function BillingHistory({
                 No orders yet.{" "}
                 <Link
                   to="/pricing"
-                  className="font-semibold text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
+                  className="font-medium text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors duration-150 hover:text-coral-600 dark:hover:text-coral-500"
                 >
                   View products
                 </Link>
               </p>
             ) : (
-              <div className="-mx-6 overflow-x-auto">
+              <div className="-mx-5 overflow-x-auto">
                 <table className="w-full min-w-[460px] text-left text-sm">
                   <thead>
-                    <tr className="border-y border-border bg-panel-2/65 text-xs font-semibold tracking-wide text-ink-3 uppercase">
-                      <th className="px-6 py-2.5">Product</th>
-                      <th className="px-4 py-2.5">List price</th>
-                      <th className="px-6 py-2.5">Status</th>
+                    <tr className="border-y border-border bg-panel-2/50 text-[11px] font-medium text-ink-3 select-none">
+                      <th className="h-9 px-5 text-left font-medium">Product</th>
+                      <th className="h-9 px-4 text-right font-medium tabular-nums">List price</th>
+                      <th className="h-9 px-5 text-left font-medium">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {orders.data.orders.map((item) => (
-                      <tr key={item.id} className="transition-colors hover:bg-panel-2/50">
-                        <td className="px-6 py-3 font-medium text-ink-1">
+                      <tr
+                        key={item.id}
+                        className="transition-colors duration-150 hover:bg-ink-1/[0.025] dark:hover:bg-white/[0.03]"
+                      >
+                        <td className="px-5 py-2.5 font-medium text-ink-1">
                           <Link
                             to="/dashboard"
                             search={{ order: item.id }}
-                            className="underline decoration-border-strong underline-offset-3 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
+                            className="underline decoration-border-strong underline-offset-4 transition-colors duration-150 select-text hover:text-coral-600 dark:hover:text-coral-500"
                           >
                             {item.productName}
                           </Link>
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-ink-2 tabular-nums">
+                        <td className="px-4 py-2.5 text-right font-mono text-xs text-ink-2 tabular-nums">
                           {money(item)}
                         </td>
-                        <td className="px-6 py-3 text-ink-2">{labels[item.status]}</td>
+                        <td className="px-5 py-2.5 text-xs text-ink-2">{labels[item.status]}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -168,7 +173,7 @@ export function BillingHistory({
       )}
 
       {capabilities.credits && (
-        <Card className="glass-surface mt-6">
+        <Card className="mt-5">
           <CardHeader>
             <CardTitle>Credit ledger</CardTitle>
           </CardHeader>
@@ -178,38 +183,41 @@ export function BillingHistory({
                 Could not load credit history.
               </p>
             ) : (
-              <div className="-mx-6 overflow-x-auto">
+              <div className="-mx-5 overflow-x-auto">
                 <table
                   className="w-full min-w-[500px] text-left text-sm"
                   aria-label="Credit ledger"
                 >
                   <thead>
-                    <tr className="border-y border-border bg-panel-2/65 text-xs font-semibold tracking-wide text-ink-3 uppercase">
-                      <th className="px-6 py-2.5">Entry</th>
-                      <th className="px-4 py-2.5">Change</th>
-                      <th className="px-4 py-2.5">Balance</th>
-                      <th className="px-6 py-2.5">Debt</th>
+                    <tr className="border-y border-border bg-panel-2/50 text-[11px] font-medium text-ink-3 select-none">
+                      <th className="h-9 px-5 text-left font-medium">Entry</th>
+                      <th className="h-9 px-4 text-right font-medium tabular-nums">Change</th>
+                      <th className="h-9 px-4 text-right font-medium tabular-nums">Balance</th>
+                      <th className="h-9 px-5 text-right font-medium tabular-nums">Debt</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {ledger.data?.entries.map((entry) => (
-                      <tr key={entry.id} className="transition-colors hover:bg-panel-2/50">
-                        <td className="px-6 py-3 font-mono text-xs text-ink-1">
+                      <tr
+                        key={entry.id}
+                        className="transition-colors duration-150 hover:bg-ink-1/[0.025] dark:hover:bg-white/[0.03]"
+                      >
+                        <td className="px-5 py-2.5 font-mono text-xs text-ink-1 select-text">
                           {entry.kind.replaceAll("_", " ")}
                           {entry.action && ` · ${entry.action}`}
                         </td>
                         <td
-                          className={`px-4 py-3 font-mono text-xs font-semibold tabular-nums ${
+                          className={`px-4 py-2.5 text-right font-mono text-xs font-semibold tabular-nums ${
                             entry.amount > 0 ? "text-up" : "text-ink-2"
                           }`}
                         >
                           {entry.amount > 0 ? "+" : ""}
                           {entry.amount}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-ink-1 tabular-nums">
+                        <td className="px-4 py-2.5 text-right font-mono text-xs text-ink-1 tabular-nums">
                           {entry.balanceAfter}
                         </td>
-                        <td className="px-6 py-3 font-mono text-xs text-ink-3 tabular-nums">
+                        <td className="px-5 py-2.5 text-right font-mono text-xs text-ink-3 tabular-nums">
                           {entry.debtAfter}
                         </td>
                       </tr>

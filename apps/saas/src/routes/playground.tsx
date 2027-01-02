@@ -170,14 +170,14 @@ function Playground() {
         <p className="text-sm text-ink-3">
           Reserve 1 credit per task. Failed tasks return the credit. Results survive refresh.
         </p>
-        <span className="glass-pill inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-ink-1 tabular-nums">
+        <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-panel px-2.5 py-1 font-mono text-xs font-medium text-ink-1 tabular-nums">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-coral-500" />
           {credits} credits available
         </span>
       </div>
 
       <div
-        className="mb-5 flex flex-wrap gap-1.5 rounded-[20px] border border-border bg-panel-2/85 p-1.5"
+        className="mb-5 flex flex-wrap gap-1 rounded-lg border border-border bg-panel-2 p-1"
         aria-label="Generation type"
       >
         {PLAYGROUND_TABS.map((tab) => {
@@ -193,13 +193,13 @@ function Playground() {
                 setKind(tab.key);
                 setError(null);
               }}
-              className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 sm:text-sm ${
+              className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ${
                 active
                   ? "bg-panel text-ink-1 shadow-xs ring-1 ring-border"
                   : "text-ink-3 hover:text-ink-1"
               }`}
             >
-              <tab.icon className={`h-4 w-4 ${active ? "text-coral-500" : ""}`} />
+              <tab.icon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-coral-500" : ""}`} />
               {tab.label}
             </button>
           );
@@ -207,7 +207,10 @@ function Playground() {
       </div>
 
       {!appConfig?.ai && (
-        <p role="status" className="glass-surface mb-5 rounded-2xl px-4 py-3 text-sm text-ink-2">
+        <p
+          role="status"
+          className="mb-5 rounded-xl border border-border bg-panel-2/60 px-4 py-3 text-sm text-ink-2"
+        >
           AI is unavailable. The site owner needs to configure an inference provider.
         </p>
       )}

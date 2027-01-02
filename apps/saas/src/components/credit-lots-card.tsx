@@ -110,19 +110,18 @@ export function CreditLotsCard({
   const creditDebt = data?.creditDebt ?? 0;
 
   return (
-    <Card className={cn("glass-surface", className)}>
+    <Card className={className}>
       <CardHeader>
         <CardTitle>Credit lots</CardTitle>
         <CardDescription>
           Active credit grants are consumed earliest-expiring first (FIFO).
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3.5">
         {isLoading && (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <Skeleton className="h-3 w-full rounded-full" />
-            <Skeleton className="h-20 w-full rounded-2xl" />
-            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
           </div>
         )}
 
@@ -133,7 +132,7 @@ export function CreditLotsCard({
         )}
 
         {!isLoading && !isError && creditDebt > 0 && (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-down/25 bg-down/10 px-3.5 py-2.5 text-xs text-down">
+          <div className="flex items-start gap-2.5 rounded-xl border border-down/25 bg-down/10 px-3.5 py-2.5 text-xs text-down">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <p className="leading-relaxed">
               <span className="font-mono font-semibold tabular-nums">
@@ -146,7 +145,7 @@ export function CreditLotsCard({
         )}
 
         {!isLoading && !isError && lots.length === 0 && (
-          <div className="flex flex-col items-center rounded-2xl border border-border bg-panel-2/40 px-4 py-6 text-center">
+          <div className="flex flex-col items-center rounded-xl border border-border bg-panel-2/25 px-4 py-6 text-center">
             <Coins className="h-5 w-5 text-ink-3" aria-hidden="true" />
             <p className="mt-2 text-sm text-ink-3">No credit lots recorded yet.</p>
           </div>
@@ -154,11 +153,11 @@ export function CreditLotsCard({
 
         {!isLoading && !isError && activeLots.length > 0 && (
           <>
-            <div className="rounded-2xl border border-border bg-panel-2/45 p-3.5">
+            <div className="rounded-lg border border-border bg-panel-2/25 p-3">
               <HorizontalSegmentedBar segments={segments} ariaLabel="Credit lot composition" />
             </div>
 
-            <div className={cn("space-y-2.5", compact && "space-y-2")}>
+            <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-panel-2/25">
               {activeLots.map((lot, index) => {
                 const source = formatSourceKind(lot.sourceKind);
                 const expiry = formatExpiry(lot.expiresAt, now);
@@ -171,13 +170,13 @@ export function CreditLotsCard({
                   <div
                     key={lot.id}
                     className={cn(
-                      "rounded-2xl border border-border bg-panel-2/55",
-                      compact ? "p-3" : "p-3.5",
+                      "transition-colors duration-150 hover:bg-panel-2/45",
+                      compact ? "px-3 py-2.5" : "px-3.5 py-3",
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] font-semibold text-ink-3 tabular-nums">
+                        <span className="font-mono text-[11px] font-medium text-ink-3 tabular-nums select-none">
                           #{index + 1}
                         </span>
                         <Badge variant={source.variant}>{source.label}</Badge>
@@ -190,7 +189,7 @@ export function CreditLotsCard({
 
                     <div
                       aria-hidden="true"
-                      className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-panel ring-1 ring-border"
+                      className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-panel ring-1 ring-border"
                     >
                       <div
                         className="h-full rounded-full bg-coral-500 transition-[width] duration-300"
@@ -229,9 +228,11 @@ export function CreditLotsCard({
         )}
 
         {!isLoading && !isError && inactiveLots.length > 0 && (
-          <details className="group rounded-2xl border border-border bg-panel-2/40">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-ink-2 transition-colors hover:text-ink-1 [&::-webkit-details-marker]:hidden">
-              <span>Depleted &amp; expired lots ({inactiveLots.length})</span>
+          <details className="group overflow-hidden rounded-xl border border-border bg-panel-2/25">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 select-none hover:text-ink-1 [&::-webkit-details-marker]:hidden">
+              <span className="tabular-nums">
+                Depleted &amp; expired lots ({inactiveLots.length})
+              </span>
               <ChevronDown
                 aria-hidden="true"
                 className="h-3.5 w-3.5 text-ink-3 transition-transform duration-200 group-open:rotate-180"

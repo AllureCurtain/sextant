@@ -73,150 +73,183 @@ export function FilesTab() {
   const files = filesData?.files ?? [];
 
   return (
-    <Card className="glass-surface mt-6">
-      <CardHeader>
-        <CardTitle>Files</CardTitle>
-        <CardDescription>
-          Private files in Cloudflare R2.
-          {filesData &&
-            ` Up to ${filesData.policy.maxBytes.toLocaleString("en-US")} bytes per file. ${filesData.policy.extensions.length ? `Allowed extensions: ${filesData.policy.extensions.join(", ")}.` : "All extensions allowed."}`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        <div className="space-y-1.5">
-          <Label htmlFor="upload-folder">Folder for new uploads</Label>
-          <Input
-            id="upload-folder"
-            value={folder}
-            onChange={(e) => setFolder(e.target.value)}
-            maxLength={120}
-            placeholder="e.g. product/images"
-            pattern="[a-z0-9-]+(/[a-z0-9-]+){0,3}"
-          />
-          <p className="text-xs text-ink-3">
-            Optional. Up to four lowercase folder segments. Files always remain private to your
-            account.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-panel px-4.5 text-sm font-semibold text-ink-1 shadow-xs transition-[transform,background-color,border-color] duration-200 hover:-translate-y-px hover:bg-panel-2">
-            <Upload className="h-4 w-4 text-coral-500" />
-            {uploading ? "Uploading…" : "Upload file"}
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => {
-                void uploadFile(e);
-              }}
-              disabled={uploading || !filesData}
-              accept={
-                filesData?.policy.extensions.map((extension) => `.${extension}`).join(",") ||
-                undefined
-              }
-            />
-          </label>
+    <div className="max-w-4xl">
+      <Card>
+        <CardHeader>
+          <CardTitle>Files</CardTitle>
+          <CardDescription>
+            Private files in Cloudflare R2.
+            {filesData &&
+              ` Up to ${filesData.policy.maxBytes.toLocaleString("en-US")} bytes per file. ${filesData.policy.extensions.length ? `Allowed extensions: ${filesData.policy.extensions.join(", ")}.` : "All extensions allowed."}`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-panel-2/35 p-3.5 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <Label htmlFor="upload-folder" className="text-xs">
+                Folder for new uploads
+              </Label>
+              <Input
+                id="upload-folder"
+                value={folder}
+                onChange={(e) => setFolder(e.target.value)}
+                maxLength={120}
+                placeholder="e.g. product/images"
+                pattern="[a-z0-9-]+(/[a-z0-9-]+){0,3}"
+              />
+              <p className="text-xs text-ink-3">
+                Optional. Up to four lowercase folder segments. Files always remain private to your
+                account.
+              </p>
+            </div>
+            <div className="shrink-0 sm:pb-5">
+              <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border-strong bg-panel px-3.5 text-sm font-medium text-ink-1 shadow-xs transition-[background-color,border-color] duration-150 select-none hover:border-ink-3/60 hover:bg-panel-2">
+                <Upload className="h-4 w-4 text-coral-500" aria-hidden="true" />
+                {uploading ? "Uploading…" : "Upload file"}
+                <input
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    void uploadFile(e);
+                  }}
+                  disabled={uploading || !filesData}
+                  accept={
+                    filesData?.policy.extensions.map((extension) => `.${extension}`).join(",") ||
+                    undefined
+                  }
+                />
+              </label>
+            </div>
+          </div>
+
           {message && (
-            <p role="alert" className="text-sm text-down">
+            <p role="alert" className="text-xs text-down">
               {message}
             </p>
           )}
-        </div>
 
-        {filesError && (
-          <div role="alert" className="space-y-2 text-sm text-down">
-            <p>Could not load files. Try again.</p>
-            <Button variant="outline" onClick={() => void refetch()}>
-              Retry files
-            </Button>
-          </div>
-        )}
-        {filesLoading && <p className="text-sm text-ink-3">Loading files…</p>}
-        {!filesLoading && !filesError && files.length === 0 && (
-          <p className="text-sm text-ink-3">No files on this page.</p>
-        )}
-        {files.length > 0 && (
-          <div className="-mx-6 overflow-x-auto">
-            <table aria-label="Private files" className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-y border-border bg-panel-2/65 text-left text-xs font-semibold tracking-wide text-ink-3 uppercase">
-                  <th className="px-6 py-2.5">Name</th>
-                  <th className="px-4 py-2.5">Folder</th>
-                  <th className="px-4 py-2.5">Type</th>
-                  <th className="px-4 py-2.5 text-right">Size</th>
-                  <th className="px-4 py-2.5">Uploaded</th>
-                  <th className="px-6 py-2.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {files.map((f) => (
-                  <tr key={f.id} className="transition-colors hover:bg-panel-2/50">
-                    <td className="px-6 py-3 font-medium text-ink-1">
-                      <span className="flex items-center gap-2">
-                        <FileIcon className="h-3.5 w-3.5 text-coral-500" />
-                        {f.name}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-ink-3">{f.folder || "Root"}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-ink-2">{f.contentType}</td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-ink-2 tabular-nums">
-                      {f.sizeBytes < 1024
-                        ? `${f.sizeBytes} B`
-                        : f.sizeBytes < 1024 * 1024
-                          ? `${(f.sizeBytes / 1024).toFixed(1)} KB`
-                          : `${(f.sizeBytes / (1024 * 1024)).toFixed(1)} MB`}
-                    </td>
-                    <td className="px-4 py-3 text-ink-3">
-                      {new Date(f.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <a
-                          href={`/api/files/${f.id}/download`}
-                          className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-ink-2 transition-colors hover:bg-panel-2 hover:text-ink-1"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          Download
-                        </a>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            void deleteFile(f.id);
-                          }}
-                          disabled={deleting === f.id}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          {deleting === f.id ? "Deleting…" : "Delete"}
-                        </Button>
-                      </div>
-                    </td>
+          {filesError && (
+            <div role="alert" className="space-y-2 text-sm text-down">
+              <p>Could not load files. Try again.</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+                Retry files
+              </Button>
+            </div>
+          )}
+          {filesLoading && <p className="text-sm text-ink-3">Loading files…</p>}
+          {!filesLoading && !filesError && files.length === 0 && (
+            <p className="text-sm text-ink-3">No files on this page.</p>
+          )}
+          {files.length > 0 && (
+            <div className="-mx-5 overflow-x-auto">
+              <table aria-label="Private files" className="w-full min-w-[620px] text-sm">
+                <thead>
+                  <tr className="border-y border-border bg-panel-2/50 text-left">
+                    <th className="h-9 px-5 text-[11px] font-medium text-ink-3 select-none">
+                      Name
+                    </th>
+                    <th className="h-9 px-3.5 text-[11px] font-medium text-ink-3 select-none">
+                      Folder
+                    </th>
+                    <th className="h-9 px-3.5 text-[11px] font-medium text-ink-3 select-none">
+                      Type
+                    </th>
+                    <th className="h-9 px-3.5 text-right text-[11px] font-medium text-ink-3 select-none">
+                      Size
+                    </th>
+                    <th className="h-9 px-3.5 text-[11px] font-medium text-ink-3 select-none">
+                      Uploaded
+                    </th>
+                    <th className="h-9 px-5 text-right text-[11px] font-medium text-ink-3 select-none">
+                      Actions
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <nav aria-label="File pages" className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            disabled={pages.length === 1 || isFetching}
-            onClick={() => setPages((current) => current.slice(0, -1))}
-          >
-            Previous files
-          </Button>
-          <span className="text-sm text-ink-3 tabular-nums">Page {pages.length}</span>
-          <Button
-            variant="outline"
-            disabled={!filesData?.nextCursor || isFetching}
-            onClick={() => {
-              const nextCursor = filesData?.nextCursor;
-              if (nextCursor) setPages((current) => [...current, nextCursor]);
-            }}
-          >
-            Next files
-          </Button>
-        </nav>
-      </CardContent>
-    </Card>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {files.map((f) => (
+                    <tr
+                      key={f.id}
+                      className="transition-colors duration-150 hover:bg-ink-1/[0.025] dark:hover:bg-white/[0.03]"
+                    >
+                      <td className="px-5 py-2.5 font-medium text-ink-1">
+                        <span className="flex items-center gap-2">
+                          <FileIcon
+                            className="h-3.5 w-3.5 shrink-0 text-coral-500"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{f.name}</span>
+                        </span>
+                      </td>
+                      <td className="px-3.5 py-2.5 text-xs text-ink-3">{f.folder || "Root"}</td>
+                      <td className="px-3.5 py-2.5 font-mono text-xs text-ink-2">
+                        {f.contentType}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-right font-mono text-xs text-ink-2 tabular-nums">
+                        {f.sizeBytes < 1024
+                          ? `${f.sizeBytes} B`
+                          : f.sizeBytes < 1024 * 1024
+                            ? `${(f.sizeBytes / 1024).toFixed(1)} KB`
+                            : `${(f.sizeBytes / (1024 * 1024)).toFixed(1)} MB`}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-xs text-ink-3 tabular-nums">
+                        {new Date(f.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="px-5 py-2.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <a
+                            href={`/api/files/${f.id}/download`}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-panel-2 hover:text-ink-1"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                            Download
+                          </a>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              void deleteFile(f.id);
+                            }}
+                            disabled={deleting === f.id}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            {deleting === f.id ? "Deleting…" : "Delete"}
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <nav aria-label="File pages" className="flex items-center gap-2.5 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pages.length === 1 || isFetching}
+              onClick={() => setPages((current) => current.slice(0, -1))}
+            >
+              Previous files
+            </Button>
+            <span className="text-xs text-ink-3 tabular-nums">Page {pages.length}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!filesData?.nextCursor || isFetching}
+              onClick={() => {
+                const nextCursor = filesData?.nextCursor;
+                if (nextCursor) setPages((current) => [...current, nextCursor]);
+              }}
+            >
+              Next files
+            </Button>
+          </nav>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

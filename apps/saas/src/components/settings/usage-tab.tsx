@@ -18,41 +18,52 @@ export function UsageTab() {
   const redemptions = redemptionsData?.redemptions ?? [];
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="max-w-4xl space-y-5">
       <CreditLotsCard compact />
 
       {redemptions.length > 0 && (
-        <Card className="glass-surface">
+        <Card>
           <CardHeader>
             <CardTitle>Recent redemptions</CardTitle>
-            <CardDescription>Credits applied from promotional or voucher codes</CardDescription>
+            <CardDescription>Credits applied from promotional or voucher codes.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="-mx-6 overflow-x-auto">
-              <table className="w-full min-w-[480px] text-sm">
+            <div className="-mx-5 overflow-x-auto">
+              <table aria-label="Recent redemptions" className="w-full min-w-[480px] text-sm">
                 <thead>
-                  <tr className="border-y border-border bg-panel-2/65 text-left text-xs font-semibold tracking-wide text-ink-3 uppercase">
-                    <th className="px-6 py-2.5">Code</th>
-                    <th className="px-4 py-2.5 text-right">Credits</th>
-                    <th className="px-4 py-2.5">Expiry</th>
-                    <th className="px-6 py-2.5">Redeemed</th>
+                  <tr className="border-y border-border bg-panel-2/50 text-left">
+                    <th className="h-9 px-5 text-[11px] font-medium text-ink-3 select-none">
+                      Code
+                    </th>
+                    <th className="h-9 px-3.5 text-right text-[11px] font-medium text-ink-3 select-none">
+                      Credits
+                    </th>
+                    <th className="h-9 px-3.5 text-[11px] font-medium text-ink-3 select-none">
+                      Expiry
+                    </th>
+                    <th className="h-9 px-5 text-[11px] font-medium text-ink-3 select-none">
+                      Redeemed
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {redemptions.map((receipt) => (
-                    <tr key={receipt.id} className="transition-colors hover:bg-panel-2/50">
-                      <td className="px-6 py-3 font-medium text-ink-1">{receipt.codeName}</td>
-                      <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-up tabular-nums">
+                    <tr
+                      key={receipt.id}
+                      className="transition-colors duration-150 hover:bg-ink-1/[0.025] dark:hover:bg-white/[0.03]"
+                    >
+                      <td className="px-5 py-2.5 font-medium text-ink-1">{receipt.codeName}</td>
+                      <td className="px-3.5 py-2.5 text-right font-mono text-xs font-semibold text-up tabular-nums">
                         +{receipt.credits.toLocaleString("en-US")}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3.5 py-2.5">
                         <Badge variant={receipt.lotExpiresAt ? "brass" : "up"}>
                           {receipt.lotExpiresAt
                             ? `Expires ${formatShortDate(receipt.lotExpiresAt)}`
                             : "Perpetual"}
                         </Badge>
                       </td>
-                      <td className="px-6 py-3 text-xs text-ink-3">
+                      <td className="px-5 py-2.5 text-xs text-ink-3 tabular-nums">
                         {new Date(receipt.createdAt).toLocaleString()}
                       </td>
                     </tr>
@@ -64,10 +75,10 @@ export function UsageTab() {
         </Card>
       )}
 
-      <Card className="glass-surface">
+      <Card>
         <CardHeader>
           <CardTitle>Usage history</CardTitle>
-          <CardDescription>Last 50 credit-consuming actions</CardDescription>
+          <CardDescription>Last 50 credit-consuming actions.</CardDescription>
         </CardHeader>
         <CardContent>
           {usageLoading && <p className="text-sm text-ink-3">Loading usage…</p>}
@@ -75,25 +86,34 @@ export function UsageTab() {
             <p className="text-sm text-ink-3">No usage recorded yet.</p>
           )}
           {events.length > 0 && (
-            <div className="-mx-6 overflow-x-auto">
-              <table className="w-full min-w-[480px] text-sm">
+            <div className="-mx-5 overflow-x-auto">
+              <table aria-label="Usage history" className="w-full min-w-[480px] text-sm">
                 <thead>
-                  <tr className="border-y border-border bg-panel-2/65 text-left text-xs font-semibold tracking-wide text-ink-3 uppercase">
-                    <th className="px-6 py-2.5">Action</th>
-                    <th className="px-4 py-2.5 text-right">Credits</th>
-                    <th className="px-6 py-2.5">Date</th>
+                  <tr className="border-y border-border bg-panel-2/50 text-left">
+                    <th className="h-9 px-5 text-[11px] font-medium text-ink-3 select-none">
+                      Action
+                    </th>
+                    <th className="h-9 px-3.5 text-right text-[11px] font-medium text-ink-3 select-none">
+                      Credits
+                    </th>
+                    <th className="h-9 px-5 text-[11px] font-medium text-ink-3 select-none">
+                      Date
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {events.map((e) => (
-                    <tr key={e.id} className="transition-colors hover:bg-panel-2/50">
-                      <td className="px-6 py-3 font-mono text-xs font-medium text-ink-1">
+                    <tr
+                      key={e.id}
+                      className="transition-colors duration-150 hover:bg-ink-1/[0.025] dark:hover:bg-white/[0.03]"
+                    >
+                      <td className="px-5 py-2.5 font-mono text-xs font-medium text-ink-1">
                         {e.action}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-ink-2 tabular-nums">
+                      <td className="px-3.5 py-2.5 text-right font-mono text-xs text-ink-2 tabular-nums">
                         {e.creditsUsed}
                       </td>
-                      <td className="px-6 py-3 text-xs text-ink-3">
+                      <td className="px-5 py-2.5 text-xs text-ink-3 tabular-nums">
                         {new Date(e.createdAt).toLocaleString()}
                       </td>
                     </tr>

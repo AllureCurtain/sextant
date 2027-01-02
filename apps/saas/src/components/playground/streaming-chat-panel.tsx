@@ -30,6 +30,11 @@ export interface StreamingChatPanelProps {
   onSwitchToQueueMode: () => void;
 }
 
+type AssistantTurnReceipt = {
+  elapsedMs: number;
+  persona: ChatPersonaId;
+};
+
 export function StreamingChatPanel({
   aiEnabled,
   onTurnSettled,
@@ -37,6 +42,7 @@ export function StreamingChatPanel({
 }: StreamingChatPanelProps) {
   const t = useT();
   const [messages, setMessages] = useState<ChatStreamMessage[]>([]);
+  const [turnMeta, setTurnMeta] = useState<Map<number, AssistantTurnReceipt>>(() => new Map());
   const [draft, setDraft] = useState("");
   const [persona, setPersona] = useState<ChatPersonaId>("general");
   const [customSystemPrompt, setCustomSystemPrompt] = useState("");
@@ -51,13 +57,15 @@ export function StreamingChatPanel({
   async function runStreamForHistory(
     nextHistory: ChatStreamMessage[],
     previousHistory: ChatStreamMessage[],
+    previousMeta: Map<number, AssistantTurnReceipt>,
     fallbackDraft: string,
   ) {
     if (isStreaming || !aiEnabled) return;
     const trimmedSystem = customSystemPrompt.trim();
+    const turnPersona = persona;
     const requestPayload = {
       messages: nextHistory,
-      persona,
+      persona: turnPersona,
       ...(trimmedSystem ? { systemPrompt: trimmedSystem } : {}),
     };
     const fingerprint = JSON.stringify(requestPayload);
@@ -65,6 +73,7 @@ export function StreamingChatPanel({
       idempotencyRef.current = { fingerprint, key: crypto.randomUUID() };
     }
 
+    const turnStart = performance.now();
     setMessages(nextHistory);
     setStreamingText("");
     setError(null);
@@ -72,6 +81,7 @@ export function StreamingChatPanel({
 
     const controller = new AbortController();
     abortRef.current = controller;
+    let collected = "";
 
     try {
       const response = await fetch("/api/ai/chat/stream", {
@@ -92,7 +102,6 @@ export function StreamingChatPanel({
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      let collected = "";
       let streamError: string | null = null;
 
       while (true) {
@@ -123,20 +132,36 @@ export function StreamingChatPanel({
       if (streamError) {
         setError(streamError);
         setMessages(previousHistory);
+        setTurnMeta(previousMeta);
         if (fallbackDraft) setDraft(fallbackDraft);
         idempotencyRef.current = null;
       } else if (collected.trim()) {
+        const elapsedMs = Math.max(0, performance.now() - turnStart);
+        const assistantIndex = nextHistory.length;
         setMessages([...nextHistory, { role: "assistant", content: collected.trim() }]);
+        setTurnMeta((prev) => {
+          const next = new Map(prev);
+          next.set(assistantIndex, { elapsedMs, persona: turnPersona });
+          return next;
+        });
         idempotencyRef.current = null;
       }
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "AbortError") {
-        if (streamingText.trim()) {
-          setMessages([...nextHistory, { role: "assistant", content: streamingText.trim() }]);
+        if (collected.trim()) {
+          const elapsedMs = Math.max(0, performance.now() - turnStart);
+          const assistantIndex = nextHistory.length;
+          setMessages([...nextHistory, { role: "assistant", content: collected.trim() }]);
+          setTurnMeta((prev) => {
+            const next = new Map(prev);
+            next.set(assistantIndex, { elapsedMs, persona: turnPersona });
+            return next;
+          });
         }
       } else {
         setError(cause instanceof Error ? cause.message : "Could not complete chat turn.");
         setMessages(previousHistory);
+        setTurnMeta(previousMeta);
         if (fallbackDraft) setDraft(fallbackDraft);
       }
       idempotencyRef.current = null;
@@ -152,21 +177,38 @@ export function StreamingChatPanel({
     const prompt = (overridePrompt ?? draft).trim();
     if (!prompt || isStreaming || !aiEnabled) return;
     const previousHistory = messages;
+    const previousMeta = new Map(turnMeta);
+    const maxRetained = AI_CHAT_DEFAULTS.maxHistoryMessages - 2;
+    const droppedCount = Math.max(0, messages.length - maxRetained);
     const nextHistory: ChatStreamMessage[] = [
-      ...messages.slice(-(AI_CHAT_DEFAULTS.maxHistoryMessages - 2)),
+      ...messages.slice(-maxRetained),
       { role: "user", content: prompt },
     ];
+    if (droppedCount > 0) {
+      const shifted = new Map<number, AssistantTurnReceipt>();
+      for (const [idx, meta] of previousMeta.entries()) {
+        const nextIdx = idx - droppedCount;
+        if (nextIdx >= 0) shifted.set(nextIdx, meta);
+      }
+      setTurnMeta(shifted);
+    }
     if (!overridePrompt) setDraft("");
-    await runStreamForHistory(nextHistory, previousHistory, overridePrompt ? "" : prompt);
+    await runStreamForHistory(
+      nextHistory,
+      previousHistory,
+      previousMeta,
+      overridePrompt ? "" : prompt,
+    );
   }
 
   async function regenerateLastReply() {
     if (isStreaming || !aiEnabled || messages.length === 0) return;
+    const previousMeta = new Map(turnMeta);
     const last = messages.at(-1);
     const historyToReplay = last?.role === "assistant" ? messages.slice(0, -1) : [...messages];
     if (historyToReplay.at(-1)?.role !== "user") return;
     idempotencyRef.current = null;
-    await runStreamForHistory(historyToReplay, messages, "");
+    await runStreamForHistory(historyToReplay, messages, previousMeta, "");
   }
 
   function exportThreadMarkdown() {
@@ -203,6 +245,7 @@ export function StreamingChatPanel({
   function clearConversation() {
     abortRef.current?.abort();
     setMessages([]);
+    setTurnMeta(new Map());
     setStreamingText("");
     setError(null);
     idempotencyRef.current = null;
@@ -215,23 +258,23 @@ export function StreamingChatPanel({
     (messages.at(-1)?.role === "assistant" || messages.at(-1)?.role === "user");
 
   return (
-    <Card className="glass-surface">
+    <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <CardTitle className="flex items-center gap-2">
             <span>{t("chat.title")}</span>
-            <span className="rounded-full bg-coral-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-coral-600 dark:text-coral-500">
+            <span className="rounded-md border border-coral-500/25 bg-coral-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-coral-600 dark:text-coral-500">
               SSE · Multi-turn
             </span>
           </CardTitle>
           <CardDescription className="mt-1">{t("chat.subtitle")}</CardDescription>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
             variant="ghost"
+            size="sm"
             onClick={() => setShowInstructions((prev) => !prev)}
-            className="h-8 px-3 text-xs"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             {t("chat.personaLabel")}
@@ -240,29 +283,24 @@ export function StreamingChatPanel({
             <Button
               type="button"
               variant="ghost"
+              size="sm"
               disabled={isStreaming}
               onClick={exportThreadMarkdown}
-              className="h-8 px-3 text-xs"
             >
               <Download className="h-3.5 w-3.5" />
               {t("chat.exportMd")}
             </Button>
           )}
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onSwitchToQueueMode}
-            className="h-8 px-3 text-xs"
-          >
+          <Button type="button" variant="ghost" size="sm" onClick={onSwitchToQueueMode}>
             {t("chat.switchToQueue")}
           </Button>
           {messages.length > 0 && (
             <Button
               type="button"
               variant="outline"
+              size="sm"
               disabled={isStreaming}
               onClick={clearConversation}
-              className="h-8 px-3 text-xs"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {t("chat.clearThread")}
@@ -274,7 +312,7 @@ export function StreamingChatPanel({
       <CardContent className="space-y-4">
         {/* Persona & Custom System Instructions Drawer */}
         {showInstructions && (
-          <div className="rounded-2xl border border-border bg-panel-2/60 p-4 space-y-3">
+          <div className="space-y-3 rounded-xl border border-border bg-panel-2/60 p-3.5">
             <div
               className="flex flex-wrap gap-1.5"
               role="group"
@@ -299,10 +337,10 @@ export function StreamingChatPanel({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setPersona(option.id)}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                       selected
-                        ? "bg-ink-1 text-page shadow-xs"
-                        : "border border-border bg-panel text-ink-2 hover:text-ink-1"
+                        ? "border border-ink-1 bg-ink-1 text-page shadow-xs"
+                        : "border border-border bg-panel text-ink-2 hover:border-border-strong hover:text-ink-1"
                     }`}
                   >
                     {option.label}
@@ -331,14 +369,14 @@ export function StreamingChatPanel({
                   }
                 }}
                 placeholder={t("chat.customSystemPlaceholder")}
-                className="mt-1.5 w-full rounded-xl border border-border-strong bg-panel px-3.5 py-2 text-xs leading-relaxed text-ink-1 placeholder:text-ink-3 focus:border-coral-500 focus:ring-2 focus:ring-coral-500/20 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-border-strong bg-panel px-3 py-2 text-xs leading-relaxed text-ink-1 placeholder:text-ink-3 focus:border-coral-500 focus:ring-2 focus:ring-coral-500/20 focus:outline-none"
               />
             </div>
           </div>
         )}
 
         {!aiEnabled && (
-          <p className="rounded-2xl border border-border bg-panel-2/60 px-4 py-2.5 text-xs leading-relaxed text-ink-2">
+          <p className="rounded-xl border border-border bg-panel-2/60 px-3.5 py-2.5 text-xs leading-relaxed text-ink-2">
             {t("chat.localDevHint")}
           </p>
         )}
@@ -346,7 +384,7 @@ export function StreamingChatPanel({
         {/* Message Thread or Starter Prompt Grid */}
         <div
           aria-live="polite"
-          className="max-h-[30rem] min-h-[13rem] space-y-3 overflow-y-auto rounded-2xl border border-border bg-page/65 p-4"
+          className="max-h-[30rem] min-h-[13rem] space-y-3 overflow-y-auto rounded-xl border border-border bg-panel-2/35 p-4"
         >
           {messages.length === 0 && !isStreaming ? (
             <div className="py-3">
@@ -366,7 +404,7 @@ export function StreamingChatPanel({
                         setDraft(item.prompt);
                       }
                     }}
-                    className="group cursor-pointer rounded-2xl border border-border bg-panel/85 p-3.5 text-left transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-xs"
+                    className="group cursor-pointer rounded-xl border border-border bg-panel p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-xs"
                   >
                     <span className="font-mono text-[10px] font-semibold tracking-wider text-coral-600 uppercase dark:text-coral-500">
                       {item.badge}
@@ -383,69 +421,83 @@ export function StreamingChatPanel({
               <p className="mt-4 text-center text-xs text-ink-3">{t("chat.emptyHint")}</p>
             </div>
           ) : (
-            messages.map((msg, idx) => (
-              <div
-                key={`${idx}-${msg.role}`}
-                className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-              >
+            messages.map((msg, idx) => {
+              const receipt = msg.role === "assistant" ? turnMeta.get(idx) : undefined;
+              return (
                 <div
-                  className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                    msg.role === "user"
-                      ? "bg-ink-1 text-page"
-                      : "border border-border bg-panel text-ink-1"
-                  }`}
+                  key={`${idx}-${msg.role}`}
+                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
-                  <div className="mb-1.5 flex items-center justify-between gap-3">
-                    <span className="font-mono text-[10px] font-semibold tracking-wider uppercase opacity-70">
-                      {msg.role === "user" ? t("chat.you") : t("chat.assistant")}
-                    </span>
-                    {msg.role === "assistant" && (
-                      <button
-                        type="button"
-                        onClick={() => copyMessage(idx, msg.content)}
-                        aria-label="Copy assistant response"
-                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-ink-3 transition-colors hover:text-ink-1"
-                      >
-                        {copiedIdx === idx ? (
-                          <>
-                            <Check className="h-3 w-3 text-emerald-500" /> {t("chat.copied")}
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" /> {t("chat.copy")}
-                          </>
+                  <div
+                    className={`max-w-[88%] rounded-xl px-4 py-3 text-sm leading-relaxed ${
+                      msg.role === "user"
+                        ? "bg-ink-1 text-page"
+                        : "border border-border bg-panel text-ink-1"
+                    }`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-3">
+                      <span className="font-mono text-[10px] font-semibold tracking-wider uppercase opacity-70">
+                        {msg.role === "user" ? t("chat.you") : t("chat.assistant")}
+                      </span>
+                      {msg.role === "assistant" && (
+                        <button
+                          type="button"
+                          onClick={() => copyMessage(idx, msg.content)}
+                          aria-label="Copy assistant response"
+                          className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-ink-3 transition-colors hover:text-ink-1"
+                        >
+                          {copiedIdx === idx ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-500" /> {t("chat.copied")}
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" /> {t("chat.copy")}
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                    {msg.role === "assistant" ? (
+                      <>
+                        <div className="select-text">
+                          <ChatMarkdown
+                            content={msg.content}
+                            copyCodeLabel={t("chat.copyCode")}
+                            copiedLabel={t("chat.copied")}
+                          />
+                        </div>
+                        {receipt && (
+                          <div className="mt-2 border-t border-border/60 pt-1.5 font-mono text-[11px] text-ink-3 tabular-nums">
+                            1 credit · {(receipt.elapsedMs / 1000).toFixed(1)}s · {receipt.persona}
+                          </div>
                         )}
-                      </button>
+                      </>
+                    ) : (
+                      <p className="whitespace-pre-wrap">{msg.content}</p>
                     )}
                   </div>
-                  {msg.role === "assistant" ? (
-                    <ChatMarkdown
-                      content={msg.content}
-                      copyCodeLabel={t("chat.copyCode")}
-                      copiedLabel={t("chat.copied")}
-                    />
-                  ) : (
-                    <p className="whitespace-pre-wrap">{msg.content}</p>
-                  )}
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
 
           {isStreaming && (
             <div className="flex justify-start">
-              <div className="max-w-[88%] rounded-2xl border border-coral-500/35 bg-panel px-4 py-3 text-sm leading-relaxed text-ink-1">
+              <div className="max-w-[88%] rounded-xl border border-coral-500/35 bg-panel px-4 py-3 text-sm leading-relaxed text-ink-1">
                 <div className="mb-1.5 flex items-center gap-2">
                   <span className="font-mono text-[10px] font-semibold tracking-wider text-coral-600 uppercase dark:text-coral-500">
                     {t("chat.assistant")}
                   </span>
                 </div>
-                <ChatMarkdown
-                  content={streamingText}
-                  streaming
-                  copyCodeLabel={t("chat.copyCode")}
-                  copiedLabel={t("chat.copied")}
-                />
+                <div className="select-text">
+                  <ChatMarkdown
+                    content={streamingText}
+                    streaming
+                    copyCodeLabel={t("chat.copyCode")}
+                    copiedLabel={t("chat.copied")}
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -472,7 +524,7 @@ export function StreamingChatPanel({
               }
             }}
             placeholder={t("chat.placeholder")}
-            className="w-full rounded-2xl border border-border-strong bg-panel px-4 py-3 text-sm leading-relaxed text-ink-1 placeholder:text-ink-3 focus:border-coral-500 focus:ring-2 focus:ring-coral-500/20 focus:outline-none disabled:opacity-60"
+            className="w-full rounded-xl border border-border-strong bg-panel px-3.5 py-2.5 text-sm leading-relaxed text-ink-1 placeholder:text-ink-3 focus:border-coral-500 focus:ring-2 focus:ring-coral-500/20 focus:outline-none disabled:opacity-60"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -487,38 +539,50 @@ export function StreamingChatPanel({
               </span>
             )}
 
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               {canRegenerate && (
                 <Button
                   type="button"
                   variant="outline"
+                  size="sm"
                   onClick={() => void regenerateLastReply()}
-                  className="h-9 px-3.5 text-xs"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   {t("chat.regenerate")}
                 </Button>
               )}
-              {isStreaming && (
-                <Button type="button" variant="outline" onClick={stopStreaming}>
-                  <Square className="h-3.5 w-3.5" />
-                  {t("chat.stop")}
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!isStreaming}
+                aria-label={t("chat.stop")}
+                onClick={stopStreaming}
+                className={
+                  isStreaming
+                    ? "min-w-[5.25rem] border-border-strong text-ink-1 hover:border-down/50 hover:bg-down/10 hover:text-down"
+                    : "min-w-[5.25rem] border-border bg-panel-2/40 text-ink-3"
+                }
+              >
+                <Square className="h-3 w-3" />
+                {t("chat.stop")}
+              </Button>
               <Button
                 type="button"
                 variant="primary"
+                size="sm"
                 disabled={!aiEnabled || isStreaming || !draft.trim()}
                 onClick={() => void sendTurn()}
+                className="min-w-[9.5rem] tabular-nums"
               >
                 {isStreaming ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     {t("chat.streaming")}
                   </>
                 ) : (
                   <>
-                    <Send className="h-4 w-4" />
+                    <Send className="h-3.5 w-3.5" />
                     {t("chat.send")}
                   </>
                 )}

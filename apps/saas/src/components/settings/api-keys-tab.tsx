@@ -1,7 +1,7 @@
 import { capabilities } from "@sextant/site-config";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Check, Copy, KeyRound, Terminal, Trash2 } from "lucide-react";
+import { BookOpen, Check, ChevronDown, Copy, KeyRound, Terminal, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -173,219 +173,265 @@ export function ApiKeysTab() {
   const curlSnippet = curlBlocks.join("\n\n");
 
   const keys = keysData?.keys ?? [];
+  const activeKeyCount = keys.filter((key) => !key.revokedAt).length;
 
   return (
-    <Card className="glass-surface mt-6">
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
-            <CardTitle>API keys</CardTitle>
-            <CardDescription>
-              Call programmatic endpoints with{" "}
-              <code className="font-mono text-xs">Authorization: Bearer sk_live_…</code>. Keys do
-              not expire automatically. Revoke a key to disable it immediately.
-            </CardDescription>
-          </div>
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/docs/api">
-              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              API Reference
-            </Link>
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {entitlement && (
-          <p className="text-sm text-ink-3 tabular-nums">
-            {keys.filter((key) => !key.revokedAt).length} / {entitlement.limits.apiKeys} active
-            keys. Revoking a key releases its slot.
-          </p>
-        )}
-        <form
-          onSubmit={(e) => {
-            void createKey(e);
-          }}
-          className="space-y-3.5"
-        >
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-52 flex-1 space-y-1.5">
-              <Label htmlFor="key-name">Key name</Label>
-              <Input
-                id="key-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. CI pipeline"
-                maxLength={64}
-                required
-              />
+    <div className="max-w-4xl space-y-5">
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle>API keys</CardTitle>
+                {entitlement && (
+                  <Badge variant="default" className="font-mono tabular-nums">
+                    {activeKeyCount} / {entitlement.limits.apiKeys} active
+                  </Badge>
+                )}
+              </div>
+              <CardDescription>
+                Authenticate programmatic requests with{" "}
+                <code className="font-mono text-[11px] text-ink-2 select-text">
+                  Authorization: Bearer sk_live_…
+                </code>
+                . Keys do not expire automatically; revoking a key disables it immediately and
+                releases its slot.
+              </CardDescription>
             </div>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={busy || !name.trim() || selectedScopes.length === 0}
-            >
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
-              {busy ? "Creating…" : "Create key"}
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/docs/api">
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                API Reference
+              </Link>
             </Button>
           </div>
+        </CardHeader>
 
-          <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-ink-2">
-              Scopes{" "}
-              <span className="font-normal text-ink-3">(select all for full account access)</span>
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {ENABLED_SCOPES.map((scope) => {
-                const checked = selectedScopes.includes(scope);
-                return (
-                  <label
-                    key={scope}
-                    className={cn(
-                      "inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors",
-                      checked
-                        ? "border-coral-500/40 bg-coral-100/50 text-ink-1 dark:bg-coral-100"
-                        : "border-border bg-panel-2/60 text-ink-3 hover:border-border-strong hover:text-ink-2",
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleScope(scope)}
-                      className="h-3.5 w-3.5 rounded accent-coral-500"
-                    />
-                    <span className="font-mono font-semibold text-ink-1">{scope}</span>
-                    <span className="text-ink-3">{SCOPE_LABELS[scope]}</span>
-                  </label>
-                );
-              })}
-            </div>
-            {selectedScopes.length === 0 && (
-              <p className="text-xs text-down">Select at least one scope to create a key.</p>
-            )}
-          </fieldset>
-        </form>
-
-        {newKey && (
-          <div className="rounded-2xl border border-coral-500/35 bg-coral-100/50 p-4 dark:bg-coral-100">
-            <p className="label-caps text-coral-600 dark:text-coral-500">
-              New key — copy it now, it won&apos;t be shown again
-            </p>
-            <div className="mt-2.5 flex items-center gap-2">
-              <code className="flex-1 overflow-x-auto rounded-xl border border-border bg-panel px-3.5 py-2 font-mono text-sm text-ink-1">
-                {newKey.key}
-              </code>
-              <Button variant="outline" size="sm" onClick={() => void copyKey()}>
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy
+        <CardContent className="space-y-4">
+          <form
+            onSubmit={(e) => {
+              void createKey(e);
+            }}
+            className="space-y-3 rounded-lg border border-border bg-panel-2/35 p-3.5"
+          >
+            <div className="flex flex-wrap items-end gap-2.5">
+              <div className="min-w-52 flex-1 space-y-1.5">
+                <Label htmlFor="key-name" className="text-xs">
+                  Key name
+                </Label>
+                <Input
+                  id="key-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. CI pipeline"
+                  maxLength={64}
+                  required
+                />
+              </div>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={busy || !name.trim() || selectedScopes.length === 0}
+              >
+                <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                {busy ? "Creating…" : "Create key"}
               </Button>
             </div>
-            {copyStatus && (
-              <p role="status" className="mt-2 text-sm text-ink-1">
-                {copyStatus}
-              </p>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="mt-2"
-              onClick={() => {
-                setNewKey(null);
-                setCopyStatus("");
-              }}
-            >
-              Dismiss key
-            </Button>
-          </div>
-        )}
 
-        {message && <p className="text-sm text-down">{message}</p>}
-
-        {keysLoading && <p className="text-sm text-ink-3">Loading keys…</p>}
-        {!keysLoading && keys.length === 0 && (
-          <p className="text-sm text-ink-3">No API keys yet.</p>
-        )}
-        {keys.length > 0 && (
-          <div className="-mx-6 overflow-x-auto">
-            <table aria-label="API keys" className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-y border-border bg-panel-2/65 text-left text-xs font-semibold tracking-wide text-ink-3 uppercase">
-                  <th className="px-6 py-2.5">Name</th>
-                  <th className="px-4 py-2.5">Prefix</th>
-                  <th className="px-4 py-2.5">Created</th>
-                  <th className="px-4 py-2.5">Last used</th>
-                  <th className="px-4 py-2.5">Expires</th>
-                  <th className="px-6 py-2.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {keys.map((k) => (
-                  <tr key={k.id} className="transition-colors hover:bg-panel-2/50">
-                    <td className="px-6 py-3">
-                      <p className="font-medium text-ink-1">{k.name}</p>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {k.scopes && k.scopes.length > 0 ? (
-                          k.scopes.map((scope) => (
-                            <Badge
-                              key={scope}
-                              variant="brass"
-                              className="px-2 py-0 font-mono text-[10px]"
-                            >
-                              {scope}
-                            </Badge>
-                          ))
-                        ) : (
-                          <Badge
-                            variant="outline"
-                            className="px-2 py-0 font-mono text-[10px] text-ink-3"
-                          >
-                            all scopes
-                          </Badge>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-ink-2">{k.prefix}…</td>
-                    <td className="px-4 py-3 text-ink-3">
-                      {new Date(k.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3 text-ink-3">
-                      {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : "Never"}
-                    </td>
-                    <td className="px-4 py-3 text-ink-3">Never</td>
-                    <td className="px-6 py-3 text-right">
-                      {k.revokedAt ? (
-                        <span className="text-xs text-ink-3">Revoked</span>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            void revokeKey(k.id);
-                          }}
-                          disabled={revoking === k.id}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          {revoking === k.id ? "Revoking…" : "Revoke"}
-                        </Button>
+            <fieldset className="space-y-1.5">
+              <legend className="text-xs font-medium text-ink-2">
+                Scopes{" "}
+                <span className="font-normal text-ink-3">(select all for full account access)</span>
+              </legend>
+              <div className="flex flex-wrap gap-1.5">
+                {ENABLED_SCOPES.map((scope) => {
+                  const checked = selectedScopes.includes(scope);
+                  return (
+                    <label
+                      key={scope}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors duration-150 select-none",
+                        checked
+                          ? "border-coral-500/40 bg-coral-100/50 text-ink-1 dark:bg-coral-100"
+                          : "border-border bg-panel text-ink-3 hover:border-border-strong hover:text-ink-2",
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleScope(scope)}
+                        className="h-3.5 w-3.5 rounded accent-coral-500"
+                      />
+                      <span className="font-mono font-semibold text-ink-1">{scope}</span>
+                      <span className="text-ink-3">{SCOPE_LABELS[scope]}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {selectedScopes.length === 0 && (
+                <p className="text-xs text-down">Select at least one scope to create a key.</p>
+              )}
+            </fieldset>
+          </form>
 
-        {/* Interactive Programmatic API Quickstart */}
-        <details className="rounded-2xl border border-border bg-panel-2/55 p-4">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-ink-1 [&::-webkit-details-marker]:hidden">
-            <span className="inline-flex items-center gap-2">
-              <Terminal className="h-3.5 w-3.5 text-coral-500" aria-hidden="true" />
-              Programmatic API quickstart (cURL)
-            </span>
+          {newKey && (
+            <div className="rounded-xl border border-zinc-800 bg-[#0c0c0e] p-4 text-zinc-100">
+              <p className="text-xs font-medium text-coral-500">
+                New key — copy it now, it won&apos;t be shown again
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <code className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-zinc-100 select-all">
+                  {newKey.key}
+                </code>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="border-white/15 bg-white/5 text-zinc-100 hover:border-white/30 hover:bg-white/10 hover:text-white"
+                  onClick={() => void copyKey()}
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-zinc-300 hover:bg-white/10 hover:text-white"
+                  onClick={() => {
+                    setNewKey(null);
+                    setCopyStatus("");
+                  }}
+                >
+                  Dismiss key
+                </Button>
+              </div>
+              {copyStatus && (
+                <p role="status" className="mt-2 text-xs text-zinc-200">
+                  {copyStatus}
+                </p>
+              )}
+            </div>
+          )}
+
+          {message && (
+            <p role="alert" className="text-xs text-down">
+              {message}
+            </p>
+          )}
+
+          {keysLoading && <p className="text-sm text-ink-3">Loading keys…</p>}
+          {!keysLoading && keys.length === 0 && (
+            <p className="text-sm text-ink-3">No API keys yet.</p>
+          )}
+          {keys.length > 0 && (
+            <div className="-mx-5 overflow-x-auto">
+              <table aria-label="API keys" className="w-full min-w-[620px] text-sm">
+                <thead>
+                  <tr className="border-y border-border bg-panel-2/50 text-left">
+                    <th className="h-9 px-5 text-[11px] font-medium text-ink-3 select-none">
+                      Name
+                    </th>
+                    <th className="h-9 px-3.5 text-[11px] font-medium text-ink-3 select-none">
+                      Prefix
+                    </th>
+                    <th className="h-9 px-3.5 text-[11px] font-medium text-ink-3 select-none">
+                      Created
+                    </th>
+                    <th className="h-9 px-3.5 text-[11px] font-medium text-ink-3 select-none">
+                      Last used
+                    </th>
+                    <th className="h-9 px-3.5 text-[11px] font-medium text-ink-3 select-none">
+                      Expires
+                    </th>
+                    <th className="h-9 px-5 text-right text-[11px] font-medium text-ink-3 select-none">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {keys.map((k) => (
+                    <tr
+                      key={k.id}
+                      className="transition-colors duration-150 hover:bg-ink-1/[0.025] dark:hover:bg-white/[0.03]"
+                    >
+                      <td className="px-5 py-2.5">
+                        <p className="font-medium text-ink-1">{k.name}</p>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {k.scopes && k.scopes.length > 0 ? (
+                            k.scopes.map((scope) => (
+                              <Badge
+                                key={scope}
+                                variant="brass"
+                                className="px-1.5 py-0 font-mono text-[10px]"
+                              >
+                                {scope}
+                              </Badge>
+                            ))
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="px-1.5 py-0 font-mono text-[10px] text-ink-3"
+                            >
+                              all scopes
+                            </Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-3.5 py-2.5 font-mono text-xs text-ink-2 select-text">
+                        {k.prefix}…
+                      </td>
+                      <td className="px-3.5 py-2.5 text-xs text-ink-3 tabular-nums">
+                        {new Date(k.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-xs text-ink-3 tabular-nums">
+                        {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : "Never"}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-xs text-ink-3">Never</td>
+                      <td className="px-5 py-2.5 text-right">
+                        {k.revokedAt ? (
+                          <span className="text-xs text-ink-3">Revoked</span>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              void revokeKey(k.id);
+                            }}
+                            disabled={revoking === k.id}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            {revoking === k.id ? "Revoking…" : "Revoke"}
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <details className="group overflow-hidden rounded-xl border border-border bg-panel">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-medium text-ink-1 select-none transition-colors duration-150 hover:bg-ink-1/[0.02] dark:hover:bg-white/[0.025] [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2">
+            <Terminal className="h-3.5 w-3.5 text-coral-500" aria-hidden="true" />
+            Programmatic API quickstart (cURL)
+          </span>
+          <span className="inline-flex items-center gap-2">
             <span className="font-mono text-[11px] text-ink-3">Bearer sk_live_…</span>
-          </summary>
-          <div className="mt-3 overflow-hidden rounded-xl border border-zinc-800 bg-[#0c0c0e] text-zinc-100">
+            <ChevronDown
+              aria-hidden="true"
+              className="h-3.5 w-3.5 text-ink-3 transition-transform duration-200 group-open:rotate-180"
+            />
+          </span>
+        </summary>
+        <div className="border-t border-border p-3.5">
+          <div className="overflow-hidden rounded-lg border border-zinc-800 bg-[#0c0c0e] text-zinc-100">
             <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-1.5 text-[11px]">
-              <span className="font-mono text-zinc-400">bash</span>
+              <span className="font-mono text-zinc-400 select-none">bash</span>
               <button
                 type="button"
                 onClick={() => {
@@ -410,8 +456,8 @@ export function ApiKeysTab() {
               <code>{curlSnippet}</code>
             </pre>
           </div>
-        </details>
-      </CardContent>
-    </Card>
+        </div>
+      </details>
+    </div>
   );
 }

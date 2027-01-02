@@ -495,26 +495,30 @@ function EndpointCard({
   }
 
   return (
-    <article className="glass-surface overflow-hidden rounded-[22px]">
+    <article className="bg-panel">
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-panel-2/40 sm:items-center sm:px-5"
+        className="flex w-full min-w-0 cursor-pointer items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-ink-1/[0.025] sm:items-center dark:hover:bg-white/[0.03]"
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <span
-            className={`inline-flex w-fit shrink-0 items-center justify-center rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wide ${methodBadgeClass(endpoint.method)}`}
-          >
-            {endpoint.method}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:shrink-0">
+            <span
+              className={`inline-flex w-14 shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 text-center font-mono text-[11px] font-bold ${methodBadgeClass(endpoint.method)}`}
+            >
+              {endpoint.method}
+            </span>
+            <code className="break-all font-mono text-[13px] font-semibold text-ink-1 select-text sm:break-normal">
+              {endpoint.path}
+            </code>
+          </div>
+          <span className="min-w-0 text-xs leading-snug text-ink-2 line-clamp-2 sm:text-[13px]">
+            {endpoint.summary}
           </span>
-          <code className="break-all font-mono text-[13px] font-semibold text-ink-1 sm:shrink-0 sm:whitespace-nowrap">
-            {endpoint.path}
-          </code>
-          <span className="min-w-0 truncate text-xs text-ink-2 sm:text-sm">{endpoint.summary}</span>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden rounded-full border border-border bg-panel-2/70 px-2.5 py-0.5 text-[11px] font-medium text-ink-2 sm:inline-flex">
+        <div className="flex shrink-0 items-center gap-2.5 pt-0.5 sm:pt-0">
+          <span className="hidden text-[11px] font-medium whitespace-nowrap text-ink-3 sm:inline">
             {endpoint.authLabel}
           </span>
           <ChevronDown
@@ -525,15 +529,15 @@ function EndpointCard({
       </button>
 
       {expanded && (
-        <div className="space-y-5 border-t border-border px-4 py-5 sm:px-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex rounded-full border border-border bg-panel-2/70 px-2.5 py-0.5 text-[11px] font-medium text-ink-2 sm:hidden">
+        <div className="space-y-4 border-t border-border bg-panel-2/25 px-4 py-4">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex rounded-md bg-panel-2 px-2 py-0.5 text-[11px] font-medium text-ink-2 sm:hidden">
               {endpoint.authLabel}
             </span>
             {endpoint.tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-full bg-panel-2 px-2.5 py-0.5 text-[11px] font-medium text-ink-3"
+                className="rounded-md bg-panel-2 px-2 py-0.5 text-[11px] font-medium text-ink-3"
               >
                 {tag}
               </span>
@@ -541,26 +545,26 @@ function EndpointCard({
           </div>
 
           {endpoint.description && (
-            <p className="text-sm leading-relaxed text-ink-2">{endpoint.description}</p>
+            <p className="text-[13px] leading-relaxed text-ink-2">{endpoint.description}</p>
           )}
 
           {/* Parameters */}
           {endpoint.parameters.length > 0 && (
-            <div>
-              <h3 className="label-caps mb-2.5 text-ink-3">Parameters</h3>
-              <div className="divide-y divide-border overflow-hidden rounded-[16px] border border-border bg-panel-2/40">
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-ink-2">Parameters</h3>
+              <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-panel">
                 {endpoint.parameters.map((param) => (
                   <div
                     key={`${param.in}:${param.name}`}
-                    className="flex flex-col gap-1 px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-1 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <code className="font-mono font-semibold text-ink-1">{param.name}</code>
-                      <span className="rounded-full bg-panel px-2 py-0.5 font-mono text-[10px] text-ink-3">
+                      <span className="rounded-md bg-panel-2 px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
                         {param.in}
                       </span>
                       {param.required && (
-                        <span className="rounded-full bg-coral-100 px-2 py-0.5 text-[10px] font-semibold text-coral-600 dark:text-coral-500">
+                        <span className="rounded-md bg-coral-100 px-1.5 py-0.5 text-[10px] font-semibold text-coral-600 dark:text-coral-500">
                           required
                         </span>
                       )}
@@ -577,14 +581,14 @@ function EndpointCard({
 
           {/* Request & Response Schemas */}
           {(endpoint.requestSchema || endpoint.responses.length > 0) && (
-            <div className="space-y-2.5">
-              <h3 className="label-caps text-ink-3">Schemas</h3>
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-ink-2">Schemas</h3>
               {endpoint.requestSchema && (
-                <details className="rounded-[16px] border border-border bg-panel-2/40">
-                  <summary className="cursor-pointer px-3.5 py-2.5 text-xs font-semibold text-ink-1">
+                <details className="overflow-hidden rounded-lg border border-border bg-panel">
+                  <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-ink-1">
                     Request body (application/json)
                   </summary>
-                  <pre className="overflow-x-auto rounded-b-[16px] border-t border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200">
+                  <pre className="overflow-x-auto border-t border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200">
                     <code>{JSON.stringify(endpoint.requestSchema, null, 2)}</code>
                   </pre>
                 </details>
@@ -592,18 +596,18 @@ function EndpointCard({
               {endpoint.responses.map((resp) => (
                 <details
                   key={resp.status}
-                  className="rounded-[16px] border border-border bg-panel-2/40"
+                  className="overflow-hidden rounded-lg border border-border bg-panel"
                 >
-                  <summary className="flex cursor-pointer items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-ink-1">
+                  <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs font-semibold text-ink-1">
                     <span className="font-mono tabular-nums">{resp.status}</span>
                     <span className="font-normal text-ink-2">{resp.description || "Response"}</span>
                   </summary>
                   {resp.schema ? (
-                    <pre className="overflow-x-auto rounded-b-[16px] border-t border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200">
+                    <pre className="overflow-x-auto border-t border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200">
                       <code>{JSON.stringify(resp.schema, null, 2)}</code>
                     </pre>
                   ) : (
-                    <p className="border-t border-border px-3.5 py-2.5 text-xs text-ink-3">
+                    <p className="border-t border-border px-3 py-2 text-xs text-ink-3">
                       No JSON body schema declared.
                     </p>
                   )}
@@ -613,9 +617,13 @@ function EndpointCard({
           )}
 
           {/* Sextant Non-Inverting #0c0c0e Code Well */}
-          <div className="overflow-hidden rounded-[18px] border border-white/10 bg-[#0c0c0e] text-zinc-200 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
-              <div role="tablist" aria-label="Code examples" className="flex flex-wrap gap-1">
+          <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0c0c0e] text-zinc-200 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.02] px-3 py-2">
+              <div
+                role="tablist"
+                aria-label="Code examples"
+                className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-white/10 bg-black/40 p-0.5"
+              >
                 {CODE_TABS.map((tab) => {
                   const active = codeTab === tab;
                   return (
@@ -625,7 +633,7 @@ function EndpointCard({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setCodeTab(tab)}
-                      className={`rounded-full px-3 py-1 font-mono text-[11px] font-medium transition-colors ${
+                      className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
                         active
                           ? "bg-white/15 text-white ring-1 ring-white/15"
                           : "text-zinc-400 hover:text-zinc-100"
@@ -641,16 +649,16 @@ function EndpointCard({
                 onClick={() => {
                   void handleCopy();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-white/10"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-white/10"
               >
                 {copied ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-up" />
+                    <Check className="h-3.5 w-3.5 text-up" aria-hidden="true" />
                     Copied
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     Copy
                   </>
                 )}
@@ -662,10 +670,13 @@ function EndpointCard({
           </div>
 
           {/* Controlled Try-It Panel */}
-          <div className="rounded-[18px] border border-border bg-panel-2/50 p-4">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-1">
-                <Terminal className="h-3.5 w-3.5 text-coral-600 dark:text-coral-500" />
+          <div className="rounded-xl border border-border bg-panel p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-xs font-semibold text-ink-1">
+                <Terminal
+                  className="h-3.5 w-3.5 text-coral-600 dark:text-coral-500"
+                  aria-hidden="true"
+                />
                 Try it live
               </h3>
               <span className="text-[11px] text-ink-3">Tokens stay in memory only</span>
@@ -685,7 +696,7 @@ function EndpointCard({
                       setParamValues((prev) => ({ ...prev, [param.name]: e.target.value }))
                     }
                     placeholder={param.name}
-                    className="h-9 w-full rounded-xl border border-border-strong bg-panel px-3 font-mono text-xs text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500/30"
+                    className="h-9 w-full rounded-lg border border-border-strong bg-panel px-3 font-mono text-xs text-ink-1 focus-visible:ring-2 focus-visible:ring-coral-500/30 focus-visible:outline-none"
                   />
                 </label>
               ))}
@@ -702,7 +713,7 @@ function EndpointCard({
                       setParamValues((prev) => ({ ...prev, [param.name]: e.target.value }))
                     }
                     placeholder={param.description ?? param.name}
-                    className="h-9 w-full rounded-xl border border-border-strong bg-panel px-3 font-mono text-xs text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500/30"
+                    className="h-9 w-full rounded-lg border border-border-strong bg-panel px-3 font-mono text-xs text-ink-1 focus-visible:ring-2 focus-visible:ring-coral-500/30 focus-visible:outline-none"
                   />
                 </label>
               ))}
@@ -718,7 +729,7 @@ function EndpointCard({
                     value={bearerToken}
                     onChange={(e) => setBearerToken(e.target.value)}
                     placeholder={endpoint.isAdminPath ? "sk_admin_..." : "sk_live_..."}
-                    className="h-9 w-full rounded-xl border border-border-strong bg-panel px-3 font-mono text-xs text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500/30"
+                    className="h-9 w-full rounded-lg border border-border-strong bg-panel px-3 font-mono text-xs text-ink-1 focus-visible:ring-2 focus-visible:ring-coral-500/30 focus-visible:outline-none"
                   />
                 </label>
               )}
@@ -735,7 +746,7 @@ function EndpointCard({
                     <button
                       type="button"
                       onClick={() => setIdempotencyKey(crypto.randomUUID())}
-                      className="text-[11px] font-medium text-coral-600 transition-colors hover:text-coral-500 dark:text-coral-500"
+                      className="cursor-pointer text-[11px] font-medium text-coral-600 transition-colors hover:text-coral-500 dark:text-coral-500"
                     >
                       Generate UUID
                     </button>
@@ -746,7 +757,7 @@ function EndpointCard({
                     value={idempotencyKey}
                     onChange={(e) => setIdempotencyKey(e.target.value)}
                     placeholder="UUID or 8-128 character key"
-                    className="h-9 w-full rounded-xl border border-border-strong bg-panel px-3 font-mono text-xs text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500/30"
+                    className="h-9 w-full rounded-lg border border-border-strong bg-panel px-3 font-mono text-xs text-ink-1 focus-visible:ring-2 focus-visible:ring-coral-500/30 focus-visible:outline-none"
                   />
                 </div>
               )}
@@ -758,7 +769,7 @@ function EndpointCard({
                     rows={5}
                     value={requestBodyText}
                     onChange={(e) => setRequestBodyText(e.target.value)}
-                    className="w-full rounded-xl border border-border-strong bg-panel p-3 font-mono text-xs text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500/30"
+                    className="w-full rounded-lg border border-border-strong bg-panel p-3 font-mono text-xs text-ink-1 focus-visible:ring-2 focus-visible:ring-coral-500/30 focus-visible:outline-none"
                   />
                 </label>
               )}
@@ -771,23 +782,23 @@ function EndpointCard({
                 onClick={() => {
                   void handleSendRequest();
                 }}
-                className="inline-flex h-9 items-center gap-2 rounded-full bg-ink-1 px-4 text-xs font-semibold text-page transition-colors hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-ink-1 px-3.5 text-xs font-semibold text-page transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {sending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Play className="h-3.5 w-3.5" />
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
                 Send request
               </button>
               {tryResult && (
                 <div className="flex items-center gap-2">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${statusBadgeClass(tryResult.status)}`}
+                    className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${statusBadgeClass(tryResult.status)}`}
                   >
                     HTTP {tryResult.status}
                   </span>
-                  <span className="font-mono text-[11px] tabular-nums text-ink-3">
+                  <span className="font-mono text-[11px] text-ink-3 tabular-nums">
                     {tryResult.latencyMs} ms
                   </span>
                 </div>
@@ -797,15 +808,15 @@ function EndpointCard({
             {tryError && (
               <div
                 role="alert"
-                className="mt-3 flex items-center gap-2 rounded-xl border border-down/30 bg-down/10 px-3 py-2 text-xs text-down"
+                className="mt-3 flex items-center gap-2 rounded-lg border border-down/30 bg-down/10 px-3 py-2 text-xs text-down"
               >
-                <AlertCircle className="h-4 w-4 shrink-0" />
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{tryError}</span>
               </div>
             )}
 
             {tryResult && (
-              <pre className="mt-3 max-h-80 overflow-auto rounded-[16px] border border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200">
+              <pre className="mt-3 max-h-80 overflow-auto rounded-lg border border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200">
                 <code>{tryResult.body || "(empty body)"}</code>
               </pre>
             )}
@@ -873,65 +884,58 @@ function ApiDocsPage() {
       : (specQuery.data?.servers?.[0]?.url ?? "http://localhost:3000");
 
   return (
-    <div className="min-w-0 w-full max-w-4xl">
-      {/* Editorial-Meets-Telemetry Header */}
-      <div className="border-b border-border pb-7">
-        <p className="label-caps text-coral-600 dark:text-coral-500">API Reference</p>
-        <h1 className="display-type mt-2.5 text-3xl font-extrabold text-ink-1 sm:text-4xl">
-          API Reference ·{" "}
-          <span className="font-editorial font-normal italic text-coral-600 dark:text-coral-500">
-            live contract
-          </span>
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-ink-2">
-          Explore the live OpenAPI 3.1.0 specification generated directly from Sextant&apos;s Zod
-          contracts—zero external CDNs, ready for TypeScript SDK generation and agent discovery.
+    <div className="w-full max-w-5xl min-w-0">
+      {/* Console / Developer Tool Header */}
+      <div className="border-b border-border pb-5">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink-1">API Reference</h1>
+        <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-2">
+          Live OpenAPI 3.1.0 specification generated directly from Sextant&apos;s Zod
+          contracts—self-hosted with zero external CDNs, ready for TypeScript SDK generation and
+          agent discovery.
         </p>
 
-        {/* Telemetry Pills & Direct Links */}
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full border border-border bg-panel px-3 py-1 font-mono text-[11px] font-medium text-ink-1">
-            OpenAPI {specQuery.data?.openapi ?? "3.1.0"}
-          </span>
-          <span className="inline-flex items-center rounded-full border border-border bg-panel px-3 py-1 font-mono text-[11px] font-medium text-ink-2">
-            Zod v4 Native
-          </span>
-          <span className="inline-flex items-center rounded-full border border-border bg-panel px-3 py-1 font-mono text-[11px] font-medium text-ink-2">
-            Self-Hosted
-          </span>
-          <a
-            href={specUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-panel px-3 py-1 font-mono text-[11px] font-semibold text-ink-1 transition-colors hover:border-coral-500/50 hover:text-coral-600 dark:hover:text-coral-500"
-          >
-            {specUrl}
-            <ExternalLink className="h-3 w-3" />
-          </a>
-          <a
-            href="/agent.md"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-panel px-3 py-1 font-mono text-[11px] font-semibold text-ink-1 transition-colors hover:border-coral-500/50 hover:text-coral-600 dark:hover:text-coral-500"
-          >
-            /agent.md
-            <ExternalLink className="h-3 w-3" />
-          </a>
+        {/* Horizontal Monospace Meta Strip & Direct Links */}
+        <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-ink-3">
+          <span>OpenAPI {specQuery.data?.openapi ?? "3.1.0"}</span>
+          <span aria-hidden="true">·</span>
+          <span>Zod v4 Native</span>
+          <span aria-hidden="true">·</span>
+          <span>Self-Hosted</span>
+          <div className="flex flex-wrap items-center gap-2 font-sans">
+            <a
+              href={specUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-panel px-2.5 py-1 font-mono text-xs font-medium text-ink-1 transition-colors hover:border-border-strong"
+            >
+              <span>{specUrl}</span>
+              <ExternalLink className="h-3 w-3 text-ink-3" aria-hidden="true" />
+            </a>
+            <a
+              href="/agent.md"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-panel px-2.5 py-1 font-mono text-xs font-medium text-ink-1 transition-colors hover:border-border-strong"
+            >
+              <span>/agent.md</span>
+              <ExternalLink className="h-3 w-3 text-ink-3" aria-hidden="true" />
+            </a>
+          </div>
         </div>
 
-        {/* Admin Plane Toggle */}
+        {/* Admin Plane Segmented Track */}
         {isAdmin && (
-          <div className="mt-5 inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-panel-2 p-1">
+          <div className="mt-4 inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-border bg-panel-2 p-0.5">
             <button
               type="button"
               onClick={() => {
                 setPlane("product");
                 setSelectedTag("ALL");
               }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                 activePlane === "product"
-                  ? "bg-ink-1 text-page shadow-xs"
-                  : "text-ink-2 hover:text-ink-1"
+                  ? "bg-panel text-ink-1 shadow-xs"
+                  : "text-ink-3 hover:text-ink-1"
               }`}
             >
               Product API
@@ -942,26 +946,26 @@ function ApiDocsPage() {
                 setPlane("admin");
                 setSelectedTag("ALL");
               }}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                 activePlane === "admin"
-                  ? "bg-ink-1 text-page shadow-xs"
-                  : "text-ink-2 hover:text-ink-1"
+                  ? "bg-panel text-ink-1 shadow-xs"
+                  : "text-ink-3 hover:text-ink-1"
               }`}
             >
-              <ShieldCheck className="h-3.5 w-3.5" />
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Admin Control Plane
             </button>
           </div>
         )}
       </div>
 
-      {/* Filter Bar */}
-      <div className="mt-7 space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
+      {/* Consolidated Filter Bar */}
+      <div className="mt-5 space-y-2.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1">
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-3"
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-ink-3"
             />
             <input
               type="search"
@@ -969,13 +973,13 @@ function ApiDocsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search paths, summaries, tags..."
-              className="h-10 w-full rounded-xl border border-border-strong bg-panel pr-3.5 pl-10 text-sm text-ink-1 placeholder:text-ink-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500/30"
+              className="h-9 w-full rounded-lg border border-border-strong bg-panel pr-3 pl-9 text-xs text-ink-1 placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-coral-500/30 focus-visible:outline-none sm:text-[13px]"
             />
           </div>
           <div
             role="group"
             aria-label="Filter by HTTP method"
-            className="flex flex-wrap items-center gap-1.5"
+            className="inline-flex max-w-full flex-wrap items-center gap-0.5 self-start rounded-lg border border-border bg-panel-2 p-0.5 sm:self-auto"
           >
             {FILTER_METHODS.map((method) => {
               const active = methodFilter === method;
@@ -985,10 +989,8 @@ function ApiDocsPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setMethodFilter(method)}
-                  className={`h-9 rounded-full px-3 font-mono text-xs font-semibold transition-colors ${
-                    active
-                      ? "bg-ink-1 text-page shadow-xs"
-                      : "border border-border bg-panel text-ink-2 hover:border-border-strong hover:text-ink-1"
+                  className={`h-8 cursor-pointer rounded-md px-2.5 font-mono text-xs font-semibold transition-colors ${
+                    active ? "bg-ink-1 text-page shadow-xs" : "text-ink-2 hover:text-ink-1"
                   }`}
                 >
                   {method}
@@ -998,19 +1000,19 @@ function ApiDocsPage() {
           </div>
         </div>
 
-        {/* Tag Group Chips */}
+        {/* Quiet Borderless Tag Tabs */}
         {allTags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5" aria-label="Filter by tag">
+          <div className="flex flex-wrap items-center gap-1" aria-label="Filter by tag">
             <button
               type="button"
               onClick={() => setSelectedTag("ALL")}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              className={`cursor-pointer rounded-md px-2.5 py-1 text-xs transition-colors ${
                 selectedTag === "ALL"
                   ? "bg-coral-100 font-semibold text-coral-600 dark:text-coral-500"
-                  : "border border-border bg-panel text-ink-2 hover:text-ink-1"
+                  : "font-medium text-ink-3 hover:bg-panel-2 hover:text-ink-1"
               }`}
             >
-              All tags ({endpoints.length})
+              All ({endpoints.length})
             </button>
             {allTags.map((tag) => {
               const active = selectedTag === tag;
@@ -1019,10 +1021,10 @@ function ApiDocsPage() {
                   key={tag}
                   type="button"
                   onClick={() => setSelectedTag(tag)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs transition-colors ${
                     active
                       ? "bg-coral-100 font-semibold text-coral-600 dark:text-coral-500"
-                      : "border border-border bg-panel text-ink-2 hover:text-ink-1"
+                      : "font-medium text-ink-3 hover:bg-panel-2 hover:text-ink-1"
                   }`}
                 >
                   {tag}
@@ -1033,21 +1035,26 @@ function ApiDocsPage() {
         )}
       </div>
 
-      {/* Endpoint List */}
-      <div className="mt-7 space-y-3.5">
+      {/* Unified Single-Container Endpoint List */}
+      <div className="mt-5">
         {specQuery.isLoading && (
-          <div className="glass-surface flex items-center gap-3 rounded-[22px] p-6 text-sm text-ink-2">
-            <Loader2 className="h-4 w-4 animate-spin text-coral-600 dark:text-coral-500" />
-            Loading live OpenAPI specification from <code className="font-mono">{specUrl}</code>…
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-panel p-5 text-sm text-ink-2">
+            <Loader2
+              className="h-4 w-4 animate-spin text-coral-600 dark:text-coral-500"
+              aria-hidden="true"
+            />
+            <span>
+              Loading live OpenAPI specification from <code className="font-mono">{specUrl}</code>…
+            </span>
           </div>
         )}
 
         {specQuery.isError && (
           <div
             role="alert"
-            className="glass-surface flex items-center gap-3 rounded-[22px] border-down/30 p-6 text-sm text-down"
+            className="flex items-center gap-3 rounded-xl border border-down/30 bg-down/10 p-5 text-sm text-down"
           >
-            <AlertCircle className="h-4 w-4 shrink-0" />
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {specQuery.error instanceof Error
                 ? specQuery.error.message
@@ -1057,20 +1064,23 @@ function ApiDocsPage() {
         )}
 
         {!specQuery.isLoading && !specQuery.isError && filtered.length === 0 && (
-          <div className="glass-surface rounded-[22px] p-6 text-sm text-ink-2">
+          <div className="rounded-xl border border-border bg-panel p-5 text-sm text-ink-2">
             No endpoints match the current filter. Clear the search or select another HTTP method.
           </div>
         )}
 
-        {specQuery.data &&
-          filtered.map((endpoint) => (
-            <EndpointCard
-              key={endpoint.id}
-              endpoint={endpoint}
-              doc={specQuery.data}
-              origin={origin}
-            />
-          ))}
+        {specQuery.data && filtered.length > 0 && (
+          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-panel">
+            {filtered.map((endpoint) => (
+              <EndpointCard
+                key={endpoint.id}
+                endpoint={endpoint}
+                doc={specQuery.data}
+                origin={origin}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
