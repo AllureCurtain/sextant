@@ -79,9 +79,9 @@
 
 html.dark {
   color-scheme: dark;
-  --color-paper: #000000;
-  --color-paper-raised: #0a0a0c;
-  --color-paper-inset: #121215;
+  --color-paper: #09090b;
+  --color-paper-raised: #111114;
+  --color-paper-inset: #19191d;
   --color-ink: #fafafa;
   --color-ink-2: #d4d4d8;
   --color-ink-3: #a1a1aa;
@@ -93,7 +93,7 @@ html.dark {
   --color-border-strong: rgb(255 255 255 / 16%);
   --color-up: #4ade80;
   --color-down: #f87171;
-  --header-glass: rgb(8 8 10 / 78%);
+  --header-glass: rgb(9 9 11 / 88%);
   --card-shadow: 0 14px 36px -14px rgb(0 0 0 / 0.72);
   --button-bg: #fafafa;
   --button-text: #09090b;

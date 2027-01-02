@@ -56,6 +56,7 @@ function Signup() {
   const credentialEnabled = config?.credentialLogin !== false;
   const googleEnabled = config?.googleOAuth === true;
   const githubEnabled = config?.githubOAuth === true;
+  const hasSocialOAuth = googleEnabled || githubEnabled;
 
   async function onSubmit(values: SignupValues) {
     setError(null);
@@ -163,7 +164,7 @@ function Signup() {
         </div>
 
         {/* Form card */}
-        <Card className="glass-surface page-in mx-auto w-full max-w-[400px] rounded-[26px]">
+        <Card className="page-in mx-auto w-full max-w-[400px] rounded-2xl border border-border bg-panel shadow-sm dark:shadow-none">
           <CardHeader>
             <CardTitle className="text-xl">{t("auth.signupTitle")}</CardTitle>
             <CardDescription>{t("auth.signupDesc")}</CardDescription>
@@ -231,46 +232,60 @@ function Signup() {
               <CardFooter className="flex-col gap-3">
                 {credentialEnabled && (
                   <>
-                    <Button type="submit" className="w-full" disabled={isSubmitting || !hydrated}>
+                    <Button
+                      type="submit"
+                      className="w-full disabled:opacity-75"
+                      disabled={isSubmitting || !hydrated}
+                    >
                       {isSubmitting ? t("auth.creatingAccount") : t("auth.signupTitle")}
                     </Button>
                     <div className="flex w-full items-center gap-3 py-0.5">
                       <span className="h-px flex-1 bg-border" />
-                      <span className="text-xs text-ink-3">{t("auth.orDivider")}</span>
+                      <span className="text-[11px] text-ink-3">{t("auth.orDivider")}</span>
                       <span className="h-px flex-1 bg-border" />
                     </div>
                   </>
                 )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => {
-                    void signInWithGoogle();
-                  }}
-                  disabled={googleLoading || !googleEnabled}
-                  title={googleEnabled ? undefined : "Google sign-in is currently unavailable"}
-                >
-                  {googleLoading ? t("auth.redirecting") : t("auth.continueGoogle")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => {
-                    void signInWithGithub();
-                  }}
-                  disabled={githubLoading || !githubEnabled}
-                  title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
-                >
-                  <Github className="h-4 w-4" />
-                  {githubLoading ? t("auth.redirecting") : t("auth.continueGithub")}
-                </Button>
-                {!googleEnabled && !githubEnabled && config && (
+                <div className="flex w-full flex-col gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size={credentialEnabled && !hasSocialOAuth ? "sm" : "default"}
+                    className={
+                      credentialEnabled && !hasSocialOAuth
+                        ? "w-full border-border bg-transparent text-ink-3 disabled:opacity-45"
+                        : "w-full"
+                    }
+                    onClick={() => {
+                      void signInWithGoogle();
+                    }}
+                    disabled={googleLoading || !googleEnabled}
+                    title={googleEnabled ? undefined : "Google sign-in is currently unavailable"}
+                  >
+                    {googleLoading ? t("auth.redirecting") : t("auth.continueGoogle")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size={credentialEnabled && !hasSocialOAuth ? "sm" : "default"}
+                    className={
+                      credentialEnabled && !hasSocialOAuth
+                        ? "w-full border-border bg-transparent text-ink-3 disabled:opacity-45"
+                        : "w-full"
+                    }
+                    onClick={() => {
+                      void signInWithGithub();
+                    }}
+                    disabled={githubLoading || !githubEnabled}
+                    title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
+                  >
+                    <Github className="h-3.5 w-3.5" />
+                    {githubLoading ? t("auth.redirecting") : t("auth.continueGithub")}
+                  </Button>
+                </div>
+                {!credentialEnabled && !googleEnabled && !githubEnabled && (
                   <p className="text-center text-xs text-ink-3">
-                    {credentialEnabled
-                      ? "Social sign-in is currently unavailable. Use email and password."
-                      : "Sign-in is unavailable. Contact the site owner to configure a login method."}
+                    Sign-in is unavailable. Contact the site owner to configure a login method.
                   </p>
                 )}
               </CardFooter>

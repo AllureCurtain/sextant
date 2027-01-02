@@ -1,14 +1,16 @@
 import { capabilities } from "@sextant/site-config";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ShieldCheck, Trash2, TriangleAlert, UserRound } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { ProfileAvatarSettings } from "#/components/profile-avatar-settings";
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { SettingsGroup, SettingsRow } from "#/components/ui/settings-layout";
+import { Switch } from "#/components/ui/switch";
 import { authClient } from "#/lib/auth-client";
 import { clearPrivateQueries, privateQueryKey } from "#/lib/private-query";
 
@@ -193,105 +195,129 @@ export function ProfileTab() {
   }
 
   const analyticsGranted = analyticsPrefQuery.data?.granted === true;
+  const connectedLabels =
+    linkedAccounts && linkedAccounts.length > 0
+      ? Array.from(
+          new Set(linkedAccounts.map((account) => formatProviderLabel(account.providerId))),
+        )
+      : [];
 
   return (
-    <div className="mt-6 space-y-6">
-      <Card className="glass-surface">
-        <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>Your account details.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="label-caps text-ink-3">Email</dt>
-              <dd className="mt-1.5 flex flex-wrap items-center gap-2 text-ink-1">
-                {user.email}
-                {user.emailVerified ? (
-                  <span className="rounded-full bg-coral-100 px-2.5 py-0.5 text-xs font-semibold text-coral-600 dark:text-coral-500">
-                    Verified
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-panel-2 px-2.5 py-0.5 text-xs font-medium text-ink-3">
-                    Unverified
-                  </span>
-                )}
-              </dd>
+    <div className="max-w-3xl space-y-6">
+      <SettingsGroup title="Account & Profile">
+        <SettingsRow
+          title="Email"
+          description="Primary sign-in address and notification destination."
+          control={
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs text-ink-1 select-text">{user.email}</span>
+              <Badge variant={user.emailVerified ? "up" : "default"}>
+                {user.emailVerified ? "Verified" : "Unverified"}
+              </Badge>
             </div>
-            <div>
-              <dt className="label-caps text-ink-3">Member since</dt>
-              <dd className="mt-1.5 text-ink-1">{new Date(user.createdAt).toLocaleDateString()}</dd>
-            </div>
-            {linkedAccounts && linkedAccounts.length > 0 && (
-              <div className="sm:col-span-2">
-                <dt className="label-caps text-ink-3">Connected sign-in methods</dt>
-                <dd className="mt-1.5 flex flex-wrap gap-1.5">
-                  {Array.from(
-                    new Set(
-                      linkedAccounts.map((account) => formatProviderLabel(account.providerId)),
-                    ),
-                  ).map((label) => (
-                    <span
-                      key={label}
-                      className="rounded-full bg-panel-2 px-2.5 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-border"
-                    >
-                      {label}
-                    </span>
-                  ))}
-                </dd>
+          }
+        />
+
+        <SettingsRow
+          title="Member since"
+          description="Date your account was created."
+          control={
+            <span className="font-mono text-xs text-ink-2 tabular-nums">
+              {new Date(user.createdAt).toLocaleDateString()}
+            </span>
+          }
+        />
+
+        {connectedLabels.length > 0 && (
+          <SettingsRow
+            title="Connected sign-in methods"
+            description="Authentication providers linked to your account."
+            control={
+              <div className="flex flex-wrap items-center gap-1.5">
+                {connectedLabels.map((label) => (
+                  <Badge key={label} variant="outline">
+                    {label}
+                  </Badge>
+                ))}
               </div>
-            )}
-          </dl>
+            }
+          />
+        )}
 
-          {capabilities.files && <ProfileAvatarSettings />}
+        {capabilities.files && (
+          <SettingsRow
+            title="Avatar"
+            description="Private profile image stored in your account files."
+          >
+            <div className="[&>div]:border-t-0 [&>div]:pt-0">
+              <ProfileAvatarSettings />
+            </div>
+          </SettingsRow>
+        )}
 
+        <SettingsRow
+          title="Display name"
+          description="Shown in your account menu and workspace activity."
+          highlight={name.trim() !== (user.name ?? "").trim()}
+        >
           <form
             onSubmit={(e) => {
               void saveName(e);
             }}
-            className="flex flex-wrap items-end gap-3 border-t border-border pt-5"
+            className="flex flex-wrap items-end gap-2.5"
           >
             <div className="min-w-52 flex-1 space-y-1.5">
-              <Label htmlFor="profile-name">Display name</Label>
+              <Label htmlFor="profile-name" className="text-xs">
+                Display name
+              </Label>
               <Input
                 id="profile-name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (nameSaved) setNameSaved(false);
+                }}
                 placeholder="Your name"
                 maxLength={64}
                 required
               />
             </div>
-            <Button type="submit" variant="primary" disabled={nameBusy || !name.trim()}>
-              <UserRound className="h-4 w-4" />
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              className="h-9"
+              disabled={nameBusy || !name.trim()}
+            >
               {nameBusy ? "Saving…" : "Save"}
             </Button>
           </form>
-          {nameMessage && <p className="text-sm text-down">{nameMessage}</p>}
-          {nameSaved && <p className="text-sm text-up">Name updated.</p>}
-        </CardContent>
-      </Card>
+          {nameMessage && <p className="mt-2 text-xs text-down">{nameMessage}</p>}
+          {nameSaved && <p className="mt-2 text-xs text-up">Name updated.</p>}
+        </SettingsRow>
+      </SettingsGroup>
 
-      <Card className="glass-surface">
-        <CardHeader>
-          <CardTitle>Change password</CardTitle>
-          <CardDescription>
-            {hasPasswordCredential
+      <SettingsGroup title="Security & Privacy">
+        <SettingsRow
+          title="Password"
+          description={
+            hasPasswordCredential
               ? "Signs out your other sessions when the password changes."
-              : "Manage password credentials for your connected account."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+              : "Manage password credentials for your connected account."
+          }
+        >
           {hasPasswordCredential ? (
             <form
               onSubmit={(e) => {
                 void changePassword(e);
               }}
-              className="space-y-4"
+              className="space-y-3"
             >
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="current-password">Current password</Label>
+                  <Label htmlFor="current-password" className="text-xs">
+                    Current password
+                  </Label>
                   <Input
                     id="current-password"
                     type="password"
@@ -302,7 +328,9 @@ export function ProfileTab() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-password">New password</Label>
+                  <Label htmlFor="new-password" className="text-xs">
+                    New password
+                  </Label>
                   <Input
                     id="new-password"
                     type="password"
@@ -317,15 +345,16 @@ export function ProfileTab() {
               <Button
                 type="submit"
                 variant="primary"
+                size="sm"
                 disabled={pwBusy || !currentPassword || newPassword.length < 8}
               >
                 {pwBusy ? "Changing…" : "Change password"}
               </Button>
-              {pwMessage && <p className="text-sm text-down">{pwMessage}</p>}
-              {pwSaved && <p className="text-sm text-up">Password changed.</p>}
+              {pwMessage && <p className="text-xs text-down">{pwMessage}</p>}
+              {pwSaved && <p className="text-xs text-up">Password changed.</p>}
             </form>
           ) : (
-            <div className="rounded-2xl border border-border bg-panel-2/50 p-4 text-sm text-ink-2">
+            <div className="rounded-lg border border-border bg-panel-2/50 px-3.5 py-3 text-xs leading-relaxed text-ink-2">
               <p>
                 You sign in with{" "}
                 <span className="font-semibold text-ink-1">
@@ -333,132 +362,137 @@ export function ProfileTab() {
                 </span>
                 , so no password is set on this account yet.
               </p>
-              <p className="mt-2 text-xs text-ink-3">
+              <p className="mt-1.5 text-ink-3">
                 Want to add a password fallback? Request a reset link on the{" "}
                 <Link
                   to="/forgot-password"
-                  className="font-semibold text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
+                  className="font-medium text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
                 >
                   password recovery page
                 </Link>{" "}
-                for {user.email}.
+                for <span className="select-text">{user.email}</span>.
               </p>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </SettingsRow>
 
-      <Card className="glass-surface">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-coral-500" />
-            Privacy &amp; analytics
-          </CardTitle>
-          <CardDescription>
-            Control optional product analytics. We measure visits and completed actions without
-            session replay or form input capture.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-panel-2/45 p-4">
-            <div>
-              <p className="text-sm font-semibold text-ink-1">
-                Product analytics:{" "}
-                <span className={analyticsGranted ? "text-up" : "text-ink-3"}>
-                  {analyticsPrefQuery.isPending
-                    ? "Checking…"
-                    : analyticsGranted
-                      ? "Allowed"
-                      : "Off"}
-                </span>
-              </p>
-              <p className="mt-1 text-xs text-ink-3">
-                Preference is stored on your account and expires automatically after 90 days.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant={analyticsGranted ? "outline" : "primary"}
-              size="sm"
-              disabled={analyticsBusy || analyticsPrefQuery.isPending}
-              onClick={() => void toggleAnalyticsPreference(!analyticsGranted)}
-            >
+        <SettingsRow
+          title="Product analytics"
+          description="Measure page visits and completed actions without session replay or form input capture. Stored on your account and expires after 90 days."
+          badge={
+            <Badge variant={analyticsGranted ? "up" : "default"}>
               {analyticsBusy
                 ? "Saving…"
-                : analyticsGranted
-                  ? "Turn off analytics"
-                  : "Allow analytics"}
-            </Button>
-          </div>
-          {analyticsMessage && <p className="text-sm text-up">{analyticsMessage}</p>}
-          {analyticsError && (
-            <p role="alert" className="text-sm text-down">
-              {analyticsError}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="glass-surface border-down/35">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-down">
-            <TriangleAlert className="h-4 w-4" /> Danger zone
-          </CardTitle>
-          <CardDescription>
-            Deleting your account permanently removes your profile, sessions, keys and files.
-            Financial records are retained without an account link. Finish subscriptions and pending
-            work first.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {!confirmDelete ? (
-            <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="h-4 w-4" /> Delete account
-            </Button>
-          ) : (
-            <div className="space-y-3">
-              {hasPasswordCredential ? (
-                <>
-                  <Label htmlFor="deletion-password">
-                    Current password (or sign in again within five minutes)
-                  </Label>
-                  <Input
-                    id="deletion-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={deletionPassword}
-                    onChange={(event) => setDeletionPassword(event.target.value)}
-                  />
-                </>
-              ) : (
-                <p className="rounded-xl border border-border bg-panel-2/50 px-3.5 py-2.5 text-xs text-ink-2">
-                  Passwordless / OAuth account detected: deletion requires an active session signed
-                  in within the last five minutes. If prompted, sign out and sign back in first.
+                : analyticsPrefQuery.isPending
+                  ? "Checking…"
+                  : analyticsGranted
+                    ? "Allowed"
+                    : "Off"}
+            </Badge>
+          }
+          control={
+            <Switch
+              aria-label={analyticsGranted ? "Turn off analytics" : "Allow analytics"}
+              checked={analyticsGranted}
+              disabled={analyticsBusy || analyticsPrefQuery.isPending}
+              onCheckedChange={(checked) => {
+                void toggleAnalyticsPreference(checked);
+              }}
+            />
+          }
+        >
+          {(analyticsMessage || analyticsError) && (
+            <div className="space-y-1">
+              {analyticsMessage && <p className="text-xs text-up">{analyticsMessage}</p>}
+              {analyticsError && (
+                <p role="alert" className="text-xs text-down">
+                  {analyticsError}
                 </p>
               )}
-              <p className="text-sm text-ink-3">
-                Cleanup may need another attempt. Once it starts, new paid work and uploads are
-                blocked.
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                <Button
-                  variant="destructive"
-                  onClick={() => {
-                    void deleteAccount();
-                  }}
-                  disabled={deleteBusy}
-                >
-                  {deleteBusy ? "Deleting…" : "Yes, delete my account"}
-                </Button>
-                <Button variant="outline" onClick={() => setConfirmDelete(false)}>
-                  Cancel
-                </Button>
-              </div>
             </div>
           )}
-          {deleteMessage && <p className="text-sm text-down">{deleteMessage}</p>}
-        </CardContent>
-      </Card>
+        </SettingsRow>
+      </SettingsGroup>
+
+      <SettingsGroup title="Danger Zone" className="[&>div:last-child]:border-down/25">
+        <SettingsRow
+          title="Delete account"
+          description="Permanently removes your profile, sessions, API keys, and private files. Anonymized financial records are retained. Cancel active subscriptions and finish pending work first."
+          className="border-down/25 bg-down/[0.02]"
+          control={
+            !confirmDelete ? (
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Delete account
+              </Button>
+            ) : undefined
+          }
+        >
+          {(confirmDelete || deleteMessage) && (
+            <div className="space-y-3">
+              {confirmDelete && (
+                <>
+                  {hasPasswordCredential ? (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="deletion-password" className="text-xs">
+                        Current password (or sign in again within five minutes)
+                      </Label>
+                      <Input
+                        id="deletion-password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={deletionPassword}
+                        onChange={(event) => setDeletionPassword(event.target.value)}
+                      />
+                    </div>
+                  ) : (
+                    <p className="rounded-lg border border-border bg-panel-2/50 px-3.5 py-2.5 text-xs text-ink-2">
+                      Passwordless / OAuth account detected: deletion requires an active session
+                      signed in within the last five minutes. If prompted, sign out and sign back in
+                      first.
+                    </p>
+                  )}
+                  <p className="text-xs text-ink-3">
+                    Cleanup may need another attempt. Once it starts, new paid work and uploads are
+                    blocked.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => {
+                        void deleteAccount();
+                      }}
+                      disabled={deleteBusy}
+                    >
+                      {deleteBusy ? "Deleting…" : "Yes, delete my account"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setConfirmDelete(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </>
+              )}
+              {deleteMessage && (
+                <p role="alert" className="text-xs text-down">
+                  {deleteMessage}
+                </p>
+              )}
+            </div>
+          )}
+        </SettingsRow>
+      </SettingsGroup>
     </div>
   );
 }

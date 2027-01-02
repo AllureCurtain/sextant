@@ -1,5 +1,5 @@
 import * as React from "react";
-import { type Table as TanStackTable } from "@tanstack/react-table";
+import type { Table as TanStackTable } from "@tanstack/react-table";
 import { Download, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import {
@@ -67,11 +67,11 @@ export function DataTableToolbar<TData = unknown>({
   const canExport = Boolean(onExportCsv || onExportJson);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 select-none">
       <div className="flex flex-1 flex-wrap items-center gap-2">
         <form onSubmit={handleSubmit} className="relative w-full max-w-xs min-w-[200px]">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-3"
+            className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-ink-3"
             aria-hidden="true"
           />
           <Input
@@ -80,14 +80,14 @@ export function DataTableToolbar<TData = unknown>({
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchAriaLabel ?? searchPlaceholder}
-            className="h-9 pr-8 pl-9 text-xs"
+            className="h-8 pr-8 pl-8 text-xs select-text"
           />
           {searchValue.length > 0 && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2.5 inline-flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors duration-150 hover:bg-panel-2 hover:text-ink-1 focus-visible:ring-2 focus-visible:ring-coral-500/35 focus-visible:outline-none"
+              className="absolute top-1/2 right-2 inline-flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors duration-150 hover:bg-panel-2 hover:text-ink-1 focus-visible:ring-2 focus-visible:ring-coral-500/35 focus-visible:outline-none"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -97,7 +97,7 @@ export function DataTableToolbar<TData = unknown>({
         {filters}
 
         {hasActiveFilters && onReset && (
-          <Button type="button" variant="ghost" size="sm" onClick={onReset} className="h-9 px-3">
+          <Button type="button" variant="ghost" size="sm" onClick={onReset}>
             <span>Reset</span>
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
@@ -115,7 +115,6 @@ export function DataTableToolbar<TData = unknown>({
             onClick={onRefresh}
             disabled={isFetching}
             aria-label="Refresh"
-            className="h-9"
           >
             <RefreshCw
               className={cn("h-3.5 w-3.5", isFetching && "motion-safe:animate-spin")}
@@ -128,7 +127,7 @@ export function DataTableToolbar<TData = unknown>({
         {canExport && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="h-9">
+              <Button type="button" variant="outline" size="sm">
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Export</span>
               </Button>
@@ -149,7 +148,7 @@ export function DataTableToolbar<TData = unknown>({
         {hideableColumns.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="h-9">
+              <Button type="button" variant="outline" size="sm">
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Columns</span>
               </Button>

@@ -1,6 +1,12 @@
-import { flexRender, type Table as TanStackTable } from "@tanstack/react-table";
+import {
+  flexRender,
+  type ColumnMeta,
+  type RowData,
+  type Table as TanStackTable,
+} from "@tanstack/react-table";
 import { AlertCircle } from "lucide-react";
 import { Button } from "#/components/ui/button";
+import { Delayed } from "#/components/ui/delayed";
 import { Skeleton } from "#/components/ui/skeleton";
 import {
   Table,
@@ -10,11 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from "#/components/ui/table";
+import { cn } from "#/lib/utils";
 
 export interface DataTableProps<TData> {
   table: TanStackTable<TData>;
   ariaLabel: string;
   isLoading?: boolean;
+  isFetching?: boolean;
   error?: string | null;
   onRetry?: () => void;
   retryLabel?: string;
@@ -23,21 +31,42 @@ export interface DataTableProps<TData> {
 
 const SKELETON_ROWS = 5;
 
-/** TanStack Table renderer with Sextant rounded ceramic/obsidian surfaces and empty/loading/error states. */
+function isColumnRightAligned<TData extends RowData>(
+  meta: ColumnMeta<TData, unknown> | undefined,
+): boolean {
+  return (
+    typeof meta === "object" &&
+    meta !== null &&
+    "align" in meta &&
+    Reflect.get(meta, "align") === "right"
+  );
+}
+
+/** TanStack Table renderer with Sextant rounded ceramic/obsidian surfaces and zero-flicker loading/fetching states. */
 export function DataTable<TData>({
   table,
   ariaLabel,
   isLoading = false,
+  isFetching = false,
   error = null,
   onRetry,
   retryLabel = "Try again",
   emptyMessage = "No records found.",
 }: DataTableProps<TData>) {
-  const visibleColumnCount = Math.max(table.getVisibleLeafColumns().length, 1);
+  const visibleColumns = table.getVisibleLeafColumns();
+  const visibleColumnCount = Math.max(visibleColumns.length, 1);
   const rows = table.getRowModel().rows;
+  const isBackgroundFetching = isFetching && !isLoading;
 
   return (
-    <div className="overflow-hidden rounded-[22px] border border-border bg-panel/90 shadow-xs">
+    <div className="relative overflow-hidden rounded-xl border border-border bg-panel">
+      {isBackgroundFetching && !error && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 bg-coral-500 motion-safe:animate-pulse"
+        />
+      )}
+
       {error ? (
         <div
           role="alert"
@@ -59,7 +88,14 @@ export function DataTable<TData>({
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="hover:bg-transparent">
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} colSpan={header.colSpan}>
+                  <TableHead
+                    key={header.id}
+                    colSpan={header.colSpan}
+                    className={cn(
+                      isColumnRightAligned(header.column.columnDef.meta) &&
+                        "text-right tabular-nums",
+                    )}
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(header.column.columnDef.header, header.getContext())}
@@ -68,22 +104,42 @@ export function DataTable<TData>({
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
+          <TableBody
+            className={cn("transition-opacity duration-150", isBackgroundFetching && "opacity-70")}
+          >
             {isLoading ? (
-              Array.from({ length: SKELETON_ROWS }).map((_, rowIndex) => (
-                <TableRow key={`skeleton-row-${rowIndex}`} className="hover:bg-transparent">
-                  {Array.from({ length: visibleColumnCount }).map((__, colIndex) => (
-                    <TableCell key={`skeleton-cell-${rowIndex}-${colIndex}`}>
-                      <Skeleton className="h-4 w-full max-w-[160px]" />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
+              <Delayed delayMs={150}>
+                {Array.from({ length: SKELETON_ROWS }).map((_, rowIndex) => (
+                  <TableRow key={`skeleton-row-${rowIndex}`} className="hover:bg-transparent">
+                    {Array.from({ length: visibleColumnCount }).map((__, colIndex) => {
+                      const rightAligned = isColumnRightAligned(
+                        visibleColumns[colIndex]?.columnDef.meta,
+                      );
+                      return (
+                        <TableCell
+                          key={`skeleton-cell-${rowIndex}-${colIndex}`}
+                          className={cn(rightAligned && "text-right tabular-nums")}
+                        >
+                          <Skeleton
+                            className={cn("h-4 w-full max-w-[160px]", rightAligned && "ml-auto")}
+                          />
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                ))}
+              </Delayed>
             ) : rows.length > 0 ? (
               rows.map((row) => (
                 <TableRow key={row.id} data-state={row.getIsSelected() ? "selected" : undefined}>
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell
+                      key={cell.id}
+                      className={cn(
+                        isColumnRightAligned(cell.column.columnDef.meta) &&
+                          "text-right tabular-nums",
+                      )}
+                    >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}

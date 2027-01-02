@@ -1,7 +1,7 @@
 import { BrandMark } from "#/components/brand-mark";
 import { LocaleSwitcher } from "#/components/locale-switcher";
 import { siteConfig, visibleSiteLinks } from "@sextant/site-config";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { AccountMenu } from "#/components/account-menu";
@@ -14,20 +14,22 @@ import { isTemplateSite } from "#/lib/site-mode";
 const NAV_LINKS = visibleSiteLinks(siteConfig.navigation.public, siteConfig);
 
 /**
- * Shared top navigation for the public site — transparent at y=0 so the
- * atmospheric hero bleeds cleanly to the top edge, settling into a frosted
- * ceramic/obsidian glass bar on scroll.
+ * Shared top navigation for the public site — transparent at y=0 on atmospheric
+ * hero-overlay routes, settling into a high-opacity frosted bar on scroll or
+ * standard content routes so underlying text never bleeds through.
  */
 export function SiteHeader() {
   const locale = useLocale();
   const t = useT();
   const hydrated = useHydrated();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isHeroOverlay = pathname === "/" || pathname === "/pricing";
   const { data: session, isPending } = authClient.useSession();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 4);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -55,16 +57,16 @@ export function SiteHeader() {
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-[background-color,border-color,box-shadow] duration-300 ${
-        scrolled || open
-          ? "border-b border-border bg-page/75 shadow-xs backdrop-blur-xl"
+      className={`sticky top-0 z-40 isolate transition-[background-color,border-color,box-shadow] duration-300 ${
+        scrolled || open || !isHeroOverlay
+          ? "border-b border-border bg-page/95 shadow-xs backdrop-blur-md"
           : "border-b border-transparent bg-transparent"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link
           to="/"
-          className="text-base font-bold tracking-[-0.03em] text-ink-1 transition-opacity duration-200 hover:opacity-80"
+          className="shrink-0 text-base font-bold tracking-[-0.03em] text-ink-1 transition-opacity duration-200 hover:opacity-80"
         >
           <BrandMark />
         </Link>
@@ -72,14 +74,14 @@ export function SiteHeader() {
         {/* Desktop nav */}
         <nav
           aria-label="Public navigation"
-          className="ml-auto hidden items-center gap-5 text-sm md:flex"
+          className="ml-auto hidden items-center gap-4 text-sm md:flex"
         >
           {NAV_LINKS.map((l) => (
             <Link
               key={l.to}
               to={l.to}
               data-template-action={isTemplateSite && l.to === "/docs" ? "setup" : undefined}
-              className="font-medium text-ink-2 transition-colors duration-200 hover:text-ink-1"
+              className="whitespace-nowrap font-medium text-ink-2 transition-colors duration-200 hover:text-ink-1"
             >
               {translateSiteLinkLabel(
                 l.to,
@@ -96,14 +98,14 @@ export function SiteHeader() {
             <>
               <Link
                 to="/login"
-                className="inline-flex h-9 items-center justify-center rounded-full border border-border-strong bg-panel/60 px-4 text-sm font-medium text-ink-1 backdrop-blur-sm transition-[background-color,border-color] duration-200 hover:bg-panel"
+                className="inline-flex h-9 items-center justify-center rounded-full border border-border-strong bg-panel/60 px-4 text-sm font-medium whitespace-nowrap text-ink-1 backdrop-blur-sm transition-[background-color,border-color] duration-200 hover:bg-panel"
               >
                 {loginLabel}
               </Link>
               <Link
                 to={isTemplateSite ? "/docs" : "/signup"}
                 data-template-action={isTemplateSite ? "setup" : undefined}
-                className="inline-flex h-9 items-center justify-center rounded-full bg-ink-1 px-4.5 text-sm font-semibold text-page shadow-sm transition-[transform,opacity] duration-200 hover:-translate-y-px hover:opacity-90"
+                className="inline-flex h-9 items-center justify-center rounded-full bg-ink-1 px-4.5 text-sm font-semibold whitespace-nowrap text-page shadow-sm transition-[transform,opacity] duration-200 hover:-translate-y-px hover:opacity-90"
               >
                 {ctaLabel}
               </Link>

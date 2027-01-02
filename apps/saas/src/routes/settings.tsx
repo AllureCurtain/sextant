@@ -50,14 +50,14 @@ function SettingsPage() {
 
   return (
     <AppShell active="settings" title="Settings" email={session.user.email}>
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="display-type text-2xl font-bold text-ink-1">Settings</h1>
-          <p className="mt-1 text-sm text-ink-3">Manage your account and enabled services.</p>
-        </div>
-      </div>
+      <header className="mb-5 select-none">
+        <h1 className="text-xl font-semibold tracking-tight text-ink-1">Settings</h1>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-ink-3">
+          Manage your account and enabled services.
+        </p>
+      </header>
 
-      <div className="mt-6 border-b border-border" role="tablist" aria-label="Settings sections">
+      <div className="border-b border-border" role="tablist" aria-label="Settings sections">
         <div className="-mb-px flex gap-1 overflow-x-auto">
           {TABS.map((t) => (
             <button
@@ -69,7 +69,7 @@ function SettingsPage() {
                 void navigate({ to: "/settings", search: { tab: t.key }, replace: true })
               }
               className={cn(
-                "cursor-pointer rounded-t-xl border-b-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors",
+                "cursor-pointer border-b-2 px-3.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 select-none focus-visible:ring-2 focus-visible:ring-coral-500/35 focus-visible:outline-none",
                 tab === t.key
                   ? "border-coral-500 text-ink-1"
                   : "border-transparent text-ink-3 hover:border-border-strong hover:text-ink-1",
@@ -81,10 +81,12 @@ function SettingsPage() {
         </div>
       </div>
 
-      {tab === "profile" && <ProfileTab />}
-      {tab === "api-keys" && <ApiKeysTab />}
-      {tab === "files" && <FilesTab />}
-      {tab === "usage" && <UsageTab />}
+      <div className={cn("mt-5 min-w-0", tab === "profile" ? "max-w-3xl" : "max-w-4xl")}>
+        {tab === "profile" && <ProfileTab />}
+        {tab === "api-keys" && <ApiKeysTab />}
+        {tab === "files" && <FilesTab />}
+        {tab === "usage" && <UsageTab />}
+      </div>
     </AppShell>
   );
 }

@@ -57,13 +57,13 @@ function approvalStatusBadge(status: AdminApprovalStatus): {
 } {
   switch (status) {
     case "pending":
-      return { label: "Pending", variant: "warn" };
+      return { label: "Pending", variant: "needs" };
     case "approved":
-      return { label: "Approved", variant: "up" };
+      return { label: "Approved", variant: "auto" };
     case "executing":
       return { label: "Executing", variant: "warn" };
     case "executed":
-      return { label: "Executed", variant: "up" };
+      return { label: "Executed", variant: "auto" };
     case "rejected":
       return { label: "Rejected", variant: "down" };
     case "failed":
@@ -94,6 +94,42 @@ function prettyJson(raw: string): string {
   } catch {
     return raw;
   }
+}
+
+function describeProposedAction(record: AdminApprovalRecord): string {
+  let payload: Record<string, unknown> | null = null;
+  try {
+    const parsed: unknown = JSON.parse(record.payloadJson);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      payload = parsed as Record<string, unknown>;
+    }
+  } catch {
+    payload = null;
+  }
+
+  if (record.operation === "credits.adjust" && payload && typeof payload.delta === "number") {
+    const delta = payload.delta;
+    const sign = delta > 0 ? "+" : "";
+    const targetUser =
+      typeof payload.userId === "string" && payload.userId ? payload.userId : record.targetId;
+    return `Adjust balance by ${sign}${delta.toLocaleString("en-US")} cr for user ${targetUser}`;
+  }
+
+  if (record.operation === "redemptions.create" && payload) {
+    const name = typeof payload.name === "string" && payload.name ? payload.name : record.targetId;
+    const credits = typeof payload.credits === "number" ? payload.credits : null;
+    const maxTotalClaims =
+      typeof payload.maxTotalClaims === "number" ? payload.maxTotalClaims : null;
+    if (credits !== null && maxTotalClaims !== null) {
+      return `Mint redemption code "${name}" (${credits.toLocaleString("en-US")} cr × ${maxTotalClaims.toLocaleString("en-US")} max claims)`;
+    }
+  }
+
+  if (record.operation === "settings.update") {
+    return `Update setting "${record.targetId}"`;
+  }
+
+  return `${record.operation} on ${record.targetType} ${record.targetId}`;
 }
 
 function buildApprovalSnippets(id: string) {
@@ -187,7 +223,7 @@ function AdminSecurityApprovalsRoute() {
         header: "Risk",
         accessorFn: (row) => row.riskTier,
         cell: ({ row }) => (
-          <Badge variant={row.original.riskTier === "L3" ? "down" : "brass"}>
+          <Badge variant={row.original.riskTier === "L3" ? "needs" : "brass"}>
             {row.original.riskTier}
           </Badge>
         ),
@@ -199,7 +235,7 @@ function AdminSecurityApprovalsRoute() {
         cell: ({ row }) => (
           <span
             title={`${row.original.targetType}: ${row.original.targetId}`}
-            className="block max-w-[140px] truncate font-mono text-xs text-ink-2"
+            className="block max-w-[150px] truncate font-mono text-xs text-ink-2 select-text"
           >
             {row.original.targetType}: {row.original.targetId}
           </span>
@@ -222,7 +258,7 @@ function AdminSecurityApprovalsRoute() {
         cell: ({ row }) => (
           <span
             title={row.original.reason}
-            className="block max-w-[165px] truncate text-sm text-ink-1"
+            className="block max-w-[175px] truncate text-sm text-ink-1"
           >
             {row.original.reason}
           </span>
@@ -414,7 +450,7 @@ function AdminSecurityApprovalsRoute() {
 
   if (sessionPending && !parentContext.role) {
     return (
-      <div className="glass-surface rounded-[22px] p-8 text-sm text-ink-3">
+      <div className="rounded-xl border border-border bg-panel p-6 text-sm text-ink-3">
         Loading approvals queue…
       </div>
     );
@@ -422,7 +458,7 @@ function AdminSecurityApprovalsRoute() {
 
   if (!full) {
     return (
-      <Card className="glass-surface rounded-[22px]">
+      <Card className="rounded-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-down" aria-hidden="true" />
@@ -445,19 +481,19 @@ function AdminSecurityApprovalsRoute() {
   if (query.data) {
     headerBadges.push({
       label: `${approvals.length} ${approvals.length === 1 ? "request" : "requests"}`,
-      tone: "brass",
+      tone: "default",
     });
     if (pendingOnPage > 0) {
-      headerBadges.push({ label: `${pendingOnPage} pending`, tone: "warn" });
+      headerBadges.push({ label: `${pendingOnPage} pending`, tone: "brass" });
     }
   }
 
+  const isPendingSelection = selected?.status === "pending";
+
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="min-w-0 space-y-5">
       <AdminPageHeader
-        kicker="Governance"
         title="Approvals"
-        accent="human-in-the-loop"
         description="Inspect queued high-risk L3 requests from scoped agent keys, verify exact payloads, and atomically approve or reject execution."
         badges={headerBadges}
       />
@@ -466,17 +502,17 @@ function AdminSecurityApprovalsRoute() {
         <section
           data-testid="approval-code-reveal"
           aria-label="Minted redemption code"
-          className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0e] p-5 text-zinc-100 shadow-sm"
+          className="overflow-hidden rounded-xl border border-white/10 bg-[#0c0c0e] p-4 text-zinc-100 shadow-xs"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <KeyRound className="h-4 w-4 text-coral-500" aria-hidden="true" />
                 <span className="text-sm font-semibold text-white">
                   {revealedCode.name ? `${revealedCode.name} · approved` : "Minted redemption code"}
                 </span>
                 {typeof revealedCode.credits === "number" && (
-                  <span className="rounded-full border border-coral-500/30 bg-coral-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-coral-500 tabular-nums">
+                  <span className="rounded-md border border-coral-500/30 bg-coral-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-coral-500 tabular-nums">
                     {revealedCode.credits.toLocaleString("en-US")} cr / claim
                   </span>
                 )}
@@ -510,7 +546,7 @@ function AdminSecurityApprovalsRoute() {
             </div>
           </div>
 
-          <div className="mt-4 rounded-xl border border-white/10 bg-black/50 px-4 py-3">
+          <div className="mt-3 rounded-lg border border-white/10 bg-black/50 px-3.5 py-2.5">
             <code className="block font-mono text-base font-semibold tracking-wider break-all text-coral-500 select-all">
               {revealedCode.code}
             </code>
@@ -518,15 +554,16 @@ function AdminSecurityApprovalsRoute() {
         </section>
       )}
 
-      <section className="glass-surface min-w-0 space-y-4 rounded-[22px] p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div
             role="group"
             aria-label="Filter by status"
-            className="flex flex-wrap items-center gap-1.5"
+            className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-border bg-panel-2 p-0.5"
           >
             {STATUS_FILTERS.map((option) => {
               const active = statusFilter === option.value;
+              const showPendingDot = option.value === "pending" && pendingOnPage > 0;
               return (
                 <button
                   key={option.value}
@@ -537,13 +574,14 @@ function AdminSecurityApprovalsRoute() {
                     setCursorHistory([]);
                   }}
                   className={cn(
-                    "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-[background-color,border-color,color] duration-150 focus-visible:ring-2 focus-visible:ring-coral-500/35 focus-visible:outline-none",
-                    active
-                      ? "border-ink-1 bg-ink-1 text-page shadow-xs"
-                      : "border-border-strong bg-panel/80 text-ink-2 hover:bg-panel-2 hover:text-ink-1",
+                    "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-coral-500/35 focus-visible:outline-none",
+                    active ? "bg-ink-1 text-page shadow-xs" : "text-ink-2 hover:text-ink-1",
                   )}
                 >
-                  {option.label}
+                  {showPendingDot && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-needs" aria-hidden="true" />
+                  )}
+                  <span>{option.label}</span>
                 </button>
               );
             })}
@@ -553,7 +591,6 @@ function AdminSecurityApprovalsRoute() {
             type="button"
             variant="outline"
             size="sm"
-            className="h-9"
             aria-label="Refresh"
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
@@ -570,6 +607,7 @@ function AdminSecurityApprovalsRoute() {
           table={table}
           ariaLabel="Approval requests"
           isLoading={query.isPending}
+          isFetching={query.isFetching}
           error={query.isError ? "Could not load approval requests. Refresh to try again." : null}
           onRetry={() => void query.refetch()}
           retryLabel="Retry"
@@ -602,148 +640,184 @@ function AdminSecurityApprovalsRoute() {
           }
         }}
       >
-        <SheetContent side="right" aria-label="Approval details">
+        <SheetContent
+          side="right"
+          aria-label="Approval details"
+          className={cn(isPendingSelection && "pb-0")}
+        >
           <SheetHeader>
             <SheetTitle>Approval details</SheetTitle>
             <SheetDescription>
-              Verify target, requester context, and canonical payload before deciding.
+              Verify proposed mutation, guardrails, and canonical payload before deciding.
             </SheetDescription>
           </SheetHeader>
 
           {selected && (
-            <div className="flex flex-1 flex-col gap-5">
-              <dl className="divide-y divide-border rounded-2xl border border-border bg-panel-2/40 px-4 text-sm">
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">ID</dt>
-                  <dd className="font-mono text-xs break-all text-ink-1">{selected.id}</dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Operation</dt>
-                  <dd className="font-mono text-xs text-ink-1">{selected.operation}</dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Risk tier</dt>
-                  <dd>
-                    <Badge variant={selected.riskTier === "L3" ? "down" : "brass"}>
-                      {selected.riskTier}
-                    </Badge>
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Status</dt>
-                  <dd>
-                    <Badge variant={approvalStatusBadge(selected.status).variant}>
-                      {approvalStatusBadge(selected.status).label}
-                    </Badge>
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Channel</dt>
-                  <dd>
-                    <Badge variant="default" className="font-mono text-[11px]">
-                      {selected.requesterChannel}
-                    </Badge>
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Requester ID</dt>
-                  <dd className="font-mono text-xs break-all text-ink-1">{selected.requesterId}</dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Requester key ID</dt>
-                  <dd className="font-mono text-xs break-all text-ink-1">
-                    {selected.requesterKeyId ?? "—"}
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Target</dt>
-                  <dd className="font-mono text-xs break-all text-ink-1">
-                    {selected.targetType}: {selected.targetId}
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Reason</dt>
-                  <dd className="text-xs break-words text-ink-1">{selected.reason}</dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Idempotency key</dt>
-                  <dd className="font-mono text-xs break-all text-ink-1">
-                    {selected.idempotencyKey ?? "—"}
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Reviewer ID</dt>
-                  <dd className="font-mono text-xs break-all text-ink-1">
-                    {selected.reviewerId ?? "—"}
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Review note</dt>
-                  <dd className="text-xs break-words text-ink-1">{selected.reviewNote ?? "—"}</dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Created</dt>
-                  <dd className="font-mono text-xs text-ink-1 tabular-nums">
-                    {formatTimestamp(selected.createdAt)}
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Expires</dt>
-                  <dd className="font-mono text-xs text-ink-1 tabular-nums">
-                    {formatTimestamp(selected.expiresAt)}
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Reviewed</dt>
-                  <dd className="font-mono text-xs text-ink-1 tabular-nums">
-                    {formatTimestamp(selected.reviewedAt)}
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
-                  <dt className="text-xs font-medium text-ink-3">Executed</dt>
-                  <dd className="font-mono text-xs text-ink-1 tabular-nums">
-                    {formatTimestamp(selected.executedAt)}
-                  </dd>
-                </div>
-              </dl>
+            <div className="flex flex-1 flex-col gap-4">
+              {/* 1. Proposed action */}
+              <section className="rounded-xl border border-border bg-panel-2/35 p-3.5">
+                <p className="text-[11px] font-semibold text-ink-3">Proposed action</p>
+                <p className="mt-1 text-sm font-semibold text-ink-1">
+                  {describeProposedAction(selected)}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-2">{selected.reason}</p>
+              </section>
 
-              <div
-                data-testid="approval-payload"
-                className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0e] text-zinc-100"
-              >
-                <div className="flex items-center gap-2 border-b border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-semibold text-zinc-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-coral-500" aria-hidden="true" />
-                  <span>Signed payload</span>
-                </div>
-                <pre className="max-h-60 overflow-auto p-4 font-mono text-xs leading-relaxed text-zinc-200 tabular-nums">
-                  <code>{prettyJson(selected.payloadJson)}</code>
-                </pre>
-              </div>
-
-              {selected.resultJson && (
-                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0e] text-zinc-100">
-                  <div className="flex items-center gap-2 border-b border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-semibold text-emerald-400">
-                    <span>Execution result</span>
+              {/* 2. Impact & guardrails */}
+              <section className="space-y-2">
+                <h3 className="text-xs font-semibold text-ink-2">Impact &amp; guardrails</h3>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div className="rounded-lg border border-border bg-panel-2/35 px-3 py-2.5">
+                    <p className="text-[11px] font-medium text-ink-3">Risk tier</p>
+                    <div className="mt-1">
+                      <Badge variant={selected.riskTier === "L3" ? "needs" : "brass"}>
+                        {selected.riskTier}
+                      </Badge>
+                    </div>
                   </div>
-                  <pre className="max-h-48 overflow-auto p-4 font-mono text-xs leading-relaxed text-zinc-200 tabular-nums">
-                    <code>{prettyJson(selected.resultJson)}</code>
+                  <div className="rounded-lg border border-border bg-panel-2/35 px-3 py-2.5">
+                    <p className="text-[11px] font-medium text-ink-3">Status</p>
+                    <div className="mt-1">
+                      <Badge variant={approvalStatusBadge(selected.status).variant}>
+                        {approvalStatusBadge(selected.status).label}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-panel-2/35 px-3 py-2.5">
+                    <p className="text-[11px] font-medium text-ink-3">Target</p>
+                    <p className="mt-1 font-mono text-xs break-all text-ink-1 select-text">
+                      {selected.targetType}: {selected.targetId}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-panel-2/35 px-3 py-2.5">
+                    <p className="text-[11px] font-medium text-ink-3">Expiration</p>
+                    <p className="mt-1 font-mono text-xs text-ink-1 tabular-nums">
+                      {formatTimestamp(selected.expiresAt)}
+                    </p>
+                    {selected.status === "pending" && (
+                      <p className="mt-0.5 text-[11px] text-ink-3">
+                        Expires automatically if unreviewed
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              {/* 3. Evidence & canonical payload */}
+              <section className="space-y-3">
+                <h3 className="text-xs font-semibold text-ink-2">
+                  Evidence &amp; canonical payload
+                </h3>
+                <dl className="divide-y divide-border rounded-xl border border-border bg-panel-2/35 px-3.5 text-xs">
+                  <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                    <dt className="font-medium text-ink-3">Approval ID</dt>
+                    <dd className="font-mono break-all text-ink-1 select-text">{selected.id}</dd>
+                  </div>
+                  <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                    <dt className="font-medium text-ink-3">Requester ID</dt>
+                    <dd className="font-mono break-all text-ink-1 select-text">
+                      {selected.requesterId}
+                    </dd>
+                  </div>
+                  <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                    <dt className="font-medium text-ink-3">Agent key ID</dt>
+                    <dd className="font-mono break-all text-ink-1 select-text">
+                      {selected.requesterKeyId ?? "—"}
+                    </dd>
+                  </div>
+                  <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                    <dt className="font-medium text-ink-3">Channel</dt>
+                    <dd>
+                      <Badge variant="default" className="font-mono text-[11px]">
+                        {selected.requesterChannel}
+                      </Badge>
+                    </dd>
+                  </div>
+                  <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                    <dt className="font-medium text-ink-3">Reason</dt>
+                    <dd className="break-words text-ink-1">{selected.reason}</dd>
+                  </div>
+                  <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                    <dt className="font-medium text-ink-3">Idempotency key</dt>
+                    <dd className="font-mono break-all text-ink-1 select-text">
+                      {selected.idempotencyKey ?? "—"}
+                    </dd>
+                  </div>
+                  <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                    <dt className="font-medium text-ink-3">Reviewer</dt>
+                    <dd className="font-mono break-all text-ink-1 select-text">
+                      {selected.reviewerId ?? "—"}
+                    </dd>
+                  </div>
+                  {selected.reviewNote && (
+                    <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                      <dt className="font-medium text-ink-3">Review note</dt>
+                      <dd className="break-words text-ink-1">{selected.reviewNote}</dd>
+                    </div>
+                  )}
+                  <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                    <dt className="font-medium text-ink-3">Created</dt>
+                    <dd className="font-mono text-ink-1 tabular-nums">
+                      {formatTimestamp(selected.createdAt)}
+                    </dd>
+                  </div>
+                  <div className="grid gap-1 py-2 sm:grid-cols-[8.5rem_1fr] sm:gap-3">
+                    <dt className="font-medium text-ink-3">Reviewed / Executed</dt>
+                    <dd className="font-mono text-ink-1 tabular-nums">
+                      {formatTimestamp(selected.reviewedAt)} /{" "}
+                      {formatTimestamp(selected.executedAt)}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div
+                  data-testid="approval-payload"
+                  className="overflow-hidden rounded-xl border border-white/10 bg-[#0c0c0e] text-zinc-100"
+                >
+                  <div className="flex items-center gap-2 border-b border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-zinc-200">
+                    <span className="h-1.5 w-1.5 rounded-full bg-coral-500" aria-hidden="true" />
+                    <span>Signed payload</span>
+                  </div>
+                  <pre className="max-h-60 overflow-auto p-3.5 font-mono text-xs leading-relaxed text-zinc-200 tabular-nums">
+                    <code>{prettyJson(selected.payloadJson)}</code>
                   </pre>
                 </div>
-              )}
 
-              {selected.errorText && (
-                <div className="overflow-hidden rounded-2xl border border-down/30 bg-[#0c0c0e] text-zinc-100">
-                  <div className="flex items-center gap-2 border-b border-white/10 bg-down/10 px-4 py-2 text-xs font-semibold text-down">
-                    <span>Execution error</span>
+                {selected.resultJson && (
+                  <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0c0c0e] text-zinc-100">
+                    <div className="flex items-center gap-2 border-b border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-emerald-400">
+                      <span>Execution result</span>
+                    </div>
+                    <pre className="max-h-48 overflow-auto p-3.5 font-mono text-xs leading-relaxed text-zinc-200 tabular-nums">
+                      <code>{prettyJson(selected.resultJson)}</code>
+                    </pre>
                   </div>
-                  <pre className="max-h-40 overflow-auto p-4 font-mono text-xs leading-relaxed text-zinc-200">
-                    <code>{selected.errorText}</code>
-                  </pre>
-                </div>
-              )}
+                )}
 
+                {selected.errorText && (
+                  <div className="overflow-hidden rounded-xl border border-down/30 bg-[#0c0c0e] text-zinc-100">
+                    <div className="flex items-center gap-2 border-b border-white/10 bg-down/10 px-3.5 py-2 text-xs font-semibold text-down">
+                      <span>Execution error</span>
+                    </div>
+                    <pre className="max-h-40 overflow-auto p-3.5 font-mono text-xs leading-relaxed text-zinc-200">
+                      <code>{selected.errorText}</code>
+                    </pre>
+                  </div>
+                )}
+
+                {selectedSnippets && (
+                  <TriModeCodeWell
+                    title="Approval · inspect command"
+                    rest={selectedSnippets.rest}
+                    cli={selectedSnippets.cli}
+                    mcp={selectedSnippets.mcp}
+                  />
+                )}
+              </section>
+
+              {/* 4. Decision footer */}
               {selected.status === "pending" && (
-                <div className="space-y-3 rounded-2xl border border-border bg-panel-2/60 p-4">
+                <div className="sticky bottom-0 -mx-6 mt-auto space-y-3 border-t border-border bg-panel px-6 py-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="approval-review-note">Review note</Label>
                     <Input
@@ -760,12 +834,12 @@ function AdminSecurityApprovalsRoute() {
                   </div>
 
                   {actionError && (
-                    <p role="alert" className="text-sm text-down">
+                    <p role="alert" className="text-xs font-medium text-down">
                       {actionError}
                     </p>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       size="sm"
@@ -787,15 +861,6 @@ function AdminSecurityApprovalsRoute() {
                     </Button>
                   </div>
                 </div>
-              )}
-
-              {selectedSnippets && (
-                <TriModeCodeWell
-                  title="Approval · inspect command"
-                  rest={selectedSnippets.rest}
-                  cli={selectedSnippets.cli}
-                  mcp={selectedSnippets.mcp}
-                />
               )}
             </div>
           )}

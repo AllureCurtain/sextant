@@ -2,7 +2,7 @@ import { capabilities } from "@sextant/site-config";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
-import { Copy, KeyRound, Plus, RefreshCw, ShieldAlert, Terminal, X } from "lucide-react";
+import { Copy, KeyRound, Plus, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader, type AdminHeaderBadge } from "#/components/admin/admin-header";
@@ -19,7 +19,6 @@ import { Badge, type BadgeVariant } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Checkbox } from "#/components/ui/checkbox";
-import { TriModeCodeWell } from "#/components/ui/code-well";
 import { DataTable } from "#/components/ui/data-table/data-table";
 import { DataTablePagination } from "#/components/ui/data-table/data-table-pagination";
 import {
@@ -171,7 +170,6 @@ function AdminSecurityKeysRoute() {
   const [revokeTarget, setRevokeTarget] = useState<KeyDetails | null>(null);
   const [revoking, setRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
-  const [showCodeWell, setShowCodeWell] = useState(false);
 
   // Ephemeral one-time key secret is strictly cleared on unmount.
   useEffect(() => {
@@ -431,13 +429,15 @@ function AdminSecurityKeysRoute() {
 
   if (sessionPending && !parentContext.role) {
     return (
-      <div className="glass-surface rounded-[22px] p-8 text-sm text-ink-3">Loading agent keys…</div>
+      <div className="rounded-xl border border-border bg-panel p-6 text-sm text-ink-3">
+        Loading agent keys…
+      </div>
     );
   }
 
   if (!full) {
     return (
-      <Card className="glass-surface rounded-[22px]">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-down" aria-hidden="true" />
@@ -468,11 +468,15 @@ function AdminSecurityKeysRoute() {
   return (
     <div className="min-w-0 space-y-6">
       <AdminPageHeader
-        kicker="Governance"
         title="Agent keys"
-        accent="scoped credentials"
         description="Issue least-privilege bearer tokens for REST scripts, sextant-admin CLI profiles, and MCP agents. High-risk L3 writes automatically route through the approval queue."
         badges={headerBadges}
+        codeWell={{
+          title: "Agent keys · environment setup",
+          rest: codeSnippets.rest,
+          cli: codeSnippets.cli,
+          mcp: codeSnippets.mcp,
+        }}
         actions={
           <Button type="button" size="sm" onClick={openCreateDialog}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -541,7 +545,7 @@ function AdminSecurityKeysRoute() {
         </section>
       )}
 
-      <section className="glass-surface min-w-0 space-y-4 rounded-[22px] p-4 sm:p-6">
+      <section className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-ink-3">
             Keys are bound to your administrator account and expire automatically after up to 90
@@ -550,20 +554,8 @@ function AdminSecurityKeysRoute() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
-              variant={showCodeWell ? "primary" : "outline"}
-              size="sm"
-              className="h-9"
-              aria-expanded={showCodeWell}
-              onClick={() => setShowCodeWell((prev) => !prev)}
-            >
-              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>API / CLI / MCP</span>
-            </Button>
-            <Button
-              type="button"
               variant="outline"
               size="sm"
-              className="h-9"
               aria-label="Refresh"
               disabled={query.isFetching}
               onClick={() => void query.refetch()}
@@ -577,19 +569,11 @@ function AdminSecurityKeysRoute() {
           </div>
         </div>
 
-        {showCodeWell && (
-          <TriModeCodeWell
-            title="Agent keys · environment setup"
-            rest={codeSnippets.rest}
-            cli={codeSnippets.cli}
-            mcp={codeSnippets.mcp}
-          />
-        )}
-
         <DataTable
           table={table}
           ariaLabel="Admin keys"
           isLoading={query.isPending}
+          isFetching={query.isFetching}
           error={query.isError ? "Could not load agent keys. Refresh to try again." : null}
           onRetry={() => void query.refetch()}
           retryLabel="Retry"

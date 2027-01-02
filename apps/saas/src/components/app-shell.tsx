@@ -1,20 +1,23 @@
-import { BrandMark } from "#/components/brand-mark";
-import { LocaleSwitcher } from "#/components/locale-switcher";
-import { siteConfig, navigationVisible, type AppSection } from "@sextant/site-config";
+import { navigationVisible, siteConfig, type AppSection } from "@sextant/site-config";
 import { Link } from "@tanstack/react-router";
-import { LayoutDashboard, Settings, Sparkles, Users, PanelsTopLeft } from "lucide-react";
+import { LayoutDashboard, PanelsTopLeft, Settings, Sparkles, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { AccountMenu } from "#/components/account-menu";
-import { ThemeToggle } from "#/components/theme-toggle";
+import { BrandMark } from "#/components/brand-mark";
+import { ConsoleShell } from "#/components/console-shell";
+import { LocaleSwitcher } from "#/components/locale-switcher";
 import { NotificationBell } from "#/components/notification-bell";
+import { ThemeToggle } from "#/components/theme-toggle";
 import { translateAppSectionLabel, useLocale, useT } from "#/lib/i18n";
+import { cn } from "#/lib/utils";
 
 /**
- * Shared authenticated workbench shell: sculpted obsidian left rail + frosted
- * sticky topbar + bounded content column matching the homepage workbench preview.
+ * Shared authenticated workbench shell built on the unified Canvas & Island
+ * ConsoleShell so transitioning between /dashboard and /admin feels seamless.
  */
 
 type Section = AppSection;
+
 const APP_ROUTES = {
   dashboard: { to: "/dashboard", icon: LayoutDashboard },
   playground: { to: "/playground", icon: Sparkles },
@@ -49,95 +52,91 @@ export function AppShell({
     }));
 
   return (
-    <div className="flex min-h-screen flex-col bg-page">
-      <div className="flex flex-1">
-        {/* Sculpted obsidian rail — deep carbon in light mode, recessed pure black in dark */}
-        <aside className="hidden w-60 shrink-0 flex-col border-r border-white/10 bg-[#09090b] text-zinc-100 sm:flex dark:bg-[#050506]">
-          <div className="flex h-16 items-center border-b border-white/[0.07] px-5">
+    <ConsoleShell
+      sidebarBreakpoint="sm"
+      contentMaxWidth="max-w-6xl"
+      sidebar={
+        <div className="flex h-full flex-col">
+          <div className="flex h-12 shrink-0 items-center px-4">
             <Link
               to="/"
-              className="text-base font-bold tracking-[-0.03em] text-white transition-opacity duration-200 hover:opacity-85"
+              className="truncate text-sm font-bold tracking-[-0.03em] text-ink-1 transition-opacity duration-200 hover:opacity-80"
             >
-              <BrandMark darkSurface />
+              <BrandMark />
             </Link>
           </div>
 
-          <nav className="flex-1 space-y-1.5 px-3.5 py-5">
-            {navItems.map((item) =>
-              item.key === active ? (
-                <div
-                  key={item.key}
-                  className="flex items-center justify-between rounded-xl bg-white/11 px-3.5 py-2.5 text-sm font-semibold text-white shadow-xs ring-1 ring-white/10"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <item.icon className="h-4 w-4 text-coral-500" />
-                    {item.displayLabel}
-                  </span>
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-coral-500" />
-                </div>
-              ) : (
+          <nav className="flex-1 space-y-1 px-2.5 py-2">
+            {navItems.map((item) => {
+              const isActive = item.key === active;
+              return (
                 <Link
                   key={item.key}
                   to={item.to}
-                  className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white/75 transition-[background-color,color] duration-150 hover:bg-white/[0.06] hover:text-white"
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] leading-5 transition-[background-color] duration-150",
+                    isActive
+                      ? "bg-ink-1 font-medium text-page shadow-xs dark:bg-white/12 dark:text-white"
+                      : "text-ink-2 hover:bg-ink-1/[0.05] hover:text-ink-1 dark:hover:bg-white/[0.06]",
+                  )}
                 >
-                  <item.icon className="h-4 w-4" />
-                  {item.displayLabel}
+                  <item.icon
+                    aria-hidden="true"
+                    className={cn("h-4 w-4 shrink-0", isActive ? "text-current" : "text-ink-3")}
+                  />
+                  <span className="truncate">{item.displayLabel}</span>
                 </Link>
-              ),
-            )}
+              );
+            })}
           </nav>
 
-          <div className="border-t border-white/[0.08] p-3.5">
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-              <p className="text-[11px] font-medium tracking-wide text-white/70 uppercase">
-                Signed in
-              </p>
-              <p className="mt-0.5 truncate font-mono text-xs text-white/80">{email}</p>
-            </div>
+          <div className="mt-auto px-4 py-3">
+            <p className="truncate font-mono text-[11px] text-ink-3" title={email}>
+              {email}
+            </p>
           </div>
-        </aside>
-
-        {/* Content column */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-page/80 px-4 backdrop-blur-xl sm:px-8">
-            <div className="flex items-center gap-2.5">
-              <span className="display-type text-base font-bold text-ink-1">{title}</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              {siteConfig.widgets.localeSwitcher !== false && <LocaleSwitcher />}
-              {siteConfig.widgets.themeToggle && <ThemeToggle />}
-              {siteConfig.widgets.notifications && <NotificationBell />}
-              <AccountMenu key={email} email={email} isAdmin={isAdmin} />
-            </div>
-          </header>
-
-          <nav
-            aria-label="App navigation"
-            className="flex gap-1.5 overflow-x-auto border-b border-border bg-panel/75 px-3 py-2.5 backdrop-blur-md sm:hidden"
-          >
-            {navItems.map((item) => (
+        </div>
+      }
+      topbarLeft={
+        <span className="truncate text-sm font-semibold tracking-tight text-ink-1">{title}</span>
+      }
+      topbarRight={
+        <>
+          {siteConfig.widgets.localeSwitcher !== false && <LocaleSwitcher />}
+          {siteConfig.widgets.themeToggle && <ThemeToggle />}
+          {siteConfig.widgets.notifications && <NotificationBell />}
+          <AccountMenu key={email} email={email} isAdmin={isAdmin} />
+        </>
+      }
+      mobileNav={
+        <nav
+          aria-label="App navigation"
+          className="flex gap-1.5 overflow-x-auto px-3.5 pb-2.5 sm:hidden"
+        >
+          {navItems.map((item) => {
+            const isActive = item.key === active;
+            return (
               <Link
                 key={item.key}
                 to={item.to}
-                aria-current={item.key === active ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-medium transition-colors duration-150 ${
-                  item.key === active
-                    ? "bg-ink-1 text-page shadow-xs"
-                    : "border border-border bg-panel text-ink-2 hover:text-ink-1"
-                }`}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-[background-color] duration-150",
+                  isActive
+                    ? "bg-ink-1 text-page shadow-xs dark:bg-white/12 dark:text-white"
+                    : "text-ink-2 hover:bg-ink-1/[0.05] hover:text-ink-1 dark:hover:bg-white/[0.06]",
+                )}
               >
-                <item.icon aria-hidden="true" className="h-4 w-4" />
+                <item.icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 {item.displayLabel}
               </Link>
-            ))}
-          </nav>
-
-          <main className="page-in mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-8">
-            {children}
-          </main>
-        </div>
-      </div>
-    </div>
+            );
+          })}
+        </nav>
+      }
+    >
+      {children}
+    </ConsoleShell>
   );
 }

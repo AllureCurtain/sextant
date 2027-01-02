@@ -347,7 +347,13 @@ function Pricing() {
           )}
 
           <h2 className="sr-only">Subscription plans</h2>
-          <div className="mx-auto grid max-w-3xl items-stretch gap-6 sm:grid-cols-2">
+          <div
+            className={
+              subscriptionPlans.length >= 3
+                ? "mx-auto grid max-w-5xl items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3"
+                : "mx-auto grid max-w-3xl items-stretch gap-6 sm:grid-cols-2"
+            }
+          >
             {subscriptionPlans.map((plan) => (
               <PlanCard
                 key={plan.id}
@@ -369,7 +375,9 @@ function Pricing() {
 
           {/* ── One-time credits ─────────────────────────────────── */}
           {oneTimePlans.length > 0 && (
-            <div className="mx-auto mt-10 max-w-3xl">
+            <div
+              className={`mx-auto mt-10 ${subscriptionPlans.length >= 3 ? "max-w-5xl" : "max-w-3xl"}`}
+            >
               <h2 className="label-caps text-center text-ink-3">{t("pricing.oneTimeCredits")}</h2>
               <div className="mt-4 grid gap-4">
                 {oneTimePlans.map((plan) => (
@@ -501,8 +509,8 @@ function PlanCard({
     <Card
       className={
         highlighted
-          ? "glass-surface relative flex flex-col justify-between rounded-[26px] border-coral-500/45 shadow-md ring-1 ring-coral-500/25"
-          : "glass-surface flex flex-col justify-between rounded-[26px]"
+          ? "glass-surface relative flex h-full flex-col rounded-[26px] border-coral-500/45 shadow-md ring-1 ring-coral-500/25"
+          : "glass-surface flex h-full flex-col rounded-[26px]"
       }
     >
       {highlighted && (
@@ -510,29 +518,27 @@ function PlanCard({
           {mostPopularLabel}
         </span>
       )}
-      <div>
-        <CardHeader className="pb-4">
-          <CardTitle className="text-xl">{plan.name}</CardTitle>
-          <CardDescription>{plan.description}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="display-type text-4xl font-extrabold text-ink-1 tabular-nums">
-            {priceLabel}
-            <span className="ml-1 font-sans text-base font-normal text-ink-3">
-              {intervalLabel(plan.interval)}
-            </span>
-          </p>
-          <ul className="mt-6 space-y-3 text-sm text-ink-2">
-            {plan.features.map((f) => (
-              <li key={f} className="flex items-center gap-2.5">
-                <Check className="h-4 w-4 shrink-0 text-coral-500" />
-                <span>{f}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </div>
-      <CardFooter className="pt-2">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-xl">{plan.name}</CardTitle>
+        <CardDescription className="sm:min-h-[2.75rem]">{plan.description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <p className="display-type text-4xl font-extrabold text-ink-1 tabular-nums">
+          {priceLabel}
+          <span className="ml-1 font-sans text-base font-normal text-ink-3">
+            {intervalLabel(plan.interval)}
+          </span>
+        </p>
+        <ul className="mt-6 space-y-3 text-sm text-ink-2">
+          {plan.features.map((f) => (
+            <li key={f} className="flex items-center gap-2.5">
+              <Check className="h-4 w-4 shrink-0 text-coral-500" />
+              <span>{f}</span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+      <CardFooter className="mt-auto pt-2">
         {paid ? (
           <Button
             variant="primary"

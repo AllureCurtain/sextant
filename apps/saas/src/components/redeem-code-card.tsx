@@ -105,23 +105,25 @@ export function RedeemCodeCard() {
   const redemptions = redemptionsData?.redemptions ?? [];
 
   return (
-    <Card className="glass-surface">
+    <Card>
       <CardHeader>
         <CardTitle>Redeem code</CardTitle>
         <CardDescription>
           Apply a promotional or voucher code to add a bounded credit lot to your balance.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-4">
         <form
           onSubmit={(e) => {
             void handleSubmit(e);
           }}
           className="space-y-3"
         >
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-wrap items-end gap-2.5">
             <div className="min-w-52 flex-1 space-y-1.5">
-              <Label htmlFor="redemption-code-input">Redemption code</Label>
+              <Label htmlFor="redemption-code-input" className="select-none">
+                Redemption code
+              </Label>
               <Input
                 id="redemption-code-input"
                 value={code}
@@ -155,7 +157,7 @@ export function RedeemCodeCard() {
             >
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-up" aria-hidden="true" />
               <p className="leading-snug">
-                <span className="font-semibold">{success.codeName}</span>{" "}
+                <span className="font-semibold select-text">{success.codeName}</span>{" "}
                 {success.replayed ? "already applied" : "redeemed"}:{" "}
                 <span className="font-mono font-semibold text-up tabular-nums">
                   +{success.credits.toLocaleString("en-US")}
@@ -170,13 +172,12 @@ export function RedeemCodeCard() {
           )}
         </form>
 
-        <div className="space-y-3 border-t border-border pt-4">
-          <h4 className="label-caps text-ink-3">Recent redemptions</h4>
+        <div className="space-y-2.5 border-t border-border pt-3.5">
+          <h4 className="text-xs font-medium text-ink-3 select-none">Recent redemptions</h4>
 
           {redemptionsLoading && (
             <div className="space-y-2">
-              <Skeleton className="h-12 w-full rounded-2xl" />
-              <Skeleton className="h-12 w-full rounded-2xl" />
+              <Skeleton className="h-20 w-full rounded-xl" />
             </div>
           )}
 
@@ -191,14 +192,16 @@ export function RedeemCodeCard() {
           )}
 
           {!redemptionsLoading && !redemptionsError && redemptions.length > 0 && (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-panel-2/25">
               {redemptions.map((receipt) => (
                 <li
                   key={receipt.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-panel-2/55 px-3.5 py-2.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs transition-colors duration-150 hover:bg-panel-2/45"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="truncate font-medium text-ink-1">{receipt.codeName}</p>
+                    <p className="truncate font-medium text-ink-1 select-text">
+                      {receipt.codeName}
+                    </p>
                     <p className="font-mono text-[11px] text-ink-3 tabular-nums">
                       {formatShortDate(receipt.createdAt)}
                     </p>

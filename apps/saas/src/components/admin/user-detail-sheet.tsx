@@ -75,8 +75,8 @@ export interface UserDetailSheetProps {
 }
 
 /**
- * Right-anchored account inspector sheet with role/ban/session actions,
- * inline orders and API keys tabs, and direct credit drill-downs.
+ * Right-anchored account inspector sheet with grouped key-value metadata,
+ * role/ban/session actions, inline orders and API keys tabs, and credit drill-downs.
  */
 export function UserDetailSheet({
   userId,
@@ -209,7 +209,7 @@ export function UserDetailSheet({
         aria-label="Account details"
         className="w-full max-w-xl overflow-y-auto"
       >
-        <SheetHeader className="border-b border-border pr-0 pb-4">
+        <SheetHeader className="border-b border-border pr-0 pb-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <SheetTitle>Account details</SheetTitle>
@@ -223,7 +223,7 @@ export function UserDetailSheet({
               Close details
             </Button>
           </div>
-          <SheetDescription className="truncate font-mono text-xs text-ink-2">
+          <SheetDescription className="truncate font-mono text-xs text-ink-2 select-text">
             {user ? `${user.email} · ${user.id}` : (userId ?? "Loading account…")}
           </SheetDescription>
         </SheetHeader>
@@ -233,7 +233,7 @@ export function UserDetailSheet({
         {error && (
           <div
             role="alert"
-            className="space-y-3 rounded-2xl border border-down/30 bg-down/5 p-4 text-sm text-down"
+            className="space-y-3 rounded-xl border border-down/30 bg-down/5 p-3.5 text-sm text-down"
           >
             <p>{error.message}</p>
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
@@ -243,38 +243,36 @@ export function UserDetailSheet({
         )}
 
         {user && (
-          <div className="space-y-5">
-            <dl className="grid gap-3.5 rounded-2xl border border-border bg-panel-2/50 p-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="label-caps text-ink-3">Email</dt>
-                <dd className="mt-1 font-medium break-all text-ink-1">{user.email}</dd>
+          <div className="space-y-4">
+            <dl className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-panel-2/35 px-3.5 text-xs">
+              <div className="grid gap-1 py-2.5 sm:grid-cols-[8.75rem_1fr] sm:gap-3">
+                <dt className="font-medium text-ink-3">Email</dt>
+                <dd className="font-medium break-all text-ink-1 select-text">{user.email}</dd>
               </div>
-              <div>
-                <dt className="label-caps text-ink-3">Account ID</dt>
-                <dd className="mt-1 font-mono text-xs break-all text-ink-2">{user.id}</dd>
+              <div className="grid gap-1 py-2.5 sm:grid-cols-[8.75rem_1fr] sm:gap-3">
+                <dt className="font-medium text-ink-3">Account ID</dt>
+                <dd className="font-mono break-all text-ink-2 select-text">{user.id}</dd>
               </div>
-              <div>
-                <dt className="label-caps text-ink-3">Role / status</dt>
-                <dd className="mt-1 font-medium text-ink-1">
+              <div className="grid gap-1 py-2.5 sm:grid-cols-[8.75rem_1fr] sm:gap-3">
+                <dt className="font-medium text-ink-3">Role / status</dt>
+                <dd className="font-medium text-ink-1">
                   {user.role ?? "user"} / {user.banned ? "Banned" : "Active"}
                   {user.deletionStartedAt ? " · Deletion pending" : ""}
                 </dd>
               </div>
-              <div>
-                <dt className="label-caps text-ink-3">Email verification</dt>
-                <dd className="mt-1 text-ink-1">
-                  {user.emailVerified ? "Verified" : "Unverified"}
-                </dd>
+              <div className="grid gap-1 py-2.5 sm:grid-cols-[8.75rem_1fr] sm:gap-3">
+                <dt className="font-medium text-ink-3">Email verification</dt>
+                <dd className="text-ink-1">{user.emailVerified ? "Verified" : "Unverified"}</dd>
               </div>
-              <div>
-                <dt className="label-caps text-ink-3">Plan / credits</dt>
-                <dd className="mt-1 font-mono text-ink-1 tabular-nums">
+              <div className="grid gap-1 py-2.5 sm:grid-cols-[8.75rem_1fr] sm:gap-3">
+                <dt className="font-medium text-ink-3">Plan / credits</dt>
+                <dd className="font-mono text-ink-1 tabular-nums">
                   {user.plan ?? "free"} / {user.credits}
                 </dd>
               </div>
-              <div>
-                <dt className="label-caps text-ink-3">Ban reason / expiry</dt>
-                <dd className="mt-1 text-ink-2">
+              <div className="grid gap-1 py-2.5 sm:grid-cols-[8.75rem_1fr] sm:gap-3">
+                <dt className="font-medium text-ink-3">Ban reason / expiry</dt>
+                <dd className="text-ink-2">
                   {user.banReason ?? "None"} /{" "}
                   {user.banExpires ? new Date(user.banExpires).toLocaleString() : "No expiry"}
                 </dd>
@@ -282,30 +280,42 @@ export function UserDetailSheet({
             </dl>
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="max-w-full flex-wrap justify-start rounded-2xl">
-                <TabsTrigger value="actions">Actions</TabsTrigger>
-                <TabsTrigger value="credits">Credits &amp; Links</TabsTrigger>
-                {capabilities.billing && <TabsTrigger value="orders">Orders</TabsTrigger>}
-                {capabilities.apiKeys && <TabsTrigger value="keys">API Keys</TabsTrigger>}
+              <TabsList className="max-w-full flex-wrap justify-start rounded-lg p-0.5">
+                <TabsTrigger value="actions" className="rounded-md px-3 py-1">
+                  Actions
+                </TabsTrigger>
+                <TabsTrigger value="credits" className="rounded-md px-3 py-1">
+                  Credits
+                </TabsTrigger>
+                {capabilities.billing && (
+                  <TabsTrigger value="orders" className="rounded-md px-3 py-1">
+                    Orders
+                  </TabsTrigger>
+                )}
+                {capabilities.apiKeys && (
+                  <TabsTrigger value="keys" className="rounded-md px-3 py-1">
+                    API Keys
+                  </TabsTrigger>
+                )}
               </TabsList>
 
               <TabsContent value="actions">
                 {user.id === selfId ? (
-                  <p className="rounded-2xl border border-border bg-panel-2/40 p-4 text-sm text-ink-2">
+                  <p className="rounded-xl border border-border bg-panel-2/35 px-3.5 py-3 text-xs text-ink-2">
                     Your own administrator account is protected from these changes.
                   </p>
                 ) : (
                   <form
-                    className="space-y-4 pt-1"
+                    className="space-y-3.5 pt-1"
                     onSubmit={(event) => {
                       void submit(event);
                     }}
                   >
-                    <p className="text-sm text-ink-3">
+                    <p className="text-xs leading-relaxed text-ink-3">
                       Every action signs this account out of existing sessions. Review the selected
                       account before confirming.
                     </p>
-                    <label className="block text-sm font-medium text-ink-2">
+                    <label className="block text-xs font-medium text-ink-2">
                       Account action
                       <select
                         className="select-control mt-1.5 block w-full"
@@ -324,7 +334,7 @@ export function UserDetailSheet({
                     </label>
 
                     {action === "set-role" && (
-                      <label className="block text-sm font-medium text-ink-2">
+                      <label className="block text-xs font-medium text-ink-2">
                         New role
                         <select
                           className="select-control mt-1.5 block w-full"
@@ -346,8 +356,8 @@ export function UserDetailSheet({
                     )}
 
                     {action === "ban" && (
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="text-sm font-medium text-ink-2">
+                      <div className="grid gap-3.5 sm:grid-cols-2">
+                        <label className="text-xs font-medium text-ink-2">
                           Ban reason
                           <Input
                             className="mt-1.5"
@@ -361,7 +371,7 @@ export function UserDetailSheet({
                             disabled={busy}
                           />
                         </label>
-                        <label className="text-sm font-medium text-ink-2">
+                        <label className="text-xs font-medium text-ink-2">
                           Ban duration in days (blank for no expiry)
                           <Input
                             className="mt-1.5 font-mono tabular-nums"
@@ -379,19 +389,20 @@ export function UserDetailSheet({
                       </div>
                     )}
 
-                    <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink-1">
+                    <label className="flex cursor-pointer items-start gap-2.5 text-xs text-ink-1">
                       <input
                         type="checkbox"
-                        className="mt-1 accent-coral-500"
+                        className="mt-0.5 accent-coral-500"
                         checked={confirmed}
                         onChange={(event) => setConfirmed(event.target.checked)}
                         required
                         disabled={busy}
                       />
-                      I confirm this action for {user.email}.
+                      <span>I confirm this action for {user.email}.</span>
                     </label>
 
                     <Button
+                      size="sm"
                       disabled={!confirmed || busy || Boolean(user.deletionStartedAt)}
                       type="submit"
                     >
@@ -402,7 +413,7 @@ export function UserDetailSheet({
 
                 {message && (
                   <p
-                    className={`mt-4 text-sm ${failed ? "text-down" : "text-up"}`}
+                    className={`mt-3 text-xs font-medium ${failed ? "text-down" : "text-up"}`}
                     role={failed ? "alert" : "status"}
                   >
                     {message}
@@ -411,75 +422,77 @@ export function UserDetailSheet({
               </TabsContent>
 
               <TabsContent value="credits">
-                <div className="space-y-4 pt-1">
-                  <div className="rounded-2xl border border-border bg-panel-2/50 p-4">
-                    <p className="label-caps text-ink-3">Current credit balance</p>
-                    <div className="mt-2 flex items-baseline justify-between gap-3">
-                      <p className="display-type font-mono text-2xl font-extrabold text-ink-1 tabular-nums">
-                        {user.credits.toLocaleString()} cr
-                      </p>
-                      <Badge variant="outline" className="font-mono">
-                        {user.plan ?? "free"}
-                      </Badge>
+                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-panel-2/35 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
+                    <div>
+                      <p className="font-medium text-ink-3">Current credit balance</p>
+                      <div className="mt-1 flex items-center gap-2">
+                        <span className="font-mono text-lg font-semibold text-ink-1 tabular-nums">
+                          {user.credits.toLocaleString()} cr
+                        </span>
+                        <Badge variant="outline" className="font-mono">
+                          {user.plan ?? "free"}
+                        </Badge>
+                      </div>
                     </div>
                     {capabilities.credits && onOpenCreditAdjust && (
-                      <div className="mt-4">
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          onClick={() => onOpenCreditAdjust(user.id, user.email)}
-                        >
-                          <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-                          Adjust credits
-                        </Button>
-                      </div>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => onOpenCreditAdjust(user.id, user.email)}
+                      >
+                        <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+                        Adjust credits
+                      </Button>
                     )}
                   </div>
 
-                  <div className="space-y-2">
-                    <p className="label-caps text-ink-3">Investigations</p>
-                    <div className="flex flex-wrap gap-2">
-                      {capabilities.billing && (
-                        <Button variant="outline" size="sm" asChild>
-                          <Link
-                            to={"/admin/billing/orders"}
-                            search={{ q: user.id } as never}
-                            onClick={onClose}
-                          >
-                            <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
-                            Orders
-                          </Link>
-                        </Button>
-                      )}
-                      {capabilities.credits && (
-                        <Button variant="outline" size="sm" asChild>
-                          <Link
-                            to={"/admin/credits/ledger"}
-                            search={{ q: user.id } as never}
-                            onClick={onClose}
-                          >
-                            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                            Credit ledger
-                          </Link>
-                        </Button>
-                      )}
+                  {(capabilities.billing || capabilities.credits) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3">
+                      <span className="font-medium text-ink-3">Investigations</span>
+                      <div className="flex flex-wrap gap-2">
+                        {capabilities.billing && (
+                          <Button variant="outline" size="sm" asChild>
+                            <Link
+                              to={"/admin/billing/orders"}
+                              search={{ q: user.id } as never}
+                              onClick={onClose}
+                            >
+                              <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                              Orders
+                            </Link>
+                          </Button>
+                        )}
+                        {capabilities.credits && (
+                          <Button variant="outline" size="sm" asChild>
+                            <Link
+                              to={"/admin/credits/ledger"}
+                              search={{ q: user.id } as never}
+                              onClick={onClose}
+                            >
+                              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                              Credit ledger
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               </TabsContent>
 
               {capabilities.billing && (
                 <TabsContent value="orders">
-                  <div className="space-y-4 pt-1">
+                  <div className="space-y-3 pt-1">
                     {ordersQuery.isPending && (
-                      <p className="py-3 text-sm text-ink-3">Loading orders…</p>
+                      <p className="py-3 text-xs text-ink-3">Loading orders…</p>
                     )}
 
                     {ordersQuery.isError && (
                       <div
                         role="alert"
-                        className="space-y-3 rounded-2xl border border-down/30 bg-down/5 p-4 text-sm text-down"
+                        className="space-y-2.5 rounded-xl border border-down/30 bg-down/5 p-3.5 text-xs text-down"
                       >
                         <p>
                           {ordersQuery.error instanceof Error
@@ -498,13 +511,13 @@ export function UserDetailSheet({
                     )}
 
                     {ordersQuery.data && ordersQuery.data.rows.length === 0 && (
-                      <p className="rounded-2xl border border-border bg-panel-2/40 p-4 text-sm text-ink-3">
+                      <p className="rounded-xl border border-border bg-panel-2/35 px-3.5 py-3 text-xs text-ink-3">
                         No orders found for this account.
                       </p>
                     )}
 
                     {ordersQuery.data && ordersQuery.data.rows.length > 0 && (
-                      <ul className="space-y-2.5">
+                      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-panel-2/35">
                         {ordersQuery.data.rows.map((row, index) => {
                           const orderId = String(row.orderId ?? row.id ?? index);
                           const status = String(row.status ?? "unknown");
@@ -518,22 +531,26 @@ export function UserDetailSheet({
                           return (
                             <li
                               key={`${orderId}:${index}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-panel-2/45 px-3.5 py-3 text-sm"
+                              className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
                             >
-                              <div className="min-w-0 space-y-1">
+                              <div className="min-w-0 space-y-0.5">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="truncate font-medium text-ink-1">{product}</span>
                                   <Badge variant={statusBadgeVariant(status)}>
                                     {formatStatusLabel(status)}
                                   </Badge>
                                 </div>
-                                <p className="truncate font-mono text-xs text-ink-3">{orderId}</p>
+                                <p className="truncate font-mono text-[11px] text-ink-3 select-text">
+                                  {orderId}
+                                </p>
                               </div>
                               <div className="text-right font-mono text-xs tabular-nums">
                                 <p className="font-semibold text-ink-1">
                                   {formatCurrency(amountCents, row.currency)}
                                 </p>
-                                <p className="text-ink-3">{formatShortDate(row.createdAt)}</p>
+                                <p className="text-[11px] text-ink-3">
+                                  {formatShortDate(row.createdAt)}
+                                </p>
                               </div>
                             </li>
                           );
@@ -560,15 +577,15 @@ export function UserDetailSheet({
 
               {capabilities.apiKeys && (
                 <TabsContent value="keys">
-                  <div className="space-y-4 pt-1">
+                  <div className="space-y-3 pt-1">
                     {keysQuery.isPending && (
-                      <p className="py-3 text-sm text-ink-3">Loading API keys…</p>
+                      <p className="py-3 text-xs text-ink-3">Loading API keys…</p>
                     )}
 
                     {keysQuery.isError && (
                       <div
                         role="alert"
-                        className="space-y-3 rounded-2xl border border-down/30 bg-down/5 p-4 text-sm text-down"
+                        className="space-y-2.5 rounded-xl border border-down/30 bg-down/5 p-3.5 text-xs text-down"
                       >
                         <p>
                           {keysQuery.error instanceof Error
@@ -587,13 +604,13 @@ export function UserDetailSheet({
                     )}
 
                     {keysQuery.data && keysQuery.data.rows.length === 0 && (
-                      <p className="rounded-2xl border border-border bg-panel-2/40 p-4 text-sm text-ink-3">
+                      <p className="rounded-xl border border-border bg-panel-2/35 px-3.5 py-3 text-xs text-ink-3">
                         No API keys found for this account.
                       </p>
                     )}
 
                     {keysQuery.data && keysQuery.data.rows.length > 0 && (
-                      <ul className="space-y-2.5">
+                      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-panel-2/35">
                         {keysQuery.data.rows.map((row, index) => {
                           const keyId = String(row.id ?? index);
                           const status = String(row.status ?? "unknown");
@@ -614,9 +631,9 @@ export function UserDetailSheet({
                           return (
                             <li
                               key={`${keyId}:${index}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-panel-2/45 px-3.5 py-3 text-sm"
+                              className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
                             >
-                              <div className="min-w-0 space-y-1">
+                              <div className="min-w-0 space-y-0.5">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="truncate font-medium text-ink-1">{label}</span>
                                   <Badge variant={statusBadgeVariant(status)}>
@@ -624,12 +641,12 @@ export function UserDetailSheet({
                                   </Badge>
                                 </div>
                                 {secondary !== label && (
-                                  <p className="truncate font-mono text-xs text-ink-3">
+                                  <p className="truncate font-mono text-[11px] text-ink-3 select-text">
                                     {secondary}
                                   </p>
                                 )}
                               </div>
-                              <div className="text-right font-mono text-xs text-ink-3 tabular-nums">
+                              <div className="text-right font-mono text-[11px] text-ink-3 tabular-nums">
                                 {hasLastUsed
                                   ? `Last used ${formatShortDate(row.lastUsedAt)}`
                                   : `Created ${formatShortDate(row.createdAt)}`}

@@ -4,13 +4,14 @@ import {
   Activity,
   ArrowRight,
   BellRing,
+  CheckCircle2,
   Coins,
   CreditCard,
+  Info,
   Mail,
   RefreshCw,
   ShieldAlert,
   Sparkles,
-  Terminal,
   TriangleAlert,
   Users,
 } from "lucide-react";
@@ -25,7 +26,7 @@ import {
   HorizontalSegmentedBar,
   type GroupedBarGroup,
 } from "#/components/ui/charts";
-import { TriModeCodeWell } from "#/components/ui/code-well";
+import { Delayed } from "#/components/ui/delayed";
 import { Skeleton } from "#/components/ui/skeleton";
 import {
   adminProfile,
@@ -131,11 +132,9 @@ function AdminOverviewPage() {
 
   if (!full) {
     return (
-      <div>
+      <div className="min-w-0 space-y-4">
         <AdminPageHeader
-          kicker="Operator workspace"
           title="Reports"
-          accent="scoped access"
           description="Your operator role grants read-only access to the operational reports listed below."
           badges={[
             { label: profile ?? "operator", tone: "brass" },
@@ -144,23 +143,25 @@ function AdminOverviewPage() {
         />
 
         {allowedReports.length === 0 ? (
-          <Card className="glass-surface">
-            <CardContent className="py-12 text-center text-sm text-ink-3">
+          <Card>
+            <CardContent className="py-10 text-center text-sm text-ink-3">
               No operational reports are enabled for your role in the current deployment.
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {allowedReports.map((report) => (
               <Card
                 key={report}
-                className="glass-surface transition-[border-color,box-shadow] duration-200 hover:border-border-strong hover:shadow-md"
+                className="transition-[border-color,box-shadow] duration-150 hover:border-border-strong"
               >
-                <CardHeader>
+                <CardHeader className="p-4 pb-2">
                   <CardTitle>{reports[report].title}</CardTitle>
-                  <CardDescription className="font-mono text-xs">{report}</CardDescription>
+                  <CardDescription className="font-mono text-xs select-text">
+                    {report}
+                  </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-4 pt-2">
                   <Button variant="outline" size="sm" asChild>
                     <Link to={REPORT_TO_ROUTE[report] as never}>
                       Open report
@@ -206,30 +207,27 @@ function AdminOverviewPage() {
       ? "receipts"
       : "signups";
 
+  const subscriptions = overview?.subscriptions ?? [];
+  const primarySubscription = subscriptions[0];
+  const totalActiveSubscriptions = subscriptions.reduce((sum, item) => sum + item.activeCount, 0);
+
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4">
       <AdminPageHeader
-        kicker="Admin Console"
         title="Operations"
-        accent="live telemetry"
         description="Windowed account growth, contracted list MRR vs. cash receipts, credit flow, and outbox health."
-        badges={[
-          { label: `${days}d window`, tone: "brass" },
-          ...(overview
-            ? [
-                {
-                  label: totalAttention > 0 ? `${totalAttention} attention` : "All queues healthy",
-                  tone: totalAttention > 0 ? ("warn" as const) : ("up" as const),
-                },
-              ]
-            : []),
-        ]}
+        codeWell={{
+          title: "Overview telemetry",
+          rest: restSnippet,
+          cli: cliSnippet,
+          mcp: mcpSnippet,
+        }}
         actions={
           <div className="flex items-center gap-2">
             <div
               role="group"
               aria-label="Telemetry window"
-              className="inline-flex items-center gap-0.5 rounded-full border border-border bg-panel-2 p-1"
+              className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-panel-2 p-0.5 select-none"
             >
               {WINDOWS.map((option) => (
                 <button
@@ -238,10 +236,10 @@ function AdminOverviewPage() {
                   aria-pressed={days === option}
                   onClick={() => setDays(option)}
                   className={cn(
-                    "cursor-pointer rounded-full px-3 py-1 font-mono text-xs font-semibold tabular-nums transition-colors duration-150",
+                    "cursor-pointer rounded-md px-2.5 py-1 font-mono text-xs font-medium tabular-nums transition-colors duration-150",
                     days === option
-                      ? "bg-ink-1 text-page shadow-xs"
-                      : "text-ink-2 hover:text-ink-1",
+                      ? "bg-panel text-ink-1 shadow-xs"
+                      : "text-ink-3 hover:text-ink-1",
                   )}
                 >
                   {option}d
@@ -257,7 +255,7 @@ function AdminOverviewPage() {
               onClick={() => void refetch()}
             >
               <RefreshCw
-                className={cn("h-4 w-4", isFetching && "motion-safe:animate-spin")}
+                className={cn("h-3.5 w-3.5", isFetching && "motion-safe:animate-spin")}
                 aria-hidden="true"
               />
             </Button>
@@ -267,7 +265,7 @@ function AdminOverviewPage() {
 
       {error && (
         <Card role="alert" className="border-down/35 bg-down/5">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
             <p className="text-sm text-down">{error.message}</p>
             <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
               Retry overview
@@ -277,186 +275,336 @@ function AdminOverviewPage() {
       )}
 
       {isLoading && (
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <Card key={idx} className="glass-surface">
-                <CardHeader className="pb-3">
-                  <Skeleton className="h-3.5 w-24" />
-                  <Skeleton className="mt-2 h-8 w-28" />
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Skeleton className="h-3.5 w-full" />
-                  <Skeleton className="h-3.5 w-2/3" />
+        <Delayed delayMs={150}>
+          <div className="space-y-4">
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <Card key={idx}>
+                  <CardHeader className="p-4 pb-2">
+                    <Skeleton className="h-3.5 w-24" />
+                    <Skeleton className="mt-2 h-7 w-28" />
+                  </CardHeader>
+                  <CardContent className="space-y-2 p-4 pt-0">
+                    <Skeleton className="h-3.5 w-full" />
+                    <Skeleton className="h-3.5 w-2/3" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Card>
+                <CardContent className="p-5">
+                  <Skeleton className="h-44 w-full" />
                 </CardContent>
               </Card>
-            ))}
+              <Card>
+                <CardContent className="p-5">
+                  <Skeleton className="h-44 w-full" />
+                </CardContent>
+              </Card>
+            </div>
           </div>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Card className="glass-surface">
-              <CardContent className="pt-6">
-                <Skeleton className="h-44 w-full" />
-              </CardContent>
-            </Card>
-            <Card className="glass-surface">
-              <CardContent className="pt-6">
-                <Skeleton className="h-44 w-full" />
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+        </Delayed>
       )}
 
       {overview && (
         <>
-          {/* 4 KPI Cards */}
-          <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Operational Attention Strip — placed immediately under AdminPageHeader */}
+          {totalAttention > 0 ? (
+            <section
+              aria-label="Operational attention"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-needs/30 bg-needs-soft/70 px-4 py-2.5"
+            >
+              <div className="flex items-center gap-2 select-none">
+                <BellRing className="h-3.5 w-3.5 shrink-0 text-needs" aria-hidden="true" />
+                <span className="text-xs font-semibold text-needs">
+                  <span className="font-mono tabular-nums">{totalAttention}</span>{" "}
+                  {totalAttention === 1 ? "item requires" : "items require"} operator review
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 select-none">
+                <Link
+                  to={"/admin/security/approvals"}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150",
+                    overview.attention.pendingApprovals > 0
+                      ? "border-needs/35 bg-panel text-ink-1 hover:border-needs/60"
+                      : "border-border bg-panel/80 text-ink-2 hover:border-border-strong hover:text-ink-1",
+                  )}
+                >
+                  <ShieldAlert className="h-3.5 w-3.5 text-needs" aria-hidden="true" />
+                  <span>Pending approvals</span>
+                  <Badge
+                    variant={overview.attention.pendingApprovals > 0 ? "needs" : "default"}
+                    className="font-mono tabular-nums"
+                  >
+                    {overview.attention.pendingApprovals}
+                  </Badge>
+                </Link>
+
+                {capabilities.billing && (
+                  <Link
+                    to={"/admin/billing/alerts"}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150",
+                      overview.attention.failedPaymentAlerts > 0
+                        ? "border-down/35 bg-panel text-ink-1 hover:border-down/60"
+                        : "border-border bg-panel/80 text-ink-2 hover:border-border-strong hover:text-ink-1",
+                    )}
+                  >
+                    <TriangleAlert className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+                    <span>Payment alerts</span>
+                    <Badge
+                      variant={overview.attention.failedPaymentAlerts > 0 ? "down" : "default"}
+                      className="font-mono tabular-nums"
+                    >
+                      {overview.attention.failedPaymentAlerts}
+                    </Badge>
+                  </Link>
+                )}
+
+                <Link
+                  to={"/admin/operations/jobs"}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150",
+                    overview.attention.failedMailJobs > 0
+                      ? "border-down/35 bg-panel text-ink-1 hover:border-down/60"
+                      : "border-border bg-panel/80 text-ink-2 hover:border-border-strong hover:text-ink-1",
+                  )}
+                >
+                  <Activity className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+                  <span>Mail jobs</span>
+                  <Badge
+                    variant={overview.attention.failedMailJobs > 0 ? "down" : "default"}
+                    className="font-mono tabular-nums"
+                  >
+                    {overview.attention.failedMailJobs}
+                  </Badge>
+                </Link>
+
+                {capabilities.newsletter && (
+                  <Link
+                    to={"/admin/operations/newsletter"}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150",
+                      overview.attention.failedNewsletterSyncs > 0
+                        ? "border-warn/35 bg-panel text-ink-1 hover:border-warn/60"
+                        : "border-border bg-panel/80 text-ink-2 hover:border-border-strong hover:text-ink-1",
+                    )}
+                  >
+                    <Mail className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+                    <span>Newsletter sync</span>
+                    <Badge
+                      variant={overview.attention.failedNewsletterSyncs > 0 ? "warn" : "default"}
+                      className="font-mono tabular-nums"
+                    >
+                      {overview.attention.failedNewsletterSyncs}
+                    </Badge>
+                  </Link>
+                )}
+              </div>
+            </section>
+          ) : (
+            <section
+              aria-label="Operational attention"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-panel-2/40 px-3.5 py-2 text-xs text-ink-3"
+            >
+              <div className="flex items-center gap-2 select-none">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-auto" aria-hidden="true" />
+                <span className="font-medium text-ink-2">All operational queues healthy</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1 select-none">
+                <Link
+                  to={"/admin/security/approvals"}
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-ink-3 transition-colors duration-150 hover:bg-panel hover:text-ink-1"
+                >
+                  <span>Pending approvals</span>
+                  <span className="font-mono tabular-nums">
+                    {overview.attention.pendingApprovals}
+                  </span>
+                </Link>
+
+                {capabilities.billing && (
+                  <Link
+                    to={"/admin/billing/alerts"}
+                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-ink-3 transition-colors duration-150 hover:bg-panel hover:text-ink-1"
+                  >
+                    <span>Payment alerts</span>
+                    <span className="font-mono tabular-nums">
+                      {overview.attention.failedPaymentAlerts}
+                    </span>
+                  </Link>
+                )}
+
+                <Link
+                  to={"/admin/operations/jobs"}
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-ink-3 transition-colors duration-150 hover:bg-panel hover:text-ink-1"
+                >
+                  <span>Mail jobs</span>
+                  <span className="font-mono tabular-nums">
+                    {overview.attention.failedMailJobs}
+                  </span>
+                </Link>
+
+                {capabilities.newsletter && (
+                  <Link
+                    to={"/admin/operations/newsletter"}
+                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-ink-3 transition-colors duration-150 hover:bg-panel hover:text-ink-1"
+                  >
+                    <span>Newsletter sync</span>
+                    <span className="font-mono tabular-nums">
+                      {overview.attention.failedNewsletterSyncs}
+                    </span>
+                  </Link>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* Compact 4 KPI Cards */}
+          <section aria-label="Key metrics" className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
             {/* KPI 1: Users */}
-            <Card className="glass-surface flex flex-col justify-between">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-caps text-ink-3">Users</span>
-                  <Users className="h-4 w-4 text-coral-500" aria-hidden="true" />
+            <Card className="flex flex-col justify-between">
+              <CardHeader className="space-y-1 p-4 pb-2">
+                <div className="flex items-center justify-between gap-2 select-none">
+                  <Link
+                    to={"/admin/users"}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-ink-3 transition-colors duration-150 hover:text-ink-1"
+                  >
+                    <span>Users</span>
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                  <Users className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
                 </div>
-                <p className="display-type mt-1 font-mono text-3xl font-extrabold text-ink-1 tabular-nums">
+                <p className="font-mono text-2xl font-semibold tracking-tight text-ink-1 tabular-nums select-text">
                   {overview.users.total.toLocaleString()}
                 </p>
               </CardHeader>
-              <CardContent className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between font-mono tabular-nums">
-                  <span className="font-sans text-ink-3">New ({days}d)</span>
-                  <span className="font-semibold text-up">
+              <CardContent className="space-y-1.5 p-4 pt-0 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ink-3 select-none">New ({days}d)</span>
+                  <span className="font-mono font-medium text-up tabular-nums select-text">
                     +{overview.users.newInWindow.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex items-center justify-between font-mono tabular-nums">
-                  <span className="font-sans text-ink-3">Verified / Banned</span>
-                  <span className="text-ink-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ink-3 select-none">Verified / Banned</span>
+                  <span className="font-mono text-ink-2 tabular-nums select-text">
                     {overview.users.verified.toLocaleString()} /{" "}
                     <span className={overview.users.banned > 0 ? "text-down" : "text-ink-2"}>
                       {overview.users.banned.toLocaleString()}
                     </span>
                   </span>
                 </div>
-                <div className="pt-1">
-                  <Link
-                    to={"/admin/users"}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-ink-1 underline decoration-coral-500 underline-offset-4 transition-colors hover:text-coral-600 dark:hover:text-coral-500"
-                  >
-                    Manage users
-                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                  </Link>
-                </div>
               </CardContent>
             </Card>
 
-            {/* KPI 2: Revenue & MRR (Contracted List MRR vs Cash Receipts by Currency) */}
-            <Card className="glass-surface flex flex-col justify-between">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-caps text-ink-3">Revenue &amp; MRR</span>
-                  <CreditCard className="h-4 w-4 text-coral-500" aria-hidden="true" />
+            {/* KPI 2: Contracted List MRR & Cash Receipts */}
+            <Card className="flex flex-col justify-between">
+              <CardHeader className="space-y-1 p-4 pb-2">
+                <div className="flex items-center justify-between gap-2 select-none">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="text-xs font-medium text-ink-3">Contracted List MRR</span>
+                    <span
+                      title="List MRR reflects catalog subscriptions; cash receipts are settled net of refunds."
+                      aria-label="List MRR reflects catalog subscriptions; cash receipts are settled net of refunds."
+                      className="inline-flex cursor-help text-ink-3 transition-colors duration-150 hover:text-ink-1"
+                    >
+                      <Info className="h-3 w-3" aria-hidden="true" />
+                    </span>
+                  </span>
+                  <CreditCard className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
                 </div>
                 {capabilities.billing ? (
-                  <div className="mt-1 space-y-1">
-                    <p className="text-[11px] font-medium text-ink-3">Contracted List MRR</p>
-                    {overview.subscriptions && overview.subscriptions.length > 0 ? (
-                      <div className="space-y-0.5">
-                        {overview.subscriptions.map((sub) => (
-                          <div
-                            key={sub.currency}
-                            className="flex items-baseline justify-between gap-2"
-                          >
-                            <span className="display-type font-mono text-2xl font-extrabold text-ink-1 tabular-nums">
-                              {formatMoney(sub.contractedListMrrCents, sub.currency)}
-                            </span>
-                            <span className="font-mono text-[11px] text-ink-3 tabular-nums">
-                              {sub.activeCount} active
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="display-type font-mono text-2xl font-extrabold text-ink-1 tabular-nums">
-                        $0.00
-                      </p>
-                    )}
-                  </div>
+                  primarySubscription ? (
+                    <div className="space-y-0.5">
+                      {subscriptions.map((sub) => (
+                        <p
+                          key={sub.currency}
+                          className="font-mono text-2xl font-semibold tracking-tight text-ink-1 tabular-nums select-text"
+                        >
+                          {formatMoney(sub.contractedListMrrCents, sub.currency)}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="font-mono text-2xl font-semibold tracking-tight text-ink-1 tabular-nums select-text">
+                      $0.00
+                    </p>
+                  )
                 ) : (
-                  <p className="mt-2 text-sm text-ink-3">Billing disabled</p>
+                  <p className="font-mono text-2xl font-semibold tracking-tight text-ink-3 tabular-nums">
+                    —
+                  </p>
                 )}
               </CardHeader>
-              <CardContent className="space-y-2 text-xs">
-                {capabilities.billing && (
+              <CardContent className="space-y-1.5 p-4 pt-0 text-xs">
+                {capabilities.billing ? (
                   <>
-                    <div className="border-t border-border pt-2.5">
-                      <p className="font-medium text-ink-3">Cash Receipts ({days}d net)</p>
-                      {overview.revenue && overview.revenue.byCurrency.length > 0 ? (
-                        <div className="mt-1 space-y-1 font-mono tabular-nums">
-                          {overview.revenue.byCurrency.map((row) => (
-                            <div
-                              key={row.currency}
-                              className="flex items-center justify-between gap-2"
-                            >
-                              <span className="font-semibold text-ink-1">
-                                {formatMoney(row.netCents, row.currency)}
-                              </span>
-                              <span className="text-[11px] text-ink-3">
-                                {row.payments.toLocaleString()} settled
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="mt-1 font-mono text-ink-3 tabular-nums">No settled cash</p>
-                      )}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-3 select-none">Active subscriptions</span>
+                      <span className="font-mono text-ink-2 tabular-nums select-text">
+                        {totalActiveSubscriptions.toLocaleString()}
+                      </span>
                     </div>
-                    <p className="text-[11px] leading-snug text-ink-3">
-                      List MRR reflects catalog subscriptions; cash receipts are settled net of
-                      refunds.
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-3 select-none">Cash receipts ({days}d)</span>
+                      <span className="font-mono font-medium text-ink-1 tabular-nums select-text">
+                        {overview.revenue && overview.revenue.byCurrency.length > 0
+                          ? overview.revenue.byCurrency
+                              .map((row) => formatMoney(row.netCents, row.currency))
+                              .join(" · ")
+                          : "$0.00"}
+                      </span>
+                    </div>
                   </>
+                ) : (
+                  <p className="text-ink-3 select-none">Billing disabled</p>
                 )}
               </CardContent>
             </Card>
 
             {/* KPI 3: Credits & Liability */}
-            <Card className="glass-surface flex flex-col justify-between">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-caps text-ink-3">Credits &amp; Liability</span>
-                  <Coins className="h-4 w-4 text-coral-500" aria-hidden="true" />
+            <Card className="flex flex-col justify-between">
+              <CardHeader className="space-y-1 p-4 pb-2">
+                <div className="flex items-center justify-between gap-2 select-none">
+                  <span className="text-xs font-medium text-ink-3">Credits &amp; liability</span>
+                  <Coins className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
                 </div>
                 {capabilities.credits && overview.credits ? (
-                  <>
-                    <p className="display-type mt-1 font-mono text-3xl font-extrabold text-ink-1 tabular-nums">
-                      {overview.credits.liability.activeSpendable.toLocaleString()}
-                      <span className="ml-1 text-sm font-semibold text-ink-3">cr</span>
-                    </p>
-                    <p className="text-[11px] text-ink-3">Active spendable liability</p>
-                  </>
+                  <p className="font-mono text-2xl font-semibold tracking-tight text-ink-1 tabular-nums select-text">
+                    {overview.credits.liability.activeSpendable.toLocaleString()}
+                    <span className="ml-1 font-sans text-xs font-medium text-ink-3 select-none">
+                      cr
+                    </span>
+                  </p>
                 ) : (
-                  <p className="mt-2 text-sm text-ink-3">Credits disabled</p>
+                  <p className="font-mono text-2xl font-semibold tracking-tight text-ink-3 tabular-nums">
+                    —
+                  </p>
                 )}
               </CardHeader>
-              <CardContent className="space-y-1.5 text-xs">
-                {capabilities.credits && overview.credits && (
+              <CardContent className="space-y-1.5 p-4 pt-0 text-xs">
+                {capabilities.credits && overview.credits ? (
                   <>
-                    <div className="flex items-center justify-between font-mono tabular-nums">
-                      <span className="font-sans text-ink-3">Granted ({days}d)</span>
-                      <span className="font-semibold text-up">
-                        +{overview.credits.flow.granted.toLocaleString()}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-3 select-none">Granted / Net ({days}d)</span>
+                      <span className="font-mono tabular-nums select-text">
+                        <span className="font-medium text-up">
+                          +{overview.credits.flow.granted.toLocaleString()}
+                        </span>{" "}
+                        /{" "}
+                        <span className="text-ink-1">
+                          -{overview.credits.flow.totalNetConsumed.toLocaleString()}
+                        </span>
                       </span>
                     </div>
-                    <div className="flex items-center justify-between font-mono tabular-nums">
-                      <span className="font-sans text-ink-3">Net consumed</span>
-                      <span className="text-ink-1">
-                        -{overview.credits.flow.totalNetConsumed.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between font-mono tabular-nums">
-                      <span className="font-sans text-ink-3">Expiring ≤7d / Debt</span>
-                      <span className="text-ink-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-3 select-none">Expiring ≤7d / Debt</span>
+                      <span className="font-mono text-ink-2 tabular-nums select-text">
                         <span className="text-warn">
                           {overview.credits.liability.expiringNext7d.toLocaleString()}
                         </span>{" "}
@@ -471,52 +619,44 @@ function AdminOverviewPage() {
                       </span>
                     </div>
                   </>
+                ) : (
+                  <p className="text-ink-3 select-none">Credits disabled</p>
                 )}
               </CardContent>
             </Card>
 
             {/* KPI 4: AI & Operations Health */}
-            <Card className="glass-surface flex flex-col justify-between">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-caps text-ink-3">AI &amp; Operations Health</span>
-                  <Sparkles className="h-4 w-4 text-coral-500" aria-hidden="true" />
+            <Card className="flex flex-col justify-between">
+              <CardHeader className="space-y-1 p-4 pb-2">
+                <div className="flex items-center justify-between gap-2 select-none">
+                  <span className="text-xs font-medium text-ink-3">AI &amp; operations health</span>
+                  <Sparkles className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
                 </div>
                 {capabilities.ai && overview.ai ? (
-                  <>
-                    <p className="display-type mt-1 font-mono text-3xl font-extrabold text-ink-1 tabular-nums">
-                      {overview.ai.successRate !== null
-                        ? `${(overview.ai.successRate * 100).toFixed(1)}%`
-                        : "—"}
-                    </p>
-                    <p className="text-[11px] text-ink-3">AI task completion rate ({days}d)</p>
-                  </>
+                  <p className="font-mono text-2xl font-semibold tracking-tight text-ink-1 tabular-nums select-text">
+                    {overview.ai.successRate !== null
+                      ? `${(overview.ai.successRate * 100).toFixed(1)}%`
+                      : "—"}
+                  </p>
                 ) : (
-                  <>
-                    <p className="display-type mt-1 font-mono text-3xl font-extrabold text-ink-1 tabular-nums">
-                      {totalAttention === 0 ? "100%" : `${totalAttention}`}
-                    </p>
-                    <p className="text-[11px] text-ink-3">
-                      {totalAttention === 0
-                        ? "All background queues healthy"
-                        : "Items needing review"}
-                    </p>
-                  </>
+                  <p className="font-mono text-2xl font-semibold tracking-tight text-ink-1 tabular-nums select-text">
+                    {totalAttention === 0 ? "100%" : String(totalAttention)}
+                  </p>
                 )}
               </CardHeader>
-              <CardContent className="space-y-1.5 text-xs">
+              <CardContent className="space-y-1.5 p-4 pt-0 text-xs">
                 {capabilities.ai && overview.ai ? (
                   <>
-                    <div className="flex items-center justify-between font-mono tabular-nums">
-                      <span className="font-sans text-ink-3">Succeeded / Total</span>
-                      <span className="text-ink-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-3 select-none">Succeeded / Total ({days}d)</span>
+                      <span className="font-mono text-ink-1 tabular-nums select-text">
                         {overview.ai.succeeded.toLocaleString()} /{" "}
                         {overview.ai.totalTasks.toLocaleString()}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between font-mono tabular-nums">
-                      <span className="font-sans text-ink-3">Failed / In-flight</span>
-                      <span className="text-ink-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-3 select-none">Failed / In-flight</span>
+                      <span className="font-mono text-ink-2 tabular-nums select-text">
                         <span className={overview.ai.failed > 0 ? "text-down" : "text-ink-2"}>
                           {overview.ai.failed.toLocaleString()}
                         </span>{" "}
@@ -525,96 +665,34 @@ function AdminOverviewPage() {
                     </div>
                   </>
                 ) : (
-                  <div className="flex items-center justify-between font-mono tabular-nums">
-                    <span className="font-sans text-ink-3">Failed mail jobs</span>
-                    <span
-                      className={overview.attention.failedMailJobs > 0 ? "text-down" : "text-up"}
-                    >
-                      {overview.attention.failedMailJobs.toLocaleString()}
-                    </span>
-                  </div>
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-3 select-none">Background queues</span>
+                      <span className="font-mono text-ink-2 tabular-nums select-text">
+                        {totalAttention === 0 ? "Healthy" : `${totalAttention} review`}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-3 select-none">Failed mail jobs</span>
+                      <span
+                        className={cn(
+                          "font-mono tabular-nums select-text",
+                          overview.attention.failedMailJobs > 0 ? "text-down" : "text-up",
+                        )}
+                      >
+                        {overview.attention.failedMailJobs.toLocaleString()}
+                      </span>
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>
           </section>
 
-          {/* Attention Strip */}
-          <section
-            aria-label="Operational attention"
-            className="glass-surface flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-4 py-3.5"
-          >
-            <div className="flex items-center gap-2">
-              <BellRing className="h-4 w-4 text-coral-500" aria-hidden="true" />
-              <span className="label-caps text-ink-2">Attention queue</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                to={"/admin/security/approvals"}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors hover:border-border-strong hover:bg-panel-2"
-              >
-                <ShieldAlert className="h-3.5 w-3.5 text-coral-500" aria-hidden="true" />
-                <span>Pending approvals</span>
-                <Badge
-                  variant={overview.attention.pendingApprovals > 0 ? "brass" : "default"}
-                  className="font-mono tabular-nums"
-                >
-                  {overview.attention.pendingApprovals}
-                </Badge>
-              </Link>
-
-              {capabilities.billing && (
-                <Link
-                  to={"/admin/billing/alerts"}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors hover:border-border-strong hover:bg-panel-2"
-                >
-                  <TriangleAlert className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
-                  <span>Payment alerts</span>
-                  <Badge
-                    variant={overview.attention.failedPaymentAlerts > 0 ? "down" : "up"}
-                    className="font-mono tabular-nums"
-                  >
-                    {overview.attention.failedPaymentAlerts}
-                  </Badge>
-                </Link>
-              )}
-
-              <Link
-                to={"/admin/operations/jobs"}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors hover:border-border-strong hover:bg-panel-2"
-              >
-                <Activity className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
-                <span>Mail jobs</span>
-                <Badge
-                  variant={overview.attention.failedMailJobs > 0 ? "down" : "up"}
-                  className="font-mono tabular-nums"
-                >
-                  {overview.attention.failedMailJobs}
-                </Badge>
-              </Link>
-
-              {capabilities.newsletter && (
-                <Link
-                  to={"/admin/operations/newsletter"}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors hover:border-border-strong hover:bg-panel-2"
-                >
-                  <Mail className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
-                  <span>Newsletter sync</span>
-                  <Badge
-                    variant={overview.attention.failedNewsletterSyncs > 0 ? "warn" : "up"}
-                    className="font-mono tabular-nums"
-                  >
-                    {overview.attention.failedNewsletterSyncs}
-                  </Badge>
-                </Link>
-              )}
-            </div>
-          </section>
-
           {/* 2-Column Zero-Dependency SVG Chart Row */}
-          <section aria-label="Telemetry charts" className="grid gap-5 lg:grid-cols-2">
+          <section aria-label="Telemetry charts" className="grid gap-4 lg:grid-cols-2">
             {/* Left Chart: Daily Signups / Cash Receipts Sparkline */}
-            <Card className="glass-surface">
+            <Card>
               <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
                 <div>
                   <CardTitle>
@@ -629,12 +707,13 @@ function AdminOverviewPage() {
                   </CardDescription>
                 </div>
                 {capabilities.billing && revenuePoints.length > 0 && (
-                  <div className="inline-flex items-center gap-0.5 rounded-full border border-border bg-panel-2 p-0.5">
+                  <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-panel-2 p-0.5 select-none">
                     <button
                       type="button"
+                      aria-pressed={activeSparklineMode === "signups"}
                       onClick={() => setGrowthSeries("signups")}
                       className={cn(
-                        "cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                        "cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors duration-150",
                         activeSparklineMode === "signups"
                           ? "bg-panel text-ink-1 shadow-xs"
                           : "text-ink-3 hover:text-ink-1",
@@ -644,9 +723,10 @@ function AdminOverviewPage() {
                     </button>
                     <button
                       type="button"
+                      aria-pressed={activeSparklineMode === "receipts"}
                       onClick={() => setGrowthSeries("receipts")}
                       className={cn(
-                        "cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                        "cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors duration-150",
                         activeSparklineMode === "receipts"
                           ? "bg-panel text-ink-1 shadow-xs"
                           : "text-ink-3 hover:text-ink-1",
@@ -675,7 +755,7 @@ function AdminOverviewPage() {
             </Card>
 
             {/* Right Chart: Daily Credit Flow + Liability Bar */}
-            <Card className="glass-surface">
+            <Card>
               <CardHeader>
                 <CardTitle>
                   {capabilities.credits && overview.credits
@@ -688,7 +768,7 @@ function AdminOverviewPage() {
                     : "Distribution of verified, unverified, and banned user accounts."}
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-5">
+              <CardContent className="space-y-4">
                 {capabilities.credits && overview.credits ? (
                   <>
                     <GroupedBarChart
@@ -696,8 +776,10 @@ function AdminOverviewPage() {
                       valueFormatter={(v) => `${v.toLocaleString()} cr`}
                       ariaLabel={`Credit grants, consumption, and expirations over ${days} days`}
                     />
-                    <div className="border-t border-border pt-4">
-                      <p className="label-caps mb-2.5 text-ink-3">Credit liability composition</p>
+                    <div className="border-t border-border pt-3.5">
+                      <p className="mb-2 text-xs font-medium text-ink-3 select-none">
+                        Credit liability composition
+                      </p>
                       <HorizontalSegmentedBar
                         ariaLabel="Credit liability composition"
                         segments={[
@@ -741,27 +823,6 @@ function AdminOverviewPage() {
               </CardContent>
             </Card>
           </section>
-
-          {/* Collapsible Tri-Mode Web/CLI/MCP Parity Code Well */}
-          <details className="faq-item glass-surface rounded-[22px] p-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-ink-1">
-              <span className="flex items-center gap-2.5">
-                <Terminal className="h-4 w-4 text-coral-500" aria-hidden="true" />
-                <span>Query this overview via REST, CLI, or MCP</span>
-              </span>
-              <Badge variant="outline" className="font-mono">
-                GET /api/admin/overview?days={days}
-              </Badge>
-            </summary>
-            <div className="mt-4">
-              <TriModeCodeWell
-                title="Overview telemetry"
-                rest={restSnippet}
-                cli={cliSnippet}
-                mcp={mcpSnippet}
-              />
-            </div>
-          </details>
         </>
       )}
     </div>

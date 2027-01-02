@@ -93,58 +93,61 @@ export function HeroWorkbenchStage() {
         style={{
           transform: `perspective(1400px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
         }}
-        className="glass-surface spotlight-card overflow-hidden rounded-[28px] p-2.5 transition-transform duration-500 ease-[var(--ease-spring)] sm:p-3.5"
+        className="glass-surface spotlight-card overflow-hidden rounded-[24px] p-2 transition-transform duration-500 ease-[var(--ease-spring)] sm:p-2.5"
       >
-        {/* Top chrome bar with preset switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-border bg-panel/70 px-4 py-2.5 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
-              <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
-              <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+        {/* Unified inner container for chrome bar + active stage viewport */}
+        <div className="overflow-hidden rounded-[18px] border border-border bg-canvas text-left">
+          {/* Top chrome bar with preset switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-panel/75 px-3.5 py-2 backdrop-blur-md sm:px-4">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+                <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+                <span className="h-2.5 w-2.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+              </div>
+              <span className="hidden rounded-md border border-border bg-panel-2/80 px-2.5 py-1 font-mono text-[11px] text-ink-3 sm:inline-block">
+                {PRESET_URLS[preset]}
+              </span>
             </div>
-            <span className="hidden rounded-full border border-border bg-panel-2/80 px-3 py-1 font-mono text-[11px] text-ink-3 sm:inline-block">
-              {PRESET_URLS[preset]}
-            </span>
+
+            {/* Sliding segmented preset switcher */}
+            <div
+              role="tablist"
+              aria-label="Starter preset preview"
+              className="relative grid w-full grid-cols-4 rounded-lg border border-border bg-panel-2 p-0.5 sm:w-auto sm:min-w-[400px]"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-0.25rem)/4)] rounded-md bg-panel shadow-xs ring-1 ring-border transition-transform duration-200 ease-out"
+                style={{ transform: `translateX(${activeIndex * 100}%)` }}
+              />
+              {PRESETS.map((item) => {
+                const selected = item.key === preset;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setPreset(item.key)}
+                    className={`relative z-10 cursor-pointer rounded-md px-1 py-1.5 text-center text-[10.5px] font-semibold whitespace-nowrap transition-colors duration-150 sm:px-3 sm:text-xs ${
+                      selected ? "text-ink-1" : "text-ink-3 hover:text-ink-2"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Sliding segmented preset switcher */}
-          <div
-            role="tablist"
-            aria-label="Starter preset preview"
-            className="relative grid w-full grid-cols-4 rounded-full border border-border bg-panel-2/90 p-1 sm:w-auto sm:min-w-[420px]"
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-full bg-panel shadow-sm ring-1 ring-border transition-transform duration-300 ease-[var(--ease-spring)]"
-              style={{ transform: `translateX(${activeIndex * 100}%)` }}
-            />
-            {PRESETS.map((item) => {
-              const selected = item.key === preset;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setPreset(item.key)}
-                  className={`relative z-10 cursor-pointer rounded-full px-1 py-1.5 text-center text-[10.5px] font-medium whitespace-nowrap transition-colors duration-200 sm:px-3 sm:text-xs ${
-                    selected ? "text-ink-1" : "text-ink-3 hover:text-ink-2"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+          {/* Dynamic interactive stage */}
+          <div>
+            {preset === "subscription-saas" && <SubscriptionStage />}
+            {preset === "ai-credit" && <AiCreditStage />}
+            {preset === "free-tool" && <FreeToolStage />}
+            {preset === "agent-ops" && <AgentOpsStage />}
           </div>
-        </div>
-
-        {/* Dynamic interactive stage */}
-        <div className="mt-2.5 overflow-hidden rounded-[20px] border border-border bg-panel/85 text-left">
-          {preset === "subscription-saas" && <SubscriptionStage />}
-          {preset === "ai-credit" && <AiCreditStage />}
-          {preset === "free-tool" && <FreeToolStage />}
-          {preset === "agent-ops" && <AgentOpsStage />}
         </div>
       </div>
 
@@ -163,15 +166,15 @@ function SubscriptionStage() {
   ];
 
   return (
-    <div className="code-swap grid lg:grid-cols-[200px_1fr]">
-      {/* Sculpted ink/frosted sidebar rail */}
-      <aside className="hidden flex-col justify-between border-r border-border bg-zinc-950 p-4 text-zinc-100 lg:flex dark:bg-black/80">
+    <div className="grid bg-canvas text-ink-1 motion-safe:animate-[fade_150ms_ease-out_both] lg:grid-cols-[196px_1fr]">
+      {/* Canvas sidebar matching ConsoleShell v2.0 */}
+      <aside className="hidden flex-col justify-between bg-canvas p-3.5 text-ink-1 lg:flex">
         <div>
-          <div className="flex items-center justify-between px-2 pb-4">
-            <span className="text-sm font-semibold tracking-tight text-white">
+          <div className="flex items-center justify-between px-2 pb-3.5">
+            <span className="text-sm font-bold tracking-tight text-ink-1">
               {siteConfig.brand.name}
             </span>
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-coral-500">
+            <span className="rounded-md border border-border bg-panel px-2 py-0.5 text-[10px] font-semibold text-coral-600 dark:text-coral-500">
               Pro
             </span>
           </div>
@@ -179,8 +182,10 @@ function SubscriptionStage() {
             {["Dashboard", "Playground", "Files", "Settings"].map((label, i) => (
               <div
                 key={label}
-                className={`flex items-center justify-between rounded-xl px-3 py-2 ${
-                  i === 0 ? "bg-white/12 font-medium text-white" : "text-white/60"
+                className={`flex items-center justify-between rounded-lg px-3 py-2 ${
+                  i === 0
+                    ? "bg-ink-1 font-semibold text-page shadow-xs dark:bg-white/12 dark:text-white"
+                    : "font-medium text-ink-2"
                 }`}
               >
                 <span>{label}</span>
@@ -189,92 +194,94 @@ function SubscriptionStage() {
             ))}
           </div>
         </div>
-        <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-[11px] text-white/75">
-          <p className="font-medium text-white">D1 / Hyperdrive</p>
-          <p className="mt-0.5 text-white/55">Better Auth active</p>
+        <div className="rounded-lg border border-border bg-panel/80 px-3 py-2 text-[11px] text-ink-2">
+          <p className="font-semibold text-ink-1">D1 / Hyperdrive</p>
+          <p className="mt-0.5 text-ink-3">Better Auth active</p>
         </div>
       </aside>
 
-      {/* Main workspace view */}
-      <div className="p-5 sm:p-6">
-        <div className="grid gap-3.5 sm:grid-cols-3">
-          <div className="rounded-[16px] border border-border bg-panel-2/60 p-4">
-            <p className="text-[13px] font-medium text-ink-3">Available credits</p>
-            <p className="mt-1.5 text-2xl font-bold tracking-tight text-ink-1 tabular-nums sm:text-3xl">
-              1,240
-            </p>
-            <p className="mt-1 text-xs text-up">Integer minor-unit ledger</p>
-          </div>
-          <div className="rounded-[16px] border border-border bg-panel-2/60 p-4">
-            <p className="text-[13px] font-medium text-ink-3">Subscription</p>
-            <p className="mt-1.5 text-2xl font-bold tracking-tight text-ink-1 sm:text-3xl">Pro</p>
-            <p className="mt-1 text-xs text-ink-3">Stripe webhook synced</p>
-          </div>
-          <div className="rounded-[16px] border border-border bg-panel-2/60 p-4">
-            <p className="text-[13px] font-medium text-ink-3">Edge activity</p>
-            {/* Animated SVG Bezier sparkline + pulsing live endpoint halo */}
-            <svg
-              viewBox="0 0 180 48"
-              className="mt-2 h-11 w-full overflow-visible"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="stage-area" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <g className="text-coral-500">
-                <path
-                  d="M 4 38 C 28 36, 36 22, 58 24 C 82 26, 94 12, 118 15 C 140 18, 154 7, 174 8 L 174 46 L 4 46 Z"
-                  fill="url(#stage-area)"
-                />
-                <path
-                  d="M 4 38 C 28 36, 36 22, 58 24 C 82 26, 94 12, 118 15 C 140 18, 154 7, 174 8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  className="sparkline-draw"
-                />
-                <circle cx="174" cy="8" r="7" fill="currentColor" className="halo-pulse" />
-                <circle cx="174" cy="8" r="3.5" fill="currentColor" />
-              </g>
-            </svg>
-          </div>
-        </div>
-
-        <div className="mt-4 overflow-hidden rounded-[16px] border border-border bg-panel/70">
-          <div className="flex items-center justify-between border-b border-border bg-panel-2/50 px-4 py-2.5 text-xs font-medium text-ink-3">
-            <span>Recent credit ledger</span>
-            <span>Atomic settlement</span>
-          </div>
-          <div className="divide-y divide-border">
-            {ledgerRows.map((row, idx) => (
-              <div
-                key={row.event}
-                style={{ animationDelay: `${idx * 75}ms` }}
-                className="row-pop-in flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm"
+      {/* Floating content island matching ConsoleShell v2.0 */}
+      <div className="p-2.5 sm:p-3 lg:pl-0">
+        <div className="rounded-xl border border-border bg-panel p-4 shadow-xs sm:p-5 dark:shadow-none">
+          <div className="grid gap-3.5 sm:grid-cols-3">
+            <div className="rounded-xl border border-border bg-panel-2/45 p-3.5">
+              <p className="text-[13px] font-medium text-ink-3">Available credits</p>
+              <p className="mt-1.5 text-2xl font-bold tracking-tight text-ink-1 tabular-nums sm:text-3xl">
+                1,240
+              </p>
+              <p className="mt-1 text-xs text-up">Integer minor-unit ledger</p>
+            </div>
+            <div className="rounded-xl border border-border bg-panel-2/45 p-3.5">
+              <p className="text-[13px] font-medium text-ink-3">Subscription</p>
+              <p className="mt-1.5 text-2xl font-bold tracking-tight text-ink-1 sm:text-3xl">Pro</p>
+              <p className="mt-1 text-xs text-ink-3">Stripe webhook synced</p>
+            </div>
+            <div className="rounded-xl border border-border bg-panel-2/45 p-3.5">
+              <p className="text-[13px] font-medium text-ink-3">Edge activity</p>
+              {/* Animated SVG Bezier sparkline + pulsing live endpoint halo */}
+              <svg
+                viewBox="0 0 180 48"
+                className="mt-2 h-11 w-full overflow-visible"
+                aria-hidden="true"
               >
-                <div className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${row.positive ? "bg-up" : "bg-accent-600 dark:bg-accent-500"}`}
+                <defs>
+                  <linearGradient id="stage-area" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <g className="text-coral-500">
+                  <path
+                    d="M 4 38 C 28 36, 36 22, 58 24 C 82 26, 94 12, 118 15 C 140 18, 154 7, 174 8 L 174 46 L 4 46 Z"
+                    fill="url(#stage-area)"
                   />
-                  <span className="font-medium text-ink-1">{row.event}</span>
+                  <path
+                    d="M 4 38 C 28 36, 36 22, 58 24 C 82 26, 94 12, 118 15 C 140 18, 154 7, 174 8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    className="sparkline-draw"
+                  />
+                  <circle cx="174" cy="8" r="7" fill="currentColor" className="halo-pulse" />
+                  <circle cx="174" cy="8" r="3.5" fill="currentColor" />
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <div className="mt-3.5 overflow-hidden rounded-xl border border-border bg-panel">
+            <div className="flex items-center justify-between border-b border-border bg-panel-2/45 px-4 py-2 text-xs font-medium text-ink-3">
+              <span>Recent credit ledger</span>
+              <span>Atomic settlement</span>
+            </div>
+            <div className="divide-y divide-border">
+              {ledgerRows.map((row, idx) => (
+                <div
+                  key={row.event}
+                  style={{ animationDelay: `${idx * 75}ms` }}
+                  className="row-pop-in flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 rounded-full ${row.positive ? "bg-up" : "bg-accent-600 dark:bg-accent-500"}`}
+                    />
+                    <span className="font-medium text-ink-1">{row.event}</span>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs">
+                    <span
+                      className={`font-mono font-semibold tabular-nums ${
+                        row.positive ? "text-up" : "text-ink-2"
+                      }`}
+                    >
+                      {row.delta}
+                    </span>
+                    <span className="text-ink-3">{row.time}</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-4 text-xs">
-                  <span
-                    className={`font-mono font-semibold tabular-nums ${
-                      row.positive ? "text-up" : "text-ink-2"
-                    }`}
-                  >
-                    {row.delta}
-                  </span>
-                  <span className="text-ink-3">{row.time}</span>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -308,19 +315,19 @@ function AiCreditStage() {
   }
 
   return (
-    <div className="code-swap grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
-      <div className="flex flex-col justify-between rounded-[16px] border border-border bg-panel-2/55 p-4">
+    <div className="grid gap-3.5 p-3 motion-safe:animate-[fade_150ms_ease-out_both] sm:grid-cols-2 sm:p-4">
+      <div className="flex flex-col justify-between rounded-xl border border-border bg-panel p-4 shadow-xs dark:shadow-none">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink-1">
               <Cpu className="h-4 w-4 text-accent-600 dark:text-accent-500" />
               Workers AI Playground
             </span>
-            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-700 dark:text-accent-500">
+            <span className="rounded-md bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-700 dark:text-accent-500">
               {running ? "1 credit reserved" : `Settled (-${runCount} cr)`}
             </span>
           </div>
-          <div className="mt-3 rounded-[14px] border border-border bg-panel/80 p-3.5 text-sm leading-relaxed text-ink-2">
+          <div className="mt-3 rounded-lg border border-border bg-panel-2/60 p-3.5 text-sm leading-relaxed text-ink-2">
             Summarize deployment topology for an independent Astro content site and TanStack Start
             SaaS Worker sharing Cloudflare R2 and Queues.
           </div>
@@ -331,10 +338,10 @@ function AiCreditStage() {
             {["Llama 3.2", "Aura 2 TTS", "Flux Schnell"].map((model, idx) => (
               <span
                 key={model}
-                className={`rounded-full border px-2.5 py-1 ${
+                className={`rounded-md border px-2.5 py-1 ${
                   idx === 0
                     ? "border-accent-600/30 bg-accent-soft font-medium text-accent-700 dark:text-accent-500"
-                    : "border-border bg-panel text-ink-3"
+                    : "border-border bg-panel-2/50 text-ink-3"
                 }`}
               >
                 {model}
@@ -346,7 +353,7 @@ function AiCreditStage() {
             type="button"
             onClick={triggerSampleTask}
             disabled={running}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink-1 px-3.5 py-1.5 text-xs font-semibold text-page transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-95 disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-ink-1 px-3.5 py-1.5 text-xs font-semibold text-page transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-95 disabled:opacity-60"
           >
             <Play className="h-3 w-3" />
             {running ? "Running…" : "Run sample task"}
@@ -354,7 +361,7 @@ function AiCreditStage() {
         </div>
       </div>
 
-      <div className="flex flex-col justify-between rounded-[16px] border border-border bg-panel-2/55 p-4">
+      <div className="flex flex-col justify-between rounded-xl border border-border bg-panel p-4 shadow-xs dark:shadow-none">
         <div>
           <div className="flex items-center justify-between text-xs text-ink-3">
             <span className="inline-flex items-center gap-1.5 font-medium text-up">
@@ -365,16 +372,19 @@ function AiCreditStage() {
           </div>
 
           {running && (
-            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-panel">
+            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-panel-2">
               <div className="shimmer h-full w-1/2 rounded-full bg-gradient-to-r from-ink-1 via-coral-500 to-ink-1 dark:from-white dark:via-coral-500 dark:to-white" />
             </div>
           )}
 
-          <p key={runCount} className="code-swap mt-3 text-sm leading-relaxed text-ink-1">
+          <p
+            key={runCount}
+            className="mt-3 text-sm leading-relaxed text-ink-1 motion-safe:animate-[fade_150ms_ease-out_both]"
+          >
             {AI_RESULTS[(runCount - 1) % AI_RESULTS.length]}
           </p>
         </div>
-        <div className="mt-4 flex items-center justify-between rounded-xl border border-border bg-panel px-3.5 py-2 text-xs text-ink-3">
+        <div className="mt-4 flex items-center justify-between rounded-lg border border-border bg-panel-2/50 px-3.5 py-2 text-xs text-ink-3">
           <span>Persisted to D1 / PostgreSQL</span>
           <span className="font-medium text-ink-2">Refunded on failure</span>
         </div>
@@ -389,24 +399,28 @@ function FreeToolStage() {
   const isDarkCard = swatch === "Obsidian";
 
   return (
-    <div className="code-swap grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
-      <div className="flex flex-col justify-between rounded-[16px] border border-border bg-panel-2/55 p-4">
+    <div className="grid gap-3.5 p-3 motion-safe:animate-[fade_150ms_ease-out_both] sm:grid-cols-2 sm:p-4">
+      <div className="flex flex-col justify-between rounded-xl border border-border bg-panel p-4 shadow-xs dark:shadow-none">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-sm font-semibold text-ink-1">
               <Sparkles className="h-4 w-4 text-coral-500" />
               Live OG Image Studio
             </span>
-            <div className="flex items-center gap-1.5" role="group" aria-label="OG theme swatch">
+            <div
+              className="flex items-center gap-0.5 rounded-lg border border-border bg-panel-2 p-0.5"
+              role="group"
+              aria-label="OG theme swatch"
+            >
               {(Object.keys(OG_SWATCHES) as OgSwatchKey[]).map((key) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setSwatch(key)}
-                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold transition-[background-color,color,box-shadow] duration-150 ${
                     swatch === key
-                      ? "border-accent-600/40 bg-panel text-ink-1 shadow-xs"
-                      : "border-border bg-panel-2 text-ink-3 hover:text-ink-2"
+                      ? "bg-panel text-ink-1 shadow-xs ring-1 ring-border"
+                      : "text-ink-3 hover:text-ink-2"
                   }`}
                 >
                   {key}
@@ -418,10 +432,10 @@ function FreeToolStage() {
           {/* Interactive mini OG card preview */}
           <div
             key={swatch}
-            className={`code-swap mt-3.5 rounded-[14px] border p-4 transition-colors duration-300 ${activeSwatch.surface}`}
+            className={`mt-3.5 rounded-xl border p-4 transition-colors duration-200 motion-safe:animate-[fade_150ms_ease-out_both] ${activeSwatch.surface}`}
           >
             <span
-              className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${activeSwatch.pill}`}
+              className={`inline-block rounded-md px-2.5 py-0.5 text-[10px] font-semibold ${activeSwatch.pill}`}
             >
               {activeSwatch.badge}
             </span>
@@ -444,13 +458,13 @@ function FreeToolStage() {
         </div>
       </div>
 
-      <div className="flex flex-col justify-between rounded-[16px] border border-border bg-panel-2/55 p-4">
+      <div className="flex flex-col justify-between rounded-xl border border-border bg-panel p-4 shadow-xs dark:shadow-none">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink-1">
             <Globe className="h-4 w-4 text-accent-600 dark:text-accent-500" />
             Paired Astro SEO / GEO Site
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-panel px-2.5 py-0.5 text-xs font-medium text-up">
+          <span className="inline-flex items-center gap-1 rounded-md border border-border bg-panel-2/60 px-2.5 py-0.5 text-xs font-medium text-up">
             <FileCheck2 className="h-3.5 w-3.5" />
             Static build
           </span>
@@ -463,7 +477,7 @@ function FreeToolStage() {
           ].map((item) => (
             <div
               key={item}
-              className="flex items-center gap-2 rounded-xl border border-border bg-panel px-3 py-2 text-ink-2"
+              className="flex items-center gap-2 rounded-lg border border-border bg-panel-2/45 px-3 py-2 text-ink-2"
             >
               <Check className="h-3.5 w-3.5 shrink-0 text-up" />
               <span>{item}</span>
@@ -498,16 +512,20 @@ function AgentOpsStage() {
   const [approved, setApproved] = useState(false);
 
   return (
-    <div className="code-swap grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+    <div className="grid gap-3.5 p-3 motion-safe:animate-[fade_150ms_ease-out_both] sm:grid-cols-2 sm:p-4">
       {/* Left card: Agent Proposal (MCP / CLI toggle) */}
-      <div className="flex flex-col justify-between rounded-[16px] border border-border bg-panel-2/55 p-4">
+      <div className="flex flex-col justify-between rounded-xl border border-border bg-panel p-4 shadow-xs dark:shadow-none">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink-1">
               <Terminal className="h-4 w-4 text-coral-500" />
               Agent Control Plane
             </span>
-            <div className="flex items-center gap-1" role="group" aria-label="Agent transport">
+            <div
+              className="flex items-center gap-0.5 rounded-lg border border-border bg-panel-2 p-0.5"
+              role="group"
+              aria-label="Agent transport"
+            >
               {(
                 [
                   { key: "mcp", label: "MCP" },
@@ -519,10 +537,10 @@ function AgentOpsStage() {
                   type="button"
                   aria-pressed={transport === mode.key}
                   onClick={() => setTransport(mode.key)}
-                  className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                  className={`cursor-pointer rounded-md px-2.5 py-0.5 text-[11px] font-semibold transition-[background-color,color,box-shadow] duration-150 ${
                     transport === mode.key
-                      ? "border-accent-600/40 bg-panel text-ink-1 shadow-xs"
-                      : "border-border bg-panel-2 text-ink-3 hover:text-ink-2"
+                      ? "bg-panel text-ink-1 shadow-xs ring-1 ring-border"
+                      : "text-ink-3 hover:text-ink-2"
                   }`}
                 >
                   {mode.label}
@@ -533,7 +551,7 @@ function AgentOpsStage() {
 
           <div
             key={transport}
-            className="code-swap mt-3 overflow-x-auto rounded-[14px] border border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200"
+            className="mt-3 overflow-x-auto rounded-xl border border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200 motion-safe:animate-[fade_150ms_ease-out_both]"
           >
             <pre className="m-0 whitespace-pre">{AGENT_SNIPPETS[transport]}</pre>
           </div>
@@ -545,7 +563,7 @@ function AgentOpsStage() {
       </div>
 
       {/* Right card: Governed L3 Approval & Audit Diff */}
-      <div className="flex flex-col justify-between rounded-[16px] border border-border bg-panel-2/55 p-4">
+      <div className="flex flex-col justify-between rounded-xl border border-border bg-panel p-4 shadow-xs dark:shadow-none">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink-1">
@@ -553,9 +571,9 @@ function AgentOpsStage() {
               credits.adjust · L3
             </span>
             <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+              className={`rounded-md px-2.5 py-0.5 text-xs font-medium ${
                 approved
-                  ? "border border-border bg-panel text-up"
+                  ? "border border-border bg-panel-2/60 text-up"
                   : "bg-accent-soft text-accent-700 dark:text-accent-500"
               }`}
             >
@@ -563,13 +581,13 @@ function AgentOpsStage() {
             </span>
           </div>
 
-          <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-panel px-3.5 py-2 text-xs">
+          <div className="mt-3 flex items-center justify-between rounded-lg border border-border bg-panel-2/45 px-3.5 py-2 text-xs">
             <span className="font-mono text-ink-2">target: usr_01</span>
             <span className="font-mono font-semibold text-up tabular-nums">+500 cr</span>
           </div>
 
           {approved ? (
-            <div className="code-swap mt-3 overflow-x-auto rounded-[14px] border border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200">
+            <div className="mt-3 overflow-x-auto rounded-xl border border-white/10 bg-[#0c0c0e] p-3.5 font-mono text-xs leading-relaxed text-zinc-200 motion-safe:animate-[fade_150ms_ease-out_both]">
               <p className="text-[11px] text-zinc-400">admin_audit_log · diff</p>
               <p className="mt-1">
                 credits: <span className="text-zinc-400">1,240</span> -&gt;{" "}
@@ -579,7 +597,7 @@ function AgentOpsStage() {
               <p>secretsRedacted: true</p>
             </div>
           ) : (
-            <div className="mt-3 rounded-[14px] border border-border bg-panel/80 p-3.5 text-xs leading-relaxed text-ink-2">
+            <div className="mt-3 rounded-lg border border-border bg-panel-2/60 p-3.5 text-xs leading-relaxed text-ink-2">
               Queued by agent · Awaiting human browser session + Origin check
             </div>
           )}
@@ -590,7 +608,7 @@ function AgentOpsStage() {
             <button
               type="button"
               onClick={() => setApproved(false)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-panel px-3.5 py-1.5 text-xs font-semibold text-ink-1 transition-colors duration-150 hover:bg-panel-2"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-panel px-3.5 py-1.5 text-xs font-semibold text-ink-1 transition-colors duration-150 hover:bg-panel-2"
             >
               <RotateCcw className="h-3 w-3" />
               Reset preview
@@ -599,7 +617,7 @@ function AgentOpsStage() {
             <button
               type="button"
               onClick={() => setApproved(true)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink-1 px-3.5 py-1.5 text-xs font-semibold text-page transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-95"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-ink-1 px-3.5 py-1.5 text-xs font-semibold text-page transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-95"
             >
               <Check className="h-3 w-3" />
               Approve &amp; execute
