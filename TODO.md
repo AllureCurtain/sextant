@@ -169,6 +169,7 @@ Issue index — one row per task, retaining completed milestones. Add a row when
 | 161 | Scope growth browser acceptance to generated products (#330)                                                                                          | done                                                                                                                                           |
 | 162 | Keep the guide header within the viewport after rebranding (#332)                                                                                     | done                                                                                                                                           |
 | 163 | Document concurrent multi-provider checkout and QR payment behavior (#327)                                                                            | done                                                                                                                                           |
+| 164 | Dual-register UI & Console v2.0 redesign (Canvas & Island shell, grouped settings, DataTable polish, /docs/api & auth cleanup, Smoked Charcoal dark)  | in progress                                                                                                                                    |
 
 ## Historical acceptance & boundary notes
 

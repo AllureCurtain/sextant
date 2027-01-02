@@ -76,6 +76,9 @@ function Login() {
   const credentialEnabled = config?.credentialLogin !== false;
   const googleEnabled = config?.googleOAuth === true;
   const githubEnabled = config?.githubOAuth === true;
+  const hasSocialOAuth = googleEnabled || githubEnabled;
+  const showGoogleButton = googleEnabled || !credentialEnabled;
+  const showGithubButton = githubEnabled || !credentialEnabled;
   const currentEmail = watch("email") ?? "";
 
   async function onSubmit(values: LoginValues) {
@@ -203,7 +206,7 @@ function Login() {
         </div>
 
         {/* Form card */}
-        <Card className="glass-surface page-in mx-auto w-full max-w-[400px] rounded-[26px]">
+        <Card className="page-in mx-auto w-full max-w-[400px] rounded-2xl border border-border bg-panel shadow-sm dark:shadow-none">
           <CardHeader>
             <CardTitle className="text-xl">{t("auth.loginTitle")}</CardTitle>
             <CardDescription>
@@ -228,7 +231,7 @@ function Login() {
                   <div
                     role="group"
                     aria-label="Email sign-in mode"
-                    className="grid grid-cols-2 gap-1 rounded-full border border-border bg-panel-2/85 p-1"
+                    className="grid grid-cols-2 gap-0.5 rounded-lg border border-border bg-panel-2 p-0.5"
                   >
                     <button
                       type="button"
@@ -238,7 +241,7 @@ function Login() {
                         setMagicLinkSentTo(null);
                         setError(null);
                       }}
-                      className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ${
+                      className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ${
                         authMode === "password"
                           ? "bg-panel text-ink-1 shadow-xs ring-1 ring-border"
                           : "text-ink-3 hover:text-ink-1"
@@ -254,7 +257,7 @@ function Login() {
                         setMagicLinkSentTo(null);
                         setError(null);
                       }}
-                      className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ${
+                      className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ${
                         authMode === "magic-link"
                           ? "bg-panel text-ink-1 shadow-xs ring-1 ring-border"
                           : "text-ink-3 hover:text-ink-1"
@@ -267,7 +270,7 @@ function Login() {
                   {authMode === "magic-link" && magicLinkSentTo ? (
                     <div
                       role="status"
-                      className="rounded-2xl border border-border bg-panel-2/65 p-4 text-sm text-ink-1"
+                      className="rounded-xl border border-border bg-panel-2/65 p-4 text-sm text-ink-1"
                     >
                       <p className="flex items-center gap-2 font-semibold text-up">
                         <Check className="h-4 w-4 shrink-0" />
@@ -344,7 +347,7 @@ function Login() {
                     !magicLinkSentTo && (
                       <Button
                         type="submit"
-                        className="w-full"
+                        className="w-full disabled:opacity-75"
                         disabled={magicLinkBusy || !hydrated}
                       >
                         <Mail className="h-4 w-4" />
@@ -352,53 +355,61 @@ function Login() {
                       </Button>
                     )
                   ) : (
-                    <Button type="submit" className="w-full" disabled={isSubmitting || !hydrated}>
+                    <Button
+                      type="submit"
+                      className="w-full disabled:opacity-75"
+                      disabled={isSubmitting || !hydrated}
+                    >
                       {isSubmitting ? t("auth.loggingIn") : t("auth.loginTitle")}
                     </Button>
                   )}
-                  <div className="flex w-full items-center gap-3 py-0.5">
-                    <span className="h-px flex-1 bg-border" />
-                    <span className="text-xs text-ink-3">{t("auth.orDivider")}</span>
-                    <span className="h-px flex-1 bg-border" />
-                  </div>
+                  {hasSocialOAuth && (
+                    <div className="flex w-full items-center gap-3 py-0.5">
+                      <span className="h-px flex-1 bg-border" />
+                      <span className="text-xs text-ink-3">{t("auth.orDivider")}</span>
+                      <span className="h-px flex-1 bg-border" />
+                    </div>
+                  )}
                 </>
               )}
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  void signInWithGoogle();
-                }}
-                disabled={googleLoading || !googleEnabled}
-                title={googleEnabled ? undefined : "Google sign-in is currently unavailable"}
-              >
-                {googleLoading ? t("auth.redirecting") : t("auth.continueGoogle")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  void signInWithGithub();
-                }}
-                disabled={githubLoading || !githubEnabled}
-                title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
-              >
-                <Github className="h-4 w-4" />
-                {githubLoading ? t("auth.redirecting") : t("auth.continueGithub")}
-              </Button>
-              {!googleEnabled && !githubEnabled && config && (
+              {showGoogleButton && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    void signInWithGoogle();
+                  }}
+                  disabled={googleLoading || !googleEnabled}
+                  title={googleEnabled ? undefined : "Google sign-in is currently unavailable"}
+                >
+                  {googleLoading ? t("auth.redirecting") : t("auth.continueGoogle")}
+                </Button>
+              )}
+              {showGithubButton && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    void signInWithGithub();
+                  }}
+                  disabled={githubLoading || !githubEnabled}
+                  title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
+                >
+                  <Github className="h-4 w-4" />
+                  {githubLoading ? t("auth.redirecting") : t("auth.continueGithub")}
+                </Button>
+              )}
+              {!credentialEnabled && !googleEnabled && !githubEnabled && (
                 <p className="text-center text-xs text-ink-3">
-                  {credentialEnabled
-                    ? "Social sign-in is currently unavailable. Use email and password or an email link."
-                    : "Sign-in is unavailable. Contact the site owner to configure a login method."}
+                  Sign-in is unavailable. Contact the site owner to configure a login method.
                 </p>
               )}
             </CardFooter>
           </form>
           {credentialEnabled && authMode === "password" && config?.requireEmailVerification && (
-            <div className="px-6 pb-6">
+            <div className="px-5 pb-5">
               <VerificationResend email={currentEmail} />
             </div>
           )}
