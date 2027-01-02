@@ -251,7 +251,7 @@ top of the unified admin control plane:
 
 Keep the launcher version and immutable templateRevision in the same package manifest. The launcher reads this pin directly so registry metadata, release checks and generated manifests can be compared without executing a downloaded package. GitHub tags and manually approved npm publication remain separate steps.
 
-## 2027-01-02 — Dual-Register Design System v2.0 (Brand vs Console)
+## 2027-01-02 — Dual-Register Design System v2.0 (Brand vs Console) (#337)
 
 - **Separate Brand and Console visual registers**: Keep Alabaster Ceramic (`#fafaf9`) + Smoked Charcoal (`#09090b`, replacing pure `#000000`) with `Instrument Serif` display accents and selective `.glass-surface` elevation for public marketing and Astro guide pages, while moving authenticated consoles (`/admin/*`, `/dashboard`, `/settings`, `/playground`) and `/docs/api` onto a compact, serif-free Console Register (`Plus Jakarta Sans` + `Sextant Mono` `tabular-nums`, `16px/12px/8px/6px` radii, `h-7/h-8/h-9` tool heights, no frosted-glass cards).
 - **Canvas & Island console shell**: Replace the forced `#09090b` light-mode obsidian sidebar with a unified `ConsoleShell` (`#f4f4f2` light / `#0d0d10` dark canvas, borderless sidebar with solid charcoal active item, floating `#ffffff` / `#141418` content island) shared by both `AppShell` and `AdminShell`, with collapsible `Operations` navigation persisted in `localStorage` and live pending-approval counts.
