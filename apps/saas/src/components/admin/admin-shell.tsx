@@ -220,7 +220,7 @@ function AdminRailContent({
                       title={collapsed ? item.label : undefined}
                       aria-label={collapsed ? item.label : undefined}
                       className={cn(
-                        "relative flex items-center rounded-lg text-[13px] leading-5 transition-[background-color,color] duration-150",
+                        "relative flex items-center rounded-lg text-[13px] leading-5 transition-[background-color] duration-150",
                         collapsed ? "justify-center p-2" : "justify-between gap-2 px-2.5 py-1.5",
                         active
                           ? "bg-ink-1 font-medium text-page shadow-xs dark:bg-white/12 dark:text-white"
@@ -262,7 +262,7 @@ function AdminRailContent({
           title={collapsed ? "Back to Dashboard" : undefined}
           aria-label={collapsed ? "Back to Dashboard" : undefined}
           className={cn(
-            "flex items-center rounded-lg text-xs font-medium text-ink-2 transition-[background-color,color] duration-150 hover:bg-ink-1/[0.05] hover:text-ink-1 dark:hover:bg-white/[0.06]",
+            "flex items-center rounded-lg text-xs font-medium text-ink-2 transition-[background-color] duration-150 hover:bg-ink-1/[0.05] hover:text-ink-1 dark:hover:bg-white/[0.06]",
             collapsed ? "justify-center p-2" : "gap-2 px-2.5 py-1.5",
           )}
         >
@@ -314,7 +314,7 @@ export function AdminShell({ email, role, isAdmin, children }: AdminShellProps) 
 
   const profile = adminProfile(role);
   const navGroups = useMemo(() => buildAdminNavGroups(role, capabilities), [role]);
-  const { data: overview } = useAdminOverview(7, profile === "admin");
+  const { data: overview } = useAdminOverview(30, profile === "admin");
   const pendingApprovals = overview?.attention.pendingApprovals ?? 0;
 
   useEffect(() => {

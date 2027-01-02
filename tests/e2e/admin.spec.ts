@@ -187,6 +187,7 @@ test("keyboard navigation, settlement drill-down and read-only keys in both them
   page,
 }) => {
   test.setTimeout(60000);
+  await page.context().setExtraHTTPHeaders({ "CF-Connecting-IP": crypto.randomUUID() });
   const origin = process.env.SAAS_SITE_URL ?? "http://localhost:3100";
   const email = `investigate-${crypto.randomUUID()}@example.test`;
   const headers = {

@@ -57,8 +57,6 @@ function Signup() {
   const googleEnabled = config?.googleOAuth === true;
   const githubEnabled = config?.githubOAuth === true;
   const hasSocialOAuth = googleEnabled || githubEnabled;
-  const showGoogleButton = googleEnabled || !credentialEnabled;
-  const showGithubButton = githubEnabled || !credentialEnabled;
 
   async function onSubmit(values: SignupValues) {
     setError(null);
@@ -241,20 +239,23 @@ function Signup() {
                     >
                       {isSubmitting ? t("auth.creatingAccount") : t("auth.signupTitle")}
                     </Button>
-                    {hasSocialOAuth && (
-                      <div className="flex w-full items-center gap-3 py-0.5">
-                        <span className="h-px flex-1 bg-border" />
-                        <span className="text-xs text-ink-3">{t("auth.orDivider")}</span>
-                        <span className="h-px flex-1 bg-border" />
-                      </div>
-                    )}
+                    <div className="flex w-full items-center gap-3 py-0.5">
+                      <span className="h-px flex-1 bg-border" />
+                      <span className="text-[11px] text-ink-3">{t("auth.orDivider")}</span>
+                      <span className="h-px flex-1 bg-border" />
+                    </div>
                   </>
                 )}
-                {showGoogleButton && (
+                <div className="flex w-full flex-col gap-2">
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full"
+                    size={credentialEnabled && !hasSocialOAuth ? "sm" : "default"}
+                    className={
+                      credentialEnabled && !hasSocialOAuth
+                        ? "w-full border-border bg-transparent text-ink-3 disabled:opacity-45"
+                        : "w-full"
+                    }
                     onClick={() => {
                       void signInWithGoogle();
                     }}
@@ -263,22 +264,25 @@ function Signup() {
                   >
                     {googleLoading ? t("auth.redirecting") : t("auth.continueGoogle")}
                   </Button>
-                )}
-                {showGithubButton && (
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full"
+                    size={credentialEnabled && !hasSocialOAuth ? "sm" : "default"}
+                    className={
+                      credentialEnabled && !hasSocialOAuth
+                        ? "w-full border-border bg-transparent text-ink-3 disabled:opacity-45"
+                        : "w-full"
+                    }
                     onClick={() => {
                       void signInWithGithub();
                     }}
                     disabled={githubLoading || !githubEnabled}
                     title={githubEnabled ? undefined : "GitHub sign-in is currently unavailable"}
                   >
-                    <Github className="h-4 w-4" />
+                    <Github className="h-3.5 w-3.5" />
                     {githubLoading ? t("auth.redirecting") : t("auth.continueGithub")}
                   </Button>
-                )}
+                </div>
                 {!credentialEnabled && !googleEnabled && !githubEnabled && (
                   <p className="text-center text-xs text-ink-3">
                     Sign-in is unavailable. Contact the site owner to configure a login method.

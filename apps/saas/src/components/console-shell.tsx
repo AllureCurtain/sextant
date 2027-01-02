@@ -54,7 +54,7 @@ export function ConsoleShell({
             sidebarBreakpoint === "sm" ? "sm:pl-0" : "lg:pl-0",
           )}
         >
-          <main className="console-island page-in min-w-0 flex-1 rounded-2xl px-4 py-5 sm:px-7 sm:py-6">
+          <main className="console-island min-w-0 flex-1 rounded-2xl px-4 py-5 sm:px-7 sm:py-6">
             <div className={cn("mx-auto w-full min-w-0", contentMaxWidth)}>{children}</div>
           </main>
         </div>

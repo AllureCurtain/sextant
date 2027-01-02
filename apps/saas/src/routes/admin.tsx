@@ -55,7 +55,7 @@ function AdminLayout() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const search = Route.useSearch();
   const routeContext = Route.useRouteContext();
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending, error: sessionError } = authClient.useSession();
   const { data: sessionInfo, isPending: sessionPending } = useSessionQuery();
 
   const isAtAdminRoot = pathname.replace(/\/+$/, "") === "/admin";
@@ -67,10 +67,10 @@ function AdminLayout() {
   const email = sessionInfo?.user.email ?? session?.user.email ?? routeContext.email;
 
   useEffect(() => {
-    if (!isPending && !session) {
+    if (!isPending && !session && !sessionError) {
       void navigate({ to: "/login" });
     }
-  }, [isPending, session, navigate]);
+  }, [isPending, session, sessionError, navigate]);
 
   useEffect(() => {
     if (!isAdmin || !legacyTarget) return;
@@ -108,7 +108,7 @@ function AdminLayout() {
   if (hasUnknownLegacyView) {
     return (
       <AdminShell email={email} role={role} isAdmin={isAdmin}>
-        <Card className="glass-surface mx-auto mt-12 max-w-lg text-center">
+        <Card className="mx-auto mt-12 max-w-lg text-center">
           <CardHeader className="items-center">
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-coral-100 text-coral-600 dark:text-coral-500">
               <Compass className="h-6 w-6" aria-hidden="true" />

@@ -75,7 +75,7 @@ export function AppShell({
                   to={item.to}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] leading-5 transition-[background-color,color] duration-150",
+                    "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] leading-5 transition-[background-color] duration-150",
                     isActive
                       ? "bg-ink-1 font-medium text-page shadow-xs dark:bg-white/12 dark:text-white"
                       : "text-ink-2 hover:bg-ink-1/[0.05] hover:text-ink-1 dark:hover:bg-white/[0.06]",
@@ -122,7 +122,7 @@ export function AppShell({
                 to={item.to}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-[background-color,color] duration-150",
+                  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-[background-color] duration-150",
                   isActive
                     ? "bg-ink-1 text-page shadow-xs dark:bg-white/12 dark:text-white"
                     : "text-ink-2 hover:bg-ink-1/[0.05] hover:text-ink-1 dark:hover:bg-white/[0.06]",
