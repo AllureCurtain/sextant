@@ -1,7 +1,7 @@
 import { capabilities } from "@sextant/site-config";
 import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
 import { getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
-import { Coins, Terminal } from "lucide-react";
+import { Coins } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AdminPageHeader } from "#/components/admin/admin-header";
 import { CreditAdjustDialog } from "#/components/admin/credit-adjust-dialog";
@@ -9,7 +9,6 @@ import { UserDetailSheet } from "#/components/admin/user-detail-sheet";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
-import { TriModeCodeWell } from "#/components/ui/code-well";
 import { DataTable } from "#/components/ui/data-table/data-table";
 import { exportRowsToCsv, exportRowsToJson } from "#/components/ui/data-table/data-table-export";
 import { DataTablePagination } from "#/components/ui/data-table/data-table-pagination";
@@ -92,7 +91,6 @@ function AdminUsersPage() {
   });
   const [searchInput, setSearchInput] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [showCodeWell, setShowCodeWell] = useState(false);
   const [creditDialog, setCreditDialog] = useState<{
     open: boolean;
     userId?: string;
@@ -118,9 +116,11 @@ function AdminUsersPage() {
         header: "User",
         accessorFn: (row) => `${row.name} ${row.email}`,
         cell: ({ row }) => (
-          <div className="max-w-[230px] min-w-0">
+          <div className="max-w-[240px] min-w-0">
             <p className="truncate font-medium text-ink-1">{row.original.name}</p>
-            <p className="truncate font-mono text-xs text-ink-3">{row.original.email}</p>
+            <p className="truncate font-mono text-xs text-ink-3 select-text">
+              {row.original.email}
+            </p>
           </div>
         ),
       },
@@ -147,9 +147,10 @@ function AdminUsersPage() {
       {
         id: "planCredits",
         header: "Plan & Credits",
+        meta: { align: "right" },
         accessorFn: (row) => row.credits,
         cell: ({ row }) => (
-          <div className="flex items-center gap-2 font-mono text-xs whitespace-nowrap tabular-nums">
+          <div className="inline-flex items-center justify-end gap-2 font-mono text-xs whitespace-nowrap tabular-nums">
             <span className="text-ink-2">{row.original.plan ?? "free"}</span>
             <span aria-hidden="true" className="text-ink-3">
               ·
@@ -188,7 +189,7 @@ function AdminUsersPage() {
               <Link
                 to={"/admin/billing/orders"}
                 search={{ q: row.original.id } as never}
-                className="inline-flex h-8 items-center rounded-full px-2 text-xs font-medium text-ink-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
+                className="inline-flex h-8 items-center rounded-md px-2 text-xs font-medium text-ink-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink-1"
               >
                 Orders
               </Link>
@@ -209,9 +210,9 @@ function AdminUsersPage() {
 
   if (!full) {
     return (
-      <Card className="glass-surface mx-auto mt-10 max-w-lg text-center">
+      <Card className="mx-auto mt-10 max-w-lg rounded-xl text-center">
         <CardContent className="space-y-4 py-12">
-          <h1 className="display-type text-2xl font-bold text-ink-1">Forbidden</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-ink-1">Forbidden</h1>
           <p className="text-sm text-ink-2">
             User account management requires a full administrator role.
           </p>
@@ -238,47 +239,29 @@ function AdminUsersPage() {
   const hasActiveFilters = Boolean(query.q || query.role !== "all" || query.status !== "all");
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4">
       <AdminPageHeader
-        kicker="People"
         title="Users"
-        accent="accounts & roles"
         description="Search accounts by name or email, inspect access profiles, revoke sessions, and manage credits."
         badges={[
           { label: `Page ${page}`, tone: "default" },
           ...(data ? [{ label: `${rows.length} shown`, tone: "brass" as const }] : []),
         ]}
+        codeWell={{
+          title: "Users · list command",
+          rest: codeSnippets.rest,
+          cli: codeSnippets.cli,
+          mcp: codeSnippets.mcp,
+        }}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant={showCodeWell ? "primary" : "outline"}
-              size="sm"
-              className="h-9"
-              aria-expanded={showCodeWell}
-              onClick={() => setShowCodeWell((prev) => !prev)}
-            >
-              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>API / CLI / MCP</span>
+          capabilities.credits ? (
+            <Button type="button" size="sm" onClick={() => setCreditDialog({ open: true })}>
+              <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+              Adjust credits
             </Button>
-            {capabilities.credits && (
-              <Button type="button" size="sm" onClick={() => setCreditDialog({ open: true })}>
-                <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-                Adjust credits
-              </Button>
-            )}
-          </div>
+          ) : undefined
         }
       />
-
-      {showCodeWell && (
-        <TriModeCodeWell
-          title="Users · list query"
-          rest={codeSnippets.rest}
-          cli={codeSnippets.cli}
-          mcp={codeSnippets.mcp}
-        />
-      )}
 
       <DataTableToolbar
         table={table}
@@ -298,16 +281,11 @@ function AdminUsersPage() {
         onExportJson={() => exportRowsToJson(`sextant-users-page-${page}.json`, exportRows)}
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              className="h-9"
-              onClick={() => filter({ q: searchInput })}
-            >
+            <Button type="button" size="sm" onClick={() => filter({ q: searchInput })}>
               Search
             </Button>
             <select
-              className="select-control h-9 text-xs"
+              className="select-control h-8 text-xs"
               aria-label="Role"
               value={query.role}
               onChange={(event) => filter({ role: event.target.value as AdminUsersQuery["role"] })}
@@ -317,7 +295,7 @@ function AdminUsersPage() {
               <option value="admin">Admin</option>
             </select>
             <select
-              className="select-control h-9 text-xs"
+              className="select-control h-8 text-xs"
               aria-label="Status"
               value={query.status}
               onChange={(event) =>
@@ -336,6 +314,7 @@ function AdminUsersPage() {
         table={table}
         ariaLabel="Accounts"
         isLoading={isLoading}
+        isFetching={isFetching}
         error={error ? error.message : null}
         onRetry={() => void refetch()}
         retryLabel="Retry search"

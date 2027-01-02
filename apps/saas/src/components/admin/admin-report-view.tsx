@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   getCoreRowModel,
@@ -8,12 +8,11 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import { capabilities } from "@sextant/site-config";
-import { ArrowUpRight, Eye, EyeOff, RotateCw, ShieldAlert, Terminal } from "lucide-react";
+import { ArrowUpRight, Eye, EyeOff, RotateCw, ShieldAlert } from "lucide-react";
 import { AdminPageHeader, type AdminHeaderBadge } from "#/components/admin/admin-header";
 import { Badge, type BadgeVariant } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
-import { TriModeCodeWell } from "#/components/ui/code-well";
 import { DataTable } from "#/components/ui/data-table/data-table";
 import { exportRowsToCsv, exportRowsToJson } from "#/components/ui/data-table/data-table-export";
 import {
@@ -404,7 +403,7 @@ function renderCellValue(name: Report, row: ReportRow, field: string): ReactNode
 
   if (field.endsWith("Cents") && typeof value === "number") {
     return (
-      <span className="font-mono text-xs font-medium whitespace-nowrap text-ink-1 tabular-nums">
+      <span className="font-mono text-xs font-medium whitespace-nowrap text-ink-1 tabular-nums select-text">
         {formatCurrency(value, row.currency)}
       </span>
     );
@@ -424,7 +423,7 @@ function renderCellValue(name: Report, row: ReportRow, field: string): ReactNode
 
   if (field === "bytes" && typeof value === "number") {
     return (
-      <span className="font-mono text-xs whitespace-nowrap text-ink-1 tabular-nums">
+      <span className="font-mono text-xs whitespace-nowrap text-ink-1 tabular-nums select-text">
         {formatBytes(value)}
       </span>
     );
@@ -435,7 +434,7 @@ function renderCellValue(name: Report, row: ReportRow, field: string): ReactNode
     return (
       <span
         className={cn(
-          "font-mono text-xs font-semibold whitespace-nowrap tabular-nums",
+          "font-mono text-xs font-semibold whitespace-nowrap tabular-nums select-text",
           value > 0 ? "text-up" : value < 0 ? "text-down" : "text-ink-1",
         )}
       >
@@ -446,14 +445,18 @@ function renderCellValue(name: Report, row: ReportRow, field: string): ReactNode
 
   if (typeof value === "number" && MONO_COUNT_FIELDS.has(field)) {
     return (
-      <span className="font-mono text-xs whitespace-nowrap text-ink-1 tabular-nums">
+      <span className="font-mono text-xs whitespace-nowrap text-ink-1 tabular-nums select-text">
         {value.toLocaleString("en-US")}
       </span>
     );
   }
 
   if (field === "currency" && typeof value === "string") {
-    return <span className="font-mono text-xs font-semibold uppercase text-ink-1">{value}</span>;
+    return (
+      <span className="font-mono text-xs font-semibold text-ink-1 uppercase select-text">
+        {value}
+      </span>
+    );
   }
 
   if (
@@ -466,7 +469,7 @@ function renderCellValue(name: Report, row: ReportRow, field: string): ReactNode
     return (
       <span
         title={String(value)}
-        className="block max-w-[180px] truncate font-mono text-xs text-ink-2"
+        className="block max-w-[180px] truncate font-mono text-xs text-ink-2 select-text"
       >
         {String(value)}
       </span>
@@ -474,7 +477,10 @@ function renderCellValue(name: Report, row: ReportRow, field: string): ReactNode
   }
 
   return (
-    <span title={String(value)} className="block max-w-[220px] truncate text-sm text-ink-1">
+    <span
+      title={String(value)}
+      className="block max-w-[220px] truncate text-sm text-ink-1 select-text"
+    >
       {String(value)}
     </span>
   );
@@ -606,9 +612,9 @@ function getRowKey(row: ReportRow, index: number): string {
 }
 
 /**
- * Upgraded operational report table view backed by TanStack Table v8, server-side
- * faceted filters, redacted/full projection switching, right-anchored inspection sheet,
- * server/client exports, and live tri-mode REST/CLI/MCP command previews.
+ * Operational report table view backed by TanStack Table v8, zero-flicker pagination,
+ * server-side faceted filters, redacted/full projection switching, right-anchored
+ * inspection sheet, exports, and header-integrated REST/CLI/MCP command drawer.
  */
 export function AdminReportView({
   name,
@@ -643,7 +649,6 @@ export function AdminReportView({
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() =>
     defaultVisibilityFor(name, BASE_FIELDS[name]),
   );
-  const [showCodeWell, setShowCodeWell] = useState(false);
   const [detail, setDetail] = useState<ReportRow | null>(null);
   const [retryingJob, setRetryingJob] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
@@ -687,6 +692,7 @@ export function AdminReportView({
     ),
     enabled: Boolean(ownerId) && hasAccess,
     meta: { private: true, ownerId },
+    placeholderData: keepPreviousData,
     retry: false,
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
@@ -755,6 +761,10 @@ export function AdminReportView({
       id: field,
       accessorFn: (row) => row[field] ?? null,
       header: formatFieldTitle(field),
+      meta:
+        field.endsWith("Cents") || MONO_COUNT_FIELDS.has(field)
+          ? { align: "right" as const }
+          : undefined,
       cell: ({ row }) => renderCellValue(name, row.original, field),
     }));
 
@@ -804,7 +814,7 @@ export function AdminReportView({
     selectedCurrency !== null,
   );
 
-  const codeSnippets = useMemo(
+  const snippets = useMemo(
     () =>
       buildCodeSnippets({
         name,
@@ -901,7 +911,10 @@ export function AdminReportView({
 
   if (sessionPending) {
     return (
-      <div className="glass-surface rounded-[22px] p-8 text-sm text-ink-3" role="status">
+      <div
+        className="rounded-xl border border-border bg-panel p-6 text-sm text-ink-3"
+        role="status"
+      >
         Loading {reportMeta.title.toLowerCase()}…
       </div>
     );
@@ -909,7 +922,7 @@ export function AdminReportView({
 
   if (!capabilityEnabled) {
     return (
-      <Card className="glass-surface rounded-[22px]">
+      <Card className="rounded-xl border border-border bg-panel shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-warn" aria-hidden="true" />
@@ -927,7 +940,7 @@ export function AdminReportView({
 
   if (!hasAccess) {
     return (
-      <Card className="glass-surface rounded-[22px]">
+      <Card className="rounded-xl border border-border bg-panel shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-down" aria-hidden="true" />
@@ -966,7 +979,7 @@ export function AdminReportView({
         : "Filter by exact ID…";
 
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="min-w-0 space-y-4">
       <AdminPageHeader
         kicker={kicker}
         title={reportMeta.title}
@@ -974,11 +987,17 @@ export function AdminReportView({
         description={description}
         badges={headerBadges}
         actions={headerActions}
+        codeWell={{
+          title: `${reportMeta.title} · command`,
+          rest: snippets.rest,
+          cli: snippets.cli,
+          mcp: snippets.mcp,
+        }}
       />
 
       {topSlot && <div className="min-w-0 [&>*:first-child]:mt-0">{topSlot}</div>}
 
-      <section className="glass-surface min-w-0 space-y-4 rounded-[22px] p-4 sm:p-6">
+      <section className="min-w-0 space-y-4">
         <DataTableToolbar
           table={table}
           searchValue={searchInput}
@@ -1045,44 +1064,30 @@ export function AdminReportView({
             </>
           }
           actions={
-            <>
-              {full && (
-                <Button
-                  type="button"
-                  variant={effectiveProjection === "full" ? "primary" : "outline"}
-                  size="sm"
-                  className="h-9"
-                  aria-pressed={effectiveProjection === "full"}
-                  onClick={() => {
-                    setProjection((prev) => (prev === "full" ? "redacted" : "full"));
-                    setCursorHistory([]);
-                  }}
-                >
-                  {effectiveProjection === "full" ? (
-                    <>
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Full PII</span>
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Redacted</span>
-                    </>
-                  )}
-                </Button>
-              )}
+            full ? (
               <Button
                 type="button"
-                variant={showCodeWell ? "primary" : "outline"}
+                variant={effectiveProjection === "full" ? "primary" : "outline"}
                 size="sm"
-                className="h-9"
-                aria-expanded={showCodeWell}
-                onClick={() => setShowCodeWell((prev) => !prev)}
+                aria-pressed={effectiveProjection === "full"}
+                onClick={() => {
+                  setProjection((prev) => (prev === "full" ? "redacted" : "full"));
+                  setCursorHistory([]);
+                }}
               >
-                <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>API / CLI / MCP</span>
+                {effectiveProjection === "full" ? (
+                  <>
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Full PII</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Redacted</span>
+                  </>
+                )}
               </Button>
-            </>
+            ) : undefined
           }
         />
 
@@ -1092,19 +1097,11 @@ export function AdminReportView({
           </p>
         )}
 
-        {showCodeWell && (
-          <TriModeCodeWell
-            title={`${reportMeta.title} · live query`}
-            rest={codeSnippets.rest}
-            cli={codeSnippets.cli}
-            mcp={codeSnippets.mcp}
-          />
-        )}
-
         <DataTable
           table={table}
           ariaLabel={reportMeta.title}
           isLoading={query.isPending}
+          isFetching={query.isFetching}
           error={query.isError ? "Could not load records. Refresh to try again." : null}
           onRetry={() => {
             void query.refetch();
@@ -1165,13 +1162,13 @@ export function AdminReportView({
 
           {detail && (
             <div className="flex flex-1 flex-col gap-5">
-              <dl className="divide-y divide-border rounded-2xl border border-border bg-panel-2/40 px-4 text-sm">
+              <dl className="divide-y divide-border rounded-xl border border-border bg-panel-2/35 px-4 text-sm">
                 {Object.keys(detail)
                   .filter((field) => !hiddenDetailFieldSet.has(field))
                   .map((field) => (
                     <div key={field} className="grid gap-1 py-3 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
                       <dt className="text-xs font-medium text-ink-3">{formatFieldTitle(field)}</dt>
-                      <dd className="font-mono text-xs break-all text-ink-1 tabular-nums">
+                      <dd className="font-mono text-xs break-all text-ink-1 tabular-nums select-text">
                         {BADGE_FIELDS.has(field) && typeof detail[field] === "string" ? (
                           <Badge variant={statusBadgeVariant(String(detail[field]))}>
                             {String(detail[field]).replaceAll("_", " ")}

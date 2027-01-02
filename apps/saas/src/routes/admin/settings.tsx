@@ -1,15 +1,21 @@
 import { capabilities, type Capability } from "@sextant/site-config";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouteContext } from "@tanstack/react-router";
-import { AlertCircle, RefreshCw, RotateCcw, Save, ShieldAlert, Terminal } from "lucide-react";
+import { AlertCircle, RefreshCw, ShieldAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader, type AdminHeaderBadge } from "#/components/admin/admin-header";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
-import { TriModeCodeWell } from "#/components/ui/code-well";
+import { Delayed } from "#/components/ui/delayed";
 import { Input } from "#/components/ui/input";
+import {
+  SettingsCommitBar,
+  SettingsDisclosure,
+  SettingsGroup,
+  SettingsRow,
+} from "#/components/ui/settings-layout";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import {
@@ -93,6 +99,10 @@ const CAPABILITY_METADATA: Array<{ key: Capability; title: string; description: 
     description: "Subscriber opt-in forms and asynchronous provider sync jobs.",
   },
 ];
+
+const ENABLED_CAPABILITY_COUNT = CAPABILITY_METADATA.filter(
+  (item) => capabilities[item.key],
+).length;
 
 function asRecord(value: unknown): Record<string, unknown> {
   if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -262,6 +272,34 @@ function buildSettingsSnippets() {
   return { rest, cli, mcp };
 }
 
+function fallbackSettingRecord(key: AppSettingKey): AppSettingRecord {
+  return {
+    key,
+    value: appSettingDefaults[key].value,
+    version: 0,
+    description: appSettingDefaults[key].description,
+    updatedBy: null,
+    updatedAt: null,
+    riskTier: appSettingHighRiskKeys.has(key) ? "L3" : "L2",
+  };
+}
+
+function renderSettingBadge(record: AppSettingRecord) {
+  return record.riskTier === "L3" ? <Badge variant="needs">L3 approval</Badge> : undefined;
+}
+
+function renderSettingMeta(record: AppSettingRecord) {
+  return (
+    <>
+      <span className="font-mono tabular-nums select-text">{`v${record.version}`}</span>
+      <span aria-hidden="true" className="select-none">
+        ·
+      </span>
+      <span className="font-mono tabular-nums">Updated: {formatTimestamp(record.updatedAt)}</span>
+    </>
+  );
+}
+
 function AdminSettingsRoute() {
   const parentContext = useRouteContext({ from: "/admin" });
   const ownerId = useAccountId();
@@ -276,16 +314,7 @@ function AdminSettingsRoute() {
     const incoming = query.data?.settings ?? [];
     const byKey = new Map(incoming.map((item) => [item.key, item]));
     return VISIBLE_SETTING_KEYS.map(
-      (key): AppSettingRecord =>
-        byKey.get(key) ?? {
-          key,
-          value: appSettingDefaults[key].value,
-          version: 0,
-          description: appSettingDefaults[key].description,
-          updatedBy: null,
-          updatedAt: null,
-          riskTier: appSettingHighRiskKeys.has(key) ? "L3" : "L2",
-        },
+      (key): AppSettingRecord => byKey.get(key) ?? fallbackSettingRecord(key),
     );
   }, [query.data?.settings]);
 
@@ -299,7 +328,6 @@ function AdminSettingsRoute() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [conflictError, setConflictError] = useState<string | null>(null);
-  const [showCodeWell, setShowCodeWell] = useState(false);
 
   const serverSignature = useMemo(
     () => (query.data?.settings ? JSON.stringify(query.data.settings) : ""),
@@ -327,7 +355,15 @@ function AdminSettingsRoute() {
   }, [drafts, query.data?.settings, recordsByKey]);
 
   const dirtyKeySet = useMemo(() => new Set(dirtyKeys), [dirtyKeys]);
+  const l3DirtyCount = useMemo(
+    () => dirtyKeys.filter((k) => recordsByKey.get(k)?.riskTier === "L3").length,
+    [dirtyKeys, recordsByKey],
+  );
   const codeSnippets = useMemo(() => buildSettingsSnippets(), []);
+
+  function getRecord(key: AppSettingKey): AppSettingRecord {
+    return recordsByKey.get(key) ?? fallbackSettingRecord(key);
+  }
 
   function handleResetDrafts() {
     if (query.data?.settings) {
@@ -425,30 +461,36 @@ function AdminSettingsRoute() {
 
   if (sessionPending && !parentContext.role) {
     return (
-      <div className="glass-surface rounded-[22px] p-8 text-sm text-ink-3">
-        Loading system settings…
-      </div>
+      <Delayed delayMs={150}>
+        <div className="max-w-3xl">
+          <Card>
+            <CardContent className="p-5 text-sm text-ink-3">Loading system settings…</CardContent>
+          </Card>
+        </div>
+      </Delayed>
     );
   }
 
   if (!full) {
     return (
-      <Card className="glass-surface rounded-[22px]">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-down" aria-hidden="true" />
-            Forbidden
-          </CardTitle>
-          <CardDescription>
-            Editing runtime system settings requires a full administrator session.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-ink-2">
-            Restricted operator profiles cannot read or modify runtime business controls.
-          </p>
-        </CardContent>
-      </Card>
+      <div className="max-w-3xl">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-down" aria-hidden="true" />
+              Forbidden
+            </CardTitle>
+            <CardDescription>
+              Editing runtime system settings requires a full administrator session.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-ink-2">
+              Restricted operator profiles cannot read or modify runtime business controls.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -459,59 +501,54 @@ function AdminSettingsRoute() {
     headerBadges.push({ label: `${dirtyKeys.length} modified`, tone: "warn" });
   }
 
+  const registrationRecord = getRecord("registration_open");
+  const maintenanceRecord = getRecord("maintenance_mode");
+  const bannerRecord = getRecord("announcement_banner");
+  const welcomeEnabledRecord = getRecord("welcome_credits_enabled");
+  const welcomeAmountRecord = getRecord("welcome_credits_amount");
+  const welcomeCapRecord = getRecord("welcome_credits_daily_cap");
+
+  const showMaintenanceMessage =
+    drafts.maintenance_mode.enabled || drafts.maintenance_mode.message.trim().length > 0;
+  const showBannerFields =
+    drafts.announcement_banner.enabled ||
+    drafts.announcement_banner.text.trim().length > 0 ||
+    drafts.announcement_banner.href.trim().length > 0;
+
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="min-w-0 max-w-3xl space-y-6">
       <AdminPageHeader
-        kicker="Governance"
         title="System settings"
-        accent="runtime controls"
-        description="Adjust allowlisted operational flags with optimistic version checks and audited reasons. Secrets and credentials are never managed here."
+        description="Adjust allowlisted operational flags with optimistic version checks and audited reasons."
         badges={headerBadges}
+        codeWell={{
+          title: "System settings · read command",
+          rest: codeSnippets.rest,
+          cli: codeSnippets.cli,
+          mcp: codeSnippets.mcp,
+        }}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant={showCodeWell ? "primary" : "outline"}
-              size="sm"
-              className="h-9"
-              aria-expanded={showCodeWell}
-              onClick={() => setShowCodeWell((prev) => !prev)}
-            >
-              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>API / CLI / MCP</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9"
-              aria-label="Refresh"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              <RefreshCw
-                className={cn("h-3.5 w-3.5", query.isFetching && "motion-safe:animate-spin")}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label="Refresh"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            <RefreshCw
+              className={cn("h-3.5 w-3.5", query.isFetching && "motion-safe:animate-spin")}
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">Refresh</span>
+          </Button>
         }
       />
-
-      {showCodeWell && (
-        <TriModeCodeWell
-          title="System settings · read command"
-          rest={codeSnippets.rest}
-          cli={codeSnippets.cli}
-          mcp={codeSnippets.mcp}
-        />
-      )}
 
       {conflictError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-down/30 bg-down/10 px-4 py-3.5 text-sm text-down"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-down/30 bg-down/10 px-4 py-3 text-sm text-down"
         >
           <div className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -531,7 +568,7 @@ function AdminSettingsRoute() {
       {query.isError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-down/30 bg-down/10 px-4 py-3.5 text-sm text-down"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-down/30 bg-down/10 px-4 py-3 text-sm text-down"
         >
           <span>Could not load runtime settings. Refresh to try again.</span>
           <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
@@ -541,327 +578,300 @@ function AdminSettingsRoute() {
       )}
 
       {query.isPending ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {VISIBLE_SETTING_KEYS.map((key) => (
-            <Card key={key} className="glass-surface">
-              <CardHeader>
-                <Skeleton className="h-5 w-40" />
-                <Skeleton className="h-4 w-64" />
-              </CardHeader>
-              <CardContent>
-                <Skeleton className="h-10 w-full" />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        <section aria-label="Allowlisted runtime settings" className="grid gap-4 md:grid-cols-2">
-          {settings.map((record) => {
-            const isDirty = dirtyKeySet.has(record.key);
-            return (
-              <Card
-                key={record.key}
-                className={cn(
-                  "glass-surface flex flex-col justify-between",
-                  isDirty && "border-coral-500/45",
-                )}
-              >
-                <CardHeader className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle>{SETTING_TITLES[record.key]}</CardTitle>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant={record.riskTier === "L3" ? "warn" : "brass"}>
-                        {record.riskTier}
-                      </Badge>
-                      <Badge variant="outline" className="font-mono tabular-nums">
-                        v{record.version}
-                      </Badge>
-                      {isDirty && <Badge variant="warn">Modified</Badge>}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="default" className="font-mono text-[11px]">
-                      {record.key}
-                    </Badge>
-                    <span className="font-mono text-[11px] text-ink-3 tabular-nums">
-                      Updated: {formatTimestamp(record.updatedAt)}
-                    </span>
-                  </div>
-                  <CardDescription>
-                    {record.description ?? appSettingDefaults[record.key].description}
-                  </CardDescription>
-                </CardHeader>
-
-                <CardContent className="space-y-3">
-                  {record.key === "announcement_banner" && (
-                    <>
-                      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-panel-2/40 px-3.5 py-2.5">
-                        <span className="text-sm font-medium text-ink-1">Banner enabled</span>
-                        <Switch
-                          aria-label="Enable announcement banner"
-                          checked={drafts.announcement_banner.enabled}
-                          disabled={saving}
-                          onCheckedChange={(checked) =>
-                            setDrafts((prev) => ({
-                              ...prev,
-                              announcement_banner: {
-                                ...prev.announcement_banner,
-                                enabled: checked,
-                              },
-                            }))
-                          }
-                        />
-                      </div>
-                      <Input
-                        aria-label="Banner text"
-                        value={drafts.announcement_banner.text}
-                        maxLength={240}
-                        placeholder="Announcement message shown across the site…"
-                        disabled={saving}
-                        onChange={(event) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            announcement_banner: {
-                              ...prev.announcement_banner,
-                              text: event.target.value,
-                            },
-                          }))
-                        }
-                      />
-                      <Input
-                        aria-label="Banner link (optional)"
-                        value={drafts.announcement_banner.href}
-                        maxLength={240}
-                        placeholder="Optional link URL (e.g. /changelog)"
-                        disabled={saving}
-                        onChange={(event) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            announcement_banner: {
-                              ...prev.announcement_banner,
-                              href: event.target.value,
-                            },
-                          }))
-                        }
-                      />
-                    </>
-                  )}
-
-                  {record.key === "maintenance_mode" && (
-                    <>
-                      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-panel-2/40 px-3.5 py-2.5">
-                        <span className="text-sm font-medium text-ink-1">Maintenance active</span>
-                        <Switch
-                          aria-label="Enable maintenance mode"
-                          checked={drafts.maintenance_mode.enabled}
-                          disabled={saving}
-                          onCheckedChange={(checked) =>
-                            setDrafts((prev) => ({
-                              ...prev,
-                              maintenance_mode: { ...prev.maintenance_mode, enabled: checked },
-                            }))
-                          }
-                        />
-                      </div>
-                      <Input
-                        aria-label="Maintenance message"
-                        value={drafts.maintenance_mode.message}
-                        maxLength={240}
-                        placeholder="Scheduled maintenance window notice…"
-                        disabled={saving}
-                        onChange={(event) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            maintenance_mode: {
-                              ...prev.maintenance_mode,
-                              message: event.target.value,
-                            },
-                          }))
-                        }
-                      />
-                    </>
-                  )}
-
-                  {record.key === "registration_open" && (
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-panel-2/40 px-3.5 py-2.5">
-                      <span className="text-sm font-medium text-ink-1">
-                        Accept new account signups
-                      </span>
-                      <Switch
-                        aria-label="Open user registration"
-                        checked={drafts.registration_open.enabled}
-                        disabled={saving}
-                        onCheckedChange={(checked) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            registration_open: { enabled: checked },
-                          }))
-                        }
-                      />
-                    </div>
-                  )}
-
-                  {record.key === "welcome_credits_enabled" && (
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-panel-2/40 px-3.5 py-2.5">
-                      <span className="text-sm font-medium text-ink-1">
-                        Grant welcome credits on signup
-                      </span>
-                      <Switch
-                        aria-label="Enable welcome credits"
-                        checked={drafts.welcome_credits_enabled.enabled}
-                        disabled={saving}
-                        onCheckedChange={(checked) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            welcome_credits_enabled: { enabled: checked },
-                          }))
-                        }
-                      />
-                    </div>
-                  )}
-
-                  {record.key === "welcome_credits_amount" && (
+        <Delayed delayMs={150}>
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Skeleton className="h-3.5 w-24 rounded-md" />
+              <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-panel">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <div key={idx} className="flex items-center justify-between gap-4 px-4 py-3.5">
                     <div className="space-y-1.5">
-                      <Input
-                        type="number"
-                        aria-label="Welcome credits amount"
-                        min={0}
-                        max={10_000}
-                        step={1}
-                        className="font-mono tabular-nums"
-                        value={drafts.welcome_credits_amount.amount}
-                        disabled={saving}
-                        onChange={(event) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            welcome_credits_amount: { amount: event.target.value },
-                          }))
-                        }
-                      />
-                      <p className="font-mono text-[11px] text-ink-3 tabular-nums">
-                        Integer units (0 – 10,000)
-                      </p>
+                      <Skeleton className="h-4 w-36 rounded-md" />
+                      <Skeleton className="h-3 w-64 rounded-md" />
                     </div>
-                  )}
-
-                  {record.key === "welcome_credits_daily_cap" && (
-                    <div className="space-y-1.5">
-                      <Input
-                        type="number"
-                        aria-label="Welcome credits daily cap"
-                        min={0}
-                        max={1_000_000}
-                        step={1}
-                        className="font-mono tabular-nums"
-                        value={drafts.welcome_credits_daily_cap.cap}
-                        disabled={saving}
-                        onChange={(event) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            welcome_credits_daily_cap: { cap: event.target.value },
-                          }))
-                        }
-                      />
-                      <p className="font-mono text-[11px] text-ink-3 tabular-nums">
-                        Rolling daily ceiling (0 – 1,000,000)
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </section>
-      )}
-
-      {dirtyKeys.length > 0 && (
-        <section
-          aria-label="Save pending setting changes"
-          className="glass-surface sticky bottom-4 z-20 space-y-3 rounded-[22px] border-coral-500/35 p-4 shadow-md sm:p-5"
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="flex items-center gap-2 shrink-0">
-              <Badge variant="warn" className="font-mono tabular-nums">
-                {dirtyKeys.length} {dirtyKeys.length === 1 ? "setting" : "settings"} modified
-              </Badge>
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <Input
-                aria-label="Change reason"
-                value={reason}
-                onChange={(event) => {
-                  setReason(event.target.value);
-                  if (saveError) setSaveError(null);
-                }}
-                placeholder="Explain why this setting is changing…"
-                maxLength={240}
-                disabled={saving}
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={saving}
-                onClick={handleResetDrafts}
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Reset</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={saving}
-                onClick={() => void handleSaveChanges()}
-              >
-                <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{saving ? "Saving…" : "Save changes"}</span>
-              </Button>
+                    <Skeleton className="h-6 w-10 rounded-full" />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
+        </Delayed>
+      ) : (
+        <div className="space-y-6">
+          <SettingsGroup title="Site & Access">
+            <SettingsRow
+              title={SETTING_TITLES.registration_open}
+              description={
+                registrationRecord.description ?? appSettingDefaults.registration_open.description
+              }
+              badge={renderSettingBadge(registrationRecord)}
+              meta={renderSettingMeta(registrationRecord)}
+              highlight={dirtyKeySet.has("registration_open")}
+              control={
+                <Switch
+                  aria-label="Open user registration"
+                  checked={drafts.registration_open.enabled}
+                  disabled={saving}
+                  onCheckedChange={(checked) =>
+                    setDrafts((prev) => ({
+                      ...prev,
+                      registration_open: { enabled: checked },
+                    }))
+                  }
+                />
+              }
+            />
 
-          {saveError && (
-            <p role="alert" className="text-sm text-down">
-              {saveError}
-            </p>
+            <SettingsRow
+              title={SETTING_TITLES.maintenance_mode}
+              description={
+                maintenanceRecord.description ?? appSettingDefaults.maintenance_mode.description
+              }
+              badge={renderSettingBadge(maintenanceRecord)}
+              meta={renderSettingMeta(maintenanceRecord)}
+              highlight={dirtyKeySet.has("maintenance_mode")}
+              control={
+                <Switch
+                  aria-label="Enable maintenance mode"
+                  checked={drafts.maintenance_mode.enabled}
+                  disabled={saving}
+                  onCheckedChange={(checked) =>
+                    setDrafts((prev) => ({
+                      ...prev,
+                      maintenance_mode: { ...prev.maintenance_mode, enabled: checked },
+                    }))
+                  }
+                />
+              }
+            >
+              {showMaintenanceMessage ? (
+                <Input
+                  aria-label="Maintenance message"
+                  value={drafts.maintenance_mode.message}
+                  maxLength={240}
+                  placeholder="Scheduled maintenance window notice…"
+                  disabled={saving}
+                  onChange={(event) =>
+                    setDrafts((prev) => ({
+                      ...prev,
+                      maintenance_mode: {
+                        ...prev.maintenance_mode,
+                        message: event.target.value,
+                      },
+                    }))
+                  }
+                />
+              ) : undefined}
+            </SettingsRow>
+
+            <SettingsRow
+              title={SETTING_TITLES.announcement_banner}
+              description={
+                bannerRecord.description ?? appSettingDefaults.announcement_banner.description
+              }
+              badge={renderSettingBadge(bannerRecord)}
+              meta={renderSettingMeta(bannerRecord)}
+              highlight={dirtyKeySet.has("announcement_banner")}
+              control={
+                <Switch
+                  aria-label="Enable announcement banner"
+                  checked={drafts.announcement_banner.enabled}
+                  disabled={saving}
+                  onCheckedChange={(checked) =>
+                    setDrafts((prev) => ({
+                      ...prev,
+                      announcement_banner: {
+                        ...prev.announcement_banner,
+                        enabled: checked,
+                      },
+                    }))
+                  }
+                />
+              }
+            >
+              {showBannerFields ? (
+                <div className="space-y-2.5">
+                  <Input
+                    aria-label="Banner text"
+                    value={drafts.announcement_banner.text}
+                    maxLength={240}
+                    placeholder="Announcement message shown across the site…"
+                    disabled={saving}
+                    onChange={(event) =>
+                      setDrafts((prev) => ({
+                        ...prev,
+                        announcement_banner: {
+                          ...prev.announcement_banner,
+                          text: event.target.value,
+                        },
+                      }))
+                    }
+                  />
+                  <Input
+                    aria-label="Banner link (optional)"
+                    value={drafts.announcement_banner.href}
+                    maxLength={240}
+                    placeholder="Optional link URL (e.g. /changelog)"
+                    disabled={saving}
+                    onChange={(event) =>
+                      setDrafts((prev) => ({
+                        ...prev,
+                        announcement_banner: {
+                          ...prev.announcement_banner,
+                          href: event.target.value,
+                        },
+                      }))
+                    }
+                  />
+                </div>
+              ) : undefined}
+            </SettingsRow>
+          </SettingsGroup>
+
+          {capabilities.credits && (
+            <SettingsGroup title="Onboarding & Credits">
+              <SettingsRow
+                title={SETTING_TITLES.welcome_credits_enabled}
+                description={
+                  welcomeEnabledRecord.description ??
+                  appSettingDefaults.welcome_credits_enabled.description
+                }
+                badge={renderSettingBadge(welcomeEnabledRecord)}
+                meta={renderSettingMeta(welcomeEnabledRecord)}
+                highlight={dirtyKeySet.has("welcome_credits_enabled")}
+                control={
+                  <Switch
+                    aria-label="Enable welcome credits"
+                    checked={drafts.welcome_credits_enabled.enabled}
+                    disabled={saving}
+                    onCheckedChange={(checked) =>
+                      setDrafts((prev) => ({
+                        ...prev,
+                        welcome_credits_enabled: { enabled: checked },
+                      }))
+                    }
+                  />
+                }
+              />
+
+              <SettingsRow
+                title={SETTING_TITLES.welcome_credits_amount}
+                description={
+                  welcomeAmountRecord.description ??
+                  appSettingDefaults.welcome_credits_amount.description
+                }
+                badge={renderSettingBadge(welcomeAmountRecord)}
+                meta={renderSettingMeta(welcomeAmountRecord)}
+                highlight={dirtyKeySet.has("welcome_credits_amount")}
+                control={
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="number"
+                      aria-label="Welcome credits amount"
+                      min={0}
+                      max={10_000}
+                      step={1}
+                      className="w-28 text-right font-mono tabular-nums"
+                      value={drafts.welcome_credits_amount.amount}
+                      disabled={saving}
+                      onChange={(event) =>
+                        setDrafts((prev) => ({
+                          ...prev,
+                          welcome_credits_amount: { amount: event.target.value },
+                        }))
+                      }
+                    />
+                    <span className="text-xs text-ink-3 select-none">credits</span>
+                  </div>
+                }
+              />
+
+              <SettingsRow
+                title={SETTING_TITLES.welcome_credits_daily_cap}
+                description={
+                  welcomeCapRecord.description ??
+                  appSettingDefaults.welcome_credits_daily_cap.description
+                }
+                badge={renderSettingBadge(welcomeCapRecord)}
+                meta={renderSettingMeta(welcomeCapRecord)}
+                highlight={dirtyKeySet.has("welcome_credits_daily_cap")}
+                control={
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="number"
+                      aria-label="Welcome credits daily cap"
+                      min={0}
+                      max={1_000_000}
+                      step={1}
+                      className="w-32 text-right font-mono tabular-nums"
+                      value={drafts.welcome_credits_daily_cap.cap}
+                      disabled={saving}
+                      onChange={(event) =>
+                        setDrafts((prev) => ({
+                          ...prev,
+                          welcome_credits_daily_cap: { cap: event.target.value },
+                        }))
+                      }
+                    />
+                    <span className="text-xs text-ink-3 select-none">credits/day</span>
+                  </div>
+                }
+              />
+            </SettingsGroup>
           )}
-        </section>
+        </div>
       )}
 
-      <section aria-label="Deployment capabilities" className="space-y-4 pt-2">
-        <div className="space-y-1">
-          <p className="label-caps text-coral-600 dark:text-coral-500">Build-time configuration</p>
-          <h2 className="display-type text-xl font-bold text-ink-1">Deployment capabilities</h2>
-          <p className="text-sm text-ink-2">
-            Read-only build-time feature flags compiled from{" "}
-            <code className="font-mono text-xs text-ink-1">@sextant/site-config</code>. Redeploy to
-            toggle these modules.
-          </p>
+      <SettingsDisclosure
+        title="Deployment capabilities"
+        summary={`${ENABLED_CAPABILITY_COUNT}/${CAPABILITY_METADATA.length} enabled`}
+      >
+        <div className="bg-panel-2/35 px-4 py-2.5 text-xs text-ink-3">
+          Read-only build-time feature flags compiled from{" "}
+          <code className="font-mono text-[11px] text-ink-1 select-text">@sextant/site-config</code>
+          . Redeploy to toggle these modules.
         </div>
+        {CAPABILITY_METADATA.map((item) => {
+          const enabled = capabilities[item.key];
+          return (
+            <SettingsRow
+              key={item.key}
+              title={item.title}
+              description={item.description}
+              meta={<code className="font-mono text-[11px] select-text">{item.key}</code>}
+              control={
+                <Badge variant={enabled ? "auto" : "default"}>
+                  {enabled ? "Enabled" : "Disabled"}
+                </Badge>
+              }
+            />
+          );
+        })}
+      </SettingsDisclosure>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {CAPABILITY_METADATA.map((item) => {
-            const enabled = capabilities[item.key];
-            return (
-              <Card key={item.key} className="glass-surface">
-                <CardHeader className="space-y-2 p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-sm">{item.title}</CardTitle>
-                    <Badge variant={enabled ? "up" : "default"}>
-                      {enabled ? "Enabled" : "Disabled"}
-                    </Badge>
-                  </div>
-                  <code className="font-mono text-[11px] text-ink-3">{item.key}</code>
-                  <CardDescription className="text-xs">{item.description}</CardDescription>
-                </CardHeader>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
+      <SettingsCommitBar
+        dirtyCount={dirtyKeys.length}
+        l3Count={l3DirtyCount}
+        reasonSlot={
+          <Input
+            aria-label="Change reason"
+            value={reason}
+            onChange={(event) => {
+              setReason(event.target.value);
+              if (saveError) setSaveError(null);
+            }}
+            placeholder="Explain why this setting is changing…"
+            maxLength={240}
+            disabled={saving}
+            className="h-8 text-xs"
+          />
+        }
+        error={saveError}
+        onReset={handleResetDrafts}
+        onSave={handleSaveChanges}
+        saving={saving}
+        saveLabel="Save changes"
+      />
     </div>
   );
 }

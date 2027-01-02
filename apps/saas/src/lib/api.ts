@@ -1,7 +1,7 @@
 import { capabilities, type Capabilities } from "@sextant/site-config";
 import { filePageSchema, type FilePage } from "./file-contract";
 import { privateQueryKey, useAccountId } from "./private-query";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type {
   AdminApprovalRecord,
   AdminApprovalStatus,
@@ -132,6 +132,7 @@ export function useFiles(cursor?: string) {
     queryKey: privateQueryKey("files", ownerId, cursor ?? ""),
     meta: { private: true, ownerId },
     enabled: Boolean(ownerId) && capabilities.files,
+    placeholderData: keepPreviousData,
     queryFn: async ({ signal }) =>
       filePageSchema.parse(
         await getJson<FilePage>(
@@ -149,6 +150,7 @@ export function useAdminUsers(enabled: boolean, query: AdminUsersQuery) {
     queryKey: [...privateQueryKey("admin-users", ownerId), query],
     meta: { private: true, ownerId },
     enabled: Boolean(ownerId) && enabled,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
       getJson<AdminUsersPage>(
         `/api/admin/users?${new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)]))}`,
@@ -175,6 +177,7 @@ export function useAdminOverview(days: 7 | 30 | 90, enabled: boolean) {
     queryKey: [...privateQueryKey("admin-overview", ownerId), days],
     meta: { private: true, ownerId },
     enabled: Boolean(ownerId) && enabled,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
       getJson<AdminOverviewResponse>(`/api/admin/overview?days=${days}`, signal),
     retry: false,
@@ -220,6 +223,7 @@ export function useAdminRedemptionCodes(cursor: string | undefined, enabled: boo
     queryKey: [...privateQueryKey("admin-redemption-codes", ownerId), cursor ?? ""],
     meta: { private: true, ownerId },
     enabled: Boolean(ownerId) && enabled && capabilities.credits,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
       getJson<{ codes: AdminRedemptionCode[]; next: string | null }>(
         `/api/admin/redemption-codes${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
@@ -239,6 +243,7 @@ export function useAdminApprovals(
     queryKey: [...privateQueryKey("admin-approvals", ownerId), status, cursor ?? ""],
     meta: { private: true, ownerId },
     enabled: Boolean(ownerId) && enabled,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
       if (status !== "all") params.set("status", status);
@@ -271,6 +276,7 @@ export function useAdminKeys(cursor: string | undefined, enabled: boolean) {
     queryKey: [...privateQueryKey("admin-keys", ownerId), cursor ?? ""],
     meta: { private: true, ownerId },
     enabled: Boolean(ownerId) && enabled,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
       getJson<{ keys: KeyDetails[]; next: string | null }>(
         `/api/admin/keys${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,

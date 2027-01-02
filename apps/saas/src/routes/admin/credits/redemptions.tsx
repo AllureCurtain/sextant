@@ -4,12 +4,12 @@ import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
 import {
   AlertTriangle,
+  Check,
   Copy,
   KeyRound,
   Plus,
   RefreshCw,
   ShieldAlert,
-  Terminal,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -28,7 +28,6 @@ import {
 import { Badge, type BadgeVariant } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
-import { TriModeCodeWell } from "#/components/ui/code-well";
 import { DataTable } from "#/components/ui/data-table/data-table";
 import { DataTablePagination } from "#/components/ui/data-table/data-table-pagination";
 import {
@@ -179,7 +178,6 @@ function AdminCreditRedemptionsRoute() {
   const [revokeTarget, setRevokeTarget] = useState<AdminRedemptionCode | null>(null);
   const [revoking, setRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
-  const [showCodeWell, setShowCodeWell] = useState(false);
 
   // Ensure ephemeral one-time secret is always cleared on unmount.
   useEffect(() => {
@@ -234,13 +232,16 @@ function AdminCreditRedemptionsRoute() {
         cell: ({ row }) => (
           <div className="max-w-[220px] min-w-0">
             <p className="truncate font-medium text-ink-1">{row.original.name}</p>
-            <p className="truncate font-mono text-[11px] text-ink-3">{row.original.id}</p>
+            <p className="truncate font-mono text-[11px] text-ink-3 select-text">
+              {row.original.id}
+            </p>
           </div>
         ),
       },
       {
         id: "credits",
         header: "Credits",
+        meta: { align: "right" },
         accessorFn: (row) => row.credits,
         cell: ({ row }) => (
           <span className="font-mono text-xs font-semibold whitespace-nowrap text-ink-1 tabular-nums">
@@ -280,6 +281,7 @@ function AdminCreditRedemptionsRoute() {
       {
         id: "maxPerUser",
         header: "Max/User",
+        meta: { align: "right" },
         accessorFn: (row) => row.maxPerUser,
         cell: ({ row }) => (
           <span className="font-mono text-xs text-ink-2 tabular-nums">
@@ -470,7 +472,7 @@ function AdminCreditRedemptionsRoute() {
 
   if (!capabilities.credits) {
     return (
-      <Card className="glass-surface rounded-[22px]">
+      <Card className="rounded-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-warn" aria-hidden="true" />
@@ -488,7 +490,7 @@ function AdminCreditRedemptionsRoute() {
 
   if (sessionPending && !parentContext.role) {
     return (
-      <div className="glass-surface rounded-[22px] p-8 text-sm text-ink-3">
+      <div className="rounded-xl border border-border bg-panel p-6 text-sm text-ink-3">
         Loading redemption codes…
       </div>
     );
@@ -496,7 +498,7 @@ function AdminCreditRedemptionsRoute() {
 
   if (!full) {
     return (
-      <Card className="glass-surface rounded-[22px]">
+      <Card className="rounded-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-down" aria-hidden="true" />
@@ -527,13 +529,17 @@ function AdminCreditRedemptionsRoute() {
   }
 
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="min-w-0 space-y-5">
       <AdminPageHeader
-        kicker="Credits"
         title="Redemption codes"
-        accent="bounded mints"
         description="Mint campaign redemption codes with strict claim caps, per-user limits, optional credit lot TTLs, and instant revocation."
         badges={headerBadges}
+        codeWell={{
+          title: "Redemption codes · create command",
+          rest: codeSnippets.rest,
+          cli: codeSnippets.cli,
+          mcp: codeSnippets.mcp,
+        }}
         actions={
           <Button type="button" size="sm" onClick={openCreateDialog}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -546,14 +552,14 @@ function AdminCreditRedemptionsRoute() {
         <section
           data-testid="redemption-code-reveal"
           aria-label="New redemption code"
-          className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0e] p-5 text-zinc-100 shadow-sm"
+          className="overflow-hidden rounded-xl border border-white/10 bg-[#0c0c0e] p-4 text-zinc-100 shadow-xs"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <KeyRound className="h-4 w-4 text-coral-500" aria-hidden="true" />
                 <span className="text-sm font-semibold text-white">{revealedCode.name}</span>
-                <span className="rounded-full border border-coral-500/30 bg-coral-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-coral-500 tabular-nums">
+                <span className="rounded-md border border-coral-500/30 bg-coral-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-coral-500 tabular-nums">
                   {revealedCode.credits.toLocaleString("en-US")} cr / claim
                 </span>
               </div>
@@ -586,7 +592,7 @@ function AdminCreditRedemptionsRoute() {
             </div>
           </div>
 
-          <div className="mt-4 rounded-xl border border-white/10 bg-black/50 px-4 py-3">
+          <div className="mt-3 rounded-lg border border-white/10 bg-black/50 px-3.5 py-2.5">
             <code className="block font-mono text-base font-semibold tracking-wider break-all text-coral-500 select-all">
               {revealedCode.code}
             </code>
@@ -594,55 +600,33 @@ function AdminCreditRedemptionsRoute() {
         </section>
       )}
 
-      <section className="glass-surface min-w-0 space-y-4 rounded-[22px] p-4 sm:p-6">
+      <section className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-ink-3">
             Hashed server-side with SHA-256. Redeemed credit lots are preserved if a campaign is
             later revoked.
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant={showCodeWell ? "primary" : "outline"}
-              size="sm"
-              className="h-9"
-              aria-expanded={showCodeWell}
-              onClick={() => setShowCodeWell((prev) => !prev)}
-            >
-              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>API / CLI / MCP</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9"
-              aria-label="Refresh"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              <RefreshCw
-                className={cn("h-3.5 w-3.5", query.isFetching && "motion-safe:animate-spin")}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label="Refresh"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            <RefreshCw
+              className={cn("h-3.5 w-3.5", query.isFetching && "motion-safe:animate-spin")}
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">Refresh</span>
+          </Button>
         </div>
-
-        {showCodeWell && (
-          <TriModeCodeWell
-            title="Redemption codes · mint command"
-            rest={codeSnippets.rest}
-            cli={codeSnippets.cli}
-            mcp={codeSnippets.mcp}
-          />
-        )}
 
         <DataTable
           table={table}
           ariaLabel="Redemption codes"
           isLoading={query.isPending}
+          isFetching={query.isFetching}
           error={query.isError ? "Could not load redemption codes. Refresh to try again." : null}
           onRetry={() => void query.refetch()}
           retryLabel="Retry"
@@ -769,24 +753,44 @@ function AdminCreditRedemptionsRoute() {
               </div>
             </div>
 
-            <div className="space-y-2 rounded-2xl border border-border bg-panel-2/60 p-3.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium text-ink-2">Max total credits exposure</span>
+            <div className="space-y-2.5 rounded-xl border border-border bg-panel-2/40 p-3.5 text-xs">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <span className="font-semibold text-ink-1">Total credit exposure</span>
+                  {validExposureNumbers && (
+                    <span className="ml-2 font-mono text-[11px] text-ink-3 tabular-nums">
+                      ({computedCredits.toLocaleString("en-US")} ×{" "}
+                      {computedMaxClaims.toLocaleString("en-US")})
+                    </span>
+                  )}
+                </div>
                 <span className="font-mono text-sm font-semibold text-ink-1 tabular-nums">
                   {maxExposure !== null ? `${maxExposure.toLocaleString("en-US")} cr` : "—"}
                 </span>
               </div>
-              {exceedsL2Threshold && (
-                <div className="flex items-start gap-2 rounded-xl border border-warn/25 bg-warn/10 p-2.5 text-warn">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>
-                    Exceeds L2 threshold ({REDEMPTION_L2_MAX_CREDITS.toLocaleString("en-US")}{" "}
-                    credits/claim or {REDEMPTION_L2_MAX_TOTAL_CREDITS.toLocaleString("en-US")} total
-                    exposure). Agent keys must pass L3 human approval; full admin browser sessions
-                    mint immediately.
-                  </span>
-                </div>
-              )}
+
+              {validExposureNumbers &&
+                (exceedsL2Threshold ? (
+                  <div className="flex items-start gap-2 rounded-lg border border-needs/30 bg-needs-soft p-2.5 text-needs">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      L3 approval threshold exceeded (&gt;{" "}
+                      {REDEMPTION_L2_MAX_CREDITS.toLocaleString("en-US")} cr/claim or &gt;{" "}
+                      {REDEMPTION_L2_MAX_TOTAL_CREDITS.toLocaleString("en-US")} cr total). Agent
+                      keys queue for human approval; full admin sessions mint immediately.
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2 rounded-lg border border-auto/25 bg-auto-soft p-2.5 text-auto">
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      Within L2 auto-issue bounds (&le;{" "}
+                      {REDEMPTION_L2_MAX_CREDITS.toLocaleString("en-US")} cr/claim and &le;{" "}
+                      {REDEMPTION_L2_MAX_TOTAL_CREDITS.toLocaleString("en-US")} cr total). Scoped
+                      agent keys and admin sessions mint immediately.
+                    </span>
+                  </div>
+                ))}
             </div>
 
             {createError && (
