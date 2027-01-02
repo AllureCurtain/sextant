@@ -48,7 +48,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Sextant design tokens — Alabaster Ceramic (Light) + Obsidian Glass (Dark).
+ * Sextant design tokens — Alabaster Ceramic (Light) + Smoked Charcoal (Dark).
  * Fluid geometric sans (Plus Jakarta Sans) paired with editorial italic
  * accents (Instrument Serif) and native monospace for CLI / ledger figures.
  */
@@ -66,6 +66,9 @@
   --color-page: #fafaf9;
   --color-panel: #ffffff;
   --color-panel-2: #f2f2f0;
+  --color-canvas: #f4f4f2;
+  --color-island: #ffffff;
+  --color-settings-canvas: #f7f7f5;
   --color-border: rgba(9, 9, 11, 0.08);
   --color-border-strong: rgba(9, 9, 11, 0.16);
 
@@ -111,10 +114,14 @@
   /* Text on accent fills. */
   --color-on-accent: #fafafa;
 
-  /* Semantic. */
+  /* Semantic & Agent governance. */
   --color-up: #15803d;
   --color-down: #c0453c;
   --color-warn: #b45309;
+  --color-auto: #2f6f4e;
+  --color-auto-soft: rgba(47, 111, 78, 0.09);
+  --color-needs: #c26d1f;
+  --color-needs-soft: #fbf0e1;
 
   /* Radius tiers. */
   --radius-xs: 0.375rem;
@@ -717,11 +724,14 @@ html {
   }
 }
 
-/* ── Dark theme token overrides (Obsidian Glass) ─────────────────── */
+/* ── Dark theme token overrides (Smoked Charcoal & Obsidian Glass) ── */
 .dark {
-  --color-page: #000000;
-  --color-panel: #0c0c0e;
-  --color-panel-2: #151518;
+  --color-page: #09090b;
+  --color-panel: #111114;
+  --color-panel-2: #1b1b20;
+  --color-canvas: #0d0d10;
+  --color-island: #141418;
+  --color-settings-canvas: #101014;
   --color-border: rgba(255, 255, 255, 0.09);
   --color-border-strong: rgba(255, 255, 255, 0.18);
 
@@ -756,15 +766,19 @@ html {
   --color-accent-soft: rgba(255, 255, 255, 0.08);
   --color-on-accent: #050506;
 
-  /* Partner hue — champagne maritime brass on obsidian glass. */
+  /* Partner hue — champagne maritime brass on smoked charcoal. */
   --color-coral-100: rgba(232, 168, 85, 0.13);
   --color-coral-500: #e8a855;
   --color-coral-600: #f2be76;
 
-  /* Semantic — crisp contrast on pure obsidian. */
+  /* Semantic & Agent governance — crisp contrast on smoked charcoal. */
   --color-up: #34d399;
   --color-down: #f87171;
   --color-warn: #e8a855;
+  --color-auto: #63b98c;
+  --color-auto-soft: rgba(99, 185, 140, 0.13);
+  --color-needs: #e8a855;
+  --color-needs-soft: rgba(232, 168, 85, 0.14);
 
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.32);
   --shadow-sm: 0 2px 8px -2px rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.35);
@@ -794,7 +808,7 @@ html {
   color: var(--hb-ink-1);
 }
 .dark .hero-band {
-  --hb-bg: #000000;
+  --hb-bg: #09090b;
   --hb-panel: rgba(20, 20, 23, 0.8);
   --hb-border: rgba(255, 255, 255, 0.11);
   --hb-ink-1: #fafafa;
@@ -922,16 +936,43 @@ html {
   font-weight: 600;
 }
 
+/* ── Console shell & floating island surfaces ──────────────────── */
+.console-shell {
+  background-color: var(--color-canvas);
+}
+
+.console-island {
+  background-color: var(--color-island);
+  border: 1px solid rgba(9, 9, 11, 0.06);
+  box-shadow: 0 1px 2px rgb(9 9 11 / 0.03);
+}
+
+.dark .console-island {
+  background-color: var(--color-island);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+.console-card {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px rgb(9 9 11 / 0.025);
+}
+
+.dark .console-card {
+  box-shadow: none;
+}
+
 /* ── Uniform sculpted form selects & textareas ─────────────────── */
 .select-control {
-  height: 2.5rem;
-  border-radius: 0.75rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--color-border-strong);
-  background-color: color-mix(in srgb, var(--color-panel) 88%, transparent);
-  padding-inline: 0.875rem;
+  background-color: var(--color-panel);
+  padding-inline: 0.75rem;
   font-size: 0.875rem;
   color: var(--color-ink-1);
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
   transition:
     border-color 200ms ease-out,
     box-shadow 200ms ease-out,
@@ -948,14 +989,14 @@ html {
 
 .textarea-control {
   width: 100%;
-  border-radius: 0.875rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--color-border-strong);
-  background-color: color-mix(in srgb, var(--color-panel) 88%, transparent);
-  padding: 0.75rem 0.875rem;
+  background-color: var(--color-panel);
+  padding: 0.625rem 0.75rem;
   font-size: 0.875rem;
   line-height: 1.6;
   color: var(--color-ink-1);
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
   transition:
     border-color 200ms ease-out,
     box-shadow 200ms ease-out,

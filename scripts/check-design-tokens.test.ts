@@ -22,15 +22,21 @@ describe("DESIGN.md cross-app token and anti-regression guard", () => {
 
       await writeFile(
         join(tempRoot, "DESIGN.md"),
-        "sextant-theme #fafaf9 #000000 #c26d1f #e8a855 #0c0c0e Plus Jakarta Sans Instrument Serif",
+        [
+          "sextant-theme #fafaf9 #09090b #f4f4f2 #0d0d10 #141418",
+          "#c26d1f #e8a855 #0c0c0e Plus Jakarta Sans Instrument Serif",
+        ].join(" "),
       );
       await writeFile(
         join(tempRoot, "apps/saas/src/styles.css"),
-        "#fafaf9 #c26d1f #0c0c0e /fonts/plus-jakarta-sans-latin-400.woff2",
+        [
+          "#fafaf9 #09090b #f4f4f2 #0d0d10 #141418 #c26d1f #e8a855 #0c0c0e",
+          "--color-auto --color-needs /fonts/plus-jakarta-sans-latin-400.woff2",
+        ].join(" "),
       );
       await writeFile(
         join(tempRoot, "apps/content/src/styles/global.css"),
-        "#fafaf9 #000000 #c26d1f #e8a855 #0c0c0e /fonts/plus-jakarta-sans-latin-400.woff2",
+        "#fafaf9 #09090b #c26d1f #e8a855 #0c0c0e /fonts/plus-jakarta-sans-latin-400.woff2",
       );
       await writeFile(
         join(tempRoot, "apps/saas/src/components/bad.tsx"),
@@ -42,6 +48,8 @@ describe("DESIGN.md cross-app token and anti-regression guard", () => {
       );
 
       const failures = await checkDesignSystem(tempRoot);
+      expect(failures.some((item) => item.includes("missing canonical token"))).toBe(false);
+      expect(failures.some((item) => item.includes("missing required design token"))).toBe(false);
       expect(failures.some((item) => item.includes("transition-all"))).toBe(true);
       expect(failures.some((item) => item.includes("#574bd9"))).toBe(true);
       expect(failures.some((item) => item.includes("bluish/purple Tailwind utility"))).toBe(true);

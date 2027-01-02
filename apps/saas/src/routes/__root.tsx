@@ -127,7 +127,7 @@ function RootDocument({ children }: { children: ReactNode }) {
   const { locale } = Route.useLoaderData();
   const lang = getDocumentLocale(locale);
   return (
-    <html lang={lang}>
+    <html lang={lang} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <HeadContent />
